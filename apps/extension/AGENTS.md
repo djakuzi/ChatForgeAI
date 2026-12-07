@@ -20,6 +20,7 @@
 - [Код и проверки](../../docs/apps/extension/code/index.md)
 - [Команды](../../docs/apps/extension/cli/index.md)
 - [Тестирование](../../docs/apps/extension/testing/index.md)
+- [Производительность](../../docs/apps/extension/performance/index.md)
 
 ## Skills
 
@@ -34,6 +35,11 @@
 - `chatgpt-integration` — DOM и composer.
 - `chrome-platform` — Manifest V3 и Chrome API.
 - `code-review` — качество кода и регрессии.
+- `performance-optimization` — профиль CPU, heap и DOM.
+- `design-system` — темы, токены и контролы.
+- `accessibility` — клавиатура и контраст.
+- `release-management` — версии, CI и теги.
+- `documentation` — правила и технические документы.
 
 [Правила подключения](../../docs/project/agents/rules/skillRule.md).
 

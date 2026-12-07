@@ -5,6 +5,7 @@ export const readingOrder = [
   'docs/apps/extension/architecture/index',
   'docs/apps/extension/code/index',
   'docs/apps/extension/testing/index',
+  'docs/apps/extension/performance/index',
   'docs/apps/extension/cli/index',
   'docs/project/agents/index',
   'docs/apps/documentation/architecture/index',

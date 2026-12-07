@@ -4,6 +4,8 @@
 
 Chrome · Manifest V3 · JavaScript · Node.js
 
+Светлая, тёмная и системная темы. Производительность проверяется сравнительным Chromium-стендом.
+
 [Архитектура](./docs/apps/extension/architecture/index.md) · [Установка](./docs/apps/extension/projectSetup/index.md) · [Настройки](./docs/apps/extension/settings/index.md) · [Разработка](./CONTRIBUTING.md) · [История изменений](./CHANGELOG.md)
 
 ## О проекте
@@ -47,6 +49,7 @@ npm run verify
 - [Архитектура и потоки](./docs/apps/extension/architecture/index.md)
 - [Установка и обновление](./docs/apps/extension/projectSetup/index.md)
 - [Настройки, управление и ограничения](./docs/apps/extension/settings/index.md) · [Интерфейс](./docs/apps/extension/interface/index.md)
+- [Производительность](./docs/apps/extension/performance/index.md)
 - [Код и проверки](./docs/apps/extension/code/index.md) · [Тестирование](./docs/apps/extension/testing/index.md)
 - [Процесс работы](./docs/project/workflow/index.md) · [Инструкции агентам](./AGENTS.md) · [Skills](./docs/project/agents/index.md)
 - [Сайт документации и публикация](./docs/apps/documentation/index.md)

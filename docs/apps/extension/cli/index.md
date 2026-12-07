@@ -12,4 +12,4 @@
 | npm run format:check | Prettier, проверка |
 | npm test | Node test runner после build |
 | npm run verify | Полный цикл проверок |
-| npm run visual:check | Снимки реальных HTML/CSS с подменёнными данными через Chrome |
+| npm run visual:check | Снимки HTML/CSS и performance.json на синтетическом DOM Chromium |

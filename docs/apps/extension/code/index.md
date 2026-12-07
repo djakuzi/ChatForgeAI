@@ -6,3 +6,4 @@
 
 - [Форматирование](./rules/codeFormatting.md)
 - [CSS](./rules/cssStyle.md)
+- [Производительность](../performance/index.md)
