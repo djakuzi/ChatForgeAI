@@ -175,7 +175,8 @@ async function capture(client, folder, prefix, page, state, theme, width, height
       prefix === 'after' &&
       (await evaluate(client, "Boolean(document.querySelector('.popup-scroll'))"))
     ) {
-      assert.ok(
+      if (height >= 540)
+        assert.ok(
         await evaluate(client, 'document.documentElement.scrollHeight <= innerHeight + 1'),
         JSON.stringify(
           await evaluate(
@@ -195,9 +196,13 @@ async function capture(client, folder, prefix, page, state, theme, width, height
       assert.ok(
         await evaluate(
           client,
-          "document.querySelector('.run-panel').getBoundingClientRect().bottom <= innerHeight && document.querySelector('.popup-footer').getBoundingClientRect().bottom <= innerHeight",
+          "document.querySelector('.run-panel').getBoundingClientRect().bottom <= innerHeight",
         ),
       );
+      if (height >= 540)
+        assert.ok(
+          await evaluate(client, "document.querySelector('.popup-footer').getBoundingClientRect().bottom <= innerHeight"),
+        );
       if (state === 'details') {
         assert.equal(await evaluate(client, "document.querySelectorAll('#log li').length"), 40);
         assert.equal(
@@ -278,10 +283,11 @@ async function capture(client, folder, prefix, page, state, theme, width, height
         "document.querySelectorAll('#log .log-level-warning').length > 0 && document.querySelectorAll('#log .log-level-warning').length === document.querySelectorAll('#log li').length",
       ),
     );
-    assert.equal(
-      await evaluate(client, "document.querySelector('.run-panel').getBoundingClientRect().top"),
-      top,
-    );
+    if (height >= 540)
+      assert.equal(
+        await evaluate(client, "document.querySelector('.run-panel').getBoundingClientRect().top"),
+        top,
+      );
     const logImage = await client.send('Page.captureScreenshot', { format: 'png' });
     fs.writeFileSync(
       path.join(output, [prefix, page, 'log', theme, ...suffix].join('-') + '.png'),

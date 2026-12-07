@@ -1,0 +1,75 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const puppeteer = require('puppeteer');
+
+async function main() {
+  const dist = path.resolve(__dirname, '../dist');
+  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'auto-continue-native-'));
+  const output = path.resolve(__dirname, '../artifacts/visual');
+  fs.mkdirSync(output, { recursive: true });
+  let browser;
+  try {
+    browser = await puppeteer.launch({
+      headless: false,
+      userDataDir: profile,
+      defaultViewport: null,
+      pipe: true,
+      enableExtensions: [dist],
+      args: ['--no-sandbox', '--window-size=1280,900'],
+    });
+    const workerTarget = await browser.waitForTarget(
+      (target) => target.type() === 'service_worker' && target.url().endsWith('/background.js'),
+      { timeout: 30000 },
+    );
+    const worker = await workerTarget.worker();
+    assert.ok(worker, 'Installed extension worker missing');
+    const url = new URL(workerTarget.url());
+    const popupUrl = url.protocol + '//' + url.host + '/popup.html';
+    const [tab] = await browser.pages();
+    await tab.goto('about:blank');
+    for (const theme of ['light', 'dark']) {
+      await worker.evaluate(async (theme) => {
+        await chrome.storage.local.set({ settings: { theme } });
+        await chrome.action.openPopup();
+      }, theme);
+      const target = await browser.waitForTarget((target) => target.url() === popupUrl);
+      const popup = await target.asPage();
+      await popup.waitForFunction(
+        () => document.querySelector('#phase')?.textContent === 'Не удалось подключиться',
+      );
+      const geometry = await popup.evaluate(() => {
+        const rect = (selector) => {
+          const { width, height, top, bottom } = document.querySelector(selector).getBoundingClientRect();
+          return { width, height, top, bottom };
+        };
+        return {
+          width: innerWidth,
+          height: innerHeight,
+          theme: document.documentElement.dataset.theme,
+          header: rect('.popup-header'),
+          panel: rect('.run-panel'),
+          footer: rect('.popup-footer'),
+        };
+      });
+      console.log('NATIVE_POPUP ' + JSON.stringify(geometry));
+      assert.ok(geometry.width >= 390 && geometry.width <= 410, 'Native popup width collapsed');
+      assert.ok(geometry.height >= 500 && geometry.height <= 600, 'Native popup height collapsed');
+      assert.equal(geometry.theme, theme);
+      assert.ok(geometry.header.height > 30 && geometry.panel.height > 80);
+      assert.ok(geometry.footer.bottom <= geometry.height + 1, 'Footer outside native popup');
+      await popup.screenshot({ path: path.join(output, 'native-popup-' + theme + '.png') });
+      await popup.close();
+    }
+  } finally {
+    if (browser) await browser.close();
+    fs.rmSync(profile, { recursive: true, force: true });
+  }
+}
+main().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});

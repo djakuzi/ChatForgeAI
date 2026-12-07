@@ -36,6 +36,11 @@ jobs:
           BASELINE_DIST: ${{ runner.temp }}/before/apps/extension/dist
           CHROME_BIN: google-chrome
         run: npm run visual:check
+      - name: Test installed native popup
+        working-directory: apps/extension
+        run: |
+          npm install --prefix "$RUNNER_TEMP/popup-smoke" --no-save puppeteer@24.31.0
+          NODE_PATH="$RUNNER_TEMP/popup-smoke/node_modules" xvfb-run -a node scripts/native-popup-check.cjs
       - name: Upload visual comparison
         if: always()
         uses: actions/upload-artifact@v4

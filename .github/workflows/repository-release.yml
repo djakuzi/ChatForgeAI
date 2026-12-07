@@ -75,6 +75,10 @@ jobs:
         run: npm run visual:check
         env:
           CHROME_BIN: google-chrome
+      - name: Test installed native popup
+        run: |
+          npm install --prefix "$RUNNER_TEMP/popup-smoke" --no-save puppeteer@24.31.0
+          NODE_PATH="$RUNNER_TEMP/popup-smoke/node_modules" xvfb-run -a node scripts/native-popup-check.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
