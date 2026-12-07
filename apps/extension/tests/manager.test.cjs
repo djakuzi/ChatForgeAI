@@ -185,7 +185,19 @@ for (const size of [1, 5, 10, 20]) {
     const elapsedMs = performance.now() - started;
     const cpu = process.cpuUsage(cpuBefore);
     global.gc?.();
-    console.log('MANAGER_PROFILE ' + JSON.stringify({ chats: size, peak: f.maxActive, messages: f.messages, elapsedMs, cpuMicros: cpu.user + cpu.system, heapDeltaBytes: process.memoryUsage().heapUsed - heapBefore, sessionBytes: Buffer.byteLength(JSON.stringify(f.session.manager)), gc: Boolean(global.gc) }));
+    console.log(
+      'MANAGER_PROFILE ' +
+        JSON.stringify({
+          chats: size,
+          peak: f.maxActive,
+          messages: f.messages,
+          elapsedMs,
+          cpuMicros: cpu.user + cpu.system,
+          heapDeltaBytes: process.memoryUsage().heapUsed - heapBefore,
+          sessionBytes: Buffer.byteLength(JSON.stringify(f.session.manager)),
+          gc: Boolean(global.gc),
+        }),
+    );
     console.log(
       'Manager workload: ' +
         size +
@@ -278,11 +290,15 @@ test('stop all clears pending work even when no selected tabs are supplied', asy
   assert.equal(f.session.manager.sessions[1].mode, 'stopped');
 });
 
-
 test('canonical creation migrates only its temporary profile', async () => {
   const f = fixture(1);
   f.records.get(1).url = 'https://chatgpt.com/';
-  await f.call('PROFILE', { id: 1, route: '/', name: 'New chat', settings: { message: 'Continue' } });
+  await f.call('PROFILE', {
+    id: 1,
+    route: '/',
+    name: 'New chat',
+    settings: { message: 'Continue' },
+  });
   await f.call('START', { ids: [1] });
   await f.flush();
   f.records.get(1).url = 'https://chatgpt.com/g/project/c/canonical';

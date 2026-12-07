@@ -580,7 +580,11 @@
       respond(status());
       return;
     }
-    if (['START', 'PAUSE', 'RESUME'].includes(m?.type) && m.expectedRoute && m.expectedRoute !== path().path) {
+    if (
+      ['START', 'PAUSE', 'RESUME'].includes(m?.type) &&
+      m.expectedRoute &&
+      m.expectedRoute !== path().path
+    ) {
       respond({ ...status(), rejected: true, reason: 'Чат изменился до выполнения команды.' });
       return;
     }

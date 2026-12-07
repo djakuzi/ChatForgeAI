@@ -210,7 +210,11 @@
         else throw Error('Нет ответа');
       } catch (error) {
         if (/Receiving end does not exist/i.test(error?.message || '')) {
-          await record(state, id, { ...state.sessions[id], mode: 'stopped', reason: 'Контроллер больше недоступен. Запустите вручную.' });
+          await record(state, id, {
+            ...state.sessions[id],
+            mode: 'stopped',
+            reason: 'Контроллер больше недоступен. Запустите вручную.',
+          });
         } else {
           state.sessions[id].reason = 'Связь не подтверждена. Проверьте вкладку.';
         }
@@ -318,7 +322,11 @@
         const session = state.sessions[id];
         if (!session || !activeMode(session.mode)) continue;
         try {
-          const status = await send(id, type, type === 'STOP' ? {} : { expectedRoute: session.route });
+          const status = await send(
+            id,
+            type,
+            type === 'STOP' ? {} : { expectedRoute: session.route },
+          );
           if (!status || status.rejected) throw Error(status?.reason || 'Нет ответа');
           await record(state, id, status);
         } catch {
@@ -382,7 +390,12 @@
   function remove(id) {
     serial(async () => {
       const state = await load();
-      if (!state.sessions[id] && !state.tempProfiles?.['tab:' + id] && !state.queue.some((item) => item.id === id)) return;
+      if (
+        !state.sessions[id] &&
+        !state.tempProfiles?.['tab:' + id] &&
+        !state.queue.some((item) => item.id === id)
+      )
+        return;
       if (activeMode(state.sessions[id]?.mode)) {
         await record(state, id, {
           ...state.sessions[id],

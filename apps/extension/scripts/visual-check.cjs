@@ -212,12 +212,31 @@ async function capture(client, folder, prefix, page, state, theme, width, height
   if (page === 'dashboard' && state === 'ready') {
     await evaluate(client, "document.querySelector('#select-all').click()");
     await evaluate(client, "document.querySelector('#stop-selected').click()");
-    await until(() => evaluate(client, "managerCalls.some(m=>m.action==='STOP'&&m.ids.length===5)"), 'group stop');
-    await until(() => evaluate(client, "!document.querySelector('#stop-selected').disabled"), 'group command complete');
-    await evaluate(client, "[...document.querySelector('.chat-card').querySelectorAll('button')].find(b=>b.textContent==='Параметры').click()");
+    await until(
+      () => evaluate(client, "managerCalls.some(m=>m.action==='STOP'&&m.ids.length===5)"),
+      'group stop',
+    );
+    await until(
+      () => evaluate(client, "!document.querySelector('#stop-selected').disabled"),
+      'group command complete',
+    );
+    await evaluate(
+      client,
+      "[...document.querySelector('.chat-card').querySelectorAll('button')].find(b=>b.textContent==='Параметры').click()",
+    );
     assert.equal(await evaluate(client, "document.querySelector('#profile-dialog').open"), true);
-    await evaluate(client, "document.querySelector('#inherit').click(); document.querySelector('#chat-message').value='Custom'; document.querySelector('#profile-form').requestSubmit()");
-    await until(() => evaluate(client, "managerCalls.some(m=>m.action==='PROFILE'&&m.settings.message==='Custom')"), 'profile save');
+    await evaluate(
+      client,
+      "document.querySelector('#inherit').click(); document.querySelector('#chat-message').value='Custom'; document.querySelector('#profile-form').requestSubmit()",
+    );
+    await until(
+      () =>
+        evaluate(
+          client,
+          "managerCalls.some(m=>m.action==='PROFILE'&&m.settings.message==='Custom')",
+        ),
+      'profile save',
+    );
   }
 }
 
