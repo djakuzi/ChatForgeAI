@@ -403,7 +403,16 @@ async function main() {
           await capture(client, build.folder, build.name, 'popup', state, theme, build.width, 600);
         }
         if (build.name === 'after')
-          await capture(client, build.folder, build.name, 'popup', 'details', theme, build.width, 420);
+          await capture(
+            client,
+            build.folder,
+            build.name,
+            'popup',
+            'details',
+            theme,
+            build.width,
+            420,
+          );
         await capture(client, build.folder, build.name, 'options', 'ready', theme, 1000, 1100);
         await capture(client, build.folder, build.name, 'options', 'invalid', theme, 375, 950);
         if (fs.existsSync(path.join(build.folder, 'dashboard.html'))) {
