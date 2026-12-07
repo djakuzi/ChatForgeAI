@@ -9,6 +9,7 @@ var DEFAULTS = Object.freeze({
   matchMode: 'contains',
   uiTimeout: 12000,
   logLimit: 150,
+  theme: 'system',
 });
 function validateSettings(input) {
   const s = { ...DEFAULTS, ...input };
@@ -36,18 +37,16 @@ function validateSettings(input) {
     return 'Размер журнала должен быть от 20 до 1000 записей';
   if (
     !['contains', 'equals'].includes(s.matchMode) ||
+    !['light', 'dark', 'system'].includes(s.theme) ||
     ['debug', 'caseSensitive'].some((k) => typeof s[k] !== 'boolean')
   )
     return 'Некорректные настройки';
   return null;
 }
 function matchesStop(text, settings) {
-  let line =
-    text
-      .split(/\r?\n/)
-      .map((x) => x.trim())
-      .filter(Boolean)
-      .at(-1) || '';
+  // Trim only the tail, then extract the last nonempty line without allocating every line.
+  const tail = text.trimEnd();
+  let line = tail.slice(tail.lastIndexOf('\n') + 1).trim();
   let word = settings.stopWord;
   if (!settings.caseSensitive) {
     line = line.toLocaleLowerCase();

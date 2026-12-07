@@ -43,7 +43,21 @@ function observeChatGptPage({
   window.addEventListener('popstate', refresh, options);
   window.navigation?.addEventListener('currententrychange', refresh, options);
   window.addEventListener('pagehide', pageHide, options);
-  const observer = new MutationObserver(refresh);
+  // Leading and trailing checks: never debounce indefinitely during streaming.
+  let timer = null;
+  let dirty = false;
+  function flush() {
+    timer = null;
+    if (!dirty || abort.signal.aborted) return;
+    dirty = false;
+    timer = setTimeout(flush, 80);
+    refresh();
+  }
+  const observer = new MutationObserver(() => {
+    if (abort.signal.aborted) return;
+    dirty = true;
+    if (timer === null) flush();
+  });
   observer.observe(document.documentElement, {
     subtree: true,
     childList: true,
@@ -74,5 +88,8 @@ function observeChatGptPage({
   return () => {
     observer.disconnect();
     abort.abort();
+    clearTimeout(timer);
+    timer = null;
+    dirty = false;
   };
 }

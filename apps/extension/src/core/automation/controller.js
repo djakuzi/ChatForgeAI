@@ -7,6 +7,7 @@
     phase = 'Остановлено',
     iterations = 0,
     settings = { ...DEFAULTS };
+  let scheduledAt = null;
   let moving = false,
     token = null,
     route = null,
@@ -36,6 +37,7 @@
     blocked,
     checks,
     readFinalResponse,
+    rememberLocal,
   } = createChatGptAdapter({ localThreads, getCreation: () => creation });
   function keyFor(r) {
     return r.id ? `chat:${r.id}` : `new:${token}`;
@@ -51,10 +53,17 @@
   function clock() {
     clearTimeout(timer);
     timer = null;
+    scheduledAt = null;
   }
   function schedule(when) {
+    if (timer !== null && scheduledAt === when) return;
     clock();
-    timer = setTimeout(refresh, Math.max(0, when - Date.now()));
+    scheduledAt = when;
+    timer = setTimeout(() => {
+      timer = null;
+      scheduledAt = null;
+      refresh();
+    }, Math.max(0, when - Date.now()));
   }
   const composer = createChatGptComposer({ visible, text });
   function releaseAttempt() {
@@ -83,6 +92,7 @@
     add(why);
     if (old) releaseLease(old);
     token = null;
+    route = null;
   }
   function status() {
     let ctx;
@@ -256,7 +266,7 @@
     if (first) creation = { ...manual, path: next.path };
     else {
       creation = { ...creation, path: next.path };
-      localThreads.set(next.path, localId);
+      rememberLocal(next.path, localId);
     }
     manual = { ...creation, path: next.path };
     clock();

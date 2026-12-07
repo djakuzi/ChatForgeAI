@@ -37,9 +37,14 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
       token = message.token;
     if (typeof token !== 'string') return { ok: false };
     if (message.type === 'LOCK_RELEASE') {
-      for (const [key, lease] of Object.entries(all))
-        if (lease.tabId === tabId && lease.token === token) delete all[key];
-      await chrome.storage.session.set({ locks: all });
+      let changed = false;
+      for (const [key, lease] of Object.entries(all)) {
+        if (lease.tabId === tabId && lease.token === token) {
+          delete all[key];
+          changed = true;
+        }
+      }
+      if (changed) await chrome.storage.session.set({ locks: all });
       return { ok: true };
     }
     if (typeof message.key !== 'string' || !message.key || message.key.length > 500)
@@ -62,7 +67,13 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
 chrome.tabs.onRemoved.addListener((tabId) =>
   serialized(async () => {
     const all = await locks();
-    for (const [key, lease] of Object.entries(all)) if (lease.tabId === tabId) delete all[key];
-    await chrome.storage.session.set({ locks: all });
+    let changed = false;
+    for (const [key, lease] of Object.entries(all)) {
+      if (lease.tabId === tabId) {
+        delete all[key];
+        changed = true;
+      }
+    }
+    if (changed) await chrome.storage.session.set({ locks: all });
   }),
 );

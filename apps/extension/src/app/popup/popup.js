@@ -21,7 +21,7 @@ async function send(type, extra = {}) {
   return chrome.tabs.sendMessage(tabId, { type, ...extra });
 }
 async function update() {
-  if (!initialized || !tabId || busy || updating) return;
+  if (!initialized || !tabId || busy || updating || document.hidden) return;
   const version = requestVersion;
   updating = true;
   try {
@@ -85,4 +85,4 @@ chrome.storage.onChanged.addListener((changes, area) => {
   if (latest) render(latest);
 });
 init().catch(() => fail('Не удалось прочитать настройки или открыть вкладку.'));
-setInterval(update, 1000);
+setInterval(update, 1500);

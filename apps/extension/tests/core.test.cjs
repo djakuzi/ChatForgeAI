@@ -157,7 +157,29 @@ function fixture() {
     },
   });
   vm.runInContext(shared, c);
-  vm.runInContext(content, c);
+  // Drive the observer throttle with a deterministic clock; controller timers remain real.
+  let observerTimer;
+  c.observerTimeout = (fn) => {
+    observerTimer = fn;
+    return 'observer';
+  };
+  c.observerClear = () => {
+    observerTimer = null;
+  };
+  vm.runInContext(
+    fs
+      .readFileSync('src/integrations/chatgpt/observer.js', 'utf8')
+      .replaceAll('setTimeout(', 'observerTimeout(')
+      .replaceAll('clearTimeout(', 'observerClear('),
+    c,
+  );
+  vm.runInContext(
+    content.replace(
+      fs.readFileSync('src/integrations/chatgpt/observer.js', 'utf8'),
+      '',
+    ),
+    c,
+  );
   async function message(type, settings) {
     return new Promise((resolve) => {
       runtime.listener({ type, settings }, {}, resolve);
@@ -165,7 +187,12 @@ function fixture() {
   }
   return {
     message,
-    tick: () => tick(),
+    tick: () => {
+      const flush = observerTimer;
+      observerTimer = null;
+      flush?.();
+      tick();
+    },
     setState(v) {
       state = v;
     },

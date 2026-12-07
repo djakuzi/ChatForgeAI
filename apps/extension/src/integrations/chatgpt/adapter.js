@@ -35,6 +35,18 @@ function createChatGptAdapter({ localThreads, getCreation }) {
       getComputedStyle(el).visibility === 'visible',
     );
   const all = (root, selector) => Array.from(root.querySelectorAll(selector)).filter(visible);
+  function lastVisible(root, selector) {
+    const nodes = root.querySelectorAll(selector);
+    for (let index = nodes.length - 1; index >= 0; index--) {
+      if (visible(nodes[index])) return nodes[index];
+    }
+    return null;
+  }
+  function rememberLocal(route, id) {
+    localThreads.delete(route);
+    localThreads.set(route, id);
+    while (localThreads.size > 16) localThreads.delete(localThreads.keys().next().value);
+  }
   function path() {
     const pathname = location.pathname.replace(/\/+$/, '') || '/';
     const raw = pathname.match(/\/c\/([^/]+)$/)?.[1];
@@ -69,9 +81,11 @@ function createChatGptAdapter({ localThreads, getCreation }) {
           )
         ) {
           id = local[0];
-          localThreads.set(r.path, id);
+          rememberLocal(r.path, id);
         }
       }
+    } else if (r.id) {
+      localThreads.delete(r.path);
     }
     const matchingThreads = id
       ? threads.filter((n) => n.getAttribute('data-chatgpt-conversation-selection-target') === id)
@@ -82,7 +96,7 @@ function createChatGptAdapter({ localThreads, getCreation }) {
     const thread = matchingThreads.length === 1 ? matchingThreads[0] : null,
       form = matchingForms.length === 1 ? matchingForms[0] : null;
     const editors = form ? all(form, S.editor) : [],
-      turn = thread && all(thread, S.turn).at(-1);
+      turn = thread && lastVisible(thread, S.turn);
     const states = turn
       ? [turn, ...turn.querySelectorAll(S.state)]
           .map((n) => n.getAttribute('data-talvt-turn-state'))
@@ -133,6 +147,8 @@ function createChatGptAdapter({ localThreads, getCreation }) {
   }
   function checks(ctx = context()) {
     const problem = blocked(ctx),
+      hasDraft = Boolean(ctx.editor && draft(ctx.editor)),
+      hasFinal = Boolean(ctx.turn && lastVisible(ctx.turn, S.body)),
       supported = location.hostname === 'chatgpt.com' && allowed(ctx.route.path);
     return [
       {
@@ -153,10 +169,10 @@ function createChatGptAdapter({ localThreads, getCreation }) {
       },
       {
         label: 'Поле ввода',
-        state: !ctx.editor ? 'bad' : draft(ctx.editor) ? 'bad' : 'ok',
+        state: !ctx.editor || hasDraft ? 'bad' : 'ok',
         detail: !ctx.editor
           ? 'Поле не найдено или недоступно. Дождитесь загрузки.'
-          : draft(ctx.editor)
+          : hasDraft
             ? 'В поле есть черновик или вложение. Сохраните или отправьте его самостоятельно.'
             : 'Пустое поле найдено.',
       },
@@ -171,9 +187,9 @@ function createChatGptAdapter({ localThreads, getCreation }) {
       },
       {
         label: 'Финальный ответ',
-        state: ctx.turn && all(ctx.turn, S.body).length ? 'ok' : 'wait',
+        state: hasFinal ? 'ok' : 'wait',
         detail:
-          ctx.turn && all(ctx.turn, S.body).length
+          hasFinal
             ? 'Область ответа найдена.'
             : 'Пока не обнаружен завершённый ответ.',
       },
@@ -197,5 +213,6 @@ function createChatGptAdapter({ localThreads, getCreation }) {
     blocked,
     checks,
     readFinalResponse,
+    rememberLocal,
   };
 }
