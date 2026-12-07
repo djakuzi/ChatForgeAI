@@ -6,6 +6,7 @@
 | --- | --- |
 | npm run build | Сборка dist |
 | npm run check | Манифест, ресурсы, синтаксис |
+| npm run check:skills | Метаданные плагинов и ссылки skills |
 | npm run lint | ESLint |
 | npm run format | Prettier, запись |
 | npm run format:check | Prettier, проверка |

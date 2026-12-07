@@ -20,7 +20,9 @@ Chrome · Manifest V3 · JavaScript · Node.js
 | --- | --- |
 | [`apps/extension`](./apps/extension) | исходники, ассеты, тесты и сборка расширения |
 | [`docs/apps/extension`](./docs/apps/extension/architecture/index.md) | архитектура, установка, настройки и проверки |
-| [`docs/project`](./docs/project/workflow/index.md) | процесс работы и правила Git |
+| [`docs/project`](./docs/project/workflow/index.md) | процесс работы, правила Git и агентов |
+| [`apps/documentation`](./apps/documentation) | сайт документации |
+| [`.ai-core`](./.ai-core) | локальные skills и плагины агентов |
 | [`.github`](./.github) | CI, шаблоны задач и pull request |
 
 ## Быстрый старт

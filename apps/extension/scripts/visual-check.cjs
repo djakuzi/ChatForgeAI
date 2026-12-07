@@ -14,18 +14,18 @@ const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'auto-continue-visual-'));
 
 const popupFixture = [
   "const state = new URLSearchParams(location.search).get('state');",
-  "const statuses = {",
+  'const statuses = {',
   "  ready: { mode: 'stopped', reason: 'Запуск ещё не выполнялся', phase: 'Остановлено' },",
   "  running: { mode: 'running', phase: 'Генерация', iterations: 3, verified: true },",
   "  paused: { mode: 'paused', phase: 'Пауза', iterations: 3, verified: true },",
   "  error: { mode: 'stopped', phase: 'Остановлено', reason: 'Проверка чата не пройдена' },",
   "  complete: { mode: 'stopped', phase: 'Остановлено', reason: 'Найдено стоп-слово', iterations: 3, verified: true },",
   "  details: { mode: 'running', phase: 'Задержка перед продолжением', iterations: 3, verified: true },",
-  "};",
-  "const checks = [",
+  '};',
+  'const checks = [',
   "  { label: 'Текущий диалог', state: 'ok', detail: 'Диалог определён.' },",
   "  { label: 'Поле ввода', state: state === 'error' ? 'bad' : 'ok', detail: state === 'error' ? 'В поле есть черновик. Отправьте его самостоятельно.' : 'Пустое поле найдено.' },",
-  "];",
+  '];',
   "const settings = { ...DEFAULTS, message: state === 'details' ? 'Длинное сообщение для проверки переноса строки' : DEFAULTS.message };",
   "createPopupView().render({ mode: 'stopped', phase: 'Остановлено', reason: null, route: '/c/test', iterations: 0, maxIterations: 20, settings, checks, logs: [{ time: 0, message: 'Генерация завершена.' }], ...statuses[state] }, false, settings);",
   "if (state === 'details') document.querySelectorAll('details').forEach((item) => { item.open = true; });",
@@ -33,15 +33,15 @@ const popupFixture = [
 ].join('\n');
 
 const optionsFixture = [
-  "chrome.storage = { local: { get: async () => ({ settings: DEFAULTS }), set: async () => {} } };",
+  'chrome.storage = { local: { get: async () => ({ settings: DEFAULTS }), set: async () => {} } };',
   "window.addEventListener('load', () => {",
   "  document.querySelector('.advanced').open = true;",
   "  if (new URLSearchParams(location.search).get('state') === 'invalid') {",
   "    document.querySelector('#message').value = '';",
   "    document.querySelector('#settings').requestSubmit();",
-  "  }",
+  '  }',
   "  document.documentElement.dataset.previewReady = 'true';",
-  "});",
+  '});',
 ].join('\n');
 
 function prepare(source, name) {
@@ -52,10 +52,12 @@ function prepare(source, name) {
   fs.writeFileSync(popup, fs.readFileSync(popup, 'utf8').replace('popup.js', 'fixture-popup.js'));
   fs.writeFileSync(
     options,
-    fs.readFileSync(options, 'utf8').replace(
-      '<script src="options.js"></script>',
-      '<script src="fixture-options.js"></script><script src="options.js"></script>',
-    ),
+    fs
+      .readFileSync(options, 'utf8')
+      .replace(
+        '<script src="options.js"></script>',
+        '<script src="fixture-options.js"></script><script src="options.js"></script>',
+      ),
   );
   fs.writeFileSync(path.join(target, 'fixture-popup.js'), popupFixture);
   fs.writeFileSync(path.join(target, 'fixture-options.js'), optionsFixture);
@@ -139,7 +141,10 @@ async function capture(client, folder, prefix, page, state, theme, width, height
     assert.equal(await evaluate(client, "document.querySelector('#delay').value"), '3');
     if (prefix === 'after')
       assert.ok(
-        await evaluate(client, "document.querySelector('.settings-footer').getBoundingClientRect().bottom <= innerHeight + 1"),
+        await evaluate(
+          client,
+          "document.querySelector('.settings-footer').getBoundingClientRect().bottom <= innerHeight + 1",
+        ),
         'Save actions must remain visible',
       );
     if (state === 'invalid')
@@ -150,7 +155,13 @@ async function capture(client, folder, prefix, page, state, theme, width, height
   }
   const screenshot = await client.send('Page.captureScreenshot', {
     format: 'png',
-    clip: { x: 0, y: 0, width, height: Math.min(height, Math.ceil(geometry.height)), scale: 1 },
+    clip: {
+      x: 0,
+      y: 0,
+      width,
+      height: page === 'options' ? height : Math.min(height, Math.ceil(geometry.height)),
+      scale: 1,
+    },
   });
   const name = [prefix, page, state, theme].join('-') + '.png';
   fs.writeFileSync(path.join(output, name), Buffer.from(screenshot.data, 'base64'));

@@ -6,3 +6,4 @@
 - [Pull request](./rules/requestRule.md)
 - [Рабочий процесс](./rules/workflowRule.md)
 - [Агенты и skills](../agents/index.md)
+- [Версии, релизы и changelog](./rules/releaseRule.md)
