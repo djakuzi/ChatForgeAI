@@ -4,6 +4,8 @@ on:
   push:
     branches: [main, development]
   workflow_dispatch:
+  repository_dispatch:
+    types: [distribution-published]
 
 permissions:
   contents: read
@@ -52,6 +54,12 @@ jobs:
             fi
           done
           test -f site/docs/index.html || test -f site/docs/development/index.html
+      - name: Build installation page and update feed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          EXPECTED_ID: ${{ vars.CRX_EXTENSION_ID }}
+        run: python3 source-main/apps/extension/scripts/distribution-pages.py site
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site

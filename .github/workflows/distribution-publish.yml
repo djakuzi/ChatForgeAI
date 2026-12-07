@@ -1,0 +1,96 @@
+name: Distribution / Publish
+
+on:
+  workflow_run:
+    workflows: ['Repository / Publish']
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: distribution-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main' && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      EXPECTED_ID: ${{ vars.CRX_EXTENSION_ID }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - id: select
+        name: Select a verified release
+        env:
+          CRX_PRIVATE_KEY: ${{ secrets.CRX_PRIVATE_KEY }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "needed=false" >> "$GITHUB_OUTPUT"
+          if [ -z "$CRX_PRIVATE_KEY" ] || [ -z "$EXPECTED_ID" ]; then
+            echo "::warning::CRX signing is not configured. Set CRX_PRIVATE_KEY and CRX_EXTENSION_ID."
+            exit 0
+          fi
+          [[ "$EXPECTED_ID" =~ ^[a-p]{32}$ ]]
+          version="$(gh release view --json tagName --jq .tagName)"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          sha="$(git rev-parse "$version^{}")"
+          git merge-base --is-ancestor "$sha" HEAD
+          if ! git cat-file -e "$sha:apps/extension/scripts/distribution.py"; then
+            echo "Release predates the signed distribution channel."
+            exit 0
+          fi
+          verified="$(gh api -X GET "repos/$GH_REPO/actions/workflows/repository-release.yml/runs" -f head_sha="$sha" -f status=success --jq '.workflow_runs | length')"
+          test "$verified" -gt 0
+          if gh release view "$version" --json assets --jq '.assets[].name' | grep -Fxq distribution.json; then
+            echo "Signed release already published; not overwriting."
+            exit 0
+          fi
+          git checkout --detach "$sha"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "needed=true" >> "$GITHUB_OUTPUT"
+      - name: Verify the tagged source
+        if: steps.select.outputs.needed == 'true'
+        working-directory: apps/extension
+        run: |
+          npm ci
+          npm run verify
+      - name: Sign and independently verify CRX3
+        if: steps.select.outputs.needed == 'true'
+        env:
+          CRX_PRIVATE_KEY: ${{ secrets.CRX_PRIVATE_KEY }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          work="$(mktemp -d)"
+          trap 'rm -rf "$work"' EXIT
+          printf '%s\n' "$CRX_PRIVATE_KEY" > "$work/signing.pem"
+          unset CRX_PRIVATE_KEY
+          python3 apps/extension/scripts/distribution.py pack apps/extension/dist "$work/signing.pem" "$RUNNER_TEMP/signed" "$EXPECTED_ID"
+      - name: Upload signed assets
+        if: steps.select.outputs.needed == 'true'
+        env:
+          VERSION: ${{ steps.select.outputs.version }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/signed"
+          # Metadata is the publication marker, and must be uploaded last.
+          gh release upload "$VERSION" auto-continue.crx checksums.sha256
+          gh release upload "$VERSION" distribution.json
+      - name: Refresh GitHub Pages
+        if: steps.select.outputs.needed == 'true'
+        run: gh api -X POST "repos/$GH_REPO/dispatches" -f event_type=distribution-published

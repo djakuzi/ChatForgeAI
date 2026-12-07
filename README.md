@@ -29,6 +29,8 @@ Chrome · Manifest V3 · JavaScript · Node.js
 
 ## Установка готового релиза
 
+[Страница установки и обновлений для Linux и macOS](https://djakuzi.github.io/autoChatGpt/install/). Подписанный канал доступен после настройки ключа владельцем; на macOS требуется управляемый Chrome.
+
 [Последний GitHub Release](https://github.com/djakuzi/autoChatGpt/releases/latest) · [Скачать готовое расширение ZIP](https://github.com/djakuzi/autoChatGpt/releases/latest/download/auto-continue.zip) · [Открыть документацию](https://djakuzi.github.io/autoChatGpt/docs/)
 
 Распакуйте архив, откройте `chrome://extensions`, включите режим разработчика и загрузите распакованную папку с manifest.json. Node.js для установки готового архива не нужен. Ссылки на успешную публикацию и проверки находятся на странице каждого GitHub Release.

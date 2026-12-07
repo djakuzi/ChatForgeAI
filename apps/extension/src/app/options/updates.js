@@ -30,7 +30,8 @@
         status.textContent = 'Chrome ограничил частоту проверок. Попробуйте позже.';
       }
     } catch {
-      status.textContent = 'Проверка недоступна. Откройте страницу установки или chrome://extensions.';
+      status.textContent =
+        'Проверка недоступна. Откройте страницу установки или chrome://extensions.';
     } finally {
       button.disabled = false;
     }

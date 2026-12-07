@@ -95,8 +95,13 @@ jobs:
         env:
           DOCS_SOURCE_REF: main
 
+  distribution:
+    needs: prepare
+    if: needs.prepare.outputs.needed == 'true'
+    uses: ./.github/workflows/distribution-verify.yml
+
   tag:
-    needs: [prepare, extension, documentation]
+    needs: [prepare, extension, documentation, distribution]
     if: needs.prepare.outputs.needed == 'true'
     runs-on: ubuntu-latest
     permissions:
