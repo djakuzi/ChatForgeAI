@@ -38,7 +38,8 @@ function fixture() {
     value = '',
     key = 'one',
     clicks = 0,
-    serial = 0;
+    serial = 0,
+    confirmSend = true;
   const sel = { removeAllRanges() {}, addRange() {} };
   const base = { isConnected: true, getClientRects: () => [1], closest: () => null };
   const editor = {
@@ -60,8 +61,10 @@ function fixture() {
     closest: () => null,
     click() {
       clicks++;
-      state = 'in_progress';
-      key = 'two';
+      if (confirmSend) {
+        state = 'in_progress';
+        key = 'two';
+      }
       value = '';
     },
   };
@@ -174,6 +177,9 @@ function fixture() {
     },
     setValue(v) {
       value = v;
+    },
+    setConfirmSend(v) {
+      confirmSend = v;
     },
     get clicks() {
       return clicks;
@@ -288,4 +294,27 @@ test('continuation policy gives completion priority over the limit', () => {
   );
   assert.match(vm.runInContext("continuationStopReason('more', DEFAULTS, 20)", c), /лимит/);
   assert.equal(vm.runInContext("continuationStopReason('more', DEFAULTS, 19)", c), null);
+});
+
+test('retains uncertain submission status and never retries on stop', async () => {
+  const f = fixture();
+  f.setConfirmSend(false);
+  await f.message('START', { delay: 0, uiTimeout: 3000 });
+  f.setState('in_progress');
+  f.tick();
+  f.setState('complete');
+  f.tick();
+  await new Promise((r) => setImmediate(r));
+  assert.equal(f.clicks, 1);
+  const pending = await f.message('STATUS');
+  assert.equal(pending.iterations, 0);
+  assert.equal(pending.attemptUncertain, true);
+  const stopped = await f.message('STOP');
+  assert.equal(stopped.mode, 'stopped');
+  assert.equal(stopped.attemptUncertain, true);
+  f.tick();
+  assert.equal(f.clicks, 1);
+  const restarted = await f.message('START', { delay: 0, uiTimeout: 3000 });
+  assert.equal(restarted.attemptUncertain, false);
+  await f.message('STOP');
 });

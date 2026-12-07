@@ -4,6 +4,7 @@ let tabId,
   latest = null,
   requestVersion = 0,
   updating = false,
+  initialized = false,
   settings = { ...DEFAULTS };
 const $ = (s) => document.querySelector(s);
 const view = createPopupView();
@@ -11,13 +12,16 @@ function render(status) {
   latest = status;
   view.render(status, busy, settings);
 }
-const fail = view.fail;
+function fail(message) {
+  latest = null;
+  view.fail(message);
+}
 async function send(type, extra = {}) {
   if (!tabId) return;
   return chrome.tabs.sendMessage(tabId, { type, ...extra });
 }
 async function update() {
-  if (!tabId || busy || updating) return;
+  if (!initialized || !tabId || busy || updating) return;
   const version = requestVersion;
   updating = true;
   try {
@@ -62,6 +66,7 @@ async function init() {
       ],
     });
     render(await send('STATUS'));
+    initialized = true;
   } catch {
     fail('Не удалось подключиться к странице. Обновите её и откройте расширение снова.');
   }

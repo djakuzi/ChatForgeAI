@@ -1,6 +1,6 @@
 .settings-shell {
-  width: min(100% - 48px, 680px);
-  margin: 48px auto 64px;
+  width: min(100% - 48px, 820px);
+  margin: 40px auto 24px;
 }
 .settings-header {
   margin-bottom: 32px;
@@ -20,8 +20,6 @@
   border-top: 1px solid var(--line);
 }
 .section-intro {
-  display: flex;
-  gap: 14px;
   margin-bottom: 16px;
 }
 .section-intro h2 {
@@ -32,6 +30,12 @@
   margin-top: 3px;
   color: var(--muted);
   font-size: 13px;
+}
+.section-fields {
+  min-width: 0;
+}
+.section-fields > .field:first-child {
+  margin-top: 0;
 }
 .field {
   min-width: 0;
@@ -123,7 +127,13 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 10px;
-  margin-top: 22px;
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  margin-top: 16px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+  background: var(--page);
 }
 #notice {
   flex-basis: 100%;
@@ -132,6 +142,17 @@
 }
 #notice:empty {
   display: none;
+}
+@media (min-width: 640px) {
+  .settings-section {
+    display: grid;
+    grid-template-columns: minmax(140px, 180px) minmax(0, 1fr);
+    gap: 32px;
+    align-items: start;
+  }
+  .section-intro {
+    margin-bottom: 0;
+  }
 }
 @media (max-width: 480px) {
   .settings-shell {

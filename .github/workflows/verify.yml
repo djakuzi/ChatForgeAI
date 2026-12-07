@@ -31,3 +31,8 @@ jobs:
         run: npm ci
       - name: Verify extension
         run: npm run verify
+      - name: Show formatting diff on failure
+        if: failure()
+        run: |
+          npm run format
+          git diff -- .

@@ -2,11 +2,17 @@
 
 function createPopupView() {
   const $ = (selector) => document.querySelector(selector);
+  let checksKey = null;
+  let logsKey = null;
 
-  function render(status, busy, settings) {
+  function setText(selector, value) {
+    const node = $(selector);
+    if (node.textContent !== value) node.textContent = value;
+  }
+
+  function renderStatus(status, busy, settings, problem) {
     const active = status.mode !== 'stopped';
     const paused = status.mode === 'paused';
-    const problem = status.checks.find((check) => check.state === 'bad');
     const initial = !status.reason || status.reason === 'Запуск ещё не выполнялся';
     const completed = status.reason?.startsWith('Найдено стоп-слово');
     let heading = status.phase;
@@ -43,8 +49,8 @@ function createPopupView() {
       tone = problem ? 'warning' : 'idle';
     }
 
-    $('#phase').textContent = heading;
-    $('#reason').textContent = description;
+    setText('#phase', heading);
+    setText('#reason', description);
     $('#status-icon').dataset.tone = tone;
     $('#status-icon').textContent = tone === 'warning' ? '!' : tone === 'success' ? '✓' : '●';
     $('#route').textContent =
@@ -68,7 +74,11 @@ function createPopupView() {
         : 'Отправка не подтверждена. Проверьте чат.';
     else if (status.verified) confidence = 'Отправка подтверждена интерфейсом.';
     else if (problem) confidence = 'Проверьте чат и попробуйте снова.';
-    $('#confidence').textContent = confidence;
+    setText('#confidence', confidence);
+  }
+
+  function renderParameters(status, settings) {
+    const active = status.mode !== 'stopped';
     const shown = active
       ? { ...settings, ...status.settings, maxIterations: status.maxIterations }
       : settings;
@@ -78,11 +88,16 @@ function createPopupView() {
     $('#param-stop').textContent = shown.stopWord;
     $('#param-stop').title = shown.stopWord;
     $('#param-limit').textContent = `${shown.maxIterations} отправок`;
-    $('#checks-summary').textContent = problem ? 'Есть проблема' : '';
+  }
 
+  function renderChecks(checks, problem) {
+    setText('#checks-summary', problem ? 'Есть проблема' : '');
+    const key = JSON.stringify(checks);
+    if (key === checksKey) return;
+    checksKey = key;
     const list = $('#checks');
     list.replaceChildren();
-    for (const check of status.checks) {
+    for (const check of checks) {
       const li = document.createElement('li');
       const icon = document.createElement('span');
       const text = document.createElement('span');
@@ -97,9 +112,16 @@ function createPopupView() {
       li.append(icon, text);
       list.append(li);
     }
+  }
+
+  function renderLogs(logs) {
+    const key = JSON.stringify(logs);
+    if (key === logsKey) return;
+    logsKey = key;
     const log = $('#log');
+    const scrollTop = log.scrollTop;
     log.replaceChildren();
-    for (const entry of [...status.logs].reverse()) {
+    for (const entry of [...logs].reverse()) {
       const li = document.createElement('li');
       const time = document.createElement('time');
       const message = document.createElement('span');
@@ -108,11 +130,20 @@ function createPopupView() {
       li.append(time, message);
       log.append(li);
     }
-    if (!status.logs.length) {
+    if (!logs.length) {
       const li = document.createElement('li');
       li.textContent = 'Событий пока нет.';
       log.append(li);
     }
+    log.scrollTop = scrollTop;
+  }
+
+  function render(status, busy, settings) {
+    const problem = status.checks.find((check) => check.state === 'bad');
+    renderStatus(status, busy, settings, problem);
+    renderParameters(status, settings);
+    renderChecks(status.checks, problem);
+    renderLogs(status.logs);
   }
 
   function fail(message) {
@@ -120,11 +151,13 @@ function createPopupView() {
     $('#reason').textContent = message;
     $('#status-icon').dataset.tone = 'warning';
     $('#status-icon').textContent = '!';
+    $('#start').hidden = false;
     $('#start').disabled = true;
     $('#pause').hidden = true;
     $('#stop').hidden = true;
     $('#confidence').textContent = '';
     $('#progress').hidden = true;
+    setText('#count', '');
   }
   return { render, fail };
 }

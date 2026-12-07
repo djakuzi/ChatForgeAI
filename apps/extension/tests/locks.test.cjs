@@ -10,6 +10,8 @@ test('serializes competing tabs, moves and releases leases', async () => {
       [1, 'a'],
       [2, 'b'],
     ]);
+  const tabs = new Set([1, 2]);
+  const unreachable = new Set();
   const chrome = {
     storage: {
       session: {
@@ -23,12 +25,13 @@ test('serializes competing tabs, moves and releases leases', async () => {
     tabs: {
       onRemoved: { addListener() {} },
       sendMessage: async (id, m) => {
+        if (unreachable.has(id)) throw Error('The message port closed before a response.');
         if (!live.has(id))
           throw Error('Could not establish connection. Receiving end does not exist.');
         return { alive: live.get(id) === m.token };
       },
       get: async (id) => {
-        if (!live.has(id)) throw Error('missing');
+        if (!tabs.has(id)) throw Error('missing');
         return { id };
       },
     },
@@ -53,6 +56,9 @@ test('serializes competing tabs, moves and releases leases', async () => {
   await call(1, 'LOCK_RELEASE', null, 'a');
   assert.equal(stored['chat:y'], undefined);
   assert.equal(stored['chat:x'].tabId, 2);
+  unreachable.add(2);
+  assert.equal((await call(1, 'LOCK_ACQUIRE', 'chat:x', 'a')).ok, false);
+  unreachable.delete(2);
   live.delete(2);
   live.set(1, 'a');
   assert.equal((await call(1, 'LOCK_ACQUIRE', 'chat:x', 'a')).ok, true);

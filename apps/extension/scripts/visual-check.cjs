@@ -122,7 +122,9 @@ async function capture(client, folder, prefix, page, state, theme, width, height
     () =>
       evaluate(
         client,
-        'location.href === ' + JSON.stringify(url.href) + " && document.documentElement.dataset.previewReady === 'true'",
+        'location.href === ' +
+          JSON.stringify(url.href) +
+          " && document.documentElement?.dataset.previewReady === 'true'",
       ),
     page + '/' + state,
   );
@@ -135,8 +137,16 @@ async function capture(client, folder, prefix, page, state, theme, width, height
     assert.ok(await evaluate(client, "document.querySelector('#phase').textContent.length > 0"));
   } else {
     assert.equal(await evaluate(client, "document.querySelector('#delay').value"), '3');
+    if (prefix === 'after')
+      assert.ok(
+        await evaluate(client, "document.querySelector('.settings-footer').getBoundingClientRect().bottom <= innerHeight + 1"),
+        'Save actions must remain visible',
+      );
     if (state === 'invalid')
-      assert.equal(await evaluate(client, "document.querySelector('#message').getAttribute('aria-invalid')"), 'true');
+      assert.equal(
+        await evaluate(client, "document.querySelector('#message').getAttribute('aria-invalid')"),
+        'true',
+      );
   }
   const screenshot = await client.send('Page.captureScreenshot', {
     format: 'png',
@@ -151,7 +161,11 @@ async function main() {
   fs.rmSync(output, { recursive: true, force: true });
   const builds = [{ name: 'after', folder: prepare(dist, 'after'), width: 360 }];
   if (process.env.BASELINE_DIST) {
-    builds.unshift({ name: 'before', folder: prepare(process.env.BASELINE_DIST, 'before'), width: 380 });
+    builds.unshift({
+      name: 'before',
+      folder: prepare(process.env.BASELINE_DIST, 'before'),
+      width: 380,
+    });
   }
   fs.mkdirSync(output, { recursive: true });
   const profile = path.join(temp, 'profile');
@@ -170,7 +184,9 @@ async function main() {
     { stdio: 'ignore' },
   );
   let browserError;
-  browser.on('error', (error) => { browserError = error; });
+  browser.on('error', (error) => {
+    browserError = error;
+  });
   let client;
   try {
     const portFile = path.join(profile, 'DevToolsActivePort');
@@ -194,7 +210,9 @@ async function main() {
   }
 }
 
-main().catch((error) => {
-  console.error(error);
-  process.exitCode = 1;
-}).finally(() => fs.rmSync(temp, { recursive: true, force: true }));
+main()
+  .catch((error) => {
+    console.error(error);
+    process.exitCode = 1;
+  })
+  .finally(() => fs.rmSync(temp, { recursive: true, force: true }));
