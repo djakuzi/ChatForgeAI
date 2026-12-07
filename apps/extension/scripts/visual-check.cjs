@@ -194,6 +194,7 @@ async function main() {
     ],
     { stdio: 'ignore' },
   );
+  const browserClosed = new Promise((resolve) => browser.once('close', resolve));
   let browserError;
   browser.on('error', (error) => {
     browserError = error;
@@ -218,6 +219,7 @@ async function main() {
   } finally {
     client?.close();
     browser.kill();
+    await browserClosed;
   }
 }
 
@@ -226,4 +228,4 @@ main()
     console.error(error);
     process.exitCode = 1;
   })
-  .finally(() => fs.rmSync(temp, { recursive: true, force: true }));
+  .finally(() => fs.rmSync(temp, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }));

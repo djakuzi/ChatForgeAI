@@ -25,7 +25,9 @@ assert.equal(
 );
 
 const skillsDir = path.join(pluginDir, 'skills');
-const skills = fs.readdirSync(skillsDir, { withFileTypes: true }).filter((entry) => entry.isDirectory());
+const skills = fs
+  .readdirSync(skillsDir, { withFileTypes: true })
+  .filter((entry) => entry.isDirectory());
 assert.ok(skills.length > 0, 'No skills found');
 for (const skill of skills) {
   const skillDir = path.join(skillsDir, skill.name);
