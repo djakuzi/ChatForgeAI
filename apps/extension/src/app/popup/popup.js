@@ -20,13 +20,15 @@ function resolveSettings() {
   return automationSettings(globalSettings, override);
 }
 function render(status) {
-  latest = status;
+  if (!status) throw Error('Нет ответа контроллера');
+  const same = latest?.instanceId === status.instanceId;
+  latest = { ...status, logs: status.logs ? status.logs.slice(-40) : same ? latest?.logs || [] : [] };
   if (status?.route) {
     currentRoute = status.route;
     profileKey = sessionKey(currentRoute, tabId);
     settings = resolveSettings();
   }
-  view.render(status, busy, settings);
+  view.render(latest, busy, settings);
 }
 function fail(message) {
   latest = null;
@@ -41,7 +43,7 @@ async function update() {
   const version = requestVersion;
   updating = true;
   try {
-    const status = await send('STATUS');
+    const status = await send('STATUS', { logLimit: 40, logRevision: latest?.logRevision, logInstanceId: latest?.instanceId });
     if (version === requestVersion && !busy) render(status);
   } catch {
     if (version === requestVersion && !busy)
@@ -85,7 +87,7 @@ async function init() {
       target: { tabId },
       files: ['content.js'],
     });
-    render(await send('STATUS'));
+    render(await send('STATUS', { logLimit: 40 }));
     initialized = true;
   } catch {
     fail('Не удалось подключиться к странице. Обновите её и откройте расширение снова.');
@@ -99,6 +101,15 @@ $('#pause').addEventListener('click', () =>
 );
 $('#stop').addEventListener('click', () => command('STOP'));
 $('#clear').addEventListener('click', () => command('CLEAR_LOG'));
+$('#log-filter').addEventListener('change', (event) => view.setFilter(event.target.value));
+$('#copy-log').addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(view.copyText());
+    $('#log-notice').textContent = 'Скопировано.';
+  } catch {
+    $('#log-notice').textContent = 'Не удалось скопировать журнал.';
+  }
+});
 $('#dashboard').addEventListener('click', () => {
   chrome.tabs.create({ url: chrome.runtime.getURL('dashboard.html') });
 });

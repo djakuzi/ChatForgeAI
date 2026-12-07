@@ -4,6 +4,10 @@ function createPopupView() {
   const $ = (selector) => document.querySelector(selector);
   let checksKey = null;
   let logsKey = null;
+  let visibleLogs = [];
+  let currentLogs = [];
+  let totalLogs = 0;
+  let filter = 'all';
 
   function setText(selector, value) {
     const node = $(selector);
@@ -52,7 +56,7 @@ function createPopupView() {
     setText('#phase', heading);
     setText('#reason', description);
     $('#status-icon').dataset.tone = tone;
-    $('#status-icon').textContent = tone === 'warning' ? '!' : tone === 'success' ? '✓' : '●';
+
     $('#route').textContent =
       status.route && /\/c\/[^/]+\/?$/.test(status.route) ? 'Текущий чат' : 'Новый чат';
     $('#count').textContent =
@@ -90,8 +94,12 @@ function createPopupView() {
     $('#param-limit').textContent = `${shown.maxIterations} отправок`;
   }
 
-  function renderChecks(checks, problem) {
-    setText('#checks-summary', problem ? 'Есть проблема' : '');
+  function renderChecks(checks) {
+    const bad = checks.filter((check) => check.state === 'bad').length;
+    const ok = checks.filter((check) => check.state === 'ok').length;
+    const summary = $('#checks-summary');
+    setText('#checks-summary', bad ? 'Проблем: ' + bad : checks.length ? ok + ' / ' + checks.length : 'Нет данных');
+    summary.dataset.tone = bad ? 'warning' : ok && ok === checks.length ? 'success' : 'neutral';
     const key = JSON.stringify(checks);
     if (key === checksKey) return;
     checksKey = key;
@@ -99,58 +107,95 @@ function createPopupView() {
     list.replaceChildren();
     for (const check of checks) {
       const li = document.createElement('li');
+      li.dataset.state = check.state;
+      const row = document.createElement('div');
+      row.className = 'check-row';
       const icon = document.createElement('span');
-      const text = document.createElement('span');
-      const title = document.createElement('strong');
-      const detail = document.createElement('span');
-      icon.className = `check-icon check-${check.state}`;
+      icon.className = 'ui-icon check-' + check.state + ' icon-' + (check.state === 'ok' ? 'check' : check.state === 'bad' ? 'alert' : 'clock');
       icon.setAttribute('aria-hidden', 'true');
-      icon.textContent = check.state === 'ok' ? '✓' : check.state === 'bad' ? '!' : '·';
-      title.textContent = check.label;
-      detail.textContent = check.detail;
-      text.append(title, detail);
-      li.append(icon, text);
+      const label = document.createElement('span');
+      label.className = 'check-label';
+      label.textContent = check.label;
+      const state = document.createElement('span');
+      state.className = 'check-state';
+      state.textContent = check.state === 'ok' ? 'Готово' : check.state === 'bad' ? 'Проверьте' : 'Ожидание';
+      row.append(icon, label, state);
+      li.append(row);
+      if (check.state !== 'ok') {
+        const detail = document.createElement('p');
+        detail.className = 'check-detail';
+        detail.textContent = check.detail;
+        li.append(detail);
+      } else {
+        row.title = check.detail;
+      }
+      list.append(li);
+    }
+    if (!checks.length) {
+      const li = document.createElement('li');
+      li.textContent = 'Проверки пока недоступны.';
       list.append(li);
     }
   }
 
-  function renderLogs(logs) {
-    const key = JSON.stringify(logs);
+  function renderLogs(logs, count = logs.length) {
+    currentLogs = logs.slice(-40);
+    totalLogs = count;
+    const key = JSON.stringify([currentLogs, totalLogs, filter]);
     if (key === logsKey) return;
     logsKey = key;
+    visibleLogs = currentLogs.filter((entry) => filter === 'all' || (entry.level || 'info') === filter).reverse();
+    setText('#log-count', String(totalLogs));
+    $('#copy-log').disabled = !visibleLogs.length;
+    $('#clear').disabled = !totalLogs;
     const log = $('#log');
-    const scrollTop = log.scrollTop;
     log.replaceChildren();
-    for (const entry of [...logs].reverse()) {
+    for (const entry of visibleLogs) {
       const li = document.createElement('li');
       const time = document.createElement('time');
+      const icon = document.createElement('span');
       const message = document.createElement('span');
+      const level = ['warning', 'success', 'debug'].includes(entry.level) ? entry.level : 'info';
       time.textContent = new Date(entry.time).toLocaleTimeString();
+      icon.className = 'ui-icon log-level-' + level + ' icon-' + (level === 'warning' ? 'alert' : level === 'success' ? 'check' : 'info');
+      icon.setAttribute('aria-hidden', 'true');
       message.textContent = entry.message;
-      li.append(time, message);
+      message.title = { warning: 'Предупреждение', success: 'Успех', debug: 'Отладка', info: 'Информация' }[level];
+      li.append(time, icon, message);
       log.append(li);
     }
-    if (!logs.length) {
+    if (!visibleLogs.length) {
       const li = document.createElement('li');
-      li.textContent = 'Событий пока нет.';
+      li.className = 'log-empty';
+      const title = document.createElement('strong');
+      title.textContent = totalLogs ? 'Нет совпадений' : 'Журнал пуст';
+      const help = document.createElement('span');
+      help.textContent = totalLogs ? 'Выберите другой фильтр.' : 'События появятся после запуска.';
+      li.append(title, help);
       log.append(li);
     }
-    log.scrollTop = scrollTop;
   }
 
+  function setFilter(value) {
+    filter = value;
+    renderLogs(currentLogs, totalLogs);
+  }
+  function copyText() {
+    return visibleLogs.map((entry) => new Date(entry.time).toLocaleTimeString() + ' [' + (entry.level || 'info') + '] ' + entry.message).join('\n');
+  }
   function render(status, busy, settings) {
     const problem = status.checks.find((check) => check.state === 'bad');
     renderStatus(status, busy, settings, problem);
     renderParameters(status, settings);
-    renderChecks(status.checks, problem);
-    renderLogs(status.logs);
+    renderChecks(status.checks);
+    renderLogs(status.logs || [], status.logCount ?? status.logs?.length ?? 0);
+    $('#clear').disabled = busy || !totalLogs;
   }
 
   function fail(message) {
     $('#phase').textContent = 'Не удалось подключиться';
     $('#reason').textContent = message;
     $('#status-icon').dataset.tone = 'warning';
-    $('#status-icon').textContent = '!';
     $('#start').hidden = false;
     $('#start').disabled = true;
     $('#pause').hidden = true;
@@ -158,6 +203,8 @@ function createPopupView() {
     $('#confidence').textContent = '';
     $('#progress').hidden = true;
     setText('#count', '');
+    renderChecks([]);
+    renderLogs([], 0);
   }
-  return { render, fail };
+  return { render, fail, setFilter, copyText };
 }

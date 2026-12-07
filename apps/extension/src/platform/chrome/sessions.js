@@ -334,7 +334,7 @@
     } else if (message.action === 'LOG') {
       const tab = await target(message.id, message.route);
       const status = await send(tab.id, 'STATUS');
-      return { logs: (status?.logs || []).slice(-100) };
+      return { logs: (status?.logs || []).slice(-1000) };
     } else if (message.action === 'CLEAR_HISTORY') {
       await chrome.storage.local.set({ chatHistory: [] });
     } else throw Error('Неизвестная команда.');

@@ -238,7 +238,7 @@
   padding: 10px;
   border: 1px solid #aebbd2;
   border-radius: 6px;
-  background: #f2f5ff;
+  background: #f5f6f8;
 }
 .theme-preview i,
 .theme-preview b {
@@ -256,10 +256,10 @@
   background: #4056d6;
 }
 .preview-dark {
-  background: #1b2537;
+  background: #1e2229;
 }
 .preview-dark i {
-  background: #c1cce2;
+  background: #b5bdcb;
 }
 .preview-dark b {
   background: #93a6ff;
@@ -276,7 +276,7 @@
   align-items: center;
   gap: 12px;
   padding: 18px 0;
-  font-weight: 650;
+  font-weight: 600;
 }
 .advanced-content {
   padding: 0 0 22px;

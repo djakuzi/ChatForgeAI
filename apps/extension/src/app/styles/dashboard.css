@@ -193,6 +193,8 @@
   gap: 10px;
   max-height: 320px;
   overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--subtle) transparent;
   padding: 0;
   list-style: none;
   color: var(--muted);
@@ -214,7 +216,7 @@
   overflow: auto;
 }
 .manager-dialog::backdrop {
-  background: #10172599;
+  background: #15171c99;
 }
 .manager-dialog fieldset {
   min-width: 0;

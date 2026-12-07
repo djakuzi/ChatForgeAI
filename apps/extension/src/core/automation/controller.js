@@ -24,7 +24,8 @@
     verified = false,
     attemptUncertain = false;
   let lastReport = '',
-    reportSequence = 0;
+    reportSequence = 0,
+    logRevision = 0;
   const instanceId = crypto.randomUUID();
   const logs = [],
     localThreads = new Map();
@@ -46,9 +47,10 @@
   function keyFor(r) {
     return r.id ? `chat:${r.id}` : `new:${token}`;
   }
-  function add(message, detail = false) {
+  function add(message, detail = false, level = detail ? 'debug' : 'info') {
     if (detail && !settings.debug) return;
-    logs.push({ time: Date.now(), message });
+    logs.push({ time: Date.now(), message, level });
+    logRevision++;
     while (logs.length > settings.logLimit) logs.shift();
   }
   function setPhase(value) {
@@ -96,7 +98,7 @@
     pending = generation = manual = creation = null;
     attemptUncertain = attempt?.phase === 'submitted';
     releaseAttempt();
-    add(why);
+    add(why, false, /стоп-слово|лимит отправок/i.test(why) ? 'success' : why === 'Остановлено пользователем' ? 'info' : 'warning');
     if (old) releaseLease(old);
     token = null;
     route = null;
@@ -139,7 +141,7 @@
       lastReport = '';
     }
   }
-  function status() {
+  function status(options = {}) {
     report();
     let ctx;
     try {
@@ -154,7 +156,11 @@
       instanceId,
       reportSequence,
       verified,
-      logs: [...logs],
+      logRevision,
+      logCount: logs.length,
+      ...(options.logInstanceId === instanceId && options.logRevision === logRevision
+        ? {}
+        : { logs: logs.slice(-Math.max(1, Math.min(1000, Number(options.logLimit) || 1000))) }),
       route: ctx?.route.path || location.pathname,
       checks: ctx ? checks(ctx) : [],
       settings: { message: settings.message, delay: settings.delay, stopWord: settings.stopWord },
@@ -189,6 +195,7 @@
     verified = false;
     attemptUncertain = false;
     logs.length = 0;
+    logRevision++;
     report();
     let lease;
     try {
@@ -392,7 +399,7 @@
       if (ctx.state === 'in_progress' || (ctx.key && ctx.key !== attempt.key)) {
         iterations++;
         verified = true;
-        add(`Отправка подтверждена интерфейсом: ${iterations}/${settings.maxIterations}.`);
+        add(`Отправка подтверждена интерфейсом: ${iterations}/${settings.maxIterations}.`, false, 'success');
         manual = { path: ctx.route.path, key: attempt.key, expires: now + settings.uiTimeout };
         releaseAttempt();
         clock();
@@ -577,7 +584,7 @@
       return;
     }
     if (m?.type === 'STATUS') {
-      respond(status());
+      respond(status(m));
       return;
     }
     if (
@@ -610,6 +617,7 @@
     }
     if (m?.type === 'CLEAR_LOG') {
       logs.length = 0;
+    logRevision++;
       respond(status());
     }
   });
