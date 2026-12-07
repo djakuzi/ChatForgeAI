@@ -217,8 +217,11 @@ async function main() {
       }
     }
   } finally {
-    client?.close();
-    browser.kill();
+    if (client) {
+      await Promise.race([client.send('Browser.close').catch(() => {}), sleep(1000)]);
+      client.close();
+    }
+    if (browser.exitCode === null && browser.signalCode === null) browser.kill();
     await browserClosed;
   }
 }
@@ -228,4 +231,13 @@ main()
     console.error(error);
     process.exitCode = 1;
   })
-  .finally(() => fs.rmSync(temp, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }));
+  .finally(() => {
+    try {
+      fs.rmSync(temp, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+    } catch (error) {
+      // Chrome subprocesses may finish writing after the browser exits.
+      // Cleanup of temporary fixture files must not hide a successful or failed UI check.
+      if (!['ENOTEMPTY', 'EBUSY'].includes(error.code)) throw error;
+      console.warn('Temporary visual profile could not be removed:', error.message);
+    }
+  });

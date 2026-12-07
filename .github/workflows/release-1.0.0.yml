@@ -29,7 +29,8 @@ jobs:
           node-version: 22
       - run: npm ci
       - run: npm run verify
-      - run: npm run visual:check
+      - name: Verify the browser fixture and graceful shutdown
+        run: npm run visual:check
         env:
           CHROME_BIN: google-chrome
       - uses: actions/upload-artifact@v4
