@@ -53,3 +53,6 @@
 Выполнить `npm run verify`. Для UI — визуальный стенд и сравнение состояний. Для DOM и отправки — отдельный тестовый чат Chrome. Явно указать, какие проверки фактически выполнены.
 
 При изменении менеджера сохранять независимый lease-мьютекс, проверять route перед START, не переигрывать неоднозначный запуск, не возвращать состояние из устаревшего отчёта. Не переносить содержимое ответов в менеджер. Новые host permissions только опционально на chatgpt.com; alarms используется только для одноразового запуска очереди.
+
+
+Не добавлять корневой manifest. dist содержит только runtime-файлы из allowlist; визуальные артефакты — artifacts/visual. Обязательны [бюджет сборки](../../docs/apps/extension/performance/sections/bundleSize.md), [правила компонентов](../../docs/apps/extension/interface/rules/componentRule.md) и [layout popup](../../docs/apps/extension/interface/rules/popupLayoutRule.md).

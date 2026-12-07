@@ -1,0 +1,3 @@
+# Аккордеоны
+
+Нативные details/summary сохраняют клавиатурное раскрытие, семантику и открытое состояние. Заголовок — одна строка с названием, кратким статусом и SVG-chevron. Иконка поворачивается только при open; не использовать Unicode-стрелки, декоративные круги и отдельные кнопки внутри summary. Hover и focus-visible обязательны; reduced-motion отключает переход. Секции независимы, при необходимости раскрываются обе. Принцип progressive disclosure: [Primer](https://primer.style/product/ui-patterns/progressive-disclosure/) и [Radix](https://www.radix-ui.com/primitives/docs/components/accordion).
