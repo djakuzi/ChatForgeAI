@@ -27,7 +27,7 @@ jobs:
           node-version: 22
       - name: Build before and after
         run: |
-          git worktree add --detach "$RUNNER_TEMP/before" 3.0.0
+          git worktree add --detach "$RUNNER_TEMP/before" 3.1.0
           node "$RUNNER_TEMP/before/apps/extension/scripts/build.cjs"
           node apps/extension/scripts/build.cjs
       - name: Capture actual HTML and CSS
