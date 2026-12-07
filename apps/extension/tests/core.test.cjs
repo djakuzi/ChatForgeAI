@@ -2,8 +2,8 @@ const {test} = require('node:test');
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
 const fs = require('node:fs');
-const shared = fs.readFileSync('src/shared.js', 'utf8');
-const content = fs.readFileSync('src/content.js', 'utf8');
+const shared = fs.readFileSync('src/core/settings/settings.js', 'utf8');
+const content = fs.readFileSync('dist/content.js', 'utf8');
 
 test('settings validation and last non-empty line matching', () => {
   const c=vm.createContext({}); vm.runInContext(shared,c);
@@ -62,4 +62,17 @@ test('pause delays sending and resumes with a fresh delay',async()=>{
 test('stops on manual cancellation without sending',async()=>{
   const f=fixture();await f.message('START',{delay:0,uiTimeout:3000});f.setState('cancelled');f.tick();
   const s=await f.message('STATUS');assert.equal(s.mode,'stopped');assert.match(s.reason,/прервана/);assert.equal(f.clicks,0);
+});
+
+test('refuses to start when the composer contains a draft',async()=>{
+  const f=fixture();f.setValue('Неотправленный текст');
+  const status=await f.message('START',{delay:0,uiTimeout:3000});
+  assert.equal(status.mode,'stopped');assert.equal(f.clicks,0);
+  assert.match(status.checks.find(item=>item.label==='Поле ввода').detail,/черновик/);
+});
+
+test('does not send an old completed answer on start',async()=>{
+  const f=fixture();const status=await f.message('START',{delay:0,uiTimeout:3000});
+  assert.equal(status.mode,'running');f.tick();await new Promise(r=>setImmediate(r));
+  assert.equal(f.clicks,0);await f.message('STOP');
 });

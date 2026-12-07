@@ -20,7 +20,7 @@ async function init() {
   const [tab]=await chrome.tabs.query({active:true,currentWindow:true});
   if(!tab?.id || !tab.url || !/^https:\/\/chatgpt\.com(?:\/|$)/.test(tab.url)){fail('Откройте обычный чат или чат проекта на chatgpt.com.');return;}
   tabId=tab.id;
-  try { await chrome.scripting.executeScript({target:{tabId},files:['src/shared.js','src/content.js']});render(await send('STATUS')); }
+  try { await chrome.scripting.executeScript({target:{tabId},files:[chrome.runtime.getManifest().background.service_worker.startsWith('apps/extension/dist/') ? 'apps/extension/dist/content.js' : 'content.js']});render(await send('STATUS')); }
   catch {fail('Не удалось подключиться к странице. Обновите её и откройте расширение снова.');}
 }
 $('#start').addEventListener('click',()=>command('START',{settings}));$('#pause').addEventListener('click',()=>command(latest?.mode==='paused'?'RESUME':'PAUSE'));$('#stop').addEventListener('click',()=>command('STOP'));$('#clear').addEventListener('click',()=>command('CLEAR_LOG'));$('#options').addEventListener('click',()=>chrome.runtime.openOptionsPage());$('#edit-settings').addEventListener('click',()=>chrome.runtime.openOptionsPage());

@@ -10,3 +10,4 @@ dist/
 .vscode/*
 !.vscode/extensions.json
 .DS_Store
+apps/extension/dist/

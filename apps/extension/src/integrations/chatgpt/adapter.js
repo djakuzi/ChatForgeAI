@@ -1,0 +1,57 @@
+'use strict';
+function createChatGptAdapter({localThreads, getCreation}) {
+  const S = {
+    form:'form[data-chatgpt-composer]', editor:'[data-composer-markdown][contenteditable="true"]',
+    thread:'[data-chatgpt-conversation-selection-target]', map:'[data-map-composer-conversation]',
+    turn:'[data-turn-key]', state:'[data-talvt-turn-state]',
+    body:'[data-final-response] [data-response-body], [data-final-response][data-response-body]',
+    send:'button[type="submit"]',
+    stop:'[data-testid="stop-button"], button[aria-label="Остановить"], button[aria-label="Stop"], button[aria-label="Stop generating"], button[aria-label="Остановить генерацию"]',
+    modal:'[aria-modal="true"], [role="alertdialog"], dialog[open], [role="dialog"][data-state="open"]:not([aria-modal="false"])',
+    notice:'[role="alert"], [role="status"], [aria-live="assertive"]'
+  };
+  const interrupted = new Set(['cancelled','canceled','error','failed','interrupted','blocked','incomplete']);
+  const serviceNotice = /rate limit|usage limit|message limit|try again|something went wrong|network error|error generating|confirm (?:this|the) action|лимит|попробуйте (?:снова|позже|ещё раз)|произошла ошибка|ошибка (?:сети|генерации)|подтвердите действие/i;
+  const action = /^(?:allow(?: once| always)?|always allow|deny|approve|reject|confirm|retry|try again|разрешить(?: один раз| всегда)?|отклонить|подтвердить|повторить попытку)(?:[.!…])?$/i;
+  const visible = el => Boolean(el?.isConnected && !el.closest('[hidden], [inert], [aria-hidden="true"]') && el.getClientRects().length && getComputedStyle(el).visibility === 'visible');
+  const all = (root, selector) => Array.from(root.querySelectorAll(selector)).filter(visible);
+  function path() { const pathname=location.pathname.replace(/\/+$/,'') || '/'; const raw=pathname.match(/\/c\/([^/]+)$/)?.[1]; let id=raw || null; try { if(raw) id=decodeURIComponent(raw); } catch {} return {path:pathname,id}; }
+  function allowed(p) { return p === '/' || /^\/c\/[^/]+$/.test(p) || /^\/g\/[^/]+(?:\/c\/[^/]+)?$/.test(p); }
+  function context() {
+    const r=path(), area=document.querySelector('[data-app-shell-active-page="true"]') || document;
+    const forms=all(area,S.form), threads=all(area,S.thread); let id=r.id;
+    if (r.id && !threads.some(n=>n.getAttribute('data-chatgpt-conversation-selection-target')===id)) {
+      id=localThreads.get(r.path);
+      if (!id && getCreation()?.path===r.path && Date.now()<getCreation().expires) {
+        const local=threads.map(n=>n.getAttribute('data-chatgpt-conversation-selection-target')).filter(v=>v?.startsWith('local-chatgpt:') && !getCreation().previous.has(v));
+        if(local.length===1 && forms.some(f=>f.closest(S.map)?.getAttribute('data-map-composer-conversation')===local[0])) { id=local[0]; localThreads.set(r.path,id); }
+      }
+    }
+    const matchingThreads=id ? threads.filter(n=>n.getAttribute('data-chatgpt-conversation-selection-target')===id) : [];
+    const matchingForms=id ? forms.filter(f=>f.closest(S.map)?.getAttribute('data-map-composer-conversation')===id) : forms.filter(f=>!f.closest(S.map));
+    const thread=matchingThreads.length===1?matchingThreads[0]:null, form=matchingForms.length===1?matchingForms[0]:null;
+    const editors=form?all(form,S.editor):[], turn=thread && all(thread,S.turn).at(-1);
+    const states=turn?[turn,...turn.querySelectorAll(S.state)].map(n=>n.getAttribute('data-talvt-turn-state')).filter(Boolean):[];
+    return {route:r,id,thread,form,editor:editors.length===1?editors[0]:null,turn,key:turn?.getAttribute('data-turn-key') || null,state:states.length===1?states[0]:null,busy:Boolean(form && all(form,S.stop).length)};
+  }
+  function text(editor) { return (editor?.textContent || '').replace(/[\u200B\uFEFF]/g,''); }
+  function draft(editor) { return Boolean(text(editor) || editor?.querySelector('[contenteditable="false"], img, video, audio, [data-type="mention"]')); }
+  function blocked(ctx) {
+    if (all(document,S.modal).length) return 'Открыто окно, требующее внимания. Закройте его и запустите снова.';
+    if (all(document,S.notice).some(n=>serviceNotice.test(n.innerText))) return 'Обнаружена ошибка, ограничение сервиса или запрос подтверждения. Проверьте чат.';
+    if (ctx.turn && all(ctx.turn,'button, input, select, textarea, [role="button"]').some(n=>n.matches('input, select, textarea, button[type="submit"]') || action.test((n.getAttribute('aria-label') || n.innerText || '').trim()))) return 'Ответ требует действия пользователя или повторной попытки. Проверьте чат.';
+    return null;
+  }
+  function checks(ctx=context()) {
+    const problem=blocked(ctx), supported=location.hostname==='chatgpt.com' && allowed(ctx.route.path);
+    return [
+      {label:'Страница ChatGPT',state:supported?'ok':'bad',detail:supported?'Поддерживаемый адрес':'Откройте обычный чат или чат проекта на chatgpt.com.'},
+      {label:'Текущий диалог',state:!supported?'bad':ctx.route.id?(ctx.thread?'ok':'bad'):'wait',detail:ctx.route.id?(ctx.thread?'Диалог определён':'Не удалось однозначно определить диалог. Дождитесь загрузки.'):'Новый чат: ожидается первое сообщение.'},
+      {label:'Поле ввода',state:!ctx.editor?'bad':draft(ctx.editor)?'bad':'ok',detail:!ctx.editor?'Поле не найдено или недоступно. Дождитесь загрузки.':draft(ctx.editor)?'В поле есть черновик или вложение. Сохраните или отправьте его самостоятельно.':'Пустое поле найдено.'},
+      {label:'Состояние генерации',state:ctx.state || ctx.busy?'ok':'wait',detail:ctx.state?`Обнаружено состояние: ${ctx.state}.`:ctx.busy?'Обнаружена кнопка остановки.':'Пока не подтверждено; проверится во время ответа.'},
+      {label:'Финальный ответ',state:ctx.turn && all(ctx.turn,S.body).length?'ok':'wait',detail:ctx.turn && all(ctx.turn,S.body).length?'Область ответа найдена.':'Пока не обнаружен завершённый ответ.'},
+      {label:'Ошибки и подтверждения',state:problem?'bad':'ok',detail:problem || 'Видимых блокировок не обнаружено.'}
+    ];
+  }
+  return {S, interrupted, visible, all, path, allowed, context, text, draft, blocked, checks};
+}

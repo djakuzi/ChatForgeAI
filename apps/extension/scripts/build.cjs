@@ -1,0 +1,19 @@
+'use strict';
+const fs = require('node:fs');
+const path = require('node:path');
+const root = path.resolve(__dirname, '..');
+const out = path.join(root, 'dist');
+const read = file => fs.readFileSync(path.join(root, file), 'utf8');
+function write(file, content) { const dest=path.join(out,file); fs.mkdirSync(path.dirname(dest),{recursive:true}); fs.writeFileSync(dest,content); }
+fs.rmSync(out,{recursive:true,force:true});
+write('manifest.json',read('manifest.json'));
+write('content.js',['src/core/settings/settings.js','src/integrations/chatgpt/adapter.js','src/core/automation/controller.js'].map(read).join('\n'));
+write('background.js',read('src/platform/chrome/background.js'));
+for(const view of ['popup','options']) {
+  write(`${view}.html`,read(`src/app/${view}/${view}.html`).replace('ui.css','ui.css').replace('shared.js','settings.js'));
+  write(`${view}.js`,read(`src/app/${view}/${view}.js`));
+}
+write('settings.js',read('src/core/settings/settings.js'));
+write('ui.css',read('src/app/styles/ui.css'));
+for (const name of fs.readdirSync(path.join(root,'assets'))) if(name.endsWith('.png')) write(`icons/${name}`,fs.readFileSync(path.join(root,'assets',name)));
+console.log('Расширение собрано: apps/extension/dist');

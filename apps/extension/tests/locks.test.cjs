@@ -6,7 +6,7 @@ const fs = require('node:fs');
 test('serializes competing tabs, moves and releases leases',async()=>{
   let listener, stored={}, live=new Map([[1,'a'],[2,'b']]);
   const chrome={storage:{session:{get:async()=>({locks:structuredClone(stored)}),set:async o=>{stored=structuredClone(o.locks)}}},runtime:{onMessage:{addListener:fn=>listener=fn}},tabs:{onRemoved:{addListener(){}},sendMessage:async(id,m)=>({alive:live.get(id)===m.token}),get:async id=>{if(!live.has(id))throw Error('missing');return {id}}}};
-  vm.runInNewContext(fs.readFileSync('src/background.js','utf8'),{chrome,Promise,Object});
+  vm.runInNewContext(fs.readFileSync('src/platform/chrome/background.js','utf8'),{chrome,Promise,Object});
   const call=(tab,type,key,token)=>new Promise(resolve=>listener({type,key,token},{tab:{id:tab},frameId:0},resolve));
   const results=await Promise.all([call(1,'LOCK_ACQUIRE','chat:x','a'),call(2,'LOCK_ACQUIRE','chat:x','b')]);
   assert.equal(results.filter(x=>x.ok).length,1);assert.equal(results[1].ok,false);

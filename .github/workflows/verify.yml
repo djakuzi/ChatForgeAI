@@ -17,6 +17,9 @@ jobs:
   verify:
     name: Extension checks
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/extension
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -24,7 +27,5 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Check extension files
-        run: node scripts/verify.cjs
-      - name: Run tests
-        run: node --test tests/*.test.cjs
+      - name: Verify extension
+        run: npm run verify

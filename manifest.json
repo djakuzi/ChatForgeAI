@@ -3,8 +3,29 @@
   "name": "ChatGPT Auto Continue",
   "version": "1.0.0",
   "description": "Продолжает текущий диалог ChatGPT после завершения ответа.",
-  "permissions": ["activeTab", "scripting", "storage"],
-  "background": { "service_worker": "src/background.js" },
-  "action": { "default_title": "ChatGPT Auto Continue", "default_popup": "src/popup.html" },
-  "options_page": "src/options.html"
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "storage"
+  ],
+  "background": {
+    "service_worker": "apps/extension/dist/background.js"
+  },
+  "action": {
+    "default_title": "ChatGPT Auto Continue",
+    "default_popup": "apps/extension/dist/popup.html",
+    "default_icon": {
+      "16": "apps/extension/dist/icons/icon-16.png",
+      "32": "apps/extension/dist/icons/icon-32.png",
+      "48": "apps/extension/dist/icons/icon-48.png",
+      "128": "apps/extension/dist/icons/icon-128.png"
+    }
+  },
+  "options_page": "apps/extension/dist/options.html",
+  "icons": {
+    "16": "apps/extension/dist/icons/icon-16.png",
+    "32": "apps/extension/dist/icons/icon-32.png",
+    "48": "apps/extension/dist/icons/icon-48.png",
+    "128": "apps/extension/dist/icons/icon-128.png"
+  }
 }
