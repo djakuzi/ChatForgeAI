@@ -9,6 +9,8 @@
     sessions: {},
     queue: [],
     profiles: {},
+    tempProfiles: {},
+    revision: 0,
     presets: {},
     history: [],
     settings: {},
@@ -54,11 +56,13 @@
     if (!result || result.error) throw Error(result?.error || 'Нет ответа от менеджера.');
     return result;
   }
+  function profileFor(tab) {
+    const key = sessionKey(tab.route, tab.id);
+    const profile = key.startsWith('tab:') ? data.tempProfiles?.[key] : data.profiles[key];
+    return key.startsWith('tab:') && profile?.route !== tab.route ? undefined : profile;
+  }
   function effective(tab) {
-    return automationSettings(
-      data.settings,
-      data.profiles[sessionKey(tab.route, tab.id)]?.settings,
-    );
+    return automationSettings(data.settings, profileFor(tab)?.settings);
   }
   function mode(tab) {
     if (data.queue.some((item) => item.id === tab.id)) return 'queued';
@@ -70,7 +74,7 @@
     return session.mode;
   }
   function name(tab) {
-    return data.profiles[sessionKey(tab.route, tab.id)]?.name || tab.title || 'ChatGPT';
+    return profileFor(tab)?.name || tab.title || 'ChatGPT';
   }
   function controls() {
     const ids = data.tabs.filter((tab) => selected.has(tab.id));
@@ -252,9 +256,12 @@
         row.append(
           element('span', profile.name || 'Чат ' + id.slice(0, 8)),
           button('Открыть', () =>
-            chrome.tabs.create({ url: 'https://chatgpt.com/c/' + encodeURIComponent(id) }),
+            chrome.tabs.create({ url: 'https://chatgpt.com' + (profile.route || '/c/' + encodeURIComponent(id)) }),
           ),
         );
+        row.append(button('Удалить', async () => {
+          try { await request('FORGET', { key }); await refresh(); } catch (error) { message(error.message); }
+        }));
         return row;
       }),
     );
@@ -272,7 +279,11 @@
     loading = true;
     try {
       permission = await chrome.permissions.contains({ origins });
-      data = await request('LIST');
+      const incoming = await request('LIST');
+      if ((incoming.revision || 0) < (data.revision || 0)) {
+        Object.assign(incoming, { sessions: data.sessions, queue: data.queue, tempProfiles: data.tempProfiles, revision: data.revision });
+      }
+      data = incoming;
       applyTheme(data.settings.theme || DEFAULTS.theme);
       if (!$('#scheduler').contains(document.activeElement)) {
         $('#parallel-limit').value = data.config.limit;
@@ -318,7 +329,7 @@
   }
   function edit(tab) {
     editing = tab;
-    const profile = data.profiles[sessionKey(tab.route, tab.id)];
+    const profile = profileFor(tab);
     $('#chat-name').value = profile?.name || '';
     $('#inherit').checked = !profile?.settings;
     $('#profile-fields').disabled = $('#inherit').checked;
@@ -402,11 +413,7 @@
       action(type, [...selected]),
     );
   }
-  $('#stop-all').addEventListener('click', () =>
-    action('STOP', [
-      ...new Set([...Object.keys(data.sessions).map(Number), ...data.queue.map((item) => item.id)]),
-    ]),
-  );
+  $('#stop-all').addEventListener('click', () => action('STOP_ALL', []));
   $('#scheduler').addEventListener('submit', async (event) => {
     event.preventDefault();
     try {
@@ -446,7 +453,7 @@
     }
   });
   chrome.storage.onChanged.addListener((changes, area) => {
-    if (area === 'session' && changes.manager?.newValue) {
+    if (area === 'session' && changes.manager?.newValue && (changes.manager.newValue.revision || 0) >= (data.revision || 0)) {
       Object.assign(data, changes.manager.newValue);
       render();
     }

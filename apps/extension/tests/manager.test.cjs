@@ -241,3 +241,27 @@ test('revoking access cancels queue and stops managed runs', async () => {
   assert.equal(f.session.manager.sessions[1].mode, 'stopped');
   assert.match((await f.call('START', { ids: [2] })).error, /Разрешите/);
 });
+
+
+test('temporary chat settings do not survive tab removal or browser restart', async () => {
+  const f = fixture(1);
+  f.records.get(1).url = 'https://chatgpt.com/';
+  await f.call('PROFILE', { id: 1, route: '/', name: 'Temporary', settings: { message: 'Temporary' } });
+  assert.equal(f.local.chatProfiles, undefined);
+  assert.equal(f.session.manager.tempProfiles['tab:1'].name, 'Temporary');
+  f.records.delete(1);
+  f.events.remove(1);
+  await f.flush();
+  assert.equal(f.session.manager.tempProfiles['tab:1'], undefined);
+});
+
+test('stop all clears pending work even when no selected tabs are supplied', async () => {
+  const f = fixture(5, 1);
+  await f.call('START', { ids: [1, 2, 3, 4, 5] });
+  await f.flush();
+  await f.call('STOP_ALL');
+  await f.flush();
+  assert.equal(f.starts.length, 1);
+  assert.equal(f.session.manager.queue.length, 0);
+  assert.equal(f.session.manager.sessions[1].mode, 'stopped');
+});

@@ -101,8 +101,8 @@
     route = null;
     report();
   }
-  function report() {
-    const snapshot = {
+  function snapshot() {
+    return {
       mode,
       phase,
       reason,
@@ -111,18 +111,28 @@
       route: path().path,
       attemptUncertain: attemptUncertain || attempt?.phase === 'submitted',
     };
-    const signature = JSON.stringify(snapshot);
+  }
+  function report() {
+    if (moving) return;
+    const current = snapshot();
+    const signature = JSON.stringify(current);
     if (signature === lastReport) return;
     lastReport = signature;
-    reportSequence++;
+    const sequence = ++reportSequence;
     try {
       chrome.runtime
         .sendMessage({
           type: 'SESSION_REPORT',
-          snapshot: { ...snapshot, instanceId, reportSequence },
+          snapshot: { ...current, instanceId, reportSequence },
         })
-        .catch(() => {});
-    } catch {}
+        .then((result) => {
+          if (result?.ok === false && reportSequence === sequence) lastReport = '';
+        }, () => {
+          if (reportSequence === sequence) lastReport = '';
+        });
+    } catch {
+      lastReport = '';
+    }
   }
   function status() {
     report();
@@ -552,6 +562,11 @@
   chrome.runtime.onMessage.addListener((m, _sender, respond) => {
     if (m?.type === 'LEASE_PING') {
       respond({ alive: token === m.token && mode !== 'stopped' });
+      return;
+    }
+    if (m?.type === 'SESSION_STATUS') {
+      report();
+      respond({ ...snapshot(), instanceId, reportSequence });
       return;
     }
     if (m?.type === 'STATUS') {

@@ -12,6 +12,7 @@ test('an old STATUS reply cannot overwrite a command or start a second poll', as
   const chrome = {
     storage: {
       local: { get: async () => ({}) },
+      session: { get: async () => ({}) },
       onChanged: { addListener() {} },
     },
     tabs: {

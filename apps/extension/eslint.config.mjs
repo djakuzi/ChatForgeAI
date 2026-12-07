@@ -40,6 +40,7 @@ export default [
       'src/core/settings/settings.js',
       'src/core/automation/turn.js',
       'src/core/automation/policy.js',
+      'src/core/sessions/model.js',
       'src/integrations/chatgpt/adapter.js',
       'src/integrations/chatgpt/composer.js',
       'src/integrations/chatgpt/observer.js',

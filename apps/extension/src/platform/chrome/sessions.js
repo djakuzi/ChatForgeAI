@@ -17,10 +17,13 @@
         sessions: {},
         queue: [],
         nextAt: 0,
+        revision: 0,
+        tempProfiles: {},
       }
     );
   }
   async function save(state) {
+    state.revision = (state.revision || 0) + 1;
     await chrome.storage.session.set({ manager: state });
   }
   async function preferences() {
@@ -92,11 +95,22 @@
       history.unshift({ ...next, route: previous.route, endedAt: Date.now() });
       await chrome.storage.local.set({ chatHistory: history.slice(0, 50) });
     }
+    const previousKey = sessionKey(previous?.route, id);
+    const nextKey = sessionKey(next.route, id);
+    const temporary = state.tempProfiles?.['tab:' + id];
+    if (temporary && previous?.instanceId === next.instanceId && activeMode(previous?.mode) && activeMode(next.mode) && previousKey.startsWith('tab:') && nextKey.startsWith('chat:')) {
+      const { profiles } = await preferences();
+      if (!Object.hasOwn(profiles, nextKey)) {
+        profiles[nextKey] = { ...temporary, route: next.route };
+        await chrome.storage.local.set({ chatProfiles: Object.fromEntries(Object.entries(profiles).slice(-200)) });
+      }
+      delete state.tempProfiles['tab:' + id];
+    }
     state.sessions[id] = next;
     if (activeMode(next.mode)) state.queue = state.queue.filter((item) => item.id !== Number(id));
   }
   async function arm(state) {
-    const { config } = await preferences();
+    const config = managerConfig((await chrome.storage.local.get('managerConfig')).managerConfig);
     const candidate = queueCandidate(state.queue, state.sessions, config.limit);
     const when = candidate ? state.nextAt : null;
     if (timer !== null && timerAt === when) return;
@@ -127,6 +141,7 @@
     // Persist removal before sending: no replay after worker failure.
     await save(state);
     try {
+      if (!(await chrome.permissions.contains({ origins: ['https://chatgpt.com/*'] }))) throw Error('Доступ к ChatGPT отозван.');
       await target(item.id, item.route);
       await connect(item.id);
       await target(item.id, item.route);
@@ -180,7 +195,7 @@
       }
       if (!activeMode(state.sessions[id].mode)) continue;
       try {
-        const status = await send(Number(id), 'STATUS');
+        const status = await send(Number(id), 'SESSION_STATUS');
         if (status) await record(state, id, status);
         else throw Error('Нет ответа');
       } catch {
@@ -209,16 +224,26 @@
         : automationSettings(prefs.settings, message.settings);
       const error = settings && validateSettings(settings);
       if (error) throw Error(error);
-      if (message.remove) delete prefs.profiles[key];
+      const profiles = key.startsWith('tab:') ? (state.tempProfiles ||= {}) : prefs.profiles;
+      if (message.remove) delete profiles[key];
       else
-        prefs.profiles[key] = {
+        profiles[key] = {
           name: String(message.name || '')
             .trim()
             .slice(0, 100),
           settings,
+          route: message.route,
         };
-      const entries = Object.entries(prefs.profiles);
-      await chrome.storage.local.set({ chatProfiles: Object.fromEntries(entries.slice(-200)) });
+      if (key.startsWith('chat:')) {
+        const entries = Object.entries(profiles);
+        await chrome.storage.local.set({ chatProfiles: Object.fromEntries(entries.slice(-200)) });
+      } else {
+        state.tempProfiles = Object.fromEntries(Object.entries(profiles).slice(-100));
+      }
+    } else if (message.action === 'FORGET') {
+      if (typeof message.key !== 'string' || !message.key.startsWith('chat:')) throw Error('Некорректный чат.');
+      delete prefs.profiles[message.key];
+      await chrome.storage.local.set({ chatProfiles: prefs.profiles });
     } else if (message.action === 'PRESET') {
       const name = String(message.name || '')
         .trim()
@@ -243,7 +268,9 @@
       const available = await tabs();
       if (!(await chrome.permissions.contains({ origins: ['https://chatgpt.com/*'] })))
         throw Error('Разрешите доступ к ChatGPT.');
-      for (const id of [...new Set(message.ids || [])].slice(0, 20)) {
+      const ids = [...new Set(message.ids || [])];
+      if (ids.length > 100) throw Error('Выберите не более 100 чатов за один запуск.');
+      for (const id of ids) {
         const tab = available.find((item) => item.id === id);
         if (
           !tab ||
@@ -260,21 +287,24 @@
           )
         )
           continue;
-        const settings = automationSettings(prefs.settings, prefs.profiles[key]?.settings);
+        const profile = key.startsWith('tab:') ? state.tempProfiles?.[key] : prefs.profiles[key];
+        const settings = automationSettings(prefs.settings, profile?.settings);
         const error = validateSettings(settings);
         if (error) throw Error(error);
         if (state.queue.length >= 100) throw Error('Очередь заполнена.');
         state.queue.push({ id, route: tab.route, settings });
       }
-    } else if (['PAUSE', 'RESUME', 'STOP'].includes(message.action)) {
-      const ids = [...new Set(message.ids || [])].slice(0, 100);
-      if (message.action === 'STOP')
-        state.queue = state.queue.filter((item) => !ids.includes(item.id));
+    } else if (['PAUSE', 'RESUME', 'STOP', 'STOP_ALL'].includes(message.action)) {
+      const type = message.action === 'STOP_ALL' ? 'STOP' : message.action;
+      const ids = message.action === 'STOP_ALL' ? Object.keys(state.sessions).map(Number) : [...new Set(message.ids || [])];
+      if (message.action === 'STOP_ALL') state.queue = [];
+      else if (type === 'STOP') state.queue = state.queue.filter((item) => !ids.includes(item.id));
+      await save(state);
       for (const id of ids) {
         const session = state.sessions[id];
         if (!session || !activeMode(session.mode)) continue;
         try {
-          const status = await send(id, message.action);
+          const status = await send(id, type);
           if (!status) throw Error('Нет ответа');
           await record(state, id, status);
         } catch {
@@ -298,11 +328,12 @@
       serial(async () => {
         const state = await load();
         const snapshot = summary(message.snapshot || {});
-        if (
-          !chatRoute('https://chatgpt.com' + snapshot.route) ||
-          (sender.documentLifecycle && sender.documentLifecycle !== 'active')
-        )
-          return;
+        if (sender.documentLifecycle && sender.documentLifecycle !== 'active') return;
+        if (!chatRoute('https://chatgpt.com' + snapshot.route)) {
+          const previous = state.sessions[sender.tab.id];
+          if (snapshot.mode !== 'stopped' || !previous || previous.instanceId !== snapshot.instanceId) return;
+          snapshot.route = previous.route;
+        }
         // Report from an old document must not recreate a removed tab.
         try {
           const tab = await chrome.tabs.get(sender.tab.id);
@@ -340,6 +371,7 @@
         });
       }
       delete state.sessions[id];
+      if (state.tempProfiles) delete state.tempProfiles['tab:' + id];
       state.queue = state.queue.filter((item) => item.id !== id);
       await save(state);
       await arm(state);
@@ -353,7 +385,10 @@
         const state = await load();
         const route = chatRoute(change.url);
         const next = state.queue.filter((item) => item.id !== id || item.route === route);
-        if (next.length === state.queue.length) return;
+        const temporary = state.tempProfiles?.['tab:' + id];
+        const migrating = activeMode(state.sessions[id]?.mode) && temporary && sessionKey(route, id).startsWith('chat:');
+        if (temporary && temporary.route !== route && !migrating) delete state.tempProfiles['tab:' + id];
+        else if (next.length === state.queue.length) return;
         state.queue = next;
         await save(state);
         await arm(state);

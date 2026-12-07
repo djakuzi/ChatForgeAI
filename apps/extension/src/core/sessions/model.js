@@ -14,7 +14,8 @@ function sessionKey(route, tabId) {
   const match = route?.match(/\/c\/([^/]+)$/);
   if (!match) return 'tab:' + tabId;
   try {
-    return 'chat:' + decodeURIComponent(match[1]);
+    const id = decodeURIComponent(match[1]);
+    return id.startsWith('local-chatgpt:') ? 'tab:' + tabId : 'chat:' + id;
   } catch {
     return 'chat:' + match[1];
   }
@@ -23,8 +24,8 @@ function activeMode(mode) {
   return ['starting', 'running', 'paused'].includes(mode);
 }
 function managerConfig(input = {}) {
-  const limit = Number(input.limit);
-  const stagger = Number(input.stagger);
+  const limit = Number(input?.limit);
+  const stagger = Number(input?.stagger);
   return {
     limit: Number.isInteger(limit) && limit >= 1 && limit <= 20 ? limit : 3,
     stagger: Number.isInteger(stagger) && stagger >= 0 && stagger <= 60000 ? stagger : 2000,

@@ -8,14 +8,22 @@ let tabId,
   profileKey = null,
   globalSettings = {},
   profiles = {},
+  tempProfiles = {},
+  currentRoute = null,
   settings = { ...DEFAULTS };
 const $ = (s) => document.querySelector(s);
 const view = createPopupView();
+function resolveSettings() {
+  const profile = profileKey?.startsWith('tab:') ? tempProfiles[profileKey] : profiles[profileKey];
+  const override = profileKey?.startsWith('tab:') && profile?.route !== currentRoute ? null : profile?.settings;
+  return automationSettings(globalSettings, override);
+}
 function render(status) {
   latest = status;
   if (status?.route) {
-    profileKey = sessionKey(status.route, tabId);
-    settings = automationSettings(globalSettings, profiles[profileKey]?.settings);
+    currentRoute = status.route;
+    profileKey = sessionKey(currentRoute, tabId);
+    settings = resolveSettings();
   }
   view.render(status, busy, settings);
 }
@@ -59,6 +67,7 @@ async function init() {
   const stored = await chrome.storage.local.get(['settings', 'chatProfiles']);
   globalSettings = stored.settings || {};
   profiles = stored.chatProfiles || {};
+  tempProfiles = (await chrome.storage.session.get('manager')).manager?.tempProfiles || {};
   settings = { ...DEFAULTS, ...globalSettings };
   applyTheme(settings.theme);
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
@@ -67,9 +76,9 @@ async function init() {
     return;
   }
   tabId = tab.id;
-  const route = chatRoute(tab.url);
-  profileKey = sessionKey(route, tabId);
-  settings = automationSettings(globalSettings, profiles[profileKey]?.settings);
+  currentRoute = chatRoute(tab.url);
+  profileKey = sessionKey(currentRoute, tabId);
+  settings = resolveSettings();
   try {
     await chrome.scripting.executeScript({
       target: { tabId },
@@ -85,7 +94,7 @@ async function init() {
     fail('Не удалось подключиться к странице. Обновите её и откройте расширение снова.');
   }
 }
-$('#start').addEventListener('click', () => command('START', { settings }));
+$('#start').addEventListener('click', () => command('START', { settings, expectedRoute: currentRoute }));
 $('#pause').addEventListener('click', () =>
   command(latest?.mode === 'paused' ? 'RESUME' : 'PAUSE'),
 );
@@ -100,10 +109,13 @@ $('#dashboard').addEventListener('click', () => {
 $('#options').addEventListener('click', () => chrome.runtime.openOptionsPage());
 $('#edit-settings').addEventListener('click', () => chrome.runtime.openOptionsPage());
 chrome.storage.onChanged.addListener((changes, area) => {
-  if (area !== 'local' || (!changes.settings && !changes.chatProfiles)) return;
-  if (changes.settings) globalSettings = changes.settings.newValue || {};
-  if (changes.chatProfiles) profiles = changes.chatProfiles.newValue || {};
-  settings = automationSettings(globalSettings, profiles[profileKey]?.settings);
+  if (area === 'session' && changes.manager) {
+    tempProfiles = changes.manager.newValue?.tempProfiles || {};
+  } else if (area === 'local' && (changes.settings || changes.chatProfiles)) {
+    if (changes.settings) globalSettings = changes.settings.newValue || {};
+    if (changes.chatProfiles) profiles = changes.chatProfiles.newValue || {};
+  } else return;
+  settings = resolveSettings();
   applyTheme(globalSettings.theme || DEFAULTS.theme);
   if (latest) render(latest);
 });
