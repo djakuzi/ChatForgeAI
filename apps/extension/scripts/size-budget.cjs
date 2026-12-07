@@ -6,9 +6,20 @@ const assert = require('node:assert/strict');
 const MAX_DIST = 500 * 1024;
 const MAX_ZIP = 100 * 1024;
 const allowed = new Set([
-  'manifest.json', 'background.js', 'content.js', 'popup.html', 'popup.js',
-  'options.html', 'options.js', 'dashboard.html', 'dashboard.js', 'session-model.js',
-  'theme.js', 'view.js', 'settings.js', 'ui.css',
+  'manifest.json',
+  'background.js',
+  'content.js',
+  'popup.html',
+  'popup.js',
+  'options.html',
+  'options.js',
+  'dashboard.html',
+  'dashboard.js',
+  'session-model.js',
+  'theme.js',
+  'view.js',
+  'settings.js',
+  'ui.css',
   ...[16, 32, 48, 128].map((size) => 'icons/icon-' + size + '.png'),
 ]);
 function verifySize(folder) {

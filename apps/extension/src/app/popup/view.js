@@ -98,7 +98,10 @@ function createPopupView() {
     const bad = checks.filter((check) => check.state === 'bad').length;
     const ok = checks.filter((check) => check.state === 'ok').length;
     const summary = $('#checks-summary');
-    setText('#checks-summary', bad ? 'Проблем: ' + bad : checks.length ? ok + ' / ' + checks.length : 'Нет данных');
+    setText(
+      '#checks-summary',
+      bad ? 'Проблем: ' + bad : checks.length ? ok + ' / ' + checks.length : 'Нет данных',
+    );
     summary.dataset.tone = bad ? 'warning' : ok && ok === checks.length ? 'success' : 'neutral';
     const key = JSON.stringify(checks);
     if (key === checksKey) return;
@@ -111,14 +114,19 @@ function createPopupView() {
       const row = document.createElement('div');
       row.className = 'check-row';
       const icon = document.createElement('span');
-      icon.className = 'ui-icon check-' + check.state + ' icon-' + (check.state === 'ok' ? 'check' : check.state === 'bad' ? 'alert' : 'clock');
+      icon.className =
+        'ui-icon check-' +
+        check.state +
+        ' icon-' +
+        (check.state === 'ok' ? 'check' : check.state === 'bad' ? 'alert' : 'clock');
       icon.setAttribute('aria-hidden', 'true');
       const label = document.createElement('span');
       label.className = 'check-label';
       label.textContent = check.label;
       const state = document.createElement('span');
       state.className = 'check-state';
-      state.textContent = check.state === 'ok' ? 'Готово' : check.state === 'bad' ? 'Проверьте' : 'Ожидание';
+      state.textContent =
+        check.state === 'ok' ? 'Готово' : check.state === 'bad' ? 'Проверьте' : 'Ожидание';
       row.append(icon, label, state);
       li.append(row);
       if (check.state !== 'ok') {
@@ -144,7 +152,9 @@ function createPopupView() {
     const key = JSON.stringify([currentLogs, totalLogs, filter]);
     if (key === logsKey) return;
     logsKey = key;
-    visibleLogs = currentLogs.filter((entry) => filter === 'all' || (entry.level || 'info') === filter).reverse();
+    visibleLogs = currentLogs
+      .filter((entry) => filter === 'all' || (entry.level || 'info') === filter)
+      .reverse();
     setText('#log-count', String(totalLogs));
     $('#copy-log').disabled = !visibleLogs.length;
     $('#clear').disabled = !totalLogs;
@@ -157,10 +167,19 @@ function createPopupView() {
       const message = document.createElement('span');
       const level = ['warning', 'success', 'debug'].includes(entry.level) ? entry.level : 'info';
       time.textContent = new Date(entry.time).toLocaleTimeString();
-      icon.className = 'ui-icon log-level-' + level + ' icon-' + (level === 'warning' ? 'alert' : level === 'success' ? 'check' : 'info');
+      icon.className =
+        'ui-icon log-level-' +
+        level +
+        ' icon-' +
+        (level === 'warning' ? 'alert' : level === 'success' ? 'check' : 'info');
       icon.setAttribute('aria-hidden', 'true');
       message.textContent = entry.message;
-      message.title = { warning: 'Предупреждение', success: 'Успех', debug: 'Отладка', info: 'Информация' }[level];
+      message.title = {
+        warning: 'Предупреждение',
+        success: 'Успех',
+        debug: 'Отладка',
+        info: 'Информация',
+      }[level];
       li.append(time, icon, message);
       log.append(li);
     }
@@ -181,7 +200,16 @@ function createPopupView() {
     renderLogs(currentLogs, totalLogs);
   }
   function copyText() {
-    return visibleLogs.map((entry) => new Date(entry.time).toLocaleTimeString() + ' [' + (entry.level || 'info') + '] ' + entry.message).join('\n');
+    return visibleLogs
+      .map(
+        (entry) =>
+          new Date(entry.time).toLocaleTimeString() +
+          ' [' +
+          (entry.level || 'info') +
+          '] ' +
+          entry.message,
+      )
+      .join('\n');
   }
   function render(status, busy, settings) {
     const problem = status.checks.find((check) => check.state === 'bad');

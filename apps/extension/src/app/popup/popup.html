@@ -54,69 +54,83 @@
       </section>
 
       <div class="popup-scroll" tabindex="0" role="region" aria-label="Параметры и диагностика">
-      <section class="parameters" aria-labelledby="parameters-title">
-        <div class="section-heading">
-          <h2 id="parameters-title">Параметры</h2>
-          <button class="text-button" id="edit-settings" type="button">Изменить</button>
-        </div>
-        <dl class="parameter-list">
-          <div>
-            <dt>Сообщение</dt>
-            <dd id="param-message"></dd>
+        <section class="parameters" aria-labelledby="parameters-title">
+          <div class="section-heading">
+            <h2 id="parameters-title">Параметры</h2>
+            <button class="text-button" id="edit-settings" type="button">Изменить</button>
           </div>
-          <div>
-            <dt>Задержка</dt>
-            <dd id="param-delay"></dd>
-          </div>
-          <div>
-            <dt>Стоп-слово</dt>
-            <dd id="param-stop"></dd>
-          </div>
-          <div>
-            <dt>Лимит</dt>
-            <dd id="param-limit"></dd>
-          </div>
-        </dl>
-      </section>
+          <dl class="parameter-list">
+            <div>
+              <dt>Сообщение</dt>
+              <dd id="param-message"></dd>
+            </div>
+            <div>
+              <dt>Задержка</dt>
+              <dd id="param-delay"></dd>
+            </div>
+            <div>
+              <dt>Стоп-слово</dt>
+              <dd id="param-stop"></dd>
+            </div>
+            <div>
+              <dt>Лимит</dt>
+              <dd id="param-limit"></dd>
+            </div>
+          </dl>
+        </section>
 
-      <div class="disclosures">
-        <details id="checks-details">
-          <summary>
-            <span class="ui-icon icon-activity" aria-hidden="true"></span>
-            <span>Диагностика</span>
-            <span class="summary-meta" id="checks-summary">Проверка</span>
-            <span class="ui-icon icon-chevron chevron" aria-hidden="true"></span>
-          </summary>
-          <ul id="checks" class="checks"></ul>
-        </details>
-        <details id="log-details">
-          <summary>
-            <span class="ui-icon icon-list" aria-hidden="true"></span>
-            <span>Журнал событий</span>
-            <span class="summary-meta" id="log-count">0</span>
-            <span class="ui-icon icon-chevron chevron" aria-hidden="true"></span>
-          </summary>
-          <div class="log-toolbar">
-            <label class="sr-only" for="log-filter">Фильтр событий</label>
-            <select id="log-filter">
-              <option value="all">Все события</option>
-              <option value="warning">Предупреждения</option>
-              <option value="success">Успешные</option>
-              <option value="info">Информация</option>
-              <option value="debug">Отладка</option>
-            </select>
-            <button id="copy-log" class="icon-button" type="button" aria-label="Копировать видимые события" title="Копировать видимые события" disabled>
-              <span class="ui-icon icon-copy" aria-hidden="true"></span>
-            </button>
-            <button id="clear" class="icon-button" type="button" aria-label="Очистить журнал" title="Очистить журнал" disabled>
-              <span class="ui-icon icon-trash" aria-hidden="true"></span>
-            </button>
-          </div>
-          <p id="log-notice" class="log-notice" role="status"></p>
-          <ul id="log" class="log"></ul>
-          <p class="log-caption">Последние 40 записей · полный журнал в центре управления</p>
-        </details>
-      </div>
+        <div class="disclosures">
+          <details id="checks-details">
+            <summary>
+              <span class="ui-icon icon-activity" aria-hidden="true"></span>
+              <span>Диагностика</span>
+              <span class="summary-meta" id="checks-summary">Проверка</span>
+              <span class="ui-icon icon-chevron chevron" aria-hidden="true"></span>
+            </summary>
+            <ul id="checks" class="checks"></ul>
+          </details>
+          <details id="log-details">
+            <summary>
+              <span class="ui-icon icon-list" aria-hidden="true"></span>
+              <span>Журнал событий</span>
+              <span class="summary-meta" id="log-count">0</span>
+              <span class="ui-icon icon-chevron chevron" aria-hidden="true"></span>
+            </summary>
+            <div class="log-toolbar">
+              <label class="sr-only" for="log-filter">Фильтр событий</label>
+              <select id="log-filter">
+                <option value="all">Все события</option>
+                <option value="warning">Предупреждения</option>
+                <option value="success">Успешные</option>
+                <option value="info">Информация</option>
+                <option value="debug">Отладка</option>
+              </select>
+              <button
+                id="copy-log"
+                class="icon-button"
+                type="button"
+                aria-label="Копировать видимые события"
+                title="Копировать видимые события"
+                disabled
+              >
+                <span class="ui-icon icon-copy" aria-hidden="true"></span>
+              </button>
+              <button
+                id="clear"
+                class="icon-button"
+                type="button"
+                aria-label="Очистить журнал"
+                title="Очистить журнал"
+                disabled
+              >
+                <span class="ui-icon icon-trash" aria-hidden="true"></span>
+              </button>
+            </div>
+            <p id="log-notice" class="log-notice" role="status"></p>
+            <ul id="log" class="log"></ul>
+            <p class="log-caption">Последние 40 записей · полный журнал в центре управления</p>
+          </details>
+        </div>
       </div>
       <footer class="popup-footer">
         <button class="dashboard-link" id="dashboard" type="button">

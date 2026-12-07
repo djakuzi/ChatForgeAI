@@ -97,11 +97,24 @@ test('uncertain send is more important than earlier successful sends', () => {
   assert.match(f.get('confidence').textContent, /не подтверждена/);
 });
 
-
 test('compact checks preserve blocking details and journal filter/copy are bounded', () => {
   const f = setup();
-  const logs = Array.from({ length: 60 }, (_, i) => ({ time: i, message: 'Event ' + i, level: i === 59 ? 'warning' : 'info' }));
-  f.view.render(status({ checks: [{ label: 'Страница', state: 'ok', detail: 'Успешно' }, { label: 'Поле', state: 'bad', detail: 'Черновик' }], logs }), false, settings);
+  const logs = Array.from({ length: 60 }, (_, i) => ({
+    time: i,
+    message: 'Event ' + i,
+    level: i === 59 ? 'warning' : 'info',
+  }));
+  f.view.render(
+    status({
+      checks: [
+        { label: 'Страница', state: 'ok', detail: 'Успешно' },
+        { label: 'Поле', state: 'bad', detail: 'Черновик' },
+      ],
+      logs,
+    }),
+    false,
+    settings,
+  );
   assert.equal(f.get('checks-summary').textContent, 'Проблем: 1');
   assert.equal(f.get('checks').children[0].children.length, 1);
   assert.equal(f.get('checks').children[1].children[1].textContent, 'Черновик');

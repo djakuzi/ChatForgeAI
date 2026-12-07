@@ -21,7 +21,10 @@ assert.equal(docsLock.version, docs.version, 'Documentation lock version differs
 assert.equal(docsLock.packages[''].version, docs.version);
 const changelog = fs.readFileSync(path.join(root, '../../CHANGELOG.md'), 'utf8');
 assert.ok(changelog.includes(`## [${pkg.version}]`), 'Missing release section in CHANGELOG');
-assert.ok(!fs.existsSync(path.join(root, '../../manifest.json')), 'Never install the entire repository');
+assert.ok(
+  !fs.existsSync(path.join(root, '../../manifest.json')),
+  'Never install the entire repository',
+);
 require('./size-budget.cjs').verifySize(dist);
 for (const size of [16, 32, 48, 128]) {
   const icon = fs.readFileSync(path.join(dist, manifest.icons[String(size)]));

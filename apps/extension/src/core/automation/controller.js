@@ -98,7 +98,15 @@
     pending = generation = manual = creation = null;
     attemptUncertain = attempt?.phase === 'submitted';
     releaseAttempt();
-    add(why, false, /стоп-слово|лимит отправок/i.test(why) ? 'success' : why === 'Остановлено пользователем' ? 'info' : 'warning');
+    add(
+      why,
+      false,
+      /стоп-слово|лимит отправок/i.test(why)
+        ? 'success'
+        : why === 'Остановлено пользователем'
+          ? 'info'
+          : 'warning',
+    );
     if (old) releaseLease(old);
     token = null;
     route = null;
@@ -399,7 +407,11 @@
       if (ctx.state === 'in_progress' || (ctx.key && ctx.key !== attempt.key)) {
         iterations++;
         verified = true;
-        add(`Отправка подтверждена интерфейсом: ${iterations}/${settings.maxIterations}.`, false, 'success');
+        add(
+          `Отправка подтверждена интерфейсом: ${iterations}/${settings.maxIterations}.`,
+          false,
+          'success',
+        );
         manual = { path: ctx.route.path, key: attempt.key, expires: now + settings.uiTimeout };
         releaseAttempt();
         clock();
@@ -617,7 +629,7 @@
     }
     if (m?.type === 'CLEAR_LOG') {
       logs.length = 0;
-    logRevision++;
+      logRevision++;
       respond(status());
     }
   });

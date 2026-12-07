@@ -343,18 +343,25 @@ test('retains uncertain submission status and never retries on stop', async () =
   await f.message('STOP');
 });
 
-
 test('unchanged log revisions omit payload and clear invalidates the revision', async () => {
   const f = fixture();
   const first = await f.message('START', { delay: 0 });
   assert.ok(first.logs.length);
-  const same = await f.message('STATUS', undefined, { logInstanceId: first.instanceId, logRevision: first.logRevision, logLimit: 40 });
+  const same = await f.message('STATUS', undefined, {
+    logInstanceId: first.instanceId,
+    logRevision: first.logRevision,
+    logLimit: 40,
+  });
   assert.equal(same.logs, undefined);
   assert.equal(same.logCount, first.logs.length);
   const cleared = await f.message('CLEAR_LOG');
   assert.equal(cleared.logCount, 0);
   assert.ok(cleared.logRevision > first.logRevision);
-  const changed = await f.message('STATUS', undefined, { logInstanceId: first.instanceId, logRevision: first.logRevision, logLimit: 40 });
+  const changed = await f.message('STATUS', undefined, {
+    logInstanceId: first.instanceId,
+    logRevision: first.logRevision,
+    logLimit: 40,
+  });
   assert.equal(changed.logs.length, 0);
   await f.message('STOP');
 });

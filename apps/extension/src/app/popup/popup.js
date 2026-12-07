@@ -22,7 +22,10 @@ function resolveSettings() {
 function render(status) {
   if (!status) throw Error('Нет ответа контроллера');
   const same = latest?.instanceId === status.instanceId;
-  latest = { ...status, logs: status.logs ? status.logs.slice(-40) : same ? latest?.logs || [] : [] };
+  latest = {
+    ...status,
+    logs: status.logs ? status.logs.slice(-40) : same ? latest?.logs || [] : [],
+  };
   if (status?.route) {
     currentRoute = status.route;
     profileKey = sessionKey(currentRoute, tabId);
@@ -43,7 +46,11 @@ async function update() {
   const version = requestVersion;
   updating = true;
   try {
-    const status = await send('STATUS', { logLimit: 40, logRevision: latest?.logRevision, logInstanceId: latest?.instanceId });
+    const status = await send('STATUS', {
+      logLimit: 40,
+      logRevision: latest?.logRevision,
+      logInstanceId: latest?.instanceId,
+    });
     if (version === requestVersion && !busy) render(status);
   } catch {
     if (version === requestVersion && !busy)
