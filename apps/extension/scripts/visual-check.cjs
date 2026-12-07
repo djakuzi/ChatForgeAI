@@ -254,7 +254,8 @@ async function capture(client, folder, prefix, page, state, theme, width, height
       scale: 1,
     },
   });
-  const name = [prefix, page, state, theme].join('-') + '.png';
+  const suffix = page === 'popup' && height < 600 ? ['short'] : [];
+  const name = [prefix, page, state, theme, ...suffix].join('-') + '.png';
   fs.writeFileSync(path.join(output, name), Buffer.from(screenshot.data, 'base64'));
   console.log(name);
   if (
@@ -283,7 +284,7 @@ async function capture(client, folder, prefix, page, state, theme, width, height
     );
     const logImage = await client.send('Page.captureScreenshot', { format: 'png' });
     fs.writeFileSync(
-      path.join(output, [prefix, page, 'log', theme].join('-') + '.png'),
+      path.join(output, [prefix, page, 'log', theme, ...suffix].join('-') + '.png'),
       Buffer.from(logImage.data, 'base64'),
     );
   }
@@ -401,6 +402,8 @@ async function main() {
         for (const state of ['ready', 'running', 'paused', 'error', 'complete', 'details']) {
           await capture(client, build.folder, build.name, 'popup', state, theme, build.width, 600);
         }
+        if (build.name === 'after')
+          await capture(client, build.folder, build.name, 'popup', 'details', theme, build.width, 420);
         await capture(client, build.folder, build.name, 'options', 'ready', theme, 1000, 1100);
         await capture(client, build.folder, build.name, 'options', 'invalid', theme, 375, 950);
         if (fs.existsSync(path.join(build.folder, 'dashboard.html'))) {
