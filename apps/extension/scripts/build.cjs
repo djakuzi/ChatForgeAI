@@ -17,7 +17,9 @@ write(
     'src/core/settings/settings.js',
     'src/integrations/chatgpt/adapter.js',
     'src/integrations/chatgpt/composer.js',
+    'src/integrations/chatgpt/observer.js',
     'src/core/automation/turn.js',
+    'src/core/automation/policy.js',
     'src/core/automation/controller.js',
   ]
     .map(read)
@@ -25,10 +27,7 @@ write(
 );
 write('background.js', read('src/platform/chrome/background.js'));
 for (const view of ['popup', 'options']) {
-  write(
-    `${view}.html`,
-    read(`src/app/${view}/${view}.html`).replace('shared.js', 'settings.js'),
-  );
+  write(`${view}.html`, read(`src/app/${view}/${view}.html`).replace('shared.js', 'settings.js'));
   write(`${view}.js`, read(`src/app/${view}/${view}.js`));
 }
 write('view.js', read('src/app/popup/view.js'));

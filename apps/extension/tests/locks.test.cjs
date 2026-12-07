@@ -23,7 +23,8 @@ test('serializes competing tabs, moves and releases leases', async () => {
     tabs: {
       onRemoved: { addListener() {} },
       sendMessage: async (id, m) => {
-        if (!live.has(id)) throw Error('Could not establish connection. Receiving end does not exist.');
+        if (!live.has(id))
+          throw Error('Could not establish connection. Receiving end does not exist.');
         return { alive: live.get(id) === m.token };
       },
       get: async (id) => {

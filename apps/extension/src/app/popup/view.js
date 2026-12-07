@@ -61,13 +61,14 @@ function createPopupView() {
     $('#pause').textContent = paused ? 'Продолжить' : 'Пауза';
     $('#stop').hidden = !active;
     $('#stop').disabled = busy;
-    $('#confidence').textContent = status.attemptUncertain
-      ? 'Отправка не подтверждена. Проверьте чат.'
-      : status.verified
-          ? 'Отправка подтверждена интерфейсом.'
-        : problem
-          ? 'Проверьте чат и попробуйте снова.'
-          : 'Готовность проверена предварительно.';
+    let confidence = 'Готовность проверена предварительно.';
+    if (status.attemptUncertain)
+      confidence = active
+        ? 'Ожидаем подтверждение отправки.'
+        : 'Отправка не подтверждена. Проверьте чат.';
+    else if (status.verified) confidence = 'Отправка подтверждена интерфейсом.';
+    else if (problem) confidence = 'Проверьте чат и попробуйте снова.';
+    $('#confidence').textContent = confidence;
     const shown = active
       ? { ...settings, ...status.settings, maxIterations: status.maxIterations }
       : settings;
@@ -77,7 +78,7 @@ function createPopupView() {
     $('#param-stop').textContent = shown.stopWord;
     $('#param-stop').title = shown.stopWord;
     $('#param-limit').textContent = `${shown.maxIterations} отправок`;
-    $('#checks-summary').textContent = problem ? 'Есть проблема' : 'Подробнее';
+    $('#checks-summary').textContent = problem ? 'Есть проблема' : '';
 
     const list = $('#checks');
     list.replaceChildren();

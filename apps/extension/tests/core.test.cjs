@@ -277,3 +277,15 @@ test('does not send an old completed answer on start', async () => {
   assert.equal(f.clicks, 0);
   await f.message('STOP');
 });
+
+test('continuation policy gives completion priority over the limit', () => {
+  const c = vm.createContext({});
+  vm.runInContext(shared, c);
+  vm.runInContext(fs.readFileSync('src/core/automation/policy.js', 'utf8'), c);
+  assert.match(
+    vm.runInContext("continuationStopReason('TASK_COMPLETED', DEFAULTS, 20)", c),
+    /стоп-слово/,
+  );
+  assert.match(vm.runInContext("continuationStopReason('more', DEFAULTS, 20)", c), /лимит/);
+  assert.equal(vm.runInContext("continuationStopReason('more', DEFAULTS, 19)", c), null);
+});

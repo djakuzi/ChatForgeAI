@@ -21,9 +21,6 @@
   color: var(--muted);
   background: var(--panel);
 }
-.run-actions .button-primary {
-  flex: 1;
-}
 .button-secondary {
   color: var(--text);
   border-color: var(--line);
@@ -35,4 +32,27 @@
 }
 .button-secondary:disabled {
   color: var(--muted);
+}
+
+.button-quiet {
+  color: var(--muted);
+  background: transparent;
+}
+
+summary {
+  cursor: pointer;
+  list-style: none;
+}
+summary::-webkit-details-marker {
+  display: none;
+}
+
+.chevron {
+  color: var(--muted);
+  font-size: 18px;
+  line-height: 1;
+  transition: transform var(--motion);
+}
+details[open] > summary .chevron {
+  transform: rotate(180deg);
 }

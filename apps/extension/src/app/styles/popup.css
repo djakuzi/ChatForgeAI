@@ -134,6 +134,9 @@ body.popup {
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
+.run-actions .button-primary {
+  flex: 1;
+}
 .run-actions {
   display: flex;
   gap: 8px;
@@ -201,20 +204,19 @@ body.popup {
 .disclosures details {
   border-bottom: 1px solid var(--line);
 }
-summary {
-  cursor: pointer;
-  list-style: none;
-}
-summary::-webkit-details-marker {
-  display: none;
-}
 .disclosures summary {
   display: flex;
   align-items: center;
   gap: 9px;
   min-height: 42px;
-  font-weight: 650;
+  font-weight: 600;
   font-size: 13px;
+}
+.disclosures summary > .chevron {
+  margin-left: auto;
+}
+.disclosures summary > .summary-meta:not(:empty) + .chevron {
+  margin-left: 0;
 }
 .summary-meta {
   margin-left: auto;
@@ -222,14 +224,8 @@ summary::-webkit-details-marker {
   font-size: 12px;
   font-weight: 400;
 }
-.chevron {
-  color: var(--muted);
-  font-size: 18px;
-  line-height: 1;
-  transition: transform var(--motion);
-}
-details[open] > summary .chevron {
-  transform: rotate(180deg);
+.summary-meta:empty {
+  display: none;
 }
 .checks,
 .log {

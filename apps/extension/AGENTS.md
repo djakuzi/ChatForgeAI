@@ -2,23 +2,41 @@
 
 [Общие правила](../../AGENTS.md) · [Архитектура](../../docs/apps/extension/architecture/index.md)
 
-- `src/app` — интерфейс popup и настроек; он управляет вкладкой через сообщения.
-- `src/core` — настройки и цикл автоматизации; контроллер связывает адаптер страницы и платформу.
-- `src/integrations/chatgpt` — селекторы, чтение DOM, диагностика и ограничения интерфейса.
-- `src/platform/chrome` — взаимодействие с Chrome и блокировки вкладок.
-- `assets` — исходная иконка и подготовленные размеры для манифеста.
-- `scripts` — сборка и проверки; `dist` генерируется и не коммитится.
+## Слои
 
-Сохраняйте границы ответственности, защиту черновиков и привязку к чату. Выполняйте `npm run verify` в `apps/extension`. Для изменений DOM или отправки отдельно проверяйте работу в новом тестовом чате Chrome.
+- `src/app` — popup, настройки и общие стили.
+- `src/core` — настройки и цикл автоматизации.
+- `src/integrations/chatgpt` — DOM, composer, события и диагностика.
+- `src/platform/chrome` — Chrome API и межвкладочные блокировки.
+- `assets` — иконки и исходные ресурсы.
+- `scripts`, `tests` — сборка, проверки и тестирование.
 
+Команды выполняются из `apps/extension`. Не редактировать `dist` вручную. Сохранять защиту черновика, привязку к чату и минимальные разрешения Chrome.
 
-## Где искать правила
+## Документация
 
-- Интерфейс и дизайн-система: [interface](../../docs/apps/extension/interface/index.md).
-- CSS: [cssStyle](../../docs/apps/extension/code/rules/cssStyle.md).
-- Команды: [CLI](../../docs/apps/extension/cli/index.md).
-- Платформа: [Chrome](../../docs/apps/extension/architecture/sections/platform.md).
+- [Архитектура](../../docs/apps/extension/architecture/index.md)
+- [Интерфейс](../../docs/apps/extension/interface/index.md)
+- [Код и проверки](../../docs/apps/extension/code/index.md)
+- [Команды](../../docs/apps/extension/cli/index.md)
+- [Тестирование](../../docs/apps/extension/testing/index.md)
 
 ## Skills
 
-Плагин `auto-continue-extension`, источник `.ai-core/extension/skills` от корня. Выбор: `ui-ux-design` — Проектирование popup, страницы настроек, сценариев и дизайн-системы.; `visual-review` — Визуальный аудит существующего интерфейса, скриншоты, оценка и доводка.; `visual-asset-design` — Создание и проверка SVG, иконок и графических ресурсов расширения.; `ui-animation` — Функциональные переходы, состояния контролов и reduced motion.; `extension-architecture` — Границы слоёв, зависимости, сборка и декомпозиция расширения.; `automation-architecture` — Состояния, события, таймеры, подтверждение отправки и защита черновика.; `chatgpt-integration` — DOM-адаптер ChatGPT, composer, селекторы и идентичность диалогов.; `chrome-platform` — Chrome Manifest V3, scripting, storage, messaging, service worker и блокировки.; `code-review` — Проверка читаемости, контрактов, ошибок, регрессий и технического долга.. Правила подключения — [skills](../../docs/project/agents/rules/skillRule.md).
+Плагин `auto-continue-extension`, источник `.ai-core/extension/skills` от корня.
+
+- `ui-ux-design` — проектирование интерфейса.
+- `visual-review` — визуальный аудит и доводка.
+- `visual-asset-design` — иконки и SVG.
+- `ui-animation` — переходы и обратная связь.
+- `extension-architecture` — границы слоёв.
+- `automation-architecture` — цикл автоматизации.
+- `chatgpt-integration` — DOM и composer.
+- `chrome-platform` — Manifest V3 и Chrome API.
+- `code-review` — качество кода и регрессии.
+
+[Правила подключения](../../docs/project/agents/rules/skillRule.md).
+
+## Проверка
+
+Выполнить `npm run verify`. Для UI — визуальный стенд и сравнение состояний. Для DOM и отправки — отдельный тестовый чат Chrome. Явно указать, какие проверки фактически выполнены.

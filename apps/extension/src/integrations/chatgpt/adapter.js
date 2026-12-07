@@ -100,6 +100,12 @@ function createChatGptAdapter({ localThreads, getCreation }) {
       busy: Boolean(form && all(form, S.stop).length),
     };
   }
+  function readFinalResponse(turn) {
+    return all(turn, S.body)
+      .map((body) => body.innerText.trim())
+      .filter(Boolean)
+      .join('\n');
+  }
   function text(editor) {
     return (editor?.textContent || '').replace(/[\u200B\uFEFF]/g, '');
   }
@@ -178,5 +184,18 @@ function createChatGptAdapter({ localThreads, getCreation }) {
       },
     ];
   }
-  return { S, interrupted, visible, all, path, allowed, context, text, draft, blocked, checks };
+  return {
+    S,
+    interrupted,
+    visible,
+    all,
+    path,
+    allowed,
+    context,
+    text,
+    draft,
+    blocked,
+    checks,
+    readFinalResponse,
+  };
 }

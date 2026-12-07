@@ -10,8 +10,7 @@
   let moving = false,
     token = null,
     route = null,
-    observer = null,
-    abort = null,
+    unsubscribe = null,
     timer = null,
     generation = null,
     pending = null,
@@ -24,8 +23,20 @@
     attemptUncertain = false;
   const logs = [],
     localThreads = new Map();
-  const { S, interrupted, visible, all, path, allowed, context, text, draft, blocked, checks } =
-    createChatGptAdapter({ localThreads, getCreation: () => creation });
+  const {
+    S,
+    interrupted,
+    visible,
+    all,
+    path,
+    allowed,
+    context,
+    text,
+    draft,
+    blocked,
+    checks,
+    readFinalResponse,
+  } = createChatGptAdapter({ localThreads, getCreation: () => creation });
   function keyFor(r) {
     return r.id ? `chat:${r.id}` : `new:${token}`;
   }
@@ -63,10 +74,8 @@
     mode = 'stopped';
     reason = why;
     phase = 'Остановлено';
-    observer?.disconnect();
-    observer = null;
-    abort?.abort();
-    abort = null;
+    unsubscribe?.();
+    unsubscribe = null;
     clock();
     pending = generation = manual = creation = null;
     attemptUncertain = attempt?.phase === 'submitted';
@@ -153,66 +162,17 @@
     }
     mode = 'running';
     phase = 'Ожидание генерации';
-    abort = new AbortController();
-    const options = { capture: true, signal: abort.signal };
-    document.addEventListener('click', click, options);
-    document.addEventListener('beforeinput', edit, options);
-    document.addEventListener('compositionstart', edit, options);
-    document.addEventListener(
-      'keydown',
-      (e) => {
-        if (
-          e.isTrusted &&
-          e.key === 'Enter' &&
-          !e.isComposing &&
-          !e.shiftKey &&
-          !e.altKey &&
-          !e.ctrlKey &&
-          !e.metaKey &&
-          e.target.closest?.(S.editor) &&
-          draft(e.target.closest(S.editor))
-        )
-          manualSubmit(e.target.closest(S.form));
+    unsubscribe = observeChatGptPage({
+      selectors: S,
+      draft,
+      refresh,
+      click,
+      edit,
+      manualSubmit,
+      formSubmit: (form) => {
+        if (attempt?.phase !== 'submitted') manualSubmit(form);
       },
-      options,
-    );
-    document.addEventListener(
-      'submit',
-      (e) => {
-        if (e.isTrusted && attempt?.phase !== 'submitted') manualSubmit(e.target);
-      },
-      options,
-    );
-    window.addEventListener('popstate', refresh, options);
-    window.navigation?.addEventListener('currententrychange', refresh, options);
-    window.addEventListener('pagehide', () => stop('Страница закрыта или перезагружена.'), options);
-    observer = new MutationObserver(refresh);
-    observer.observe(document.documentElement, {
-      subtree: true,
-      childList: true,
-      characterData: true,
-      attributes: true,
-      attributeFilter: [
-        'data-talvt-turn-state',
-        'data-turn-key',
-        'data-final-response',
-        'data-response-body',
-        'data-chatgpt-conversation-selection-target',
-        'data-map-composer-conversation',
-        'data-app-shell-active-page',
-        'data-state',
-        'aria-modal',
-        'aria-disabled',
-        'aria-hidden',
-        'aria-label',
-        'role',
-        'disabled',
-        'type',
-        'hidden',
-        'inert',
-        'open',
-        'contenteditable',
-      ],
+      pageHide: () => stop('Страница закрыта или перезагружена.'),
     });
     add('Запуск. Ожидание генерации.');
     refresh();
@@ -472,10 +432,7 @@
       stop('Не удалось подтвердить завершённый ответ.');
       return;
     }
-    const response = all(ctx.turn, S.body)
-      .map((b) => b.innerText.trim())
-      .filter(Boolean)
-      .join('\n');
+    const response = readFinalResponse(ctx.turn);
     if (!response) {
       if (now >= pending.expires) stop('В завершённом ходе не найден видимый финальный ответ.');
       else schedule(pending.expires);
@@ -495,12 +452,9 @@
       schedule(pending.readyAt);
       return;
     }
-    if (matchesStop(response, settings)) {
-      stop(`Найдено стоп-слово «${settings.stopWord}» в последней строке.`);
-      return;
-    }
-    if (iterations >= settings.maxIterations) {
-      stop('Достигнут лимит автоматических отправок.');
+    const stopReason = continuationStopReason(response, settings, iterations);
+    if (stopReason) {
+      stop(stopReason);
       return;
     }
     if (!ctx.editor) {

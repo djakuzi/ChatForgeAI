@@ -81,7 +81,6 @@ test('uses active run parameters even when saved settings change', () => {
   assert.equal(f.get('param-message').textContent, 'Ещё');
 });
 
-
 test('shows confirmed iterations and hides progress before a run', () => {
   const f = setup();
   f.view.render(status(), false, settings);
