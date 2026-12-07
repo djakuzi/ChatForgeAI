@@ -14,7 +14,11 @@ test('an old STATUS reply cannot overwrite a command or start a second poll', as
     storage: {
       local: { get: async () => ({}) },
       session: { get: async () => ({}) },
-      onChanged: { addListener(fn) { onChanged = fn; } },
+      onChanged: {
+        addListener(fn) {
+          onChanged = fn;
+        },
+      },
     },
     tabs: {
       query: async () => [{ id: 1, url: 'https://chatgpt.com/c/test' }],

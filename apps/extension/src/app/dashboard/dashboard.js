@@ -395,7 +395,12 @@
       $('#chat-log').replaceChildren(
         ...(result.logs.length
           ? result.logs.map((item) =>
-              element('li', new Date(item.time).toLocaleTimeString('ru-RU', { hour12: false }) + ' · ' + item.message),
+              element(
+                'li',
+                new Date(item.time).toLocaleTimeString('ru-RU', { hour12: false }) +
+                  ' · ' +
+                  item.message,
+              ),
             )
           : [element('li', 'Журнал пуст.')]),
       );

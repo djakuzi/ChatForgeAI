@@ -207,12 +207,7 @@ function createPopupView() {
   function copyText() {
     return visibleLogs
       .map(
-        (entry) =>
-          formatTime(entry.time) +
-          ' [' +
-          (entry.level || 'info') +
-          '] ' +
-          entry.message,
+        (entry) => formatTime(entry.time) + ' [' + (entry.level || 'info') + '] ' + entry.message,
       )
       .join('\n');
   }
@@ -221,7 +216,9 @@ function createPopupView() {
     renderStatus(status, busy, settings, problem);
     renderParameters(status, settings);
     renderChecks(status.checks);
-    const stamp = Number.isInteger(status.logRevision) ? status.instanceId + ':' + status.logRevision : null;
+    const stamp = Number.isInteger(status.logRevision)
+      ? status.instanceId + ':' + status.logRevision
+      : null;
     if (stamp === null || stamp !== lastLogStamp) {
       renderLogs(status.logs || [], status.logCount ?? status.logs?.length ?? 0);
       lastLogStamp = stamp;

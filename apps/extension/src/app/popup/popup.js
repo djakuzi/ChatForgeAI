@@ -125,7 +125,9 @@ $('#edit-settings').addEventListener('click', () => chrome.runtime.openOptionsPa
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area === 'session' && changes.manager) {
     const next = changes.manager.newValue?.tempProfiles || {};
-    const changed = profileKey?.startsWith('tab:') && JSON.stringify(tempProfiles[profileKey]) !== JSON.stringify(next[profileKey]);
+    const changed =
+      profileKey?.startsWith('tab:') &&
+      JSON.stringify(tempProfiles[profileKey]) !== JSON.stringify(next[profileKey]);
     tempProfiles = next;
     if (!changed) return;
   } else if (area === 'local' && (changes.settings || changes.chatProfiles)) {
