@@ -90,3 +90,6 @@ jobs:
             --verify-tag --title "ChatGPT Auto Continue $VERSION" \
             --notes-file "$RUNNER_TEMP/release-notes.md" --latest
           gh release view "$VERSION" --json url,assets
+      - name: Refresh installation page
+        if: steps.release.outputs.needed == 'true'
+        run: gh api -X POST "repos/$GH_REPO/dispatches" -f event_type=distribution-published

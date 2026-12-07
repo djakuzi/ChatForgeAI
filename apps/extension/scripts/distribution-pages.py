@@ -50,7 +50,7 @@ def signed_release(site, releases, expected_id):
 
 def render(info, latest):
     release = "https://github.com/djakuzi/autoChatGpt/releases"
-    zip_url = release + "/latest/download/auto-continue.zip"
+    zip_url = release + (f"/download/{latest}/auto-continue.zip" if latest else "/latest/download/auto-continue.zip")
     if info:
         signed = html.escape(info["version"])
         app_id = html.escape(info["id"])

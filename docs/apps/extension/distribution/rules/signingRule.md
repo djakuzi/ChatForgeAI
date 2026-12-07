@@ -8,7 +8,7 @@
 umask 077
 mkdir -p "$HOME/.config/auto-continue"
 KEY="$HOME/.config/auto-continue/signing.pem"
-test ! -e "$KEY" && openssl genrsa -out "$KEY" 2048
+if [ ! -e "$KEY" ]; then openssl genrsa -out "$KEY" 2048; fi
 ID="$(python3 apps/extension/scripts/distribution.py id "$KEY")"
 gh secret set CRX_PRIVATE_KEY --repo djakuzi/autoChatGpt < "$KEY"
 gh variable set CRX_EXTENSION_ID --repo djakuzi/autoChatGpt --body "$ID"
