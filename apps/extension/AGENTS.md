@@ -4,10 +4,10 @@
 
 ## Слои
 
-- `src/app` — popup, настройки и общие стили.
-- `src/core` — настройки и цикл автоматизации.
+- `src/app` — popup, Dashboard, настройки и общие стили.
+- `src/core` — настройки, цикл автоматизации и модель сессий.
 - `src/integrations/chatgpt` — DOM, composer, события и диагностика.
-- `src/platform/chrome` — Chrome API и межвкладочные блокировки.
+- `src/platform/chrome` — Chrome API, межвкладочные блокировки и менеджер сессий.
 - `assets` — иконки и исходные ресурсы.
 - `scripts`, `tests` — сборка, проверки и тестирование.
 
@@ -21,6 +21,7 @@
 - [Команды](../../docs/apps/extension/cli/index.md)
 - [Тестирование](../../docs/apps/extension/testing/index.md)
 - [Производительность](../../docs/apps/extension/performance/index.md)
+- [Multi-Chat Manager](../../docs/apps/extension/multiChat/index.md)
 
 ## Skills
 
@@ -40,9 +41,16 @@
 - `accessibility` — клавиатура и контраст.
 - `release-management` — версии, CI и теги.
 - `documentation` — правила и технические документы.
+- `multi-chat-architecture` — контракты контроллеров и менеджера.
+- `session-management` — состояние, хранение и восстановление.
+- `concurrency-management` — lease, лимит и очередь.
+- `dashboard-design` — доступный Dashboard, статусы и групповые действия.
 
 [Правила подключения](../../docs/project/agents/rules/skillRule.md).
 
 ## Проверка
 
 Выполнить `npm run verify`. Для UI — визуальный стенд и сравнение состояний. Для DOM и отправки — отдельный тестовый чат Chrome. Явно указать, какие проверки фактически выполнены.
+
+
+При изменении менеджера сохранять независимый lease-мьютекс, проверять route перед START, не переигрывать неоднозначный запуск, не возвращать состояние из устаревшего отчёта. Не переносить содержимое ответов в менеджер. Новые host permissions только опционально на chatgpt.com; alarms используется только для одноразового запуска очереди.

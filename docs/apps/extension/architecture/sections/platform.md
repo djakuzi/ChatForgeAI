@@ -1,3 +1,7 @@
 # Платформа Chrome
 
-Manifest V3 использует activeTab, scripting и storage. Popup инжектирует content.js в текущую вкладку и отправляет команды; content script владеет состоянием запуска. Service worker сериализует запросы LOCK_ACQUIRE, LOCK_MOVE и LOCK_RELEASE, сохраняет lease в chrome.storage.session и освобождает записи закрытых вкладок. Settings хранятся в chrome.storage.local. Закрытие popup не останавливает запуск; перезагрузка страницы завершает его. Не расширять разрешения и не добавлять внешние сервисы без согласования.
+Manifest V3 использует activeTab, scripting, storage и alarms. Popup инжектирует content.js в текущую вкладку; content script владеет состоянием запуска. Dashboard добровольно запрашивает optional_host_permissions только для https://chatgpt.com/*. Без этого разрешения popup остаётся доступным; централизованный запуск других вкладок запрещён.
+
+Service worker сериализует LOCK_ACQUIRE, LOCK_MOVE и LOCK_RELEASE, сохраняет lease в chrome.storage.session и освобождает записи закрытых вкладок. Лимит активных чатов проверяется атомарно при выдаче lease. Отдельная очередь менеджера не держит lease-мьютекс во время отправки команды контроллеру. alarms используется как одноразовый резервный сигнал для очереди, а не для постоянного polling. Обработка Chrome API и права доступа: [Multi-Chat Manager](../../multiChat/index.md).
+
+Общие настройки, канонические профили и ограниченная история находятся в chrome.storage.local; активные сессии, временные профили и очередь — в chrome.storage.session. Закрытие popup или Dashboard не останавливает запуск; перезагрузка страницы завершает его. Не расширять разрешения и не добавлять внешние сервисы без согласования.
