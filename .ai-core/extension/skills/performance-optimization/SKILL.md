@@ -14,3 +14,5 @@ description: Оптимизация CPU, DOM, памяти и жизненног
 - `references/checklist.md`.
 
 Не заявлять об успешной проверке, которой не было.
+
+Отделяй дисковый размер от CPU и RAM. Соблюдай allowlist dist, 500 КиБ распакованных файлов и 100 КиБ ZIP; артефакты вне dist. Измеряй POPUP_PROFILE, MANAGER_PROFILE и performance.json. Не передавай неизменившиеся журналы и не записывай повторно одинаковые отчёты. См. `docs/apps/extension/performance/rules/performanceBudgetRule.md`.

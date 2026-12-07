@@ -9,11 +9,12 @@ test('an old STATUS reply cannot overwrite a command or start a second poll', as
   let interval;
   let resolvePoll;
   let polls = 0;
+  let onChanged;
   const chrome = {
     storage: {
       local: { get: async () => ({}) },
       session: { get: async () => ({}) },
-      onChanged: { addListener() {} },
+      onChanged: { addListener(fn) { onChanged = fn; } },
     },
     tabs: {
       query: async () => [{ id: 1, url: 'https://chatgpt.com/c/test' }],
@@ -56,4 +57,7 @@ test('an old STATUS reply cannot overwrite a command or start a second poll', as
   resolvePoll({ mode: 'stopped' });
   await stale;
   assert.equal(renders.at(-1), 'running');
+  const count = renders.length;
+  onChanged({ manager: { newValue: { sessions: { 2: { mode: 'running' } } } } }, 'session');
+  assert.equal(renders.length, count);
 });

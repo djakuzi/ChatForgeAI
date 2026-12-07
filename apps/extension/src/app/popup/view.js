@@ -4,6 +4,7 @@ function createPopupView() {
   const $ = (selector) => document.querySelector(selector);
   let checksKey = null;
   let logsKey = null;
+  let lastLogStamp = null;
   let visibleLogs = [];
   let currentLogs = [];
   let totalLogs = 0;
@@ -147,6 +148,9 @@ function createPopupView() {
     }
   }
 
+  function formatTime(time) {
+    return new Date(time).toLocaleTimeString('ru-RU', { hour12: false });
+  }
   function renderLogs(logs, count = logs.length) {
     currentLogs = logs.slice(-40);
     totalLogs = count;
@@ -167,7 +171,7 @@ function createPopupView() {
       const icon = document.createElement('span');
       const message = document.createElement('span');
       const level = ['warning', 'success', 'debug'].includes(entry.level) ? entry.level : 'info';
-      time.textContent = new Date(entry.time).toLocaleTimeString();
+      time.textContent = formatTime(entry.time);
       icon.className =
         'ui-icon log-level-' +
         level +
@@ -204,7 +208,7 @@ function createPopupView() {
     return visibleLogs
       .map(
         (entry) =>
-          new Date(entry.time).toLocaleTimeString() +
+          formatTime(entry.time) +
           ' [' +
           (entry.level || 'info') +
           '] ' +
@@ -217,7 +221,11 @@ function createPopupView() {
     renderStatus(status, busy, settings, problem);
     renderParameters(status, settings);
     renderChecks(status.checks);
-    renderLogs(status.logs || [], status.logCount ?? status.logs?.length ?? 0);
+    const stamp = Number.isInteger(status.logRevision) ? status.instanceId + ':' + status.logRevision : null;
+    if (stamp === null || stamp !== lastLogStamp) {
+      renderLogs(status.logs || [], status.logCount ?? status.logs?.length ?? 0);
+      lastLogStamp = stamp;
+    }
     $('#clear').disabled = busy || !totalLogs;
   }
 
@@ -233,6 +241,7 @@ function createPopupView() {
     $('#progress').hidden = true;
     setText('#count', '');
     renderChecks([]);
+    lastLogStamp = null;
     renderLogs([], 0);
   }
   return { render, fail, setFilter, copyText };

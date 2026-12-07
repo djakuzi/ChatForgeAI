@@ -177,7 +177,12 @@ async function capture(client, folder, prefix, page, state, theme, width, height
     ) {
       assert.ok(
         await evaluate(client, 'document.documentElement.scrollHeight <= innerHeight + 1'),
-        JSON.stringify(await evaluate(client, '({root:document.documentElement.scrollHeight,body:document.body.scrollHeight,shell:document.querySelector(".popup-shell").getBoundingClientRect().height,innerHeight})')),
+        JSON.stringify(
+          await evaluate(
+            client,
+            '({root:document.documentElement.scrollHeight,body:document.body.scrollHeight,shell:document.querySelector(".popup-shell").getBoundingClientRect().height,innerHeight})',
+          ),
+        ),
       );
       if (state === 'ready')
         assert.ok(

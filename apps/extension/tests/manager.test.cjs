@@ -308,7 +308,6 @@ test('canonical creation migrates only its temporary profile', async () => {
   assert.equal(f.session.manager.tempProfiles['tab:1'], undefined);
 });
 
-
 test('identical session reports do not rewrite storage or wake an empty queue', async () => {
   const f = fixture(1);
   await f.call('START', { ids: [1] });

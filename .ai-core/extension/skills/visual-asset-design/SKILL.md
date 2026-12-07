@@ -17,3 +17,5 @@ description: Создание и проверка SVG, иконок и граф�
 - `references/checklist.md`.
 
 Правила проекта не дублировать. Общаться по-русски; не заявлять о проверках, которых не было.
+
+Иконки интерфейса — единые локальные SVG-контуры 24×24, stroke 1.8, размер компонента 18 px. Chevron поворачивается по open, не является текстовым символом. Icon-only button имеет доступное имя; декоративный SVG aria-hidden. См. `docs/apps/extension/interface/sections/iconography.md`.
