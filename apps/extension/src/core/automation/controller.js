@@ -20,7 +20,8 @@
     creation = null,
     runningRefresh = false,
     again = false,
-    verified = false;
+    verified = false,
+    attemptUncertain = false;
   const logs = [],
     localThreads = new Map();
   const { S, interrupted, visible, all, path, allowed, context, text, draft, blocked, checks } =
@@ -68,6 +69,7 @@
     abort = null;
     clock();
     pending = generation = manual = creation = null;
+    attemptUncertain = attempt?.phase === 'submitted';
     releaseAttempt();
     add(why);
     if (old) releaseLease(old);
@@ -89,7 +91,7 @@
       route: ctx?.route.path || location.pathname,
       checks: ctx ? checks(ctx) : [],
       settings: { message: settings.message, delay: settings.delay, stopWord: settings.stopWord },
-      attemptUncertain: attempt?.phase === 'submitted',
+      attemptUncertain: attemptUncertain || attempt?.phase === 'submitted',
     };
   }
   async function begin(s) {
@@ -117,6 +119,7 @@
     route = ctx.route;
     iterations = 0;
     verified = false;
+    attemptUncertain = false;
     logs.length = 0;
     let lease;
     try {

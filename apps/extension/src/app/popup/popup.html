@@ -41,9 +41,17 @@
         </div>
         <div class="status-row">
           <span id="status-icon" class="status-icon" aria-hidden="true">●</span>
-          <h2 id="phase" class="status-heading" role="status">Проверяем чат…</h2>
+          <h2 id="phase" class="status-heading" role="status">Подключение…</h2>
         </div>
-        <p id="reason" class="status-copy">Это займёт несколько секунд.</p>
+        <p id="reason" class="status-copy">Проверка текущей вкладки.</p>
+        <progress
+          class="run-progress"
+          id="progress"
+          max="20"
+          value="0"
+          aria-label="Отправки"
+          hidden
+        ></progress>
         <div class="run-actions">
           <button class="button button-primary" id="start" type="button" disabled>Запустить</button>
           <button class="button button-primary" id="pause" type="button" hidden>Пауза</button>
@@ -80,15 +88,14 @@
       <div class="disclosures">
         <details id="checks-details">
           <summary>
-            <span>Проверка чата</span><span class="summary-meta" id="checks-summary">Подробнее</span
+            <span>Диагностика</span><span class="summary-meta" id="checks-summary">Подробнее</span
             ><span class="chevron" aria-hidden="true">⌄</span>
           </summary>
           <ul id="checks" class="checks"></ul>
         </details>
         <details>
           <summary>
-            <span>Журнал событий</span><span class="summary-meta">Подробнее</span
-            ><span class="chevron" aria-hidden="true">⌄</span>
+            <span>Журнал событий</span><span class="chevron" aria-hidden="true">⌄</span>
           </summary>
           <div class="log-header">
             <span>Без текста диалога</span

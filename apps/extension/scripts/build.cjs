@@ -27,15 +27,18 @@ write('background.js', read('src/platform/chrome/background.js'));
 for (const view of ['popup', 'options']) {
   write(
     `${view}.html`,
-    read(`src/app/${view}/${view}.html`)
-      .replace('ui.css', 'ui.css')
-      .replace('shared.js', 'settings.js'),
+    read(`src/app/${view}/${view}.html`).replace('shared.js', 'settings.js'),
   );
   write(`${view}.js`, read(`src/app/${view}/${view}.js`));
 }
 write('view.js', read('src/app/popup/view.js'));
 write('settings.js', read('src/core/settings/settings.js'));
-write('ui.css', read('src/app/styles/ui.css'));
+write(
+  'ui.css',
+  ['tokens', 'base', 'controls', 'popup', 'options']
+    .map((name) => read(`src/app/styles/${name}.css`))
+    .join('\n'),
+);
 for (const name of fs.readdirSync(path.join(root, 'assets')))
   if (name.endsWith('.png'))
     write(`icons/${name}`, fs.readFileSync(path.join(root, 'assets', name)));

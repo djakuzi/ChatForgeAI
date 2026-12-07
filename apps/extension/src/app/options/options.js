@@ -61,7 +61,9 @@ form.addEventListener('submit', async (event) => {
     error.textContent = message;
     field.setAttribute(
       'aria-describedby',
-      [field.getAttribute('aria-describedby'), error.id].filter(Boolean).join(' '),
+      [...new Set([...(field.getAttribute('aria-describedby') || '').split(/\s+/), error.id])]
+        .filter(Boolean)
+        .join(' '),
     );
     field.closest('details')?.setAttribute('open', '');
     field.focus();

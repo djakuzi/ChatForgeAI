@@ -80,3 +80,20 @@ test('uses active run parameters even when saved settings change', () => {
   );
   assert.equal(f.get('param-message').textContent, 'Ещё');
 });
+
+
+test('shows confirmed iterations and hides progress before a run', () => {
+  const f = setup();
+  f.view.render(status(), false, settings);
+  assert.equal(f.get('progress').hidden, true);
+  f.view.render(status({ mode: 'running', iterations: 3 }), false, settings);
+  assert.equal(f.get('progress').hidden, false);
+  assert.equal(f.get('progress').value, 3);
+  assert.equal(f.get('progress').max, 20);
+});
+
+test('uncertain send is more important than earlier successful sends', () => {
+  const f = setup();
+  f.view.render(status({ verified: true, attemptUncertain: true }), false, settings);
+  assert.match(f.get('confidence').textContent, /не подтверждена/);
+});

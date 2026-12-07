@@ -2,6 +2,8 @@
 let tabId,
   busy = false,
   latest = null,
+  requestVersion = 0,
+  updating = false,
   settings = { ...DEFAULTS };
 const $ = (s) => document.querySelector(s);
 const view = createPopupView();
@@ -15,14 +17,22 @@ async function send(type, extra = {}) {
   return chrome.tabs.sendMessage(tabId, { type, ...extra });
 }
 async function update() {
-  if (!tabId || busy) return;
+  if (!tabId || busy || updating) return;
+  const version = requestVersion;
+  updating = true;
   try {
-    render(await send('STATUS'));
+    const status = await send('STATUS');
+    if (version === requestVersion && !busy) render(status);
   } catch {
-    fail('Страница обновилась или расширение отключено. Откройте значок расширения снова.');
+    if (version === requestVersion && !busy)
+      fail('Страница обновилась или расширение отключено. Откройте значок расширения снова.');
+  } finally {
+    updating = false;
   }
 }
 async function command(type, extra = {}) {
+  if (busy) return;
+  requestVersion++;
   busy = true;
   if (latest) render(latest);
   try {
@@ -64,5 +74,10 @@ $('#stop').addEventListener('click', () => command('STOP'));
 $('#clear').addEventListener('click', () => command('CLEAR_LOG'));
 $('#options').addEventListener('click', () => chrome.runtime.openOptionsPage());
 $('#edit-settings').addEventListener('click', () => chrome.runtime.openOptionsPage());
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area !== 'local' || !changes.settings) return;
+  settings = { ...DEFAULTS, ...changes.settings.newValue };
+  if (latest) render(latest);
+});
 init().catch(() => fail('Не удалось прочитать настройки или открыть вкладку.'));
 setInterval(update, 1000);

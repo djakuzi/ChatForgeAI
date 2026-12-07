@@ -51,6 +51,9 @@ function createPopupView() {
       status.route && /\/c\/[^/]+\/?$/.test(status.route) ? 'Текущий чат' : 'Новый чат';
     $('#count').textContent =
       active || status.iterations ? `${status.iterations} / ${status.maxIterations} отправок` : '';
+    $('#progress').hidden = !active && !status.iterations;
+    $('#progress').max = status.maxIterations;
+    $('#progress').value = status.iterations;
     $('#start').hidden = active;
     $('#start').disabled = busy || Boolean(problem);
     $('#pause').hidden = !active;
@@ -58,11 +61,13 @@ function createPopupView() {
     $('#pause').textContent = paused ? 'Продолжить' : 'Пауза';
     $('#stop').hidden = !active;
     $('#stop').disabled = busy;
-    $('#confidence').textContent = status.verified
-      ? 'Отправка подтверждена интерфейсом.'
-      : problem
-        ? 'Проверьте чат и попробуйте снова.'
-        : 'Готовность проверена предварительно.';
+    $('#confidence').textContent = status.attemptUncertain
+      ? 'Отправка не подтверждена. Проверьте чат.'
+      : status.verified
+          ? 'Отправка подтверждена интерфейсом.'
+        : problem
+          ? 'Проверьте чат и попробуйте снова.'
+          : 'Готовность проверена предварительно.';
     const shown = active
       ? { ...settings, ...status.settings, maxIterations: status.maxIterations }
       : settings;
@@ -118,6 +123,7 @@ function createPopupView() {
     $('#pause').hidden = true;
     $('#stop').hidden = true;
     $('#confidence').textContent = '';
+    $('#progress').hidden = true;
   }
   return { render, fail };
 }

@@ -22,7 +22,10 @@ test('serializes competing tabs, moves and releases leases', async () => {
     runtime: { onMessage: { addListener: (fn) => (listener = fn) } },
     tabs: {
       onRemoved: { addListener() {} },
-      sendMessage: async (id, m) => ({ alive: live.get(id) === m.token }),
+      sendMessage: async (id, m) => {
+        if (!live.has(id)) throw Error('Could not establish connection. Receiving end does not exist.');
+        return { alive: live.get(id) === m.token };
+      },
       get: async (id) => {
         if (!live.has(id)) throw Error('missing');
         return { id };
@@ -49,4 +52,8 @@ test('serializes competing tabs, moves and releases leases', async () => {
   await call(1, 'LOCK_RELEASE', null, 'a');
   assert.equal(stored['chat:y'], undefined);
   assert.equal(stored['chat:x'].tabId, 2);
+  live.delete(2);
+  live.set(1, 'a');
+  assert.equal((await call(1, 'LOCK_ACQUIRE', 'chat:x', 'a')).ok, true);
+  assert.equal(stored['chat:x'].tabId, 1);
 });

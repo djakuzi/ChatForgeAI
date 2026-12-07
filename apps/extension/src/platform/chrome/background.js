@@ -13,7 +13,9 @@ async function isAlive(tabId, token) {
   try {
     const r = await chrome.tabs.sendMessage(tabId, { type: 'LEASE_PING', token });
     return r?.alive !== false;
-  } catch {
+  } catch (error) {
+    // A missing receiver means the previous content script no longer exists.
+    if (/Receiving end does not exist/i.test(error?.message || '')) return false;
     try {
       await chrome.tabs.get(tabId);
       return true;
