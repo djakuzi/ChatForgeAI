@@ -29,6 +29,7 @@ function createPopupView() {
       tone = 'paused';
     } else if (active) {
       tone = 'active';
+      if (heading === 'Задержка перед продолжением') heading = 'Задержка';
       description =
         status.phase === 'Ожидание генерации'
           ? 'Ожидаем следующий ответ ChatGPT.'
@@ -71,13 +72,13 @@ function createPopupView() {
     $('#pause').textContent = paused ? 'Продолжить' : 'Пауза';
     $('#stop').hidden = !active;
     $('#stop').disabled = busy;
-    let confidence = 'Готовность проверена предварительно.';
+    let confidence = '';
     if (status.attemptUncertain)
       confidence = active
         ? 'Ожидаем подтверждение отправки.'
         : 'Отправка не подтверждена. Проверьте чат.';
     else if (status.verified) confidence = 'Отправка подтверждена интерфейсом.';
-    else if (problem) confidence = 'Проверьте чат и попробуйте снова.';
+
     setText('#confidence', confidence);
   }
 

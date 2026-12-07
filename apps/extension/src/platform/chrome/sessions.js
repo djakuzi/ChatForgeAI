@@ -6,6 +6,7 @@
   let chain = Promise.resolve();
   let timer = null;
   let timerAt = null;
+  let alarmKnown = false;
   function serial(fn) {
     const result = chain.then(fn, fn);
     chain = result.catch(() => {});
@@ -86,7 +87,8 @@
       next.instanceId === previous.instanceId &&
       next.reportSequence < previous.reportSequence
     )
-      return;
+      return false;
+    if (previous && JSON.stringify(previous) === JSON.stringify(next) && !state.queue.some((item) => item.id === Number(id))) return false;
     if (previous && activeMode(previous.mode) && next.mode === 'stopped') {
       const { history } = await preferences();
       history.unshift({ ...next, route: previous.route, endedAt: Date.now() });
@@ -114,16 +116,19 @@
     }
     state.sessions[id] = next;
     if (activeMode(next.mode)) state.queue = state.queue.filter((item) => item.id !== Number(id));
+    return true;
   }
   async function arm(state) {
-    const config = managerConfig((await chrome.storage.local.get('managerConfig')).managerConfig);
-    const candidate = queueCandidate(state.queue, state.sessions, config.limit);
+    if (!state.queue.length && alarmKnown && timerAt === null) return;
+    const config = state.queue.length ? managerConfig((await chrome.storage.local.get('managerConfig')).managerConfig) : null;
+    const candidate = config && queueCandidate(state.queue, state.sessions, config.limit);
     const when = candidate ? state.nextAt : null;
     if (timer !== null && timerAt === when) return;
     clearTimeout(timer);
     timer = null;
     timerAt = when;
     await chrome.alarms.clear(alarm);
+    alarmKnown = true;
     if (!candidate) return;
     const delay = Math.max(0, when - Date.now());
     // One-shot alarm survives worker suspension; short timer is best effort.
@@ -371,8 +376,7 @@
         } catch {
           return;
         }
-        await record(state, sender.tab.id, snapshot);
-        await save(state);
+        if (await record(state, sender.tab.id, snapshot)) await save(state);
         await arm(state);
       }).then(
         () => respond({ ok: true }),

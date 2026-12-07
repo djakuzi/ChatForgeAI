@@ -365,3 +365,23 @@ test('unchanged log revisions omit payload and clear invalidates the revision', 
   assert.equal(changed.logs.length, 0);
   await f.message('STOP');
 });
+
+
+test('popup log payload is bounded and unchanged polls are compact', async () => {
+  const f = fixture();
+  await f.message('START', { logLimit: 1000 });
+  for (let i = 0; i < 75; i++) {
+    await f.message('PAUSE');
+    await f.message('RESUME');
+  }
+  const full = await f.message('STATUS');
+  const limited = await f.message('STATUS', undefined, { logLimit: 40 });
+  const unchanged = await f.message('STATUS', undefined, { logLimit: 40, logInstanceId: full.instanceId, logRevision: full.logRevision });
+  assert.ok(full.logs.length >= 150);
+  assert.equal(limited.logs.length, 40);
+  assert.equal(unchanged.logs, undefined);
+  const bytes = (value) => Buffer.byteLength(JSON.stringify(value));
+  console.log('POPUP_PROFILE ' + JSON.stringify({ events: full.logs.length, fullBytes: bytes(full), limitedBytes: bytes(limited), unchangedBytes: bytes(unchanged) }));
+  assert.ok(bytes(unchanged) < bytes(full) / 2);
+  await f.message('STOP');
+});

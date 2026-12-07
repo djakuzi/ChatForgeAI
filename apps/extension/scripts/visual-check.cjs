@@ -24,12 +24,19 @@ const popupFixture = [
   "  details: { mode: 'running', phase: 'Задержка перед продолжением', iterations: 3, verified: true },",
   '};',
   'const checks = [',
+  "  { label: 'Страница ChatGPT', state: 'ok', detail: 'Поддерживаемый адрес.' },",
   "  { label: 'Текущий диалог', state: 'ok', detail: 'Диалог определён.' },",
   "  { label: 'Поле ввода', state: state === 'error' ? 'bad' : 'ok', detail: state === 'error' ? 'В поле есть черновик. Отправьте его самостоятельно.' : 'Пустое поле найдено.' },",
+  "  { label: 'Состояние генерации', state: 'ok', detail: 'Генерация завершена.' },",
+  "  { label: 'Финальный ответ', state: 'ok', detail: 'Ответ найден.' },",
+  "  { label: 'Ошибки и подтверждения', state: 'ok', detail: 'Блокировок нет.' },",
   '];',
   "const settings = { ...DEFAULTS, message: state === 'details' ? 'Длинное сообщение для проверки переноса строки' : DEFAULTS.message };",
-  "createPopupView().render({ mode: 'stopped', phase: 'Остановлено', reason: null, route: '/c/test', iterations: 0, maxIterations: 20, settings, checks, logs: [{ time: 0, message: 'Генерация завершена.' }], ...statuses[state] }, false, settings);",
+  "const view = createPopupView(); const logs = state === 'ready' || state === 'error' ? [] : state === 'details' ? Array.from({length:150},(_,i)=>({time:i*1000,message:i%3===0?'Отправка подтверждена интерфейсом.':i%3===1?'Генерация завершена.':'Ожидание элемента интерфейса.',level:i%3===0?'success':i%3===1?'debug':'warning'})) : [{time:0,message:'Генерация завершена.',level:'debug'}];",
+  "view.render({ mode: 'stopped', phase: 'Остановлено', reason: null, route: '/c/test', iterations: 0, maxIterations: 20, settings, checks, logs, ...statuses[state] }, false, settings);",
+  "document.querySelector('#log-filter')?.addEventListener('change',e=>view.setFilter(e.target.value));",
   "if (state === 'details') document.querySelectorAll('details').forEach((item) => { item.open = true; });",
+  "if (state === 'error') document.querySelector('#checks-details').open = true;",
   "document.documentElement.dataset.previewReady = 'true';",
 ].join('\n');
 
@@ -164,6 +171,17 @@ async function capture(client, folder, prefix, page, state, theme, width, height
   assert.ok(geometry.width <= width + 1, prefix + ' ' + page + ' horizontal overflow');
   if (page === 'popup') {
     assert.ok(await evaluate(client, "document.querySelector('#phase').textContent.length > 0"));
+    if (prefix === 'after' && await evaluate(client, "Boolean(document.querySelector('.popup-scroll'))")) {
+      assert.ok(await evaluate(client, 'document.documentElement.scrollHeight <= innerHeight + 1'));
+      if (state === 'ready') assert.ok(await evaluate(client, "document.querySelector('.popup-scroll').scrollHeight <= document.querySelector('.popup-scroll').clientHeight + 1"), 'Collapsed ready popup must not scroll');
+      assert.ok(await evaluate(client, "document.querySelector('.run-panel').getBoundingClientRect().bottom <= innerHeight && document.querySelector('.popup-footer').getBoundingClientRect().bottom <= innerHeight"));
+      if (state === 'details') {
+        assert.equal(await evaluate(client, "document.querySelectorAll('#log li').length"), 40);
+        assert.equal(await evaluate(client, "document.querySelector('#log-count').textContent"), '150');
+        await evaluate(client, "document.querySelector('.popup-scroll').scrollTop = document.querySelector('#checks-details').offsetTop - document.querySelector('.popup-scroll').offsetTop");
+      }
+      if (state === 'error') await evaluate(client, "document.querySelector('.popup-scroll').scrollTop = document.querySelector('.popup-scroll').scrollHeight");
+    }
   } else if (page === 'dashboard') {
     assert.equal(await evaluate(client, "document.querySelectorAll('.chat-card').length"), 5);
     assert.equal(
@@ -206,6 +224,14 @@ async function capture(client, folder, prefix, page, state, theme, width, height
   const name = [prefix, page, state, theme].join('-') + '.png';
   fs.writeFileSync(path.join(output, name), Buffer.from(screenshot.data, 'base64'));
   console.log(name);
+  if (page === 'popup' && prefix === 'after' && state === 'details' && await evaluate(client, "Boolean(document.querySelector('.popup-scroll'))")) {
+    const top = await evaluate(client, "document.querySelector('.run-panel').getBoundingClientRect().top");
+    await evaluate(client, "document.querySelector('#log-details').scrollIntoView({block:'start'}); document.querySelector('#log-filter').value='warning'; document.querySelector('#log-filter').dispatchEvent(new Event('change'))");
+    assert.ok(await evaluate(client, "document.querySelectorAll('#log .log-level-warning').length > 0 && document.querySelectorAll('#log .log-level-warning').length === document.querySelectorAll('#log li').length"));
+    assert.equal(await evaluate(client, "document.querySelector('.run-panel').getBoundingClientRect().top"), top);
+    const logImage = await client.send('Page.captureScreenshot', { format: 'png' });
+    fs.writeFileSync(path.join(output, [prefix, page, 'log', theme].join('-') + '.png'), Buffer.from(logImage.data, 'base64'));
+  }
   if (prefix === 'after' && page === 'options' && state === 'ready') {
     await verifyThemeControls(client, theme);
   }
