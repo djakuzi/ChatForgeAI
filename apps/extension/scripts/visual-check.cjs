@@ -66,7 +66,7 @@ function prepare(source, name) {
 }
 
 async function until(predicate, description) {
-  for (let attempt = 0; attempt < 100; attempt++) {
+  for (let attempt = 0; attempt < 300; attempt++) {
     if (await predicate()) return;
     await sleep(100);
   }
@@ -206,7 +206,7 @@ async function main() {
       '--user-data-dir=' + profile,
       'about:blank',
     ],
-    { stdio: 'ignore' },
+    { stdio: ['ignore', 'ignore', 'inherit'] },
   );
   const browserClosed = new Promise((resolve) => browser.once('close', resolve));
   let browserError;
@@ -218,6 +218,7 @@ async function main() {
     const portFile = path.join(profile, 'DevToolsActivePort');
     await until(() => {
       if (browserError) throw browserError;
+      if (browser.exitCode !== null) throw Error('Chrome exited: ' + browser.exitCode);
       return fs.existsSync(portFile);
     }, 'Chrome DevTools');
     client = await connect(fs.readFileSync(portFile, 'utf8').split('\n')[0]);
