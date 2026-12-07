@@ -1,18 +1,18 @@
 :root:has(body.popup) {
   width: 400px;
   min-width: 400px;
-  min-height: 540px;
+  min-height: 600px;
 }
 body.popup {
   width: 400px;
   min-width: 400px;
-  min-height: 540px;
+  min-height: 600px;
   background: var(--page);
 }
 .popup-shell {
   display: flex;
   flex-direction: column;
-  height: 540px;
+  height: 600px;
   padding: 14px 16px 0;
   overflow: hidden;
 }

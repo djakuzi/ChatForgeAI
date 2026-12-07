@@ -175,7 +175,7 @@ async function capture(client, folder, prefix, page, state, theme, width, height
       prefix === 'after' &&
       (await evaluate(client, "Boolean(document.querySelector('.popup-scroll'))"))
     ) {
-      if (height >= 540)
+      if (height >= 600)
         assert.ok(
           await evaluate(client, 'document.documentElement.scrollHeight <= innerHeight + 1'),
           JSON.stringify(
@@ -199,7 +199,7 @@ async function capture(client, folder, prefix, page, state, theme, width, height
           "document.querySelector('.run-panel').getBoundingClientRect().bottom <= innerHeight",
         ),
       );
-      if (height >= 540)
+      if (height >= 600)
         assert.ok(
           await evaluate(
             client,
@@ -286,7 +286,7 @@ async function capture(client, folder, prefix, page, state, theme, width, height
         "document.querySelectorAll('#log .log-level-warning').length > 0 && document.querySelectorAll('#log .log-level-warning').length === document.querySelectorAll('#log li').length",
       ),
     );
-    if (height >= 540)
+    if (height >= 600)
       assert.equal(
         await evaluate(client, "document.querySelector('.run-panel').getBoundingClientRect().top"),
         top,
