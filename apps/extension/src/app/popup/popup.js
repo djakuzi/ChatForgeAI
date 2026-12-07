@@ -50,6 +50,7 @@ async function command(type, extra = {}) {
 }
 async function init() {
   settings = { ...DEFAULTS, ...(await chrome.storage.local.get('settings')).settings };
+  applyTheme(settings.theme);
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   if (!tab?.id || !tab.url || !/^https:\/\/chatgpt\.com(?:\/|$)/.test(tab.url)) {
     fail('Откройте обычный чат или чат проекта на chatgpt.com.');
@@ -82,6 +83,7 @@ $('#edit-settings').addEventListener('click', () => chrome.runtime.openOptionsPa
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area !== 'local' || !changes.settings) return;
   settings = { ...DEFAULTS, ...changes.settings.newValue };
+  applyTheme(settings.theme);
   if (latest) render(latest);
 });
 init().catch(() => fail('Не удалось прочитать настройки или открыть вкладку.'));

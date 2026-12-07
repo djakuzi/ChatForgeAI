@@ -30,6 +30,7 @@ for (const view of ['popup', 'options']) {
   write(`${view}.html`, read(`src/app/${view}/${view}.html`).replace('shared.js', 'settings.js'));
   write(`${view}.js`, read(`src/app/${view}/${view}.js`));
 }
+write('theme.js', read('src/app/theme.js'));
 write('view.js', read('src/app/popup/view.js'));
 write('settings.js', read('src/core/settings/settings.js'));
 write(

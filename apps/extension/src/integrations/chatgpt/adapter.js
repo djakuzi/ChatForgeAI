@@ -188,10 +188,7 @@ function createChatGptAdapter({ localThreads, getCreation }) {
       {
         label: 'Финальный ответ',
         state: hasFinal ? 'ok' : 'wait',
-        detail:
-          hasFinal
-            ? 'Область ответа найдена.'
-            : 'Пока не обнаружен завершённый ответ.',
+        detail: hasFinal ? 'Область ответа найдена.' : 'Пока не обнаружен завершённый ответ.',
       },
       {
         label: 'Ошибки и подтверждения',

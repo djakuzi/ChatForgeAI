@@ -16,6 +16,7 @@ function fill(settings) {
     if (field.type === 'checkbox') field.checked = value;
     else field.value = ['delay', 'uiTimeout'].includes(key) ? value / 1000 : value;
   }
+  applyTheme(settings.theme);
 }
 function read() {
   return {
@@ -28,6 +29,7 @@ function read() {
     matchMode: form.elements.matchMode.value,
     uiTimeout: Number(form.elements.uiTimeout.value) * 1000,
     logLimit: Number(form.elements.logLimit.value),
+    theme: form.elements.theme.value,
   };
 }
 function clearErrors() {
@@ -42,6 +44,9 @@ async function load() {
     notice.textContent = 'Не удалось загрузить настройки. Попробуйте открыть страницу снова.';
   }
 }
+form.addEventListener('change', (event) => {
+  if (event.target.name === 'theme') applyTheme(form.elements.theme.value);
+});
 form.addEventListener('submit', async (event) => {
   event.preventDefault();
   clearErrors();
@@ -76,7 +81,7 @@ form.addEventListener('submit', async (event) => {
   }
   try {
     await chrome.storage.local.set({ settings });
-    notice.textContent = 'Сохранено. Новые параметры применятся при следующем запуске.';
+    notice.textContent = 'Сохранено. Тема обновлена; параметры автоматизации применятся при следующем запуске.';
   } catch {
     notice.textContent = 'Не удалось сохранить настройки. Попробуйте ещё раз.';
   }

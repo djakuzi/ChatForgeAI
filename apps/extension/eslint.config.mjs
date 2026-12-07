@@ -21,6 +21,7 @@ export default [
         continuationStopReason: 'readonly',
         observeChatGptPage: 'readonly',
         createPopupView: 'readonly',
+        applyTheme: 'readonly',
       },
     },
     rules: {
@@ -37,6 +38,7 @@ export default [
       'src/integrations/chatgpt/composer.js',
       'src/integrations/chatgpt/observer.js',
       'src/app/popup/view.js',
+      'src/app/theme.js',
     ],
     rules: { 'no-redeclare': ['error', { builtinGlobals: false }] },
   },

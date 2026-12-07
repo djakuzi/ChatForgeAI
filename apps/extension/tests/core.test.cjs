@@ -174,10 +174,7 @@ function fixture() {
     c,
   );
   vm.runInContext(
-    content.replace(
-      fs.readFileSync('src/integrations/chatgpt/observer.js', 'utf8'),
-      '',
-    ),
+    content.replace(fs.readFileSync('src/integrations/chatgpt/observer.js', 'utf8'), ''),
     c,
   );
   async function message(type, settings) {

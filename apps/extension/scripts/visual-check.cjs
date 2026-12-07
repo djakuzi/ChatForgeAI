@@ -139,6 +139,15 @@ async function capture(client, folder, prefix, page, state, theme, width, height
     assert.ok(await evaluate(client, "document.querySelector('#phase').textContent.length > 0"));
   } else {
     assert.equal(await evaluate(client, "document.querySelector('#delay').value"), '3');
+    if (prefix === 'after') {
+      assert.equal(await evaluate(client, 'document.documentElement.dataset.theme'), 'system');
+      for (const theme of ['light', 'dark', 'system']) {
+        assert.equal(
+          await evaluate(client, `applyTheme('${theme}'); document.documentElement.dataset.theme`),
+          theme,
+        );
+      }
+    }
     if (prefix === 'after')
       assert.ok(
         await evaluate(
@@ -170,12 +179,12 @@ async function capture(client, folder, prefix, page, state, theme, width, height
 
 async function main() {
   fs.rmSync(output, { recursive: true, force: true });
-  const builds = [{ name: 'after', folder: prepare(dist, 'after'), width: 360 }];
+  const builds = [{ name: 'after', folder: prepare(dist, 'after'), width: 400 }];
   if (process.env.BASELINE_DIST) {
     builds.unshift({
       name: 'before',
       folder: prepare(process.env.BASELINE_DIST, 'before'),
-      width: 380,
+      width: 360,
     });
   }
   fs.mkdirSync(output, { recursive: true });
@@ -212,7 +221,7 @@ async function main() {
         for (const state of ['ready', 'running', 'paused', 'error', 'complete', 'details']) {
           await capture(client, build.folder, build.name, 'popup', state, theme, build.width, 600);
         }
-        await capture(client, build.folder, build.name, 'options', 'ready', theme, 780, 1100);
+        await capture(client, build.folder, build.name, 'options', 'ready', theme, 1000, 1100);
         await capture(client, build.folder, build.name, 'options', 'invalid', theme, 375, 950);
       }
     }

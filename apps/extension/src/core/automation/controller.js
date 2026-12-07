@@ -59,11 +59,14 @@
     if (timer !== null && scheduledAt === when) return;
     clock();
     scheduledAt = when;
-    timer = setTimeout(() => {
-      timer = null;
-      scheduledAt = null;
-      refresh();
-    }, Math.max(0, when - Date.now()));
+    timer = setTimeout(
+      () => {
+        timer = null;
+        scheduledAt = null;
+        refresh();
+      },
+      Math.max(0, when - Date.now()),
+    );
   }
   const composer = createChatGptComposer({ visible, text });
   function releaseAttempt() {
