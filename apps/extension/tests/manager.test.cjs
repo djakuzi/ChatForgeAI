@@ -1,0 +1,152 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const vm = require('node:vm');
+const fs = require('node:fs');
+
+const sources = [
+  'src/core/settings/settings.js',
+  'src/core/sessions/model.js',
+  'src/platform/chrome/sessions.js',
+].map((path) => fs.readFileSync(path, 'utf8')).join('\n');
+
+function fixture(size, limit = 3) {
+  let listener;
+  let nextTimer;
+  let permitted = true;
+  const local = { managerConfig: { limit, stagger: 0 } };
+  const session = {};
+  const records = new Map(Array.from({ length: size }, (_, i) => [i + 1, { id: i + 1, url: 'https://chatgpt.com/c/chat-' + i, title: 'Chat ' + i }]));
+  const controllers = new Map();
+  const starts = [];
+  let maxActive = 0;
+  let sent = 0;
+  const events = {};
+  const clone = (value) => structuredClone(value);
+  function storage(object) {
+    return {
+      get: async () => clone(object),
+      set: async (value) => Object.assign(object, clone(value)),
+    };
+  }
+  function event(name) {
+    return { addListener: (fn) => { events[name] = fn; } };
+  }
+  function status(id, mode, reason = null) {
+    const previous = controllers.get(id);
+    const value = { mode, route: new URL(records.get(id).url).pathname, iterations: 0, maxIterations: 20, reason, phase: mode, instanceId: 'i' + id, reportSequence: (previous?.reportSequence || 0) + 1 };
+    controllers.set(id, value);
+    return clone(value);
+  }
+  const chrome = {
+    storage: { local: storage(local), session: storage(session) },
+    runtime: { onMessage: { addListener: (fn) => { listener = fn; } }, getURL: () => 'chrome-extension://test/', getManifest: () => ({background:{service_worker:'background.js'}}) },
+    permissions: { contains: async () => permitted, onRemoved: event('permission') },
+    alarms: { create: async () => {}, clear: async () => {}, onAlarm: event('alarm') },
+    scripting: { executeScript: async () => {} },
+    tabs: {
+      query: async () => clone([...records.values()]),
+      get: async (id) => {
+        if (!records.has(id)) throw Error('missing tab');
+        return clone(records.get(id));
+      },
+      onRemoved: event('remove'),
+      onUpdated: event('updated'),
+      sendMessage: async (id, message) => {
+        sent++;
+        if (message.type === 'START') {
+          assert.equal(message.expectedRoute, new URL(records.get(id).url).pathname);
+          starts.push({ id, settings: clone(message.settings) });
+          const value = status(id, 'running');
+          maxActive = Math.max(maxActive, [...controllers.values()].filter((item) => item.mode === 'running' || item.mode === 'paused').length);
+          return value;
+        }
+        if (message.type === 'STOP') return status(id, 'stopped', 'Остановлено');
+        if (message.type === 'PAUSE') return status(id, 'paused');
+        if (message.type === 'RESUME') return status(id, 'running');
+        return clone(controllers.get(id));
+      },
+    },
+  };
+  vm.runInNewContext(sources, {
+    chrome, URL, structuredClone, setTimeout: (fn) => { nextTimer = fn; return 1; }, clearTimeout: () => { nextTimer = null; },
+  });
+  const call = (action, extra = {}) => new Promise((resolve) => listener({ type: 'MANAGER', action, ...extra }, { url: 'chrome-extension://test/dashboard.html' }, resolve));
+  const report = (id, snapshot) => new Promise((resolve) => listener({ type: 'SESSION_REPORT', snapshot }, { tab: { id }, frameId: 0 }, resolve));
+  async function flush() {
+    await new Promise((resolve) => setImmediate(resolve));
+    for (let i = 0; nextTimer && i < 100; i++) {
+      const fn = nextTimer;
+      nextTimer = null;
+      fn();
+      await new Promise((resolve) => setImmediate(resolve));
+    }
+  }
+  return { call, report, flush, records, controllers, starts, local, session, events, status, revoke: () => { permitted = false; events.permission({origins:['https://chatgpt.com/*']}); }, get maxActive() {return maxActive;}, get messages(){return sent;} };
+}
+
+for (const size of [1, 5, 10, 20]) {
+  test('bounded queue for ' + size + ' chats', async () => {
+    const f = fixture(size);
+    await f.call('START', { ids: [...f.records.keys()] });
+    await f.flush();
+    assert.equal(f.starts.length, Math.min(3, size));
+    assert.equal(f.session.manager.queue.length, Math.max(0, size - 3));
+    while (f.session.manager.queue.length) {
+      const active = Object.entries(f.session.manager.sessions).filter(([, s]) => s.mode === 'running').map(([id]) => Number(id));
+      await f.call('STOP', { ids: active });
+      await f.flush();
+    }
+    assert.equal(f.starts.length, size);
+    assert.ok(f.maxActive <= 3);
+    assert.equal(new Set(f.starts.map((item) => item.id)).size, size);
+    await f.call('STOP', { ids: [...f.records.keys()] });
+    await f.flush();
+    assert.equal(f.session.manager.queue.length, 0);
+    assert.equal(f.local.chatHistory.length, size);
+    console.log('Manager workload: ' + size + ' chats, peak ' + f.maxActive + ', ' + f.messages + ' controller messages');
+  });
+}
+
+test('pause holds a slot; stop cancels queued chat; stale report cannot resurrect', async () => {
+  const f = fixture(3, 1);
+  await f.call('START', { ids: [1, 2, 3] });
+  await f.flush();
+  const stale = f.controllers.get(1);
+  await f.call('PAUSE', { ids: [1] });
+  await f.flush();
+  assert.equal(f.starts.length, 1);
+  await f.call('STOP', { ids: [1, 2] });
+  await f.report(1, stale);
+  await f.flush();
+  assert.equal(f.session.manager.sessions[1].mode, 'stopped');
+  assert.deepEqual(f.starts.map((item) => item.id), [1, 3]);
+});
+
+test('per-chat settings are snapshotted, duplicate routes are skipped and navigation cancels queue', async () => {
+  const f = fixture(4, 1);
+  f.records.get(4).url = f.records.get(2).url;
+  const route = new URL(f.records.get(2).url).pathname;
+  await f.call('PROFILE', { id: 2, route, name: 'Custom', settings: { message: 'Continue', maxIterations: 45 } });
+  await f.call('START', { ids: [1, 2, 3, 4] });
+  await f.flush();
+  assert.equal(f.session.manager.queue.length, 2);
+  await f.call('PROFILE', { id: 2, route, name: 'Changed', settings: { message: 'New' } });
+  f.records.get(3).url = 'https://chatgpt.com/c/other';
+  f.events.updated(3, { url: f.records.get(3).url });
+  await f.call('STOP', { ids: [1] });
+  await f.flush();
+  assert.equal(f.starts.length, 2);
+  assert.equal(f.starts[1].settings.message, 'Continue');
+  assert.equal(f.starts[1].settings.maxIterations, 45);
+});
+
+test('revoking access cancels queue and stops managed runs', async () => {
+  const f = fixture(3, 1);
+  await f.call('START', { ids: [1, 2, 3] });
+  await f.flush();
+  f.revoke();
+  await f.flush();
+  assert.equal(f.session.manager.queue.length, 0);
+  assert.equal(f.session.manager.sessions[1].mode, 'stopped');
+  assert.match((await f.call('START', { ids: [2] })).error, /Разрешите/);
+});

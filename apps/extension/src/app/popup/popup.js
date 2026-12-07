@@ -13,6 +13,10 @@ const $ = (s) => document.querySelector(s);
 const view = createPopupView();
 function render(status) {
   latest = status;
+  if (status?.route) {
+    profileKey = sessionKey(status.route, tabId);
+    settings = automationSettings(globalSettings, profiles[profileKey]?.settings);
+  }
   view.render(status, busy, settings);
 }
 function fail(message) {

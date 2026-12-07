@@ -305,8 +305,8 @@
   });
   $('#inherit').addEventListener('change', () => { $('#profile-fields').disabled = $('#inherit').checked; });
   $('#preset').addEventListener('change', () => {
-    const preset = data.presets[$('#preset').value];
-    if (preset) fillFields(preset);
+    const key = $('#preset').value;
+    if (Object.hasOwn(data.presets, key)) fillFields(data.presets[key]);
   });
   $('#save-preset').addEventListener('click', () => presetAction(false));
   $('#delete-preset').addEventListener('click', () => presetAction(true));
@@ -327,12 +327,16 @@
       Object.assign(data, changes.manager.newValue);
       render();
     }
-    if (area === 'local') refreshLater();
+    if (area === 'local' && changes.chatHistory) {
+      data.history = changes.chatHistory.newValue || [];
+      renderHistory();
+    }
+    if (area === 'local' && ['settings', 'managerConfig', 'chatProfiles', 'savedProfiles'].some((key) => changes[key])) refreshLater();
   });
   chrome.tabs.onCreated.addListener(refreshLater);
   chrome.tabs.onRemoved.addListener(refreshLater);
   chrome.tabs.onUpdated.addListener((_id, change) => {
-    if (change.url || change.title || change.status === 'complete') refreshLater();
+    if (change.url || change.status === 'complete') refreshLater();
   });
   chrome.permissions.onAdded.addListener(refreshLater);
   chrome.permissions.onRemoved.addListener(refreshLater);

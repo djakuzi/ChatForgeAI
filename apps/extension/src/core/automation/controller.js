@@ -108,7 +108,7 @@
       reason,
       iterations,
       maxIterations: settings.maxIterations,
-      route: location.pathname,
+      route: path().path,
       attemptUncertain: attemptUncertain || attempt?.phase === 'submitted',
     };
     const signature = JSON.stringify(snapshot);

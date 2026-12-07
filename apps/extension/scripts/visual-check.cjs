@@ -45,6 +45,15 @@ const optionsFixture = [
   '});',
 ].join('\n');
 
+const dashboardFixture = [
+  "const tabs = Array.from({length: 5}, (_, i) => ({id: i + 1, route: '/c/chat-' + i, title: ['Blind — Frontend', 'Blind — Backend', 'Документация', 'Code Review', 'Новый чат'][i]}));",
+  "const sessions = {1:{mode:'running',phase:'Генерация',route:tabs[0].route,iterations:12,maxIterations:50},2:{mode:'running',phase:'Задержка',route:tabs[1].route,iterations:8,maxIterations:30},3:{mode:'paused',phase:'Пауза',route:tabs[2].route,iterations:4,maxIterations:20},4:{mode:'stopped',reason:'Найдено стоп-слово',route:tabs[3].route,iterations:16,maxIterations:20}};",
+  "const fixture = {tabs,sessions,queue:[{id:5}],profiles:{},presets:{},history:[],settings:DEFAULTS,config:{limit:3,stagger:2000}};",
+  "const event = {addListener() {}};",
+  "Object.assign(chrome,{runtime:{sendMessage:async m=>m.action==='LIST'?fixture:{ok:true}},permissions:{contains:async()=>true,onAdded:event,onRemoved:event},storage:{onChanged:event},tabs:{onCreated:event,onRemoved:event,onUpdated:event}});",
+  "window.addEventListener('load', async()=>{while(!document.querySelector('.chat-card')) await new Promise(r=>setTimeout(r,10));document.documentElement.dataset.previewReady='true';});",
+].join('\n');
+
 function prepare(source, name) {
   const target = path.join(temp, name);
   fs.cpSync(source, target, { recursive: true });
@@ -62,6 +71,11 @@ function prepare(source, name) {
   );
   fs.writeFileSync(path.join(target, 'fixture-popup.js'), popupFixture);
   fs.writeFileSync(path.join(target, 'fixture-options.js'), optionsFixture);
+  const dashboard = path.join(target, 'dashboard.html');
+  if (fs.existsSync(dashboard)) {
+    fs.writeFileSync(dashboard, fs.readFileSync(dashboard, 'utf8').replace('<script src="dashboard.js"></script>', '<script src="fixture-dashboard.js"></script><script src="dashboard.js"></script>'));
+    fs.writeFileSync(path.join(target, 'fixture-dashboard.js'), dashboardFixture);
+  }
   return target;
 }
 
@@ -142,6 +156,9 @@ async function capture(client, folder, prefix, page, state, theme, width, height
   assert.ok(geometry.width <= width + 1, prefix + ' ' + page + ' horizontal overflow');
   if (page === 'popup') {
     assert.ok(await evaluate(client, "document.querySelector('#phase').textContent.length > 0"));
+  } else if (page === 'dashboard') {
+    assert.equal(await evaluate(client, "document.querySelectorAll('.chat-card').length"), 5);
+    assert.equal(await evaluate(client, "document.querySelector('#metric-running').textContent"), '2');
   } else {
     assert.equal(await evaluate(client, "document.querySelector('#delay').value"), '3');
     if (prefix === 'after') {
@@ -171,7 +188,7 @@ async function capture(client, folder, prefix, page, state, theme, width, height
       x: 0,
       y: 0,
       width,
-      height: page === 'options' ? height : Math.min(height, Math.ceil(geometry.height)),
+      height: page !== 'popup' ? height : Math.min(height, Math.ceil(geometry.height)),
       scale: 1,
     },
   });
@@ -265,6 +282,10 @@ async function main() {
         }
         await capture(client, build.folder, build.name, 'options', 'ready', theme, 1000, 1100);
         await capture(client, build.folder, build.name, 'options', 'invalid', theme, 375, 950);
+        if (fs.existsSync(path.join(build.folder, 'dashboard.html'))) {
+          await capture(client, build.folder, build.name, 'dashboard', 'ready', theme, 1200, 1000);
+          await capture(client, build.folder, build.name, 'dashboard', 'narrow', theme, 375, 950);
+        }
       }
       const source = build.name === 'before' ? process.env.BASELINE_DIST : dist;
       performance.push(
