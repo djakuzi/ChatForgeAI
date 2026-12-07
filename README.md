@@ -28,7 +28,7 @@ Chrome · Manifest V3 · JavaScript · Node.js
 Нужны Chrome, Git и Node.js 22.13 или новее:
 
 ```bash
-git clone --branch development https://github.com/djakuzi/autoChatGpt.git
+git clone --branch main https://github.com/djakuzi/autoChatGpt.git
 cd autoChatGpt/apps/extension
 npm ci
 npm run verify
@@ -44,7 +44,7 @@ npm run verify
 
 - [Архитектура и потоки](./docs/apps/extension/architecture/index.md)
 - [Установка и обновление](./docs/apps/extension/projectSetup/index.md)
-- [Настройки, управление и ограничения](./docs/apps/extension/settings/index.md)
+- [Настройки, управление и ограничения](./docs/apps/extension/settings/index.md) · [Интерфейс](./docs/apps/extension/interface/index.md)
 - [Код и проверки](./docs/apps/extension/code/index.md) · [Тестирование](./docs/apps/extension/testing/index.md)
-- [Процесс работы](./docs/project/workflow/index.md) · [Инструкции агентам](./AGENTS.md)
+- [Процесс работы](./docs/project/workflow/index.md) · [Инструкции агентам](./AGENTS.md) · [Skills](./docs/project/agents/index.md)
 - [Сайт документации и публикация](./docs/apps/documentation/index.md)

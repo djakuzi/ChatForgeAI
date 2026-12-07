@@ -15,7 +15,6 @@
 
 [Работа над проектом](./CONTRIBUTING.md) · [Документация расширения](./docs/apps/extension/architecture/index.md) · [Процесс Git](./docs/project/workflow/index.md)
 
-
 ## Агенты и skills
 
 Единый источник skills — `.ai-core/extension/skills`, локальный плагин `auto-continue-extension`. Правила: [AGENTS](./docs/project/agents/rules/agentRule.md), [skills](./docs/project/agents/rules/skillRule.md). Перед специализированной работой читать подходящий SKILL.md; если плагин не активен — напрямую. Для UI делать визуальное сравнение, когда задача требует проверки. Не выдавать стенд за реальную проверку Chrome.

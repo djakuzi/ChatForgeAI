@@ -1,0 +1,200 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { spawn } = require('node:child_process');
+const { pathToFileURL } = require('node:url');
+const { setTimeout: sleep } = require('node:timers/promises');
+
+const dist = path.resolve(__dirname, '../dist');
+const output = path.join(dist, 'visual');
+const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'auto-continue-visual-'));
+
+const popupFixture = [
+  "const state = new URLSearchParams(location.search).get('state');",
+  "const statuses = {",
+  "  ready: { mode: 'stopped', reason: 'Запуск ещё не выполнялся', phase: 'Остановлено' },",
+  "  running: { mode: 'running', phase: 'Генерация', iterations: 3, verified: true },",
+  "  paused: { mode: 'paused', phase: 'Пауза', iterations: 3, verified: true },",
+  "  error: { mode: 'stopped', phase: 'Остановлено', reason: 'Проверка чата не пройдена' },",
+  "  complete: { mode: 'stopped', phase: 'Остановлено', reason: 'Найдено стоп-слово', iterations: 3, verified: true },",
+  "  details: { mode: 'running', phase: 'Задержка перед продолжением', iterations: 3, verified: true },",
+  "};",
+  "const checks = [",
+  "  { label: 'Текущий диалог', state: 'ok', detail: 'Диалог определён.' },",
+  "  { label: 'Поле ввода', state: state === 'error' ? 'bad' : 'ok', detail: state === 'error' ? 'В поле есть черновик. Отправьте его самостоятельно.' : 'Пустое поле найдено.' },",
+  "];",
+  "const settings = { ...DEFAULTS, message: state === 'details' ? 'Длинное сообщение для проверки переноса строки' : DEFAULTS.message };",
+  "createPopupView().render({ mode: 'stopped', phase: 'Остановлено', reason: null, route: '/c/test', iterations: 0, maxIterations: 20, settings, checks, logs: [{ time: 0, message: 'Генерация завершена.' }], ...statuses[state] }, false, settings);",
+  "if (state === 'details') document.querySelectorAll('details').forEach((item) => { item.open = true; });",
+  "document.documentElement.dataset.previewReady = 'true';",
+].join('\n');
+
+const optionsFixture = [
+  "chrome.storage = { local: { get: async () => ({ settings: DEFAULTS }), set: async () => {} } };",
+  "window.addEventListener('load', () => {",
+  "  document.querySelector('.advanced').open = true;",
+  "  if (new URLSearchParams(location.search).get('state') === 'invalid') {",
+  "    document.querySelector('#message').value = '';",
+  "    document.querySelector('#settings').requestSubmit();",
+  "  }",
+  "  document.documentElement.dataset.previewReady = 'true';",
+  "});",
+].join('\n');
+
+function prepare(source, name) {
+  const target = path.join(temp, name);
+  fs.cpSync(source, target, { recursive: true });
+  const popup = path.join(target, 'popup.html');
+  const options = path.join(target, 'options.html');
+  fs.writeFileSync(popup, fs.readFileSync(popup, 'utf8').replace('popup.js', 'fixture-popup.js'));
+  fs.writeFileSync(
+    options,
+    fs.readFileSync(options, 'utf8').replace(
+      '<script src="options.js"></script>',
+      '<script src="fixture-options.js"></script><script src="options.js"></script>',
+    ),
+  );
+  fs.writeFileSync(path.join(target, 'fixture-popup.js'), popupFixture);
+  fs.writeFileSync(path.join(target, 'fixture-options.js'), optionsFixture);
+  return target;
+}
+
+async function until(predicate, description) {
+  for (let attempt = 0; attempt < 100; attempt++) {
+    if (await predicate()) return;
+    await sleep(100);
+  }
+  throw Error('Timed out: ' + description);
+}
+
+async function connect(port) {
+  const target = await fetch('http://127.0.0.1:' + port + '/json/new?about:blank', {
+    method: 'PUT',
+  }).then((response) => response.json());
+  const socket = new WebSocket(target.webSocketDebuggerUrl);
+  await new Promise((resolve, reject) => {
+    socket.addEventListener('open', resolve, { once: true });
+    socket.addEventListener('error', reject, { once: true });
+  });
+  const pending = new Map();
+  let sequence = 0;
+  socket.addEventListener('message', (event) => {
+    const message = JSON.parse(event.data);
+    const request = pending.get(message.id);
+    if (!request) return;
+    pending.delete(message.id);
+    if (message.error) request.reject(Error(message.error.message));
+    else request.resolve(message.result);
+  });
+  function send(method, params = {}) {
+    return new Promise((resolve, reject) => {
+      const id = ++sequence;
+      pending.set(id, { resolve, reject });
+      socket.send(JSON.stringify({ id, method, params }));
+    });
+  }
+  return { send, close: () => socket.close() };
+}
+
+async function evaluate(client, expression) {
+  const response = await client.send('Runtime.evaluate', { expression, returnByValue: true });
+  assert.equal(response.exceptionDetails, undefined, expression);
+  return response.result.value;
+}
+
+async function capture(client, folder, prefix, page, state, theme, width, height) {
+  await client.send('Emulation.setDeviceMetricsOverride', {
+    width,
+    height,
+    deviceScaleFactor: 1,
+    mobile: false,
+  });
+  await client.send('Emulation.setEmulatedMedia', {
+    features: [{ name: 'prefers-color-scheme', value: theme }],
+  });
+  const url = pathToFileURL(path.join(folder, page + '.html'));
+  url.searchParams.set('state', state);
+  await client.send('Page.navigate', { url: url.href });
+  await until(
+    () =>
+      evaluate(
+        client,
+        'location.href === ' + JSON.stringify(url.href) + " && document.documentElement.dataset.previewReady === 'true'",
+      ),
+    page + '/' + state,
+  );
+  const geometry = await evaluate(
+    client,
+    '({ width: document.documentElement.scrollWidth, viewport: innerWidth, height: document.body.getBoundingClientRect().height })',
+  );
+  assert.ok(geometry.width <= width + 1, prefix + ' ' + page + ' horizontal overflow');
+  if (page === 'popup') {
+    assert.ok(await evaluate(client, "document.querySelector('#phase').textContent.length > 0"));
+  } else {
+    assert.equal(await evaluate(client, "document.querySelector('#delay').value"), '3');
+    if (state === 'invalid')
+      assert.equal(await evaluate(client, "document.querySelector('#message').getAttribute('aria-invalid')"), 'true');
+  }
+  const screenshot = await client.send('Page.captureScreenshot', {
+    format: 'png',
+    clip: { x: 0, y: 0, width, height: Math.min(height, Math.ceil(geometry.height)), scale: 1 },
+  });
+  const name = [prefix, page, state, theme].join('-') + '.png';
+  fs.writeFileSync(path.join(output, name), Buffer.from(screenshot.data, 'base64'));
+  console.log(name);
+}
+
+async function main() {
+  fs.rmSync(output, { recursive: true, force: true });
+  const builds = [{ name: 'after', folder: prepare(dist, 'after'), width: 360 }];
+  if (process.env.BASELINE_DIST) {
+    builds.unshift({ name: 'before', folder: prepare(process.env.BASELINE_DIST, 'before'), width: 380 });
+  }
+  fs.mkdirSync(output, { recursive: true });
+  const profile = path.join(temp, 'profile');
+  const browser = spawn(
+    process.env.CHROME_BIN || 'google-chrome',
+    [
+      '--headless=new',
+      '--no-sandbox',
+      '--disable-dev-shm-usage',
+      '--disable-background-networking',
+      '--no-first-run',
+      '--remote-debugging-port=0',
+      '--user-data-dir=' + profile,
+      'about:blank',
+    ],
+    { stdio: 'ignore' },
+  );
+  let browserError;
+  browser.on('error', (error) => { browserError = error; });
+  let client;
+  try {
+    const portFile = path.join(profile, 'DevToolsActivePort');
+    await until(() => {
+      if (browserError) throw browserError;
+      return fs.existsSync(portFile);
+    }, 'Chrome DevTools');
+    client = await connect(fs.readFileSync(portFile, 'utf8').split('\n')[0]);
+    for (const build of builds) {
+      for (const theme of ['light', 'dark']) {
+        for (const state of ['ready', 'running', 'paused', 'error', 'complete', 'details']) {
+          await capture(client, build.folder, build.name, 'popup', state, theme, build.width, 600);
+        }
+        await capture(client, build.folder, build.name, 'options', 'ready', theme, 780, 1100);
+        await capture(client, build.folder, build.name, 'options', 'invalid', theme, 375, 950);
+      }
+    }
+  } finally {
+    client?.close();
+    browser.kill();
+  }
+}
+
+main().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+}).finally(() => fs.rmSync(temp, { recursive: true, force: true }));

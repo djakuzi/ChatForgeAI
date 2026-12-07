@@ -1,0 +1,52 @@
+name: Extension / Visual
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/extension/**'
+      - '.github/workflows/visual-verify.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: visual-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  visual:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build before and after
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/before" ad8b11c92349e9d9e63b813e7a8801c10692e221
+          node "$RUNNER_TEMP/before/apps/extension/scripts/build.cjs"
+          node apps/extension/scripts/build.cjs
+      - name: Capture actual HTML and CSS
+        working-directory: apps/extension
+        env:
+          BASELINE_DIST: ${{ runner.temp }}/before/apps/extension/dist
+          CHROME_BIN: google-chrome
+        run: npm run visual:check
+      - name: Upload visual comparison
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: extension-visual-comparison
+          path: apps/extension/dist/visual/
+      - name: Render evidence for review
+        if: success()
+        run: |
+          for f in before-popup-running-light after-popup-running-light after-popup-running-dark after-options-ready-light; do
+            echo "SCREENSHOT_BEGIN:$f"
+            base64 -w 1000 "apps/extension/dist/visual/$f.png"
+            echo "SCREENSHOT_END:$f"
+          done
