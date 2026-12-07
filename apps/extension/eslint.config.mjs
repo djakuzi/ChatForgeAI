@@ -22,6 +22,12 @@ export default [
         observeChatGptPage: 'readonly',
         createPopupView: 'readonly',
         applyTheme: 'readonly',
+        chatRoute: 'readonly',
+        sessionKey: 'readonly',
+        activeMode: 'readonly',
+        managerConfig: 'readonly',
+        automationSettings: 'readonly',
+        queueCandidate: 'readonly',
       },
     },
     rules: {

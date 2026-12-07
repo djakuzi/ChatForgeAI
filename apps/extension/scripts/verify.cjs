@@ -29,7 +29,7 @@ for (const size of [16, 32, 48, 128]) {
   assert.equal(icon.readUInt32BE(16), size, `Wrong icon width: ${size}`);
   assert.equal(icon.readUInt32BE(20), size, `Wrong icon height: ${size}`);
 }
-assert.deepEqual([...manifest.permissions].sort(), ['activeTab', 'scripting', 'storage']);
+assert.deepEqual([...manifest.permissions].sort(), ['activeTab', 'alarms', 'scripting', 'storage']);
 for (const file of [
   manifest.background.service_worker,
   manifest.action.default_popup,
@@ -38,7 +38,10 @@ for (const file of [
   ...Object.values(manifest.action.default_icon || {}),
 ])
   assert.ok(file && fs.existsSync(path.join(dist, file)), `Missing extension file: ${file}`);
-for (const file of ['popup.html', 'options.html']) {
+assert.deepEqual(manifest.optional_host_permissions, ['https://chatgpt.com/*']);
+assert.deepEqual(legacy.optional_host_permissions, manifest.optional_host_permissions);
+assert.equal(manifest.host_permissions, undefined);
+for (const file of ['popup.html', 'options.html', 'dashboard.html']) {
   const html = fs.readFileSync(path.join(dist, file), 'utf8');
   for (const match of html.matchAll(/(?:src|href)="([^"#]+)"/g))
     assert.ok(fs.existsSync(path.join(dist, match[1])), `Missing resource: ${file} → ${match[1]}`);

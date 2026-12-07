@@ -55,6 +55,15 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
         return { ok: false, reason: 'Этот чат уже запущен в другой вкладке' };
       delete all[message.key];
     }
+    if (message.type === 'LOCK_ACQUIRE') {
+      const config = managerConfig((await chrome.storage.local.get('managerConfig')).managerConfig);
+      if (!current && Object.keys(all).length >= config.limit) {
+        for (const [key, lease] of Object.entries(all))
+          if (!(await isAlive(lease.tabId, lease.token))) delete all[key];
+        if (Object.keys(all).length >= config.limit)
+          return { ok: false, reason: 'Достигнут лимит активных чатов. Остановите один из запусков.' };
+      }
+    }
     if (message.type === 'LOCK_MOVE')
       for (const [key, lease] of Object.entries(all))
         if (lease.tabId === tabId && lease.token === token) delete all[key];

@@ -25,17 +25,28 @@ write(
     .map(read)
     .join('\n'),
 );
-write('background.js', read('src/platform/chrome/background.js'));
-for (const view of ['popup', 'options']) {
+write(
+  'background.js',
+  [
+    'src/core/settings/settings.js',
+    'src/core/sessions/model.js',
+    'src/platform/chrome/background.js',
+    'src/platform/chrome/sessions.js',
+  ]
+    .map(read)
+    .join('\n'),
+);
+for (const view of ['popup', 'options', 'dashboard']) {
   write(`${view}.html`, read(`src/app/${view}/${view}.html`).replace('shared.js', 'settings.js'));
   write(`${view}.js`, read(`src/app/${view}/${view}.js`));
 }
+write('session-model.js', read('src/core/sessions/model.js'));
 write('theme.js', read('src/app/theme.js'));
 write('view.js', read('src/app/popup/view.js'));
 write('settings.js', read('src/core/settings/settings.js'));
 write(
   'ui.css',
-  ['tokens', 'base', 'controls', 'popup', 'options']
+  ['tokens', 'base', 'controls', 'popup', 'options', 'dashboard']
     .map((name) => read(`src/app/styles/${name}.css`))
     .join('\n'),
 );

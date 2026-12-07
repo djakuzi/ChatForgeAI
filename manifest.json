@@ -5,6 +5,7 @@
   "description": "Продолжает текущий диалог ChatGPT после завершения ответа.",
   "permissions": [
     "activeTab",
+    "alarms",
     "scripting",
     "storage"
   ],
@@ -27,5 +28,8 @@
     "32": "apps/extension/dist/icons/icon-32.png",
     "48": "apps/extension/dist/icons/icon-48.png",
     "128": "apps/extension/dist/icons/icon-128.png"
-  }
+  },
+  "optional_host_permissions": [
+    "https://chatgpt.com/*"
+  ]
 }

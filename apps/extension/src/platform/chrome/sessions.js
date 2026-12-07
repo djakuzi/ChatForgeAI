@@ -1,0 +1,248 @@
+'use strict';
+
+// Independent serialization: never hold the lease mutex while messaging a controller.
+(() => {
+  const alarm = 'multi-chat-queue';
+  let chain = Promise.resolve();
+  let timer = null;
+  function serial(fn) {
+    const result = chain.then(fn, fn);
+    chain = result.catch(() => {});
+    return result;
+  }
+  async function load() {
+    return (await chrome.storage.session.get('manager')).manager || {
+      sessions: {},
+      queue: [],
+      nextAt: 0,
+    };
+  }
+  async function save(state) {
+    await chrome.storage.session.set({ manager: state });
+  }
+  async function preferences() {
+    const data = await chrome.storage.local.get(['managerConfig', 'settings', 'chatProfiles', 'chatHistory']);
+    return {
+      config: managerConfig(data.managerConfig),
+      settings: data.settings || {},
+      profiles: data.chatProfiles || {},
+      history: data.chatHistory || [],
+    };
+  }
+  async function tabs() {
+    const list = await chrome.tabs.query({ url: 'https://chatgpt.com/*' });
+    return list
+      .map((tab) => ({ id: tab.id, route: chatRoute(tab.url), title: (tab.title || 'ChatGPT').slice(0, 160) }))
+      .filter((tab) => Number.isInteger(tab.id) && tab.route);
+  }
+  async function target(id, route) {
+    const tab = await chrome.tabs.get(id);
+    if (chatRoute(tab.url) !== route) throw Error('Вкладка закрыта или чат изменился.');
+    return tab;
+  }
+  async function send(id, type, extra = {}) {
+    return chrome.tabs.sendMessage(id, { type, ...extra });
+  }
+  async function connect(id) {
+    const prefix = chrome.runtime.getManifest().background.service_worker.startsWith('apps/')
+      ? 'apps/extension/dist/'
+      : '';
+    await chrome.scripting.executeScript({ target: { tabId: id }, files: [prefix + 'content.js'] });
+  }
+  function summary(status) {
+    return {
+      mode: ['starting', 'running', 'paused', 'stopped'].includes(status.mode) ? status.mode : 'stopped',
+      phase: String(status.phase || '').slice(0, 160),
+      reason: status.reason ? String(status.reason).slice(0, 300) : null,
+      route: String(status.route || '').slice(0, 500),
+      iterations: Number(status.iterations) || 0,
+      maxIterations: Number(status.maxIterations) || 0,
+      attemptUncertain: Boolean(status.attemptUncertain),
+    };
+  }
+  async function record(state, id, status) {
+    const next = summary(status);
+    const previous = state.sessions[id];
+    if (previous && activeMode(previous.mode) && next.mode === 'stopped') {
+      const { history } = await preferences();
+      history.unshift({ ...next, endedAt: Date.now() });
+      await chrome.storage.local.set({ chatHistory: history.slice(0, 50) });
+    }
+    state.sessions[id] = next;
+  }
+  async function arm(state) {
+    clearTimeout(timer);
+    timer = null;
+    await chrome.alarms.clear(alarm);
+    if (!state.queue.length) return;
+    const { config } = await preferences();
+    if (!queueCandidate(state.queue, state.sessions, config.limit)) return;
+    const delay = Math.max(0, state.nextAt - Date.now());
+    // One-shot alarm survives worker suspension; short timer is best effort.
+    await chrome.alarms.create(alarm, { when: Date.now() + Math.max(30000, delay) });
+    timer = setTimeout(() => serial(pump).catch(() => {}), delay);
+  }
+  async function pump() {
+    const state = await load();
+    const prefs = await preferences();
+    const item = queueCandidate(state.queue, state.sessions, prefs.config.limit);
+    if (!item || Date.now() < state.nextAt) {
+      await arm(state);
+      return;
+    }
+    state.queue.shift();
+    state.nextAt = Date.now() + prefs.config.stagger;
+    // Persist removal before sending: no replay after worker failure.
+    await save(state);
+    try {
+      await target(item.id, item.route);
+      await connect(item.id);
+      await target(item.id, item.route);
+      const status = await send(item.id, 'START', {
+        expectedRoute: item.route,
+        settings: item.settings,
+      });
+      if (!status || status.rejected) throw Error(status?.reason || 'Нет подтверждения запуска.');
+      await record(state, item.id, status);
+    } catch (error) {
+      await record(state, item.id, { mode: 'stopped', route: item.route, reason: error.message, phase: 'Проверьте чат' });
+    }
+    await save(state);
+    await arm(state);
+  }
+  async function list() {
+    const state = await load();
+    const prefs = await preferences();
+    const available = await tabs();
+    // Refresh only known active controllers when the dashboard explicitly opens/refreshes.
+    for (const id of Object.keys(state.sessions)) {
+      if (!available.some((tab) => tab.id === Number(id))) {
+        delete state.sessions[id];
+        continue;
+      }
+      if (!activeMode(state.sessions[id].mode)) continue;
+      try {
+        const status = await send(Number(id), 'STATUS');
+        if (status) await record(state, id, status);
+        else throw Error('Нет ответа');
+      } catch {
+        await record(state, id, { ...state.sessions[id], mode: 'stopped', reason: 'Связь потеряна. Запустите вручную.' });
+      }
+    }
+    await save(state);
+    await arm(state);
+    return { ...prefs, tabs: available, ...state };
+  }
+  async function command(message) {
+    const state = await load();
+    const prefs = await preferences();
+    if (message.action === 'LIST') return list();
+    if (message.action === 'CONFIG') {
+      await chrome.storage.local.set({ managerConfig: managerConfig(message.config) });
+    } else if (message.action === 'PROFILE') {
+      const tab = await target(message.id, message.route);
+      const key = sessionKey(chatRoute(tab.url), message.id);
+      const settings = message.inherit ? null : automationSettings(prefs.settings, message.settings);
+      const error = settings && validateSettings(settings);
+      if (error) throw Error(error);
+      if (message.remove) delete prefs.profiles[key];
+      else prefs.profiles[key] = { name: String(message.name || '').trim().slice(0, 100), settings };
+      const entries = Object.entries(prefs.profiles);
+      await chrome.storage.local.set({ chatProfiles: Object.fromEntries(entries.slice(-200)) });
+    } else if (message.action === 'START') {
+      const available = await tabs();
+      if (!(await chrome.permissions.contains({ origins: ['https://chatgpt.com/*'] })))
+        throw Error('Разрешите доступ к ChatGPT.');
+      for (const id of [...new Set(message.ids || [])].slice(0, 20)) {
+        const tab = available.find((item) => item.id === id);
+        if (!tab || activeMode(state.sessions[id]?.mode) || state.queue.some((item) => item.id === id)) continue;
+        const key = sessionKey(tab.route, id);
+        if (state.queue.some((item) => sessionKey(item.route, item.id) === key)) continue;
+        const settings = automationSettings(prefs.settings, prefs.profiles[key]?.settings);
+        const error = validateSettings(settings);
+        if (error) throw Error(error);
+        if (state.queue.length >= 100) throw Error('Очередь заполнена.');
+        state.queue.push({ id, route: tab.route, settings });
+      }
+    } else if (['PAUSE', 'RESUME', 'STOP'].includes(message.action)) {
+      const ids = [...new Set(message.ids || [])].slice(0, 100);
+      if (message.action === 'STOP') state.queue = state.queue.filter((item) => !ids.includes(item.id));
+      for (const id of ids) {
+        const session = state.sessions[id];
+        if (!session || !activeMode(session.mode)) continue;
+        try {
+          const status = await send(id, message.action);
+          if (!status) throw Error('Нет ответа');
+          await record(state, id, status);
+        } catch {
+          // Do not assume a failed message stopped a live controller.
+          session.reason = 'Команда не подтверждена. Проверьте вкладку.';
+        }
+      }
+    } else if (message.action === 'LOG') {
+      const tab = await target(message.id, message.route);
+      const status = await send(tab.id, 'STATUS');
+      return { logs: (status?.logs || []).slice(-100) };
+    } else if (message.action === 'CLEAR_HISTORY') {
+      await chrome.storage.local.set({ chatHistory: [] });
+    } else throw Error('Неизвестная команда.');
+    await save(state);
+    await arm(state);
+    return { ok: true };
+  }
+  chrome.runtime.onMessage.addListener((message, sender, respond) => {
+    if (message?.type === 'SESSION_REPORT' && sender.tab?.id && sender.frameId === 0) {
+      serial(async () => {
+        const state = await load();
+        const snapshot = summary(message.snapshot || {});
+        if (!chatRoute('https://chatgpt.com' + snapshot.route)) return;
+        // Report from an old document must not recreate a removed tab.
+        try {
+          await chrome.tabs.get(sender.tab.id);
+        } catch {
+          return;
+        }
+        await record(state, sender.tab.id, snapshot);
+        await save(state);
+        await arm(state);
+      }).then(() => respond({ ok: true }), () => respond({ ok: false }));
+      return true;
+    }
+    if (message?.type !== 'MANAGER' || sender.tab && !sender.url?.startsWith(chrome.runtime.getURL(''))) return;
+    serial(() => command(message)).then(respond, (error) => respond({ error: error.message }));
+    return true;
+  });
+  function remove(id) {
+    serial(async () => {
+      const state = await load();
+      delete state.sessions[id];
+      state.queue = state.queue.filter((item) => item.id !== id);
+      await save(state);
+      await arm(state);
+    }).catch(() => {});
+  }
+  chrome.tabs.onRemoved.addListener(remove);
+  chrome.tabs.onUpdated.addListener((id, change) => {
+    if (change.status === 'loading') remove(id);
+  });
+  chrome.permissions.onRemoved.addListener((permissions) => {
+    if (!permissions.origins?.includes('https://chatgpt.com/*')) return;
+    serial(async () => {
+      const state = await load();
+      state.queue = [];
+      for (const [id, session] of Object.entries(state.sessions)) {
+        if (!activeMode(session.mode)) continue;
+        try {
+          await record(state, id, await send(Number(id), 'STOP'));
+        } catch {
+          session.reason = 'Доступ отозван. Проверьте вкладку.';
+        }
+      }
+      await save(state);
+      await arm(state);
+    }).catch(() => {});
+  });
+  chrome.alarms.onAlarm.addListener((event) => {
+    if (event.name === alarm) serial(pump).catch(() => {});
+  });
+})();

@@ -78,6 +78,12 @@ $('#pause').addEventListener('click', () =>
 );
 $('#stop').addEventListener('click', () => command('STOP'));
 $('#clear').addEventListener('click', () => command('CLEAR_LOG'));
+$('#dashboard').addEventListener('click', () => {
+  const prefix = chrome.runtime.getManifest().background.service_worker.startsWith('apps/')
+    ? 'apps/extension/dist/'
+    : '';
+  chrome.tabs.create({ url: chrome.runtime.getURL(prefix + 'dashboard.html') });
+});
 $('#options').addEventListener('click', () => chrome.runtime.openOptionsPage());
 $('#edit-settings').addEventListener('click', () => chrome.runtime.openOptionsPage());
 chrome.storage.onChanged.addListener((changes, area) => {

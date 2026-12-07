@@ -22,6 +22,7 @@
     again = false,
     verified = false,
     attemptUncertain = false;
+  let lastReport = '';
   const logs = [],
     localThreads = new Map();
   const {
@@ -96,8 +97,27 @@
     if (old) releaseLease(old);
     token = null;
     route = null;
+    report();
+  }
+  function report() {
+    const snapshot = {
+      mode,
+      phase,
+      reason,
+      iterations,
+      maxIterations: settings.maxIterations,
+      route: location.pathname,
+      attemptUncertain: attemptUncertain || attempt?.phase === 'submitted',
+    };
+    const signature = JSON.stringify(snapshot);
+    if (signature === lastReport) return;
+    lastReport = signature;
+    try {
+      chrome.runtime.sendMessage({ type: 'SESSION_REPORT', snapshot }).catch(() => {});
+    } catch {}
   }
   function status() {
+    report();
     let ctx;
     try {
       ctx = context();
@@ -143,6 +163,7 @@
     verified = false;
     attemptUncertain = false;
     logs.length = 0;
+    report();
     let lease;
     try {
       lease = await chrome.runtime.sendMessage({
@@ -494,6 +515,7 @@
       stop('Ошибка автоматизации. Проверьте чат.');
     } finally {
       runningRefresh = false;
+      report();
     }
   }
   function pause() {
@@ -527,6 +549,10 @@
       return;
     }
     if (m?.type === 'START') {
+      if (m.expectedRoute && m.expectedRoute !== path().path) {
+        respond({ ...status(), rejected: true, reason: 'Чат изменился до запуска.' });
+        return;
+      }
       begin(m.settings).then(respond, () => {
         stop('Не удалось запустить автоматизацию.');
         respond(status());
