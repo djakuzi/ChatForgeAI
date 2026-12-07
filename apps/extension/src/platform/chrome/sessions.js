@@ -98,11 +98,20 @@
     const previousKey = sessionKey(previous?.route, id);
     const nextKey = sessionKey(next.route, id);
     const temporary = state.tempProfiles?.['tab:' + id];
-    if (temporary && previous?.instanceId === next.instanceId && activeMode(previous?.mode) && activeMode(next.mode) && previousKey.startsWith('tab:') && nextKey.startsWith('chat:')) {
+    if (
+      temporary &&
+      previous?.instanceId === next.instanceId &&
+      activeMode(previous?.mode) &&
+      activeMode(next.mode) &&
+      previousKey.startsWith('tab:') &&
+      nextKey.startsWith('chat:')
+    ) {
       const { profiles } = await preferences();
       if (!Object.hasOwn(profiles, nextKey)) {
         profiles[nextKey] = { ...temporary, route: next.route };
-        await chrome.storage.local.set({ chatProfiles: Object.fromEntries(Object.entries(profiles).slice(-200)) });
+        await chrome.storage.local.set({
+          chatProfiles: Object.fromEntries(Object.entries(profiles).slice(-200)),
+        });
       }
       delete state.tempProfiles['tab:' + id];
     }
@@ -141,7 +150,8 @@
     // Persist removal before sending: no replay after worker failure.
     await save(state);
     try {
-      if (!(await chrome.permissions.contains({ origins: ['https://chatgpt.com/*'] }))) throw Error('Доступ к ChatGPT отозван.');
+      if (!(await chrome.permissions.contains({ origins: ['https://chatgpt.com/*'] })))
+        throw Error('Доступ к ChatGPT отозван.');
       await target(item.id, item.route);
       await connect(item.id);
       await target(item.id, item.route);
@@ -241,7 +251,8 @@
         state.tempProfiles = Object.fromEntries(Object.entries(profiles).slice(-100));
       }
     } else if (message.action === 'FORGET') {
-      if (typeof message.key !== 'string' || !message.key.startsWith('chat:')) throw Error('Некорректный чат.');
+      if (typeof message.key !== 'string' || !message.key.startsWith('chat:'))
+        throw Error('Некорректный чат.');
       delete prefs.profiles[message.key];
       await chrome.storage.local.set({ chatProfiles: prefs.profiles });
     } else if (message.action === 'PRESET') {
@@ -296,7 +307,10 @@
       }
     } else if (['PAUSE', 'RESUME', 'STOP', 'STOP_ALL'].includes(message.action)) {
       const type = message.action === 'STOP_ALL' ? 'STOP' : message.action;
-      const ids = message.action === 'STOP_ALL' ? Object.keys(state.sessions).map(Number) : [...new Set(message.ids || [])];
+      const ids =
+        message.action === 'STOP_ALL'
+          ? Object.keys(state.sessions).map(Number)
+          : [...new Set(message.ids || [])];
       if (message.action === 'STOP_ALL') state.queue = [];
       else if (type === 'STOP') state.queue = state.queue.filter((item) => !ids.includes(item.id));
       await save(state);
@@ -331,7 +345,12 @@
         if (sender.documentLifecycle && sender.documentLifecycle !== 'active') return;
         if (!chatRoute('https://chatgpt.com' + snapshot.route)) {
           const previous = state.sessions[sender.tab.id];
-          if (snapshot.mode !== 'stopped' || !previous || previous.instanceId !== snapshot.instanceId) return;
+          if (
+            snapshot.mode !== 'stopped' ||
+            !previous ||
+            previous.instanceId !== snapshot.instanceId
+          )
+            return;
           snapshot.route = previous.route;
         }
         // Report from an old document must not recreate a removed tab.
@@ -386,8 +405,12 @@
         const route = chatRoute(change.url);
         const next = state.queue.filter((item) => item.id !== id || item.route === route);
         const temporary = state.tempProfiles?.['tab:' + id];
-        const migrating = activeMode(state.sessions[id]?.mode) && temporary && sessionKey(route, id).startsWith('chat:');
-        if (temporary && temporary.route !== route && !migrating) delete state.tempProfiles['tab:' + id];
+        const migrating =
+          activeMode(state.sessions[id]?.mode) &&
+          temporary &&
+          sessionKey(route, id).startsWith('chat:');
+        if (temporary && temporary.route !== route && !migrating)
+          delete state.tempProfiles['tab:' + id];
         else if (next.length === state.queue.length) return;
         state.queue = next;
         await save(state);

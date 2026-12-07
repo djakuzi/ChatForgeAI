@@ -15,7 +15,8 @@ const $ = (s) => document.querySelector(s);
 const view = createPopupView();
 function resolveSettings() {
   const profile = profileKey?.startsWith('tab:') ? tempProfiles[profileKey] : profiles[profileKey];
-  const override = profileKey?.startsWith('tab:') && profile?.route !== currentRoute ? null : profile?.settings;
+  const override =
+    profileKey?.startsWith('tab:') && profile?.route !== currentRoute ? null : profile?.settings;
   return automationSettings(globalSettings, override);
 }
 function render(status) {
@@ -94,7 +95,9 @@ async function init() {
     fail('Не удалось подключиться к странице. Обновите её и откройте расширение снова.');
   }
 }
-$('#start').addEventListener('click', () => command('START', { settings, expectedRoute: currentRoute }));
+$('#start').addEventListener('click', () =>
+  command('START', { settings, expectedRoute: currentRoute }),
+);
 $('#pause').addEventListener('click', () =>
   command(latest?.mode === 'paused' ? 'RESUME' : 'PAUSE'),
 );

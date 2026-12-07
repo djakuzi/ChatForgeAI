@@ -125,11 +125,14 @@
           type: 'SESSION_REPORT',
           snapshot: { ...current, instanceId, reportSequence },
         })
-        .then((result) => {
-          if (result?.ok === false && reportSequence === sequence) lastReport = '';
-        }, () => {
-          if (reportSequence === sequence) lastReport = '';
-        });
+        .then(
+          (result) => {
+            if (result?.ok === false && reportSequence === sequence) lastReport = '';
+          },
+          () => {
+            if (reportSequence === sequence) lastReport = '';
+          },
+        );
     } catch {
       lastReport = '';
     }

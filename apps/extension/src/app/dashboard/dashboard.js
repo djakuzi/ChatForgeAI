@@ -256,12 +256,21 @@
         row.append(
           element('span', profile.name || 'Чат ' + id.slice(0, 8)),
           button('Открыть', () =>
-            chrome.tabs.create({ url: 'https://chatgpt.com' + (profile.route || '/c/' + encodeURIComponent(id)) }),
+            chrome.tabs.create({
+              url: 'https://chatgpt.com' + (profile.route || '/c/' + encodeURIComponent(id)),
+            }),
           ),
         );
-        row.append(button('Удалить', async () => {
-          try { await request('FORGET', { key }); await refresh(); } catch (error) { message(error.message); }
-        }));
+        row.append(
+          button('Удалить', async () => {
+            try {
+              await request('FORGET', { key });
+              await refresh();
+            } catch (error) {
+              message(error.message);
+            }
+          }),
+        );
         return row;
       }),
     );
@@ -281,7 +290,12 @@
       permission = await chrome.permissions.contains({ origins });
       const incoming = await request('LIST');
       if ((incoming.revision || 0) < (data.revision || 0)) {
-        Object.assign(incoming, { sessions: data.sessions, queue: data.queue, tempProfiles: data.tempProfiles, revision: data.revision });
+        Object.assign(incoming, {
+          sessions: data.sessions,
+          queue: data.queue,
+          tempProfiles: data.tempProfiles,
+          revision: data.revision,
+        });
       }
       data = incoming;
       applyTheme(data.settings.theme || DEFAULTS.theme);
@@ -453,7 +467,11 @@
     }
   });
   chrome.storage.onChanged.addListener((changes, area) => {
-    if (area === 'session' && changes.manager?.newValue && (changes.manager.newValue.revision || 0) >= (data.revision || 0)) {
+    if (
+      area === 'session' &&
+      changes.manager?.newValue &&
+      (changes.manager.newValue.revision || 0) >= (data.revision || 0)
+    ) {
       Object.assign(data, changes.manager.newValue);
       render();
     }

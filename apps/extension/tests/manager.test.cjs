@@ -242,11 +242,15 @@ test('revoking access cancels queue and stops managed runs', async () => {
   assert.match((await f.call('START', { ids: [2] })).error, /Разрешите/);
 });
 
-
 test('temporary chat settings do not survive tab removal or browser restart', async () => {
   const f = fixture(1);
   f.records.get(1).url = 'https://chatgpt.com/';
-  await f.call('PROFILE', { id: 1, route: '/', name: 'Temporary', settings: { message: 'Temporary' } });
+  await f.call('PROFILE', {
+    id: 1,
+    route: '/',
+    name: 'Temporary',
+    settings: { message: 'Temporary' },
+  });
   assert.equal(f.local.chatProfiles, undefined);
   assert.equal(f.session.manager.tempProfiles['tab:1'].name, 'Temporary');
   f.records.delete(1);
