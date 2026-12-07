@@ -9,6 +9,18 @@ const manifest = JSON.parse(fs.readFileSync(path.join(dist, 'manifest.json'), 'u
 const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
 assert.equal(manifest.manifest_version, 3);
 assert.equal(manifest.version, pkg.version);
+const lock = JSON.parse(fs.readFileSync(path.join(root, 'package-lock.json'), 'utf8'));
+assert.equal(lock.version, pkg.version, 'Extension lock version differs');
+assert.equal(lock.packages[''].version, pkg.version, 'Extension root lock version differs');
+const docs = JSON.parse(fs.readFileSync(path.join(root, '../documentation/package.json'), 'utf8'));
+const docsLock = JSON.parse(
+  fs.readFileSync(path.join(root, '../documentation/package-lock.json'), 'utf8'),
+);
+assert.equal(docs.version, pkg.version, 'Documentation version differs');
+assert.equal(docsLock.version, docs.version, 'Documentation lock version differs');
+assert.equal(docsLock.packages[''].version, docs.version);
+const changelog = fs.readFileSync(path.join(root, '../../CHANGELOG.md'), 'utf8');
+assert.ok(changelog.includes(`## [${pkg.version}]`), 'Missing release section in CHANGELOG');
 const legacy = JSON.parse(fs.readFileSync(path.join(root, '../../manifest.json'), 'utf8'));
 assert.equal(legacy.version, manifest.version, 'Root compatibility manifest version differs');
 assert.deepEqual(legacy.permissions, manifest.permissions, 'Root compatibility permissions differ');

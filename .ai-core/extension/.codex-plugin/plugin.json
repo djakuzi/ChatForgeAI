@@ -1,6 +1,6 @@
 {
   "name": "auto-continue-extension",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "Skills расширения Chrome: архитектура, автоматизация, интеграция ChatGPT, UI/UX, визуальный аудит и качество кода.",
   "author": {
     "name": "djakuzi"

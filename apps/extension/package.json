@@ -1,6 +1,6 @@
 {
   "name": "chatgpt-auto-continue",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
   "description": "Chrome extension for continuing ChatGPT conversations",
   "engines": {

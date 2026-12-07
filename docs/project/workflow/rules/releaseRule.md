@@ -2,7 +2,7 @@
 
 ## Версия
 
-Используется Semantic Versioning: MAJOR — существенное изменение продукта или несовместимость, MINOR — совместимая функция, PATCH — исправление. Версия расширения совпадает в package.json, package-lock.json, обоих manifest.json и манифестах локальных plugins.
+Используется Semantic Versioning: MAJOR — существенное изменение продукта или несовместимость, MINOR — совместимая функция, PATCH — исправление. Версия продукта совпадает в package.json и package-lock.json обоих приложений, обоих manifest.json и манифестах локальных plugins.
 
 ## Changelog
 
@@ -15,7 +15,7 @@ CHANGELOG.md — история релизов от новых к старым. 
 1. Синхронизировать версии и раздел changelog.
 2. Выполнить npm run verify, визуальный и performance-стенд, сборку документации.
 3. Убедиться, что проверен именно релизный SHA.
-4. Создать новый тег через Repository / Release. Workflow не перемещает существующие теги.
+4. Создать новый тег через Repository / Release. Workflow запускается после push в main, если версия ещё не имеет тега, или вручную через workflow_dispatch. Существующие теги не перемещаются.
 5. Проверить git ls-remote origin refs/tags/2.0.0 и разыменованный тег, сопоставить SHA с main.
 6. При необходимости отдельно оформить GitHub Release и артефакт. Git-тег обязателен независимо от наличия GitHub Release.
 

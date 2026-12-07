@@ -1,0 +1,128 @@
+name: Repository / Release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: repository-release
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      baseline: ${{ steps.version.outputs.baseline }}
+      needed: ${{ steps.version.outputs.needed }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - id: version
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="$(node -p "require('./apps/extension/package.json').version")"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if git show-ref --verify --quiet "refs/tags/$version"; then
+            echo "Version $version is already tagged; not moving an existing release."
+            echo "needed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          baseline="$(git tag --merged "$GITHUB_SHA" --sort=-version:refname | awk '/^[0-9]+\.[0-9]+\.[0-9]+$/ && !found { print; found=1 }')"
+          echo "baseline=$baseline" >> "$GITHUB_OUTPUT"
+          echo "needed=true" >> "$GITHUB_OUTPUT"
+
+  extension:
+    needs: prepare
+    if: needs.prepare.outputs.needed == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/extension
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm run verify
+      - name: Build comparison version
+        if: needs.prepare.outputs.baseline != ''
+        env:
+          BASELINE: ${{ needs.prepare.outputs.baseline }}
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/before" "$BASELINE"
+          node "$RUNNER_TEMP/before/apps/extension/scripts/build.cjs"
+          echo "BASELINE_DIST=$RUNNER_TEMP/before/apps/extension/dist" >> "$GITHUB_ENV"
+      - name: Verify visuals and performance
+        run: npm run visual:check
+        env:
+          CHROME_BIN: google-chrome
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: release-${{ needs.prepare.outputs.version }}-visual
+          path: apps/extension/dist/visual/
+
+  documentation:
+    needs: prepare
+    if: needs.prepare.outputs.needed == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/documentation
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run build
+        env:
+          DOCS_SOURCE_REF: main
+
+  tag:
+    needs: [prepare, extension, documentation]
+    if: needs.prepare.outputs.needed == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Create immutable release tag
+        shell: bash
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          set -euo pipefail
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          test "$(node -p "require('./apps/extension/package.json').version")" = "$VERSION"
+          test "$(git ls-remote --refs origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
+          if git ls-remote --exit-code --refs origin "refs/tags/$VERSION" >/dev/null; then
+            echo "Release tag already exists; refusing to overwrite." >&2
+            exit 1
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$VERSION" "$GITHUB_SHA" -m "Release $VERSION"
+          git push origin "refs/tags/$VERSION"
+          test "$(git ls-remote origin "refs/tags/$VERSION^{}" | cut -f1)" = "$GITHUB_SHA"
