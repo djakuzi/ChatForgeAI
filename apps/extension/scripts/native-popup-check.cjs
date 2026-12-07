@@ -1,3 +1,4 @@
+/* global chrome, document, innerWidth, innerHeight */
 'use strict';
 
 const assert = require('node:assert/strict');
@@ -43,7 +44,9 @@ async function main() {
       );
       const geometry = await popup.evaluate(() => {
         const rect = (selector) => {
-          const { width, height, top, bottom } = document.querySelector(selector).getBoundingClientRect();
+          const { width, height, top, bottom } = document
+            .querySelector(selector)
+            .getBoundingClientRect();
           return { width, height, top, bottom };
         };
         return {

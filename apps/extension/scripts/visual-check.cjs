@@ -177,14 +177,14 @@ async function capture(client, folder, prefix, page, state, theme, width, height
     ) {
       if (height >= 540)
         assert.ok(
-        await evaluate(client, 'document.documentElement.scrollHeight <= innerHeight + 1'),
-        JSON.stringify(
-          await evaluate(
-            client,
-            '({root:document.documentElement.scrollHeight,body:document.body.scrollHeight,shell:document.querySelector(".popup-shell").getBoundingClientRect().height,innerHeight})',
+          await evaluate(client, 'document.documentElement.scrollHeight <= innerHeight + 1'),
+          JSON.stringify(
+            await evaluate(
+              client,
+              '({root:document.documentElement.scrollHeight,body:document.body.scrollHeight,shell:document.querySelector(".popup-shell").getBoundingClientRect().height,innerHeight})',
+            ),
           ),
-        ),
-      );
+        );
       if (state === 'ready')
         assert.ok(
           await evaluate(
@@ -201,7 +201,10 @@ async function capture(client, folder, prefix, page, state, theme, width, height
       );
       if (height >= 540)
         assert.ok(
-          await evaluate(client, "document.querySelector('.popup-footer').getBoundingClientRect().bottom <= innerHeight"),
+          await evaluate(
+            client,
+            "document.querySelector('.popup-footer').getBoundingClientRect().bottom <= innerHeight",
+          ),
         );
       if (state === 'details') {
         assert.equal(await evaluate(client, "document.querySelectorAll('#log li').length"), 40);
