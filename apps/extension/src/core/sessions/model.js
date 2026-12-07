@@ -14,7 +14,12 @@ function chatRoute(url) {
 }
 function sessionKey(route, tabId) {
   const match = route?.match(/\/c\/([^/]+)$/);
-  return match ? 'chat:' + match[1] : 'tab:' + tabId;
+  if (!match) return 'tab:' + tabId;
+  try {
+    return 'chat:' + decodeURIComponent(match[1]);
+  } catch {
+    return 'chat:' + match[1];
+  }
 }
 function activeMode(mode) {
   return ['starting', 'running', 'paused'].includes(mode);
@@ -29,6 +34,7 @@ function managerConfig(input = {}) {
 }
 function automationSettings(globalSettings, overrides) {
   const merged = { ...DEFAULTS, ...globalSettings, ...overrides };
+  merged.theme = globalSettings?.theme || DEFAULTS.theme;
   return Object.fromEntries(Object.keys(DEFAULTS).map((key) => [key, merged[key]]));
 }
 function queueCandidate(queue, sessions, limit) {

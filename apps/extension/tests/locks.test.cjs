@@ -14,6 +14,7 @@ test('serializes competing tabs, moves and releases leases', async () => {
   const unreachable = new Set();
   const chrome = {
     storage: {
+      local: { get: async () => ({ managerConfig: { limit: 3 } }) },
       session: {
         get: async () => ({ locks: structuredClone(stored) }),
         set: async (o) => {
@@ -38,6 +39,7 @@ test('serializes competing tabs, moves and releases leases', async () => {
   };
   vm.runInNewContext(fs.readFileSync('src/platform/chrome/background.js', 'utf8'), {
     chrome,
+    managerConfig: (input) => input,
     Promise,
     Object,
   });

@@ -21,11 +21,12 @@
     await chrome.storage.session.set({ manager: state });
   }
   async function preferences() {
-    const data = await chrome.storage.local.get(['managerConfig', 'settings', 'chatProfiles', 'chatHistory']);
+    const data = await chrome.storage.local.get(['managerConfig', 'settings', 'chatProfiles', 'chatHistory', 'savedProfiles']);
     return {
       config: managerConfig(data.managerConfig),
       settings: data.settings || {},
       profiles: data.chatProfiles || {},
+      presets: data.savedProfiles || {},
       history: data.chatHistory || [],
     };
   }
@@ -58,11 +59,15 @@
       iterations: Number(status.iterations) || 0,
       maxIterations: Number(status.maxIterations) || 0,
       attemptUncertain: Boolean(status.attemptUncertain),
+      instanceId: String(status.instanceId || '').slice(0, 100),
+      reportSequence: Number(status.reportSequence) || 0,
     };
   }
   async function record(state, id, status) {
     const next = summary(status);
     const previous = state.sessions[id];
+    if (previous?.instanceId && next.instanceId === previous.instanceId &&
+        next.reportSequence < previous.reportSequence) return;
     if (previous && activeMode(previous.mode) && next.mode === 'stopped') {
       const { history } = await preferences();
       history.unshift({ ...next, endedAt: Date.now() });
@@ -149,6 +154,17 @@
       else prefs.profiles[key] = { name: String(message.name || '').trim().slice(0, 100), settings };
       const entries = Object.entries(prefs.profiles);
       await chrome.storage.local.set({ chatProfiles: Object.fromEntries(entries.slice(-200)) });
+    } else if (message.action === 'PRESET') {
+      const name = String(message.name || '').trim().slice(0, 80);
+      if (!name) throw Error('Введите название профиля.');
+      if (message.remove) delete prefs.presets[name];
+      else {
+        const settings = automationSettings(prefs.settings, message.settings);
+        const error = validateSettings(settings);
+        if (error) throw Error(error);
+        Object.defineProperty(prefs.presets, name, { value: settings, enumerable: true, configurable: true, writable: true });
+      }
+      await chrome.storage.local.set({ savedProfiles: Object.fromEntries(Object.entries(prefs.presets).slice(-30)) });
     } else if (message.action === 'START') {
       const available = await tabs();
       if (!(await chrome.permissions.contains({ origins: ['https://chatgpt.com/*'] })))
@@ -158,6 +174,7 @@
         if (!tab || activeMode(state.sessions[id]?.mode) || state.queue.some((item) => item.id === id)) continue;
         const key = sessionKey(tab.route, id);
         if (state.queue.some((item) => sessionKey(item.route, item.id) === key)) continue;
+        if (Object.entries(state.sessions).some(([otherId, session]) => activeMode(session.mode) && sessionKey(session.route, otherId) === key)) continue;
         const settings = automationSettings(prefs.settings, prefs.profiles[key]?.settings);
         const error = validateSettings(settings);
         if (error) throw Error(error);
@@ -198,7 +215,9 @@
         if (!chatRoute('https://chatgpt.com' + snapshot.route)) return;
         // Report from an old document must not recreate a removed tab.
         try {
-          await chrome.tabs.get(sender.tab.id);
+          const tab = await chrome.tabs.get(sender.tab.id);
+          const route = chatRoute(tab.url);
+          if (route && route !== snapshot.route.replace(/\/+$/, '') && snapshot.mode !== 'stopped') return;
         } catch {
           return;
         }
@@ -208,7 +227,7 @@
       }).then(() => respond({ ok: true }), () => respond({ ok: false }));
       return true;
     }
-    if (message?.type !== 'MANAGER' || sender.tab && !sender.url?.startsWith(chrome.runtime.getURL(''))) return;
+    if (message?.type !== 'MANAGER' || !sender.url?.startsWith(chrome.runtime.getURL(''))) return;
     serial(() => command(message)).then(respond, (error) => respond({ error: error.message }));
     return true;
   });

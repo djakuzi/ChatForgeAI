@@ -299,3 +299,10 @@ body.popup {
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
+
+.dashboard-link {
+  width: 100%;
+  margin-bottom: 12px;
+  color: var(--accent);
+  background: var(--accent-soft);
+}

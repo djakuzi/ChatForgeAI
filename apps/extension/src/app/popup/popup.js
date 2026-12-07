@@ -5,6 +5,9 @@ let tabId,
   requestVersion = 0,
   updating = false,
   initialized = false,
+  profileKey = null,
+  globalSettings = {},
+  profiles = {},
   settings = { ...DEFAULTS };
 const $ = (s) => document.querySelector(s);
 const view = createPopupView();
@@ -49,7 +52,10 @@ async function command(type, extra = {}) {
   }
 }
 async function init() {
-  settings = { ...DEFAULTS, ...(await chrome.storage.local.get('settings')).settings };
+  const stored = await chrome.storage.local.get(['settings', 'chatProfiles']);
+  globalSettings = stored.settings || {};
+  profiles = stored.chatProfiles || {};
+  settings = { ...DEFAULTS, ...globalSettings };
   applyTheme(settings.theme);
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   if (!tab?.id || !tab.url || !/^https:\/\/chatgpt\.com(?:\/|$)/.test(tab.url)) {
@@ -57,6 +63,9 @@ async function init() {
     return;
   }
   tabId = tab.id;
+  const route = chatRoute(tab.url);
+  profileKey = sessionKey(route, tabId);
+  settings = automationSettings(globalSettings, profiles[profileKey]?.settings);
   try {
     await chrome.scripting.executeScript({
       target: { tabId },
@@ -87,9 +96,11 @@ $('#dashboard').addEventListener('click', () => {
 $('#options').addEventListener('click', () => chrome.runtime.openOptionsPage());
 $('#edit-settings').addEventListener('click', () => chrome.runtime.openOptionsPage());
 chrome.storage.onChanged.addListener((changes, area) => {
-  if (area !== 'local' || !changes.settings) return;
-  settings = { ...DEFAULTS, ...changes.settings.newValue };
-  applyTheme(settings.theme);
+  if (area !== 'local' || (!changes.settings && !changes.chatProfiles)) return;
+  if (changes.settings) globalSettings = changes.settings.newValue || {};
+  if (changes.chatProfiles) profiles = changes.chatProfiles.newValue || {};
+  settings = automationSettings(globalSettings, profiles[profileKey]?.settings);
+  applyTheme(globalSettings.theme || DEFAULTS.theme);
   if (latest) render(latest);
 });
 init().catch(() => fail('Не удалось прочитать настройки или открыть вкладку.'));

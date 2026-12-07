@@ -22,7 +22,9 @@
     again = false,
     verified = false,
     attemptUncertain = false;
-  let lastReport = '';
+  let lastReport = '',
+    reportSequence = 0;
+  const instanceId = crypto.randomUUID();
   const logs = [],
     localThreads = new Map();
   const {
@@ -112,8 +114,11 @@
     const signature = JSON.stringify(snapshot);
     if (signature === lastReport) return;
     lastReport = signature;
+    reportSequence++;
     try {
-      chrome.runtime.sendMessage({ type: 'SESSION_REPORT', snapshot }).catch(() => {});
+      chrome.runtime
+        .sendMessage({ type: 'SESSION_REPORT', snapshot: { ...snapshot, instanceId, reportSequence } })
+        .catch(() => {});
     } catch {}
   }
   function status() {
@@ -128,6 +133,8 @@
       reason,
       iterations,
       maxIterations: settings.maxIterations,
+      instanceId,
+      reportSequence,
       verified,
       logs: [...logs],
       route: ctx?.route.path || location.pathname,
