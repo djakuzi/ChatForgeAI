@@ -334,24 +334,3 @@
     padding: 6px;
   }
 }
-
-.update-info {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 8px 16px;
-  margin: 0;
-}
-.update-info dt {
-  color: var(--muted);
-}
-.update-info dd {
-  margin: 0;
-  font-weight: 600;
-  text-align: right;
-}
-.update-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 16px;
-}

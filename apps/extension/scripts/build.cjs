@@ -27,15 +27,9 @@ write(
 );
 write('background.js', read('src/platform/chrome/background.js'));
 for (const view of ['popup', 'options']) {
-  write(
-    `${view}.html`,
-    read(`src/app/${view}/${view}.html`)
-      .replace('shared.js', 'settings.js')
-      .replaceAll('__VERSION__', JSON.parse(read('manifest.json')).version),
-  );
+  write(`${view}.html`, read(`src/app/${view}/${view}.html`).replace('shared.js', 'settings.js'));
   write(`${view}.js`, read(`src/app/${view}/${view}.js`));
 }
-write('updates.js', read('src/app/options/updates.js'));
 write('theme.js', read('src/app/theme.js'));
 write('view.js', read('src/app/popup/view.js'));
 write('settings.js', read('src/core/settings/settings.js'));

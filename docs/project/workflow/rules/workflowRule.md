@@ -20,10 +20,7 @@
 | Extension / Visual | сравнение UI и синтетического браузерного профиля |
 | Documentation / Verify | typecheck и сборка Docusaurus |
 | Documentation / Deploy | публикация доступных веток |
-| Repository / Release | проверки версии, CRX и создание нового тега |
-| Repository / Publish | ZIP и GitHub Release |
-| Distribution / Verify | упаковка и проверка CRX3 с временным ключом |
-| Distribution / Publish | подписанные assets и обновление Pages |
+| Repository / Release | проверки версии и создание нового тега |
 
 Зависимости устанавливаются по lock-файлу соответствующего приложения; корневая установка не требуется. Права по умолчанию contents: read, запись тега — отдельный release job с contents: write. Не выводить секреты в логи. Не менять обязательные проверки ради зелёного CI.
 

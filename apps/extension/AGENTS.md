@@ -21,7 +21,6 @@
 - [Команды](../../docs/apps/extension/cli/index.md)
 - [Тестирование](../../docs/apps/extension/testing/index.md)
 - [Производительность](../../docs/apps/extension/performance/index.md)
-- [Распространение](../../docs/apps/extension/distribution/index.md)
 
 ## Skills
 
@@ -41,7 +40,6 @@
 - `accessibility` — клавиатура и контраст.
 - `release-management` — версии, CI и теги.
 - `documentation` — правила и технические документы.
-- `extension-distribution` — CRX, подпись, обновления и публикация.
 
 [Правила подключения](../../docs/project/agents/rules/skillRule.md).
 

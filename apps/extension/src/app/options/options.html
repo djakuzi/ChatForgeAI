@@ -13,7 +13,7 @@
           <img src="icons/icon-48.png" alt="" width="40" height="40" />
           <div>
             <h1>Auto Continue</h1>
-            <p class="version-label">Настройки расширения · __VERSION__</p>
+            <p class="version-label">Настройки расширения · 2.1.1</p>
           </div>
         </div>
         <p>Управляйте продолжением диалога, условиями остановки и оформлением.</p>
@@ -24,7 +24,6 @@
           <a href="#continuation-title">Продолжение</a>
           <a href="#stop-title">Завершение</a>
           <a href="#diagnostics-title">Диагностика</a>
-          <a href="#about-title">Обновления</a>
         </nav>
         <form id="settings" novalidate>
           <section class="settings-section" aria-labelledby="appearance-title">
@@ -188,29 +187,6 @@
               </div>
             </div>
           </details>
-          <section class="settings-section" aria-labelledby="about-title">
-            <div class="section-intro">
-              <h2 id="about-title">О расширении</h2>
-              <p>Версия и обновления через GitHub.</p>
-            </div>
-            <dl class="update-info">
-              <dt>Установленная версия</dt>
-              <dd id="installed-version">__VERSION__</dd>
-              <dt>Канал</dt>
-              <dd id="update-channel">Локальная сборка</dd>
-            </dl>
-            <p class="field-help" id="update-status" role="status" aria-live="polite">
-              Для локальной сборки скачайте новый релиз и замените файлы.
-            </p>
-            <div class="update-actions">
-              <button class="button button-secondary" type="button" id="check-updates" disabled>
-                Проверить обновления
-              </button>
-              <button class="button button-quiet" type="button" id="open-install">
-                Страница установки
-              </button>
-            </div>
-          </section>
           <div class="settings-footer">
             <button class="button button-primary" type="submit">Сохранить настройки</button
             ><button class="button button-quiet" type="button" id="reset">По умолчанию</button>
@@ -222,6 +198,5 @@
     <script src="shared.js"></script>
     <script src="theme.js"></script>
     <script src="options.js"></script>
-    <script src="updates.js"></script>
   </body>
 </html>

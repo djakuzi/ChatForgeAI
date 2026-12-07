@@ -15,9 +15,3 @@ apps/extension/dist/
 # Documentation build output
 apps/documentation/build/
 apps/documentation/.docusaurus/
-
-# Private extension signing keys
-*.pem
-*.key
-*.p12
-*.pfx

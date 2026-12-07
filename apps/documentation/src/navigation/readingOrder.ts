@@ -1,6 +1,5 @@
 export const readingOrder = [
   'docs/apps/extension/projectSetup/index',
-  'docs/apps/extension/distribution/index',
   'docs/apps/extension/settings/index',
   'docs/apps/extension/interface/index',
   'docs/apps/extension/architecture/index',
