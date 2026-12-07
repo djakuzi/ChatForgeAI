@@ -7,6 +7,7 @@ const path = require('node:path');
 const { spawn } = require('node:child_process');
 const { pathToFileURL } = require('node:url');
 const { setTimeout: sleep } = require('node:timers/promises');
+const { measurePerformance } = require('./performance-check.cjs');
 
 const dist = path.resolve(__dirname, '../dist');
 const output = path.join(dist, 'visual');
@@ -102,7 +103,11 @@ async function connect(port) {
 }
 
 async function evaluate(client, expression) {
-  const response = await client.send('Runtime.evaluate', { expression, returnByValue: true });
+  const response = await client.send('Runtime.evaluate', {
+    expression,
+    returnByValue: true,
+    awaitPromise: true,
+  });
   assert.equal(response.exceptionDetails, undefined, expression);
   return response.result.value;
 }
@@ -216,6 +221,7 @@ async function main() {
       return fs.existsSync(portFile);
     }, 'Chrome DevTools');
     client = await connect(fs.readFileSync(portFile, 'utf8').split('\n')[0]);
+    const performance = [];
     for (const build of builds) {
       for (const theme of ['light', 'dark']) {
         for (const state of ['ready', 'running', 'paused', 'error', 'complete', 'details']) {
@@ -224,6 +230,15 @@ async function main() {
         await capture(client, build.folder, build.name, 'options', 'ready', theme, 1000, 1100);
         await capture(client, build.folder, build.name, 'options', 'invalid', theme, 375, 950);
       }
+      const source = build.name === 'before' ? process.env.BASELINE_DIST : dist;
+      performance.push(
+        await measurePerformance(client, evaluate, path.resolve(source, '../src'), build.name),
+      );
+    }
+    fs.writeFileSync(path.join(output, 'performance.json'), JSON.stringify(performance, null, 2));
+    if (performance.length === 2) {
+      assert.ok(performance[1].visibilityChecks < performance[0].visibilityChecks);
+      assert.ok(performance[1].mutationInspections < performance[0].mutationInspections);
     }
   } finally {
     if (client) {

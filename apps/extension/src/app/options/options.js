@@ -81,7 +81,8 @@ form.addEventListener('submit', async (event) => {
   }
   try {
     await chrome.storage.local.set({ settings });
-    notice.textContent = 'Сохранено. Тема обновлена; параметры автоматизации применятся при следующем запуске.';
+    notice.textContent =
+      'Сохранено. Тема обновлена; параметры автоматизации применятся при следующем запуске.';
   } catch {
     notice.textContent = 'Не удалось сохранить настройки. Попробуйте ещё раз.';
   }
