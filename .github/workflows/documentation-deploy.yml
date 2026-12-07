@@ -1,0 +1,69 @@
+name: Documentation / Deploy
+
+on:
+  push:
+    branches: [main, development]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: documentation-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: source-main
+          persist-credentials: false
+      - name: Checkout development
+        uses: actions/checkout@v4
+        with:
+          ref: development
+          path: source-development
+          persist-credentials: false
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build available documentation branches
+        run: |
+          mkdir -p site/docs
+          for branch in main development; do
+            if [ -f "source-$branch/apps/documentation/package.json" ]; then
+              (
+                cd "source-$branch/apps/documentation"
+                npm ci
+                npm run typecheck
+                DOCS_SOURCE_REF="$branch" npm run build
+              )
+              if [ "$branch" = main ]; then
+                cp -a "source-$branch/apps/documentation/build/." site/docs/
+              else
+                mkdir -p site/docs/development
+                cp -a "source-$branch/apps/documentation/build/." site/docs/development/
+              fi
+            fi
+          done
+          test -f site/docs/index.html || test -f site/docs/development/index.html
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}docs/
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

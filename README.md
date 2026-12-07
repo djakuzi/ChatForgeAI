@@ -39,6 +39,8 @@ npm run verify
 
 ## Документация
 
+[Сайт документации](https://djakuzi.github.io/autoChatGpt/docs/) · [Версия development](https://djakuzi.github.io/autoChatGpt/docs/development/)
+
 - [Архитектура и потоки](./docs/apps/extension/architecture/index.md)
 - [Установка и обновление](./docs/apps/extension/projectSetup/index.md)
 - [Настройки, управление и ограничения](./docs/apps/extension/settings/index.md)

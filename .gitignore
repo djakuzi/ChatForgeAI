@@ -11,3 +11,7 @@ dist/
 !.vscode/extensions.json
 .DS_Store
 apps/extension/dist/
+
+# Documentation build output
+apps/documentation/build/
+apps/documentation/.docusaurus/

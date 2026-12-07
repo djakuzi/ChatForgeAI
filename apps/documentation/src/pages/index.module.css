@@ -1,0 +1,117 @@
+.page {
+  width: min(100%, 960px);
+  margin-inline: auto;
+  padding: 0 2rem 2.5rem;
+}
+
+.hero {
+  padding-block: clamp(2rem, 5vw, 4rem) 2.5rem;
+  text-align: center;
+}
+
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 1.2rem;
+  color: var(--auto-continue-muted);
+  font-family: var(--ifm-font-family-monospace);
+  font-size: 0.75rem;
+  letter-spacing: 0.13em;
+}
+
+.brandPoint {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--auto-continue-accent);
+}
+
+.hero h1 {
+  margin-bottom: 0.85rem;
+  font-size: clamp(2rem, 5vw, 3.5rem);
+  font-weight: 750;
+  line-height: 1.1;
+  letter-spacing: -0.05em;
+}
+
+.intro {
+  max-width: 36rem;
+  margin: 0 auto 1.75rem;
+  color: var(--auto-continue-muted);
+  font-size: 1rem;
+}
+
+.search {
+  display: inline-flex;
+  width: min(100%, 29rem);
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--auto-continue-border);
+  border-radius: 8px;
+  background: var(--auto-continue-surface);
+  color: var(--auto-continue-muted);
+  font: inherit;
+  font-size: 0.9rem;
+  text-align: start;
+  cursor: pointer;
+  transition: border-color 150ms ease, color 150ms ease;
+}
+
+.search:hover {
+  border-color: var(--ifm-color-primary);
+  color: var(--ifm-font-color-base);
+}
+
+.searchIcon {
+  flex: 0 0 1.15rem;
+  height: 1.15rem;
+}
+
+.section + .section {
+  margin-top: 2.75rem;
+}
+
+.section > h2 {
+  margin-bottom: 1rem;
+  font-size: 1rem;
+  font-weight: 650;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.footer {
+  display: flex;
+  justify-content: center;
+  gap: 0.6rem;
+  margin-top: 3rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--auto-continue-border);
+  color: var(--auto-continue-muted);
+  font-size: 0.8rem;
+}
+
+.footer a {
+  color: inherit;
+}
+
+@media (max-width: 600px) {
+  .page { padding-inline: 1rem; }
+  .grid { grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
+  .hero { padding-block: 1.75rem 1.5rem; }
+  .section + .section { margin-top: 1.5rem; }
+  .shortcut { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .search { transition: none; }
+}
+
+.shortcut { margin-inline-start: auto; white-space: nowrap; }
+
+.links { display: grid; gap: 0.65rem; }

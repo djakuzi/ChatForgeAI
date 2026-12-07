@@ -5,6 +5,7 @@
 | Путь | Назначение |
 | --- | --- |
 | `apps/extension` | расширение, исходный код, тесты и сборка; [правила](./apps/extension/AGENTS.md) |
+| `apps/documentation` | сайт документации; [правила](./apps/documentation/AGENTS.md) |
 | `docs/apps/extension` | архитектура, настройка, код и тестирование расширения |
 | `docs/project` | процесс работы над репозиторием |
 | `.github` | CI, шаблоны pull request и issue |
