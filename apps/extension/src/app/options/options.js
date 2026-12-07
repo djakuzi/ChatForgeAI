@@ -13,10 +13,14 @@ function fill(settings) {
   for (const [key, value] of Object.entries(settings)) {
     const field = form.elements[key];
     if (!field) continue;
+    if (key === 'theme') {
+      field.value = ['light', 'dark', 'system'].includes(value) ? value : DEFAULTS.theme;
+      continue;
+    }
     if (field.type === 'checkbox') field.checked = value;
     else field.value = ['delay', 'uiTimeout'].includes(key) ? value / 1000 : value;
   }
-  applyTheme(settings.theme);
+  applyTheme(form.elements.theme.value);
 }
 function read() {
   return {

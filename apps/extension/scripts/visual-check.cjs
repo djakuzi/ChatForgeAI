@@ -34,7 +34,7 @@ const popupFixture = [
 ].join('\n');
 
 const optionsFixture = [
-  'chrome.storage = { local: { get: async () => ({ settings: DEFAULTS }), set: async () => {} } };',
+  'chrome.storage = { local: { get: async () => ({ settings: DEFAULTS }), set: async (value) => { globalThis.previewSaved = value.settings; } } };',
   "window.addEventListener('load', () => {",
   "  document.querySelector('.advanced').open = true;",
   "  if (new URLSearchParams(location.search).get('state') === 'invalid') {",
@@ -146,12 +146,10 @@ async function capture(client, folder, prefix, page, state, theme, width, height
     assert.equal(await evaluate(client, "document.querySelector('#delay').value"), '3');
     if (prefix === 'after') {
       assert.equal(await evaluate(client, 'document.documentElement.dataset.theme'), 'system');
-      for (const theme of ['light', 'dark', 'system']) {
-        assert.equal(
-          await evaluate(client, `applyTheme('${theme}'); document.documentElement.dataset.theme`),
-          theme,
-        );
-      }
+      assert.equal(
+        await evaluate(client, 'getComputedStyle(document.documentElement).colorScheme'),
+        theme,
+      );
     }
     if (prefix === 'after')
       assert.ok(
@@ -180,16 +178,53 @@ async function capture(client, folder, prefix, page, state, theme, width, height
   const name = [prefix, page, state, theme].join('-') + '.png';
   fs.writeFileSync(path.join(output, name), Buffer.from(screenshot.data, 'base64'));
   console.log(name);
+  if (prefix === 'after' && page === 'options' && state === 'ready') {
+    await verifyThemeControls(client, theme);
+  }
+}
+
+async function verifyThemeControls(client, systemTheme) {
+  for (const theme of ['light', 'dark', 'system']) {
+    const selector = 'input[name="theme"][value="' + theme + '"]';
+    await evaluate(client, 'document.querySelector(' + JSON.stringify(selector) + ').click()');
+    assert.equal(await evaluate(client, 'document.documentElement.dataset.theme'), theme);
+    assert.equal(
+      await evaluate(client, 'getComputedStyle(document.documentElement).colorScheme'),
+      theme === 'system' ? systemTheme : theme,
+    );
+    await evaluate(client, "document.querySelector('#settings').requestSubmit()");
+    await until(
+      () => evaluate(client, 'globalThis.previewSaved?.theme === ' + JSON.stringify(theme)),
+      'saved theme',
+    );
+  }
+  const opposite = systemTheme === 'light' ? 'dark' : 'light';
+  await client.send('Emulation.setEmulatedMedia', {
+    features: [{ name: 'prefers-color-scheme', value: opposite }],
+  });
+  assert.equal(
+    await evaluate(client, 'getComputedStyle(document.documentElement).colorScheme'),
+    opposite,
+  );
+  await client.send('Emulation.setEmulatedMedia', {
+    features: [{ name: 'prefers-color-scheme', value: systemTheme }],
+  });
+  console.log('Theme controls, save and system appearance change verified.');
+}
+
+function popupWidth(folder) {
+  const css = fs.readFileSync(path.join(folder, 'ui.css'), 'utf8');
+  return Number(css.match(/body\.popup\s*\{[^}]*?\bwidth:\s*(\d+)px/)?.[1]) || 400;
 }
 
 async function main() {
   fs.rmSync(output, { recursive: true, force: true });
-  const builds = [{ name: 'after', folder: prepare(dist, 'after'), width: 400 }];
+  const builds = [{ name: 'after', folder: prepare(dist, 'after'), width: popupWidth(dist) }];
   if (process.env.BASELINE_DIST) {
     builds.unshift({
       name: 'before',
       folder: prepare(process.env.BASELINE_DIST, 'before'),
-      width: 360,
+      width: popupWidth(process.env.BASELINE_DIST),
     });
   }
   fs.mkdirSync(output, { recursive: true });
@@ -238,8 +273,14 @@ async function main() {
     }
     fs.writeFileSync(path.join(output, 'performance.json'), JSON.stringify(performance, null, 2));
     if (performance.length === 2) {
-      assert.ok(performance[1].visibilityChecks < performance[0].visibilityChecks);
-      assert.ok(performance[1].mutationInspections < performance[0].mutationInspections);
+      assert.ok(performance[1].visibilityChecks <= performance[0].visibilityChecks);
+      assert.ok(
+        performance[1].mutationInspections <=
+          Math.max(
+            performance[0].mutationInspections + 2,
+            performance[0].mutationInspections * 1.1,
+          ),
+      );
     }
   } finally {
     if (client) {

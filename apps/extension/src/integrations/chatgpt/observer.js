@@ -53,9 +53,20 @@ function observeChatGptPage({
     timer = setTimeout(flush, 80);
     refresh();
   }
-  const observer = new MutationObserver(() => {
+  const immediateAttributes = new Set([
+    'data-talvt-turn-state',
+    'data-turn-key',
+    'data-chatgpt-conversation-selection-target',
+    'data-map-composer-conversation',
+  ]);
+  const observer = new MutationObserver((records) => {
     if (abort.signal.aborted) return;
     dirty = true;
+    // State and identity changes must not wait behind streaming text mutations.
+    if (records?.some((record) => immediateAttributes.has(record.attributeName))) {
+      clearTimeout(timer);
+      timer = null;
+    }
     if (timer === null) flush();
   });
   observer.observe(document.documentElement, {

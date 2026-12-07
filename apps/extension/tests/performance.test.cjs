@@ -36,10 +36,12 @@ test('mutation bursts are coalesced and stop cancels pending work', () => {
   assert.equal(calls, 1);
   queued();
   assert.equal(calls, 2);
+  deliver([{ attributeName: 'data-talvt-turn-state' }]);
+  assert.equal(calls, 3, 'state transition bypasses the text throttle');
   stop();
   deliver([]);
   assert.equal(queued, null);
-  assert.equal(calls, 2);
+  assert.equal(calls, 3);
   assert.equal(disconnected, true);
   console.log('Mutation burst: 1000 callbacks / 2 inspections (one trailing window)');
 });

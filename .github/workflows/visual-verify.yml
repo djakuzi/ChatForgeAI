@@ -42,11 +42,3 @@ jobs:
         with:
           name: extension-visual-comparison
           path: apps/extension/dist/visual/
-      - name: Review selected screenshots
-        if: success()
-        run: |
-          for f in after-popup-running-light after-popup-running-dark after-options-ready-light; do
-            echo "SCREENSHOT_BEGIN:$f"
-            base64 -w 1000 "apps/extension/dist/visual/$f.png"
-            echo "SCREENSHOT_END:$f"
-          done
