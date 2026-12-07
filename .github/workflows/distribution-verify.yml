@@ -1,0 +1,50 @@
+name: Distribution / Verify
+
+on:
+  push:
+    branches: [main, development]
+  pull_request:
+    branches: [main, development]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  crx:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build and verify signed versions with an ephemeral key
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "$RUNNER_OS" = macOS ]; then
+            export CHROME_BIN="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+          fi
+          node apps/extension/scripts/build.cjs
+          work="$(mktemp -d)"
+          trap 'rm -rf "$work"' EXIT
+          openssl genrsa -out "$work/test.pem" 2048
+          script=apps/extension/scripts/distribution.py
+          id="$(python3 "$script" id "$work/test.pem")"
+          python3 "$script" pack apps/extension/dist "$work/test.pem" "$work/first" "$id"
+          cp -R apps/extension/dist "$work/second-dist"
+          python3 -c 'import json,sys; p=sys.argv[1]; d=json.load(open(p)); d["version"]="999.0.0"; open(p,"w").write(json.dumps(d))' "$work/second-dist/manifest.json"
+          python3 "$script" pack "$work/second-dist" "$work/test.pem" "$work/second" "$id"
+          python3 "$script" verify "$work/second/auto-continue.crx" "$id" 999.0.0
+          if python3 "$script" verify "$work/second/auto-continue.crx" "$id" 1.0.0; then
+            echo "Incorrect version accepted" >&2
+            exit 1
+          fi
+          python3 -c 'import sys; p=sys.argv[1]; d=bytearray(open(p,"rb").read()); d[-1]^=1; open(p,"wb").write(d)' "$work/second/auto-continue.crx"
+          if python3 "$script" verify "$work/second/auto-continue.crx" "$id" 999.0.0; then
+            echo "Tampered CRX accepted" >&2
+            exit 1
+          fi

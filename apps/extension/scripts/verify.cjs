@@ -24,6 +24,9 @@ assert.ok(changelog.includes(`## [${pkg.version}]`), 'Missing release section in
 const legacy = JSON.parse(fs.readFileSync(path.join(root, '../../manifest.json'), 'utf8'));
 assert.equal(legacy.version, manifest.version, 'Root compatibility manifest version differs');
 assert.deepEqual(legacy.permissions, manifest.permissions, 'Root compatibility permissions differ');
+assert.equal(legacy.update_url, manifest.update_url);
+assert.equal(manifest.update_url, 'https://djakuzi.github.io/autoChatGpt/updates.xml');
+assert.equal(manifest.key, undefined, 'Signing key belongs only in the signed staging build');
 for (const size of [16, 32, 48, 128]) {
   const icon = fs.readFileSync(path.join(dist, manifest.icons[String(size)]));
   assert.equal(icon.readUInt32BE(16), size, `Wrong icon width: ${size}`);
