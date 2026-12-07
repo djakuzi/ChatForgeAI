@@ -4,7 +4,16 @@
   const $ = (selector) => document.querySelector(selector);
   const selected = new Set();
   const cards = new Map();
-  let data = { tabs: [], sessions: {}, queue: [], profiles: {}, presets: {}, history: [], settings: {}, config: managerConfig() };
+  let data = {
+    tabs: [],
+    sessions: {},
+    queue: [],
+    profiles: {},
+    presets: {},
+    history: [],
+    settings: {},
+    config: managerConfig(),
+  };
   let editing = null;
   let permission = false;
   let busy = false;
@@ -28,7 +37,11 @@
     return node;
   }
   function button(label, action, primary = false) {
-    const node = element('button', label, 'button ' + (primary ? 'button-primary' : 'button-secondary'));
+    const node = element(
+      'button',
+      label,
+      'button ' + (primary ? 'button-primary' : 'button-secondary'),
+    );
     node.type = 'button';
     node.addEventListener('click', action);
     return node;
@@ -42,14 +55,18 @@
     return result;
   }
   function effective(tab) {
-    return automationSettings(data.settings, data.profiles[sessionKey(tab.route, tab.id)]?.settings);
+    return automationSettings(
+      data.settings,
+      data.profiles[sessionKey(tab.route, tab.id)]?.settings,
+    );
   }
   function mode(tab) {
     if (data.queue.some((item) => item.id === tab.id)) return 'queued';
     const session = data.sessions[tab.id];
     if (!session) return 'ready';
     if (session.route !== tab.route && !activeMode(session.mode)) return 'ready';
-    if (session.mode === 'stopped' && /стоп-слово|лимит отправок/i.test(session.reason || '')) return 'complete';
+    if (session.mode === 'stopped' && /стоп-слово|лимит отправок/i.test(session.reason || ''))
+      return 'complete';
     return session.mode;
   }
   function name(tab) {
@@ -59,11 +76,16 @@
     const ids = data.tabs.filter((tab) => selected.has(tab.id));
     $('#select-all').checked = Boolean(data.tabs.length && ids.length === data.tabs.length);
     $('#select-all').indeterminate = Boolean(ids.length && ids.length < data.tabs.length);
-    $('#start-selected').disabled = busy || !permission || !ids.some((tab) => ['ready', 'stopped', 'complete'].includes(mode(tab)));
+    $('#start-selected').disabled =
+      busy ||
+      !permission ||
+      !ids.some((tab) => ['ready', 'stopped', 'complete'].includes(mode(tab)));
     $('#pause-selected').disabled = busy || !ids.some((tab) => mode(tab) === 'running');
     $('#resume-selected').disabled = busy || !ids.some((tab) => mode(tab) === 'paused');
-    $('#stop-selected').disabled = busy || !ids.some((tab) => activeMode(mode(tab)) || mode(tab) === 'queued');
-    $('#stop-all').disabled = busy || !data.tabs.some((tab) => activeMode(mode(tab)) || mode(tab) === 'queued');
+    $('#stop-selected').disabled =
+      busy || !ids.some((tab) => activeMode(mode(tab)) || mode(tab) === 'queued');
+    $('#stop-all').disabled =
+      busy || !data.tabs.some((tab) => activeMode(mode(tab)) || mode(tab) === 'queued');
   }
   async function action(type, ids) {
     if (busy) return;
@@ -103,23 +125,60 @@
     });
     label.append(check, element('h3', name(tab)));
     heading.append(label, element('span', labels[state] || state, 'chat-state'));
-    const detail = element('p', state === 'queued' ? 'Ожидает свободный слот.' : session?.reason || session?.phase || 'Запустите наблюдение за следующей генерацией.', 'chat-detail');
-    if (session?.attemptUncertain) detail.textContent += ' Отправка не подтверждена; проверьте чат.';
-    const count = activeMode(state) || state === 'complete' || state === 'stopped' ? session?.iterations || 0 : 0;
-    const max = activeMode(state) || state === 'complete' || state === 'stopped' ? session?.maxIterations || settings.maxIterations : settings.maxIterations;
+    const detail = element(
+      'p',
+      state === 'queued'
+        ? 'Ожидает свободный слот.'
+        : session?.reason || session?.phase || 'Запустите наблюдение за следующей генерацией.',
+      'chat-detail',
+    );
+    if (session?.attemptUncertain)
+      detail.textContent += ' Отправка не подтверждена; проверьте чат.';
+    const count =
+      activeMode(state) || state === 'complete' || state === 'stopped'
+        ? session?.iterations || 0
+        : 0;
+    const max =
+      activeMode(state) || state === 'complete' || state === 'stopped'
+        ? session?.maxIterations || settings.maxIterations
+        : settings.maxIterations;
     const counts = element('div', undefined, 'chat-count');
-    counts.append(element('span', 'Подтверждённые отправки'), element('strong', count + ' / ' + max));
+    counts.append(
+      element('span', 'Подтверждённые отправки'),
+      element('strong', count + ' / ' + max),
+    );
     const progress = element('progress');
     progress.max = max;
     progress.value = Math.min(count, max);
     progress.setAttribute('aria-label', 'Подтверждённые отправки');
-    const parameters = element('p', 'Следующий запуск: ' + settings.message + ' · ' + settings.delay / 1000 + ' сек. · ' + settings.stopWord, 'chat-parameters');
+    const parameters = element(
+      'p',
+      'Следующий запуск: ' +
+        settings.message +
+        ' · ' +
+        settings.delay / 1000 +
+        ' сек. · ' +
+        settings.stopWord,
+      'chat-parameters',
+    );
     const footer = element('div', undefined, 'chat-footer');
-    const primary = button(state === 'paused' ? 'Продолжить' : state === 'running' ? 'Пауза' : 'Запустить', () => action(state === 'paused' ? 'RESUME' : state === 'running' ? 'PAUSE' : 'START', [tab.id]), true);
-    primary.disabled = busy || state === 'queued' || state === 'starting' || (!permission && !activeMode(state));
+    const primary = button(
+      state === 'paused' ? 'Продолжить' : state === 'running' ? 'Пауза' : 'Запустить',
+      () =>
+        action(state === 'paused' ? 'RESUME' : state === 'running' ? 'PAUSE' : 'START', [tab.id]),
+      true,
+    );
+    primary.disabled =
+      busy || state === 'queued' || state === 'starting' || (!permission && !activeMode(state));
     const stop = button('Стоп', () => action('STOP', [tab.id]));
     stop.disabled = busy || (!activeMode(state) && state !== 'queued');
-    footer.append(primary, stop, button('Параметры', () => edit(tab)), button('Журнал', () => logs(tab)), button('Открыть', () => openTab(tab.id)));
+    footer.append(
+      primary,
+      stop,
+      button('Параметры', () => edit(tab)),
+      button('Журнал', () => logs(tab)),
+      button('Открыть', () => openTab(tab.id)),
+    );
     card.append(heading, detail, counts, progress, parameters, footer);
     return { card, check };
   }
@@ -140,35 +199,65 @@
       if (Object.hasOwn(counts, state)) counts[state]++;
       const settings = effective(tab);
       const session = data.sessions[tab.id];
-      const signature = JSON.stringify([tab, state, name(tab), settings, session, busy, permission]);
+      const signature = JSON.stringify([
+        tab,
+        state,
+        name(tab),
+        settings,
+        session,
+        busy,
+        permission,
+      ]);
       const previous = cards.get(tab.id);
       if (previous?.signature === signature) continue;
       const next = buildCard(tab, state, settings, session);
       const focused = previous?.card.contains(document.activeElement);
-      const focusIndex = focused ? [...previous.card.querySelectorAll('button,input')].indexOf(document.activeElement) : -1;
+      const focusIndex = focused
+        ? [...previous.card.querySelectorAll('button,input')].indexOf(document.activeElement)
+        : -1;
       if (previous) previous.card.replaceWith(next.card);
       else $('#chat-list').append(next.card);
       cards.set(tab.id, { ...next, signature });
-      if (focusIndex >= 0) next.card.querySelectorAll('button,input')[focusIndex]?.focus({ preventScroll: true });
+      if (focusIndex >= 0)
+        next.card.querySelectorAll('button,input')[focusIndex]?.focus({ preventScroll: true });
     }
     $('#metric-total').textContent = data.tabs.length;
     $('#metric-running').textContent = counts.running;
     $('#metric-paused').textContent = counts.paused;
     $('#metric-queued').textContent = counts.queued;
-    $('#capacity').textContent = 'Занято ' + (counts.running + counts.paused) + ' из ' + data.config.limit + ' слотов';
+    $('#capacity').textContent =
+      'Занято ' + (counts.running + counts.paused) + ' из ' + data.config.limit + ' слотов';
     $('#empty').hidden = Boolean(data.tabs.length);
     controls();
   }
   function renderHistory() {
-    const entries = data.history.map((item) => element('li', new Date(item.endedAt).toLocaleString() + ' · ' + item.iterations + ' отправок · ' + (item.reason || item.phase)));
-    $('#history-list').replaceChildren(...(entries.length ? entries : [element('li', 'Завершённых запусков пока нет.')]));
+    const entries = data.history.map((item) =>
+      element(
+        'li',
+        new Date(item.endedAt).toLocaleString() +
+          ' · ' +
+          item.iterations +
+          ' отправок · ' +
+          (item.reason || item.phase),
+      ),
+    );
+    $('#history-list').replaceChildren(
+      ...(entries.length ? entries : [element('li', 'Завершённых запусков пока нет.')]),
+    );
     const known = Object.entries(data.profiles).filter(([key]) => key.startsWith('chat:'));
-    $('#saved-chats').replaceChildren(...known.map(([key, profile]) => {
-      const row = element('div', undefined, 'chat-footer');
-      const id = key.slice(5);
-      row.append(element('span', profile.name || 'Чат ' + id.slice(0, 8)), button('Открыть', () => chrome.tabs.create({ url: 'https://chatgpt.com/c/' + encodeURIComponent(id) })));
-      return row;
-    }));
+    $('#saved-chats').replaceChildren(
+      ...known.map(([key, profile]) => {
+        const row = element('div', undefined, 'chat-footer');
+        const id = key.slice(5);
+        row.append(
+          element('span', profile.name || 'Чат ' + id.slice(0, 8)),
+          button('Открыть', () =>
+            chrome.tabs.create({ url: 'https://chatgpt.com/c/' + encodeURIComponent(id) }),
+          ),
+        );
+        return row;
+      }),
+    );
     if (!known.length) $('#saved-chats').textContent = 'Нет сохранённых настроек чатов.';
   }
   function refreshLater() {
@@ -221,7 +310,10 @@
   }
   function presets() {
     const names = Object.keys(data.presets);
-    const options = [new Option('Выберите профиль', ''), ...names.map((name) => new Option(name, name))];
+    const options = [
+      new Option('Выберите профиль', ''),
+      ...names.map((name) => new Option(name, name)),
+    ];
     $('#preset').replaceChildren(...options);
   }
   function edit(tab) {
@@ -246,7 +338,14 @@
       return;
     }
     try {
-      await request('PROFILE', { id: editing.id, route: editing.route, name: $('#chat-name').value, inherit, settings, remove });
+      await request('PROFILE', {
+        id: editing.id,
+        route: editing.route,
+        name: $('#chat-name').value,
+        inherit,
+        settings,
+        remove,
+      });
       $('#profile-dialog').close();
       await refresh();
     } catch (error) {
@@ -268,7 +367,13 @@
     $('#log-dialog').showModal();
     try {
       const result = await request('LOG', { id: tab.id, route: tab.route });
-      $('#chat-log').replaceChildren(...(result.logs.length ? result.logs.map((item) => element('li', new Date(item.time).toLocaleTimeString() + ' · ' + item.message)) : [element('li', 'Журнал пуст.')]));
+      $('#chat-log').replaceChildren(
+        ...(result.logs.length
+          ? result.logs.map((item) =>
+              element('li', new Date(item.time).toLocaleTimeString() + ' · ' + item.message),
+            )
+          : [element('li', 'Журнал пуст.')]),
+      );
     } catch (error) {
       $('#chat-log').replaceChildren(element('li', error.message));
     }
@@ -282,7 +387,9 @@
     }
   });
   $('#refresh').addEventListener('click', refresh);
-  $('#new-chat').addEventListener('click', () => chrome.tabs.create({ url: 'https://chatgpt.com/' }));
+  $('#new-chat').addEventListener('click', () =>
+    chrome.tabs.create({ url: 'https://chatgpt.com/' }),
+  );
   $('#global-settings').addEventListener('click', () => chrome.runtime.openOptionsPage());
   $('#select-all').addEventListener('change', (event) => {
     selected.clear();
@@ -291,26 +398,42 @@
     controls();
   });
   for (const type of ['START', 'PAUSE', 'RESUME', 'STOP']) {
-    $('#' + type.toLowerCase() + '-selected').addEventListener('click', () => action(type, [...selected]));
+    $('#' + type.toLowerCase() + '-selected').addEventListener('click', () =>
+      action(type, [...selected]),
+    );
   }
-  $('#stop-all').addEventListener('click', () => action('STOP', [...new Set([...Object.keys(data.sessions).map(Number), ...data.queue.map((item) => item.id)])]));
+  $('#stop-all').addEventListener('click', () =>
+    action('STOP', [
+      ...new Set([...Object.keys(data.sessions).map(Number), ...data.queue.map((item) => item.id)]),
+    ]),
+  );
   $('#scheduler').addEventListener('submit', async (event) => {
     event.preventDefault();
     try {
-      await request('CONFIG', { config: { limit: Number($('#parallel-limit').value), stagger: Math.round(Number($('#start-delay').value) * 1000) } });
+      await request('CONFIG', {
+        config: {
+          limit: Number($('#parallel-limit').value),
+          stagger: Math.round(Number($('#start-delay').value) * 1000),
+        },
+      });
       await refresh();
     } catch (error) {
       message(error.message);
     }
   });
-  $('#inherit').addEventListener('change', () => { $('#profile-fields').disabled = $('#inherit').checked; });
+  $('#inherit').addEventListener('change', () => {
+    $('#profile-fields').disabled = $('#inherit').checked;
+  });
   $('#preset').addEventListener('change', () => {
     const key = $('#preset').value;
     if (Object.hasOwn(data.presets, key)) fillFields(data.presets[key]);
   });
   $('#save-preset').addEventListener('click', () => presetAction(false));
   $('#delete-preset').addEventListener('click', () => presetAction(true));
-  $('#profile-form').addEventListener('submit', (event) => { event.preventDefault(); saveProfile(); });
+  $('#profile-form').addEventListener('submit', (event) => {
+    event.preventDefault();
+    saveProfile();
+  });
   $('#forget-profile').addEventListener('click', () => saveProfile(true));
   $('#close-profile').addEventListener('click', () => $('#profile-dialog').close());
   $('#close-log').addEventListener('click', () => $('#log-dialog').close());
@@ -331,7 +454,11 @@
       data.history = changes.chatHistory.newValue || [];
       renderHistory();
     }
-    if (area === 'local' && ['settings', 'managerConfig', 'chatProfiles', 'savedProfiles'].some((key) => changes[key])) refreshLater();
+    if (
+      area === 'local' &&
+      ['settings', 'managerConfig', 'chatProfiles', 'savedProfiles'].some((key) => changes[key])
+    )
+      refreshLater();
   });
   chrome.tabs.onCreated.addListener(refreshLater);
   chrome.tabs.onRemoved.addListener(refreshLater);

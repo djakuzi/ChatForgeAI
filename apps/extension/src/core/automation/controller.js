@@ -117,7 +117,10 @@
     reportSequence++;
     try {
       chrome.runtime
-        .sendMessage({ type: 'SESSION_REPORT', snapshot: { ...snapshot, instanceId, reportSequence } })
+        .sendMessage({
+          type: 'SESSION_REPORT',
+          snapshot: { ...snapshot, instanceId, reportSequence },
+        })
         .catch(() => {});
     } catch {}
   }

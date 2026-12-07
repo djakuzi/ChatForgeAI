@@ -61,7 +61,10 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
         for (const [key, lease] of Object.entries(all))
           if (!(await isAlive(lease.tabId, lease.token))) delete all[key];
         if (Object.keys(all).length >= config.limit)
-          return { ok: false, reason: 'Достигнут лимит активных чатов. Остановите один из запусков.' };
+          return {
+            ok: false,
+            reason: 'Достигнут лимит активных чатов. Остановите один из запусков.',
+          };
       }
     }
     if (message.type === 'LOCK_MOVE')

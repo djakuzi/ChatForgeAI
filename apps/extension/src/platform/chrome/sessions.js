@@ -12,17 +12,25 @@
     return result;
   }
   async function load() {
-    return (await chrome.storage.session.get('manager')).manager || {
-      sessions: {},
-      queue: [],
-      nextAt: 0,
-    };
+    return (
+      (await chrome.storage.session.get('manager')).manager || {
+        sessions: {},
+        queue: [],
+        nextAt: 0,
+      }
+    );
   }
   async function save(state) {
     await chrome.storage.session.set({ manager: state });
   }
   async function preferences() {
-    const data = await chrome.storage.local.get(['managerConfig', 'settings', 'chatProfiles', 'chatHistory', 'savedProfiles']);
+    const data = await chrome.storage.local.get([
+      'managerConfig',
+      'settings',
+      'chatProfiles',
+      'chatHistory',
+      'savedProfiles',
+    ]);
     return {
       config: managerConfig(data.managerConfig),
       settings: data.settings || {},
@@ -34,7 +42,11 @@
   async function tabs() {
     const list = await chrome.tabs.query({ url: 'https://chatgpt.com/*' });
     return list
-      .map((tab) => ({ id: tab.id, route: chatRoute(tab.url), title: (tab.title || 'ChatGPT').slice(0, 160) }))
+      .map((tab) => ({
+        id: tab.id,
+        route: chatRoute(tab.url),
+        title: (tab.title || 'ChatGPT').slice(0, 160),
+      }))
       .filter((tab) => Number.isInteger(tab.id) && tab.route);
   }
   async function target(id, route) {
@@ -53,7 +65,9 @@
   }
   function summary(status) {
     return {
-      mode: ['starting', 'running', 'paused', 'stopped'].includes(status.mode) ? status.mode : 'stopped',
+      mode: ['starting', 'running', 'paused', 'stopped'].includes(status.mode)
+        ? status.mode
+        : 'stopped',
       phase: String(status.phase || '').slice(0, 160),
       reason: status.reason ? String(status.reason).slice(0, 300) : null,
       route: String(status.route || '').slice(0, 500),
@@ -67,8 +81,12 @@
   async function record(state, id, status) {
     const next = summary(status);
     const previous = state.sessions[id];
-    if (previous?.instanceId && next.instanceId === previous.instanceId &&
-        next.reportSequence < previous.reportSequence) return;
+    if (
+      previous?.instanceId &&
+      next.instanceId === previous.instanceId &&
+      next.reportSequence < previous.reportSequence
+    )
+      return;
     if (previous && activeMode(previous.mode) && next.mode === 'stopped') {
       const { history } = await preferences();
       history.unshift({ ...next, route: previous.route, endedAt: Date.now() });
@@ -119,7 +137,13 @@
       if (!status || status.rejected) throw Error(status?.reason || 'Нет подтверждения запуска.');
       await record(state, item.id, status);
     } catch (error) {
-      await record(state, item.id, { mode: 'stopped', route: item.route, reason: error.message, phase: 'Проверьте чат', attemptUncertain: true });
+      await record(state, item.id, {
+        mode: 'stopped',
+        route: item.route,
+        reason: error.message,
+        phase: 'Проверьте чат',
+        attemptUncertain: true,
+      });
     }
     await save(state);
     await arm(state);
@@ -136,7 +160,11 @@
           try {
             const tab = await chrome.tabs.get(Number(id));
             if (!tab.url || chatRoute(tab.url)) {
-              available.push({ id: Number(id), route: chatRoute(tab.url) || state.sessions[id].route, title: tab.title || 'ChatGPT' });
+              available.push({
+                id: Number(id),
+                route: chatRoute(tab.url) || state.sessions[id].route,
+                title: tab.title || 'ChatGPT',
+              });
             } else {
               delete state.sessions[id];
               continue;
@@ -156,7 +184,11 @@
         if (status) await record(state, id, status);
         else throw Error('Нет ответа');
       } catch {
-        await record(state, id, { ...state.sessions[id], mode: 'stopped', reason: 'Связь потеряна. Запустите вручную.' });
+        await record(state, id, {
+          ...state.sessions[id],
+          mode: 'stopped',
+          reason: 'Связь потеряна. Запустите вручную.',
+        });
       }
     }
     await save(state);
@@ -172,34 +204,62 @@
     } else if (message.action === 'PROFILE') {
       const tab = await target(message.id, message.route);
       const key = sessionKey(chatRoute(tab.url), message.id);
-      const settings = message.inherit ? null : automationSettings(prefs.settings, message.settings);
+      const settings = message.inherit
+        ? null
+        : automationSettings(prefs.settings, message.settings);
       const error = settings && validateSettings(settings);
       if (error) throw Error(error);
       if (message.remove) delete prefs.profiles[key];
-      else prefs.profiles[key] = { name: String(message.name || '').trim().slice(0, 100), settings };
+      else
+        prefs.profiles[key] = {
+          name: String(message.name || '')
+            .trim()
+            .slice(0, 100),
+          settings,
+        };
       const entries = Object.entries(prefs.profiles);
       await chrome.storage.local.set({ chatProfiles: Object.fromEntries(entries.slice(-200)) });
     } else if (message.action === 'PRESET') {
-      const name = String(message.name || '').trim().slice(0, 80);
+      const name = String(message.name || '')
+        .trim()
+        .slice(0, 80);
       if (!name) throw Error('Введите название профиля.');
       if (message.remove) delete prefs.presets[name];
       else {
         const settings = automationSettings(prefs.settings, message.settings);
         const error = validateSettings(settings);
         if (error) throw Error(error);
-        Object.defineProperty(prefs.presets, name, { value: settings, enumerable: true, configurable: true, writable: true });
+        Object.defineProperty(prefs.presets, name, {
+          value: settings,
+          enumerable: true,
+          configurable: true,
+          writable: true,
+        });
       }
-      await chrome.storage.local.set({ savedProfiles: Object.fromEntries(Object.entries(prefs.presets).slice(-30)) });
+      await chrome.storage.local.set({
+        savedProfiles: Object.fromEntries(Object.entries(prefs.presets).slice(-30)),
+      });
     } else if (message.action === 'START') {
       const available = await tabs();
       if (!(await chrome.permissions.contains({ origins: ['https://chatgpt.com/*'] })))
         throw Error('Разрешите доступ к ChatGPT.');
       for (const id of [...new Set(message.ids || [])].slice(0, 20)) {
         const tab = available.find((item) => item.id === id);
-        if (!tab || activeMode(state.sessions[id]?.mode) || state.queue.some((item) => item.id === id)) continue;
+        if (
+          !tab ||
+          activeMode(state.sessions[id]?.mode) ||
+          state.queue.some((item) => item.id === id)
+        )
+          continue;
         const key = sessionKey(tab.route, id);
         if (state.queue.some((item) => sessionKey(item.route, item.id) === key)) continue;
-        if (Object.entries(state.sessions).some(([otherId, session]) => activeMode(session.mode) && sessionKey(session.route, otherId) === key)) continue;
+        if (
+          Object.entries(state.sessions).some(
+            ([otherId, session]) =>
+              activeMode(session.mode) && sessionKey(session.route, otherId) === key,
+          )
+        )
+          continue;
         const settings = automationSettings(prefs.settings, prefs.profiles[key]?.settings);
         const error = validateSettings(settings);
         if (error) throw Error(error);
@@ -208,7 +268,8 @@
       }
     } else if (['PAUSE', 'RESUME', 'STOP'].includes(message.action)) {
       const ids = [...new Set(message.ids || [])].slice(0, 100);
-      if (message.action === 'STOP') state.queue = state.queue.filter((item) => !ids.includes(item.id));
+      if (message.action === 'STOP')
+        state.queue = state.queue.filter((item) => !ids.includes(item.id));
       for (const id of ids) {
         const session = state.sessions[id];
         if (!session || !activeMode(session.mode)) continue;
@@ -237,19 +298,31 @@
       serial(async () => {
         const state = await load();
         const snapshot = summary(message.snapshot || {});
-        if (!chatRoute('https://chatgpt.com' + snapshot.route) || (sender.documentLifecycle && sender.documentLifecycle !== 'active')) return;
+        if (
+          !chatRoute('https://chatgpt.com' + snapshot.route) ||
+          (sender.documentLifecycle && sender.documentLifecycle !== 'active')
+        )
+          return;
         // Report from an old document must not recreate a removed tab.
         try {
           const tab = await chrome.tabs.get(sender.tab.id);
           const route = chatRoute(tab.url);
-          if (route && route !== (snapshot.route.replace(/\/+$/, '') || '/') && snapshot.mode !== 'stopped') return;
+          if (
+            route &&
+            route !== (snapshot.route.replace(/\/+$/, '') || '/') &&
+            snapshot.mode !== 'stopped'
+          )
+            return;
         } catch {
           return;
         }
         await record(state, sender.tab.id, snapshot);
         await save(state);
         await arm(state);
-      }).then(() => respond({ ok: true }), () => respond({ ok: false }));
+      }).then(
+        () => respond({ ok: true }),
+        () => respond({ ok: false }),
+      );
       return true;
     }
     if (message?.type !== 'MANAGER' || !sender.url?.startsWith(chrome.runtime.getURL(''))) return;
@@ -260,7 +333,11 @@
     serial(async () => {
       const state = await load();
       if (activeMode(state.sessions[id]?.mode)) {
-        await record(state, id, { ...state.sessions[id], mode: 'stopped', reason: 'Вкладка закрыта или перезагружена.' });
+        await record(state, id, {
+          ...state.sessions[id],
+          mode: 'stopped',
+          reason: 'Вкладка закрыта или перезагружена.',
+        });
       }
       delete state.sessions[id];
       state.queue = state.queue.filter((item) => item.id !== id);

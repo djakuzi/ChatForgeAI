@@ -5,9 +5,7 @@ function chatRoute(url) {
     const parsed = new URL(url);
     const path = parsed.pathname.replace(/\/+$/, '') || '/';
     if (parsed.origin !== 'https://chatgpt.com') return null;
-    return /^\/(?:c\/[^/]+|g\/[^/]+(?:\/c\/[^/]+)?)$/.test(path) || path === '/'
-      ? path
-      : null;
+    return /^\/(?:c\/[^/]+|g\/[^/]+(?:\/c\/[^/]+)?)$/.test(path) || path === '/' ? path : null;
   } catch {
     return null;
   }

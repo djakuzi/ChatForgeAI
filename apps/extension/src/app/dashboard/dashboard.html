@@ -17,7 +17,9 @@
             <p>Параллельная автоматизация ChatGPT</p>
           </div>
         </div>
-        <button id="global-settings" class="button button-secondary" type="button">Настройки</button>
+        <button id="global-settings" class="button button-secondary" type="button">
+          Настройки
+        </button>
       </header>
       <section id="permission-panel" class="manager-panel" hidden>
         <h2>Подключите ChatGPT</h2>
@@ -37,16 +39,24 @@
             <p id="capacity">Лимит параллельности: 3</p>
           </div>
           <div class="manager-actions">
-            <button id="refresh" class="button button-secondary" type="button">Обновить список</button>
-            <button id="new-chat" class="button button-primary" type="button">Открыть ChatGPT</button>
+            <button id="refresh" class="button button-secondary" type="button">
+              Обновить список
+            </button>
+            <button id="new-chat" class="button button-primary" type="button">
+              Открыть ChatGPT
+            </button>
           </div>
         </div>
         <div class="manager-toolbar">
           <label><input id="select-all" type="checkbox" /> Выбрать все</label>
           <div class="manager-actions">
-            <button id="start-selected" class="button button-primary" type="button">Запустить</button>
+            <button id="start-selected" class="button button-primary" type="button">
+              Запустить
+            </button>
             <button id="pause-selected" class="button button-secondary" type="button">Пауза</button>
-            <button id="resume-selected" class="button button-secondary" type="button">Продолжить</button>
+            <button id="resume-selected" class="button button-secondary" type="button">
+              Продолжить
+            </button>
             <button id="stop-selected" class="button button-secondary" type="button">Стоп</button>
           </div>
           <button id="stop-all" class="button button-quiet" type="button">Остановить все</button>
@@ -75,7 +85,9 @@
           <h2>История запусков</h2>
           <p>До 50 результатов, без содержимого диалогов.</p>
           <ul id="history-list" class="manager-history"></ul>
-          <button id="clear-history" class="button button-quiet" type="button">Очистить историю</button>
+          <button id="clear-history" class="button button-quiet" type="button">
+            Очистить историю
+          </button>
         </section>
       </div>
       <section class="manager-panel">
@@ -91,7 +103,9 @@
           <label for="chat-name">Название задачи</label>
           <input id="chat-name" maxlength="100" />
         </div>
-        <label class="check"><input id="inherit" type="checkbox" />Использовать общие настройки</label>
+        <label class="check"
+          ><input id="inherit" type="checkbox" />Использовать общие настройки</label
+        >
         <fieldset id="profile-fields">
           <div class="field">
             <label for="preset">Профиль автоматизации</label>
@@ -128,8 +142,12 @@
             <input id="preset-name" maxlength="80" />
           </div>
           <div class="manager-actions">
-            <button id="save-preset" class="button button-secondary" type="button">Сохранить профиль</button>
-            <button id="delete-preset" class="button button-quiet" type="button">Удалить профиль</button>
+            <button id="save-preset" class="button button-secondary" type="button">
+              Сохранить профиль
+            </button>
+            <button id="delete-preset" class="button button-quiet" type="button">
+              Удалить профиль
+            </button>
           </div>
         </fieldset>
         <p id="profile-error" role="status"></p>
