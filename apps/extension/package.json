@@ -12,7 +12,7 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test": "node --test tests/*.test.cjs",
+    "test": "node --expose-gc --test tests/*.test.cjs",
     "verify": "npm run format:check && npm run lint && npm run build && npm run check && npm test && npm run check:skills",
     "visual:check": "node scripts/visual-check.cjs",
     "check:skills": "node scripts/verify-skills.cjs"

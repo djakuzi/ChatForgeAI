@@ -208,12 +208,12 @@
         const status = await send(Number(id), 'SESSION_STATUS');
         if (status) await record(state, id, status);
         else throw Error('Нет ответа');
-      } catch {
-        await record(state, id, {
-          ...state.sessions[id],
-          mode: 'stopped',
-          reason: 'Связь потеряна. Запустите вручную.',
-        });
+      } catch (error) {
+        if (/Receiving end does not exist/i.test(error?.message || '')) {
+          await record(state, id, { ...state.sessions[id], mode: 'stopped', reason: 'Контроллер больше недоступен. Запустите вручную.' });
+        } else {
+          state.sessions[id].reason = 'Связь не подтверждена. Проверьте вкладку.';
+        }
       }
     }
     await save(state);
@@ -318,8 +318,8 @@
         const session = state.sessions[id];
         if (!session || !activeMode(session.mode)) continue;
         try {
-          const status = await send(id, type);
-          if (!status) throw Error('Нет ответа');
+          const status = await send(id, type, type === 'STOP' ? {} : { expectedRoute: session.route });
+          if (!status || status.rejected) throw Error(status?.reason || 'Нет ответа');
           await record(state, id, status);
         } catch {
           // Do not assume a failed message stopped a live controller.
@@ -382,6 +382,7 @@
   function remove(id) {
     serial(async () => {
       const state = await load();
+      if (!state.sessions[id] && !state.tempProfiles?.['tab:' + id] && !state.queue.some((item) => item.id === id)) return;
       if (activeMode(state.sessions[id]?.mode)) {
         await record(state, id, {
           ...state.sessions[id],
@@ -398,7 +399,7 @@
   }
   chrome.tabs.onRemoved.addListener(remove);
   chrome.tabs.onUpdated.addListener((id, change) => {
-    if (change.status === 'loading') remove(id);
+    if (change.status === 'loading' || change.discarded === true) remove(id);
     else if (change.url) {
       serial(async () => {
         const state = await load();

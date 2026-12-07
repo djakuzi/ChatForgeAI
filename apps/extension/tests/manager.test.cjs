@@ -159,6 +159,10 @@ function fixture(size, limit = 3) {
 
 for (const size of [1, 5, 10, 20]) {
   test('bounded queue for ' + size + ' chats', async () => {
+    global.gc?.();
+    const heapBefore = process.memoryUsage().heapUsed;
+    const cpuBefore = process.cpuUsage();
+    const started = performance.now();
     const f = fixture(size);
     await f.call('START', { ids: [...f.records.keys()] });
     await f.flush();
@@ -178,6 +182,10 @@ for (const size of [1, 5, 10, 20]) {
     await f.flush();
     assert.equal(f.session.manager.queue.length, 0);
     assert.equal(f.local.chatHistory.length, size);
+    const elapsedMs = performance.now() - started;
+    const cpu = process.cpuUsage(cpuBefore);
+    global.gc?.();
+    console.log('MANAGER_PROFILE ' + JSON.stringify({ chats: size, peak: f.maxActive, messages: f.messages, elapsedMs, cpuMicros: cpu.user + cpu.system, heapDeltaBytes: process.memoryUsage().heapUsed - heapBefore, sessionBytes: Buffer.byteLength(JSON.stringify(f.session.manager)), gc: Boolean(global.gc) }));
     console.log(
       'Manager workload: ' +
         size +
@@ -268,4 +276,18 @@ test('stop all clears pending work even when no selected tabs are supplied', asy
   assert.equal(f.starts.length, 1);
   assert.equal(f.session.manager.queue.length, 0);
   assert.equal(f.session.manager.sessions[1].mode, 'stopped');
+});
+
+
+test('canonical creation migrates only its temporary profile', async () => {
+  const f = fixture(1);
+  f.records.get(1).url = 'https://chatgpt.com/';
+  await f.call('PROFILE', { id: 1, route: '/', name: 'New chat', settings: { message: 'Continue' } });
+  await f.call('START', { ids: [1] });
+  await f.flush();
+  f.records.get(1).url = 'https://chatgpt.com/g/project/c/canonical';
+  await f.report(1, f.status(1, 'running'));
+  assert.equal(f.local.chatProfiles['chat:canonical'].name, 'New chat');
+  assert.equal(f.local.chatProfiles['chat:canonical'].route, '/g/project/c/canonical');
+  assert.equal(f.session.manager.tempProfiles['tab:1'], undefined);
 });

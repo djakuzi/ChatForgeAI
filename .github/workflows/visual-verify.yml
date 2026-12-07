@@ -42,3 +42,11 @@ jobs:
         with:
           name: extension-visual-comparison
           path: apps/extension/dist/visual/
+      - name: Review dashboard screenshots
+        if: success()
+        run: |
+          for f in after-dashboard-ready-light after-dashboard-ready-dark after-dashboard-narrow-light; do
+            echo "SCREENSHOT_BEGIN:$f"
+            base64 -w 1000 "apps/extension/dist/visual/$f.png"
+            echo "SCREENSHOT_END:$f"
+          done

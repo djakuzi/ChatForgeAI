@@ -11,6 +11,7 @@
   let moving = false,
     token = null,
     route = null,
+    boundPath = null,
     unsubscribe = null,
     timer = null,
     generation = null,
@@ -99,6 +100,7 @@
     if (old) releaseLease(old);
     token = null;
     route = null;
+    boundPath = null;
     report();
   }
   function snapshot() {
@@ -108,7 +110,7 @@
       reason,
       iterations,
       maxIterations: settings.maxIterations,
-      route: path().path,
+      route: boundPath || path().path,
       attemptUncertain: attemptUncertain || attempt?.phase === 'submitted',
     };
   }
@@ -182,6 +184,7 @@
     phase = 'Проверка';
     reason = null;
     route = ctx.route;
+    boundPath = route.path;
     iterations = 0;
     verified = false;
     attemptUncertain = false;
@@ -340,6 +343,7 @@
       return;
     }
     moving = false;
+    boundPath = next.path;
     add('Адрес нового чата обновлён.', true);
     refresh();
   }
@@ -576,11 +580,11 @@
       respond(status());
       return;
     }
+    if (['START', 'PAUSE', 'RESUME'].includes(m?.type) && m.expectedRoute && m.expectedRoute !== path().path) {
+      respond({ ...status(), rejected: true, reason: 'Чат изменился до выполнения команды.' });
+      return;
+    }
     if (m?.type === 'START') {
-      if (m.expectedRoute && m.expectedRoute !== path().path) {
-        respond({ ...status(), rejected: true, reason: 'Чат изменился до запуска.' });
-        return;
-      }
       begin(m.settings).then(respond, () => {
         stop('Не удалось запустить автоматизацию.');
         respond(status());

@@ -6,6 +6,7 @@ const fs = require('node:fs');
 test('serializes competing tabs, moves and releases leases', async () => {
   let listener,
     stored = {},
+    limit = 3,
     live = new Map([
       [1, 'a'],
       [2, 'b'],
@@ -14,7 +15,7 @@ test('serializes competing tabs, moves and releases leases', async () => {
   const unreachable = new Set();
   const chrome = {
     storage: {
-      local: { get: async () => ({ managerConfig: { limit: 3 } }) },
+      local: { get: async () => ({ managerConfig: { limit } }) },
       session: {
         get: async () => ({ locks: structuredClone(stored) }),
         set: async (o) => {
@@ -65,4 +66,9 @@ test('serializes competing tabs, moves and releases leases', async () => {
   live.set(1, 'a');
   assert.equal((await call(1, 'LOCK_ACQUIRE', 'chat:x', 'a')).ok, true);
   assert.equal(stored['chat:x'].tabId, 1);
+  limit = 1;
+  live.set(2, 'b');
+  assert.equal((await call(2, 'LOCK_ACQUIRE', 'chat:z', 'b')).ok, false);
+  await call(1, 'LOCK_RELEASE', null, 'a');
+  assert.equal((await call(2, 'LOCK_ACQUIRE', 'chat:z', 'b')).ok, true);
 });
