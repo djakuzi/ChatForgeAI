@@ -21,9 +21,8 @@ assert.equal(docsLock.version, docs.version, 'Documentation lock version differs
 assert.equal(docsLock.packages[''].version, docs.version);
 const changelog = fs.readFileSync(path.join(root, '../../CHANGELOG.md'), 'utf8');
 assert.ok(changelog.includes(`## [${pkg.version}]`), 'Missing release section in CHANGELOG');
-const legacy = JSON.parse(fs.readFileSync(path.join(root, '../../manifest.json'), 'utf8'));
-assert.equal(legacy.version, manifest.version, 'Root compatibility manifest version differs');
-assert.deepEqual(legacy.permissions, manifest.permissions, 'Root compatibility permissions differ');
+assert.ok(!fs.existsSync(path.join(root, '../../manifest.json')), 'Never install the entire repository');
+require('./size-budget.cjs').verifySize(dist);
 for (const size of [16, 32, 48, 128]) {
   const icon = fs.readFileSync(path.join(dist, manifest.icons[String(size)]));
   assert.equal(icon.readUInt32BE(16), size, `Wrong icon width: ${size}`);
@@ -39,7 +38,6 @@ for (const file of [
 ])
   assert.ok(file && fs.existsSync(path.join(dist, file)), `Missing extension file: ${file}`);
 assert.deepEqual(manifest.optional_host_permissions, ['https://chatgpt.com/*']);
-assert.deepEqual(legacy.optional_host_permissions, manifest.optional_host_permissions);
 assert.equal(manifest.host_permissions, undefined);
 for (const file of ['popup.html', 'options.html', 'dashboard.html']) {
   const html = fs.readFileSync(path.join(dist, file), 'utf8');

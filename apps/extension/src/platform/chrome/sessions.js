@@ -61,10 +61,7 @@
     return chrome.tabs.sendMessage(id, { type, ...extra });
   }
   async function connect(id) {
-    const prefix = chrome.runtime.getManifest().background.service_worker.startsWith('apps/')
-      ? 'apps/extension/dist/'
-      : '';
-    await chrome.scripting.executeScript({ target: { tabId: id }, files: [prefix + 'content.js'] });
+    await chrome.scripting.executeScript({ target: { tabId: id }, files: ['content.js'] });
   }
   function summary(status) {
     return {

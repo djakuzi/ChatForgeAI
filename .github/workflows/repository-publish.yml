@@ -67,6 +67,8 @@ jobs:
           npm run verify
           cd dist
           zip -q -r "$RUNNER_TEMP/auto-continue.zip" .
+          cd ..
+          node scripts/size-budget.cjs "$RUNNER_TEMP/auto-continue.zip"
       - name: Publish release and deployment links
         if: steps.release.outputs.needed == 'true'
         env:

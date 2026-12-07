@@ -27,7 +27,7 @@ jobs:
           node-version: 22
       - name: Build before and after
         run: |
-          git worktree add --detach "$RUNNER_TEMP/before" 1.0.0
+          git worktree add --detach "$RUNNER_TEMP/before" 3.0.0
           node "$RUNNER_TEMP/before/apps/extension/scripts/build.cjs"
           node apps/extension/scripts/build.cjs
       - name: Capture actual HTML and CSS
@@ -41,12 +41,12 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: extension-visual-comparison
-          path: apps/extension/dist/visual/
+          path: apps/extension/artifacts/visual/
       - name: Review dashboard screenshots
         if: success()
         run: |
-          for f in after-dashboard-ready-light after-dashboard-ready-dark after-dashboard-narrow-light; do
+          for f in after-popup-ready-light after-popup-details-dark after-popup-error-dark; do
             echo "SCREENSHOT_BEGIN:$f"
-            base64 -w 1000 "apps/extension/dist/visual/$f.png"
+            base64 -w 1000 "apps/extension/artifacts/visual/$f.png"
             echo "SCREENSHOT_END:$f"
           done

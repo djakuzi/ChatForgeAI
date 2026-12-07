@@ -10,7 +10,7 @@ const { setTimeout: sleep } = require('node:timers/promises');
 const { measurePerformance } = require('./performance-check.cjs');
 
 const dist = path.resolve(__dirname, '../dist');
-const output = path.join(dist, 'visual');
+const output = path.resolve(__dirname, '../artifacts/visual');
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'auto-continue-visual-'));
 
 const popupFixture = [

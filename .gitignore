@@ -15,3 +15,5 @@ apps/extension/dist/
 # Documentation build output
 apps/documentation/build/
 apps/documentation/.docusaurus/
+
+apps/extension/artifacts/
