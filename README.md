@@ -27,7 +27,13 @@ Chrome · Manifest V3 · JavaScript · Node.js
 | [`.ai-core`](./.ai-core) | локальные skills и плагины агентов |
 | [`.github`](./.github) | CI, шаблоны задач и pull request |
 
-## Быстрый старт
+## Установка готового релиза
+
+[Последний GitHub Release](https://github.com/djakuzi/autoChatGpt/releases/latest) · [Скачать готовое расширение ZIP](https://github.com/djakuzi/autoChatGpt/releases/latest/download/auto-continue.zip) · [Открыть документацию](https://djakuzi.github.io/autoChatGpt/docs/)
+
+Распакуйте архив, откройте `chrome://extensions`, включите режим разработчика и загрузите распакованную папку с manifest.json. Node.js для установки готового архива не нужен. Ссылки на успешную публикацию и проверки находятся на странице каждого GitHub Release.
+
+## Сборка из исходников
 
 Нужны Chrome, Git и Node.js 22.13 или новее:
 
