@@ -171,16 +171,44 @@ async function capture(client, folder, prefix, page, state, theme, width, height
   assert.ok(geometry.width <= width + 1, prefix + ' ' + page + ' horizontal overflow');
   if (page === 'popup') {
     assert.ok(await evaluate(client, "document.querySelector('#phase').textContent.length > 0"));
-    if (prefix === 'after' && await evaluate(client, "Boolean(document.querySelector('.popup-scroll'))")) {
-      assert.ok(await evaluate(client, 'document.documentElement.scrollHeight <= innerHeight + 1'));
-      if (state === 'ready') assert.ok(await evaluate(client, "document.querySelector('.popup-scroll').scrollHeight <= document.querySelector('.popup-scroll').clientHeight + 1"), 'Collapsed ready popup must not scroll');
-      assert.ok(await evaluate(client, "document.querySelector('.run-panel').getBoundingClientRect().bottom <= innerHeight && document.querySelector('.popup-footer').getBoundingClientRect().bottom <= innerHeight"));
+    if (
+      prefix === 'after' &&
+      (await evaluate(client, "Boolean(document.querySelector('.popup-scroll'))"))
+    ) {
+      assert.ok(
+        await evaluate(client, 'document.documentElement.scrollHeight <= innerHeight + 1'),
+        JSON.stringify(await evaluate(client, '({root:document.documentElement.scrollHeight,body:document.body.scrollHeight,shell:document.querySelector(".popup-shell").getBoundingClientRect().height,innerHeight})')),
+      );
+      if (state === 'ready')
+        assert.ok(
+          await evaluate(
+            client,
+            "document.querySelector('.popup-scroll').scrollHeight <= document.querySelector('.popup-scroll').clientHeight + 1",
+          ),
+          'Collapsed ready popup must not scroll',
+        );
+      assert.ok(
+        await evaluate(
+          client,
+          "document.querySelector('.run-panel').getBoundingClientRect().bottom <= innerHeight && document.querySelector('.popup-footer').getBoundingClientRect().bottom <= innerHeight",
+        ),
+      );
       if (state === 'details') {
         assert.equal(await evaluate(client, "document.querySelectorAll('#log li').length"), 40);
-        assert.equal(await evaluate(client, "document.querySelector('#log-count').textContent"), '150');
-        await evaluate(client, "document.querySelector('.popup-scroll').scrollTop = document.querySelector('#checks-details').offsetTop - document.querySelector('.popup-scroll').offsetTop");
+        assert.equal(
+          await evaluate(client, "document.querySelector('#log-count').textContent"),
+          '150',
+        );
+        await evaluate(
+          client,
+          "document.querySelector('.popup-scroll').scrollTop = document.querySelector('#checks-details').offsetTop - document.querySelector('.popup-scroll').offsetTop",
+        );
       }
-      if (state === 'error') await evaluate(client, "document.querySelector('.popup-scroll').scrollTop = document.querySelector('.popup-scroll').scrollHeight");
+      if (state === 'error')
+        await evaluate(
+          client,
+          "document.querySelector('.popup-scroll').scrollTop = document.querySelector('.popup-scroll').scrollHeight",
+        );
     }
   } else if (page === 'dashboard') {
     assert.equal(await evaluate(client, "document.querySelectorAll('.chat-card').length"), 5);
@@ -224,13 +252,35 @@ async function capture(client, folder, prefix, page, state, theme, width, height
   const name = [prefix, page, state, theme].join('-') + '.png';
   fs.writeFileSync(path.join(output, name), Buffer.from(screenshot.data, 'base64'));
   console.log(name);
-  if (page === 'popup' && prefix === 'after' && state === 'details' && await evaluate(client, "Boolean(document.querySelector('.popup-scroll'))")) {
-    const top = await evaluate(client, "document.querySelector('.run-panel').getBoundingClientRect().top");
-    await evaluate(client, "document.querySelector('#log-details').scrollIntoView({block:'start'}); document.querySelector('#log-filter').value='warning'; document.querySelector('#log-filter').dispatchEvent(new Event('change'))");
-    assert.ok(await evaluate(client, "document.querySelectorAll('#log .log-level-warning').length > 0 && document.querySelectorAll('#log .log-level-warning').length === document.querySelectorAll('#log li').length"));
-    assert.equal(await evaluate(client, "document.querySelector('.run-panel').getBoundingClientRect().top"), top);
+  if (
+    page === 'popup' &&
+    prefix === 'after' &&
+    state === 'details' &&
+    (await evaluate(client, "Boolean(document.querySelector('.popup-scroll'))"))
+  ) {
+    const top = await evaluate(
+      client,
+      "document.querySelector('.run-panel').getBoundingClientRect().top",
+    );
+    await evaluate(
+      client,
+      "document.querySelector('#log-details').scrollIntoView({block:'start'}); document.querySelector('#log-filter').value='warning'; document.querySelector('#log-filter').dispatchEvent(new Event('change'))",
+    );
+    assert.ok(
+      await evaluate(
+        client,
+        "document.querySelectorAll('#log .log-level-warning').length > 0 && document.querySelectorAll('#log .log-level-warning').length === document.querySelectorAll('#log li').length",
+      ),
+    );
+    assert.equal(
+      await evaluate(client, "document.querySelector('.run-panel').getBoundingClientRect().top"),
+      top,
+    );
     const logImage = await client.send('Page.captureScreenshot', { format: 'png' });
-    fs.writeFileSync(path.join(output, [prefix, page, 'log', theme].join('-') + '.png'), Buffer.from(logImage.data, 'base64'));
+    fs.writeFileSync(
+      path.join(output, [prefix, page, 'log', theme].join('-') + '.png'),
+      Buffer.from(logImage.data, 'base64'),
+    );
   }
   if (prefix === 'after' && page === 'options' && state === 'ready') {
     await verifyThemeControls(client, theme);

@@ -88,7 +88,12 @@
       next.reportSequence < previous.reportSequence
     )
       return false;
-    if (previous && JSON.stringify(previous) === JSON.stringify(next) && !state.queue.some((item) => item.id === Number(id))) return false;
+    if (
+      previous &&
+      JSON.stringify(previous) === JSON.stringify(next) &&
+      !state.queue.some((item) => item.id === Number(id))
+    )
+      return false;
     if (previous && activeMode(previous.mode) && next.mode === 'stopped') {
       const { history } = await preferences();
       history.unshift({ ...next, route: previous.route, endedAt: Date.now() });
@@ -120,7 +125,9 @@
   }
   async function arm(state) {
     if (!state.queue.length && alarmKnown && timerAt === null) return;
-    const config = state.queue.length ? managerConfig((await chrome.storage.local.get('managerConfig')).managerConfig) : null;
+    const config = state.queue.length
+      ? managerConfig((await chrome.storage.local.get('managerConfig')).managerConfig)
+      : null;
     const candidate = config && queueCandidate(state.queue, state.sessions, config.limit);
     const when = candidate ? state.nextAt : null;
     if (timer !== null && timerAt === when) return;

@@ -307,3 +307,16 @@ test('canonical creation migrates only its temporary profile', async () => {
   assert.equal(f.local.chatProfiles['chat:canonical'].route, '/g/project/c/canonical');
   assert.equal(f.session.manager.tempProfiles['tab:1'], undefined);
 });
+
+
+test('identical session reports do not rewrite storage or wake an empty queue', async () => {
+  const f = fixture(1);
+  await f.call('START', { ids: [1] });
+  await f.flush();
+  const snapshot = f.controllers.get(1);
+  await f.report(1, snapshot);
+  const revision = f.session.manager.revision;
+  await f.report(1, snapshot);
+  await f.report(1, snapshot);
+  assert.equal(f.session.manager.revision, revision);
+});
