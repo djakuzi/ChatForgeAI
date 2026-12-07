@@ -1,0 +1,65 @@
+const {test} = require('node:test');
+const assert = require('node:assert/strict');
+const vm = require('node:vm');
+const fs = require('node:fs');
+const shared = fs.readFileSync('src/shared.js', 'utf8');
+const content = fs.readFileSync('src/content.js', 'utf8');
+
+test('settings validation and last non-empty line matching', () => {
+  const c=vm.createContext({}); vm.runInContext(shared,c);
+  assert.equal(vm.runInContext("validateSettings(DEFAULTS)",c),null);
+  assert.match(vm.runInContext("validateSettings({...DEFAULTS,maxIterations:0})",c),/Лимит/);
+  assert.equal(vm.runInContext("matchesStop('TASK_COMPLETED\\nnot done',DEFAULTS)",c),false);
+  assert.equal(vm.runInContext("matchesStop('first\\nГотово: TASK_COMPLETED\\n',DEFAULTS)",c),true);
+  assert.equal(vm.runInContext("matchesStop('task_completed',{...DEFAULTS,caseSensitive:false,matchMode:'equals'})",c),true);
+  assert.equal(vm.runInContext("matchesStop('x TASK_COMPLETED',{...DEFAULTS,matchMode:'equals'})",c),false);
+  assert.doesNotThrow(()=>vm.runInContext(shared,c)); // repeated injection
+});
+
+function fixture() {
+  const handlers={}, runtime={}, events={}; let tick, state='complete', body='Первый ответ', value='', key='one', clicks=0, serial=0;
+  const sel={removeAllRanges(){},addRange(){}};
+  const base={isConnected:true,getClientRects:()=>[1],closest:()=>null};
+  const editor={...base, get textContent(){return value}, querySelector:()=>null,focus(){doc.activeElement=editor}, closest(s){return s.includes('form[')?form:s.includes('data-composer-markdown')?editor:null}};
+  const button={...base,matches:s=>s===':enabled',closest:()=>null,click(){clicks++;state='in_progress';key='two';value='';}};
+  const map={getAttribute:()=> 'abc'};
+  const turn={...base,getAttribute:n=>n==='data-turn-key'?key:n==='data-talvt-turn-state'?state:null,querySelectorAll:s=>s.includes('data-talvt')?[]:s.includes('data-final-response')?[response]:[]};
+  const response={...base,get innerText(){return body}};
+  const thread={...base,getAttribute:()=> 'abc',querySelectorAll:s=>s==='[data-turn-key]'?[turn]:[]};
+  const form={...base,closest:s=>s.includes('data-map')?map:null,querySelectorAll:s=>s.includes('data-composer-markdown')?[editor]:s==='button[type="submit"]'?[button]:[]};
+  const doc={documentElement:{},activeElement:null,querySelector:s=>s==='[data-app-shell-active-page]'?null:null,querySelectorAll:s=>s==='form[data-chatgpt-composer]'?[form]:s==='[data-chatgpt-conversation-selection-target]'?[thread]:[],createRange:()=>({selectNodeContents(){},collapse(){}}),execCommand(cmd,_b,txt){if(cmd==='insertText')value=txt;if(cmd==='delete')value='';return true;},addEventListener:(n,fn)=>events[n]=fn};
+  class MO {constructor(fn){tick=fn} observe(){} disconnect(){}}
+  const c=vm.createContext({console,document:doc,location:{pathname:'/c/abc',hostname:'chatgpt.com'},getComputedStyle:()=>({visibility:'visible'}),MutationObserver:MO,AbortController,Set,Map,Date,Number,Object,Array,Boolean,String,RegExp,Promise,crypto:{randomUUID:()=>`token-${++serial}`},setTimeout,clearTimeout,queueMicrotask,window:{getSelection:()=>sel,addEventListener(){},navigation:{addEventListener(){}}},chrome:{runtime:{getManifest:()=>({}),onMessage:{addListener:fn=>runtime.listener=fn},sendMessage:async()=>({ok:true})}}});
+  vm.runInContext(shared,c);vm.runInContext(content,c);
+  async function message(type,settings){return new Promise(resolve=>{runtime.listener({type,settings},{},resolve)});}
+  return {message,tick:()=>tick(),setState(v){state=v},setBody(v){body=v},setPath(v){c.location.pathname=v},setValue(v){value=v},get clicks(){return clicks},event:(n,e)=>events[n]?.(e)};
+}
+
+test('observes a generation, sends once, and stops on stop word',async()=>{
+  const f=fixture();let s=await f.message('START',{delay:0,uiTimeout:3000});assert.equal(s.mode,'running', JSON.stringify(s));
+  f.setState('in_progress');f.tick(); f.setState('complete');f.tick();
+  await new Promise(r=>setImmediate(r)); f.tick();
+  s=await f.message('STATUS');assert.equal(f.clicks,1);assert.equal(s.iterations,1);
+  f.setBody('Готово\nTASK_COMPLETED');f.setState('complete');f.tick();
+  s=await f.message('STATUS');assert.equal(s.mode,'stopped');assert.match(s.reason,/стоп-слово/);assert.equal(f.clicks,1);
+});
+
+test('draft and navigation prevent a pending send',async()=>{
+  const f=fixture();await f.message('START',{delay:1000,uiTimeout:3000});f.setState('in_progress');f.tick();f.setState('complete');f.tick();
+  f.setValue('Мой черновик');f.event('beforeinput',{isTrusted:true,target:{closest:()=>true}});
+  let s=await f.message('STATUS');assert.equal(s.mode,'stopped');assert.equal(f.clicks,0);
+  const g=fixture();await g.message('START',{delay:1000,uiTimeout:3000});g.setState('in_progress');g.tick();g.setState('complete');g.tick();g.setPath('/c/other');g.tick();
+  s=await g.message('STATUS');assert.equal(s.mode,'stopped');assert.match(s.reason,/Диалог изменился/);assert.equal(g.clicks,0);
+});
+
+test('pause delays sending and resumes with a fresh delay',async()=>{
+  const f=fixture();await f.message('START',{delay:30,uiTimeout:3000});f.setState('in_progress');f.tick();await f.message('PAUSE');f.setState('complete');f.tick();
+  await new Promise(r=>setTimeout(r,45));assert.equal(f.clicks,0);
+  let s=await f.message('RESUME');assert.equal(s.mode,'running');assert.equal(f.clicks,0);
+  await new Promise(r=>setTimeout(r,50));assert.equal(f.clicks,1);await f.message('STOP');
+});
+
+test('stops on manual cancellation without sending',async()=>{
+  const f=fixture();await f.message('START',{delay:0,uiTimeout:3000});f.setState('cancelled');f.tick();
+  const s=await f.message('STATUS');assert.equal(s.mode,'stopped');assert.match(s.reason,/прервана/);assert.equal(f.clicks,0);
+});
