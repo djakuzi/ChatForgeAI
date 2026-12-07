@@ -36,6 +36,9 @@ test('an old STATUS reply cannot overwrite a command or start a second poll', as
     document,
     DEFAULTS: {},
     applyTheme() {},
+    chatRoute: () => '/c/test',
+    sessionKey: () => 'chat:test',
+    automationSettings: () => ({}),
     createPopupView: () => ({
       render: (status) => renders.push(status.mode),
       fail: (message) => assert.fail(message),

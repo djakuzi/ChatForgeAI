@@ -1,0 +1,340 @@
+'use strict';
+
+(() => {
+  const $ = (selector) => document.querySelector(selector);
+  const selected = new Set();
+  const cards = new Map();
+  let data = { tabs: [], sessions: {}, queue: [], profiles: {}, presets: {}, history: [], settings: {}, config: managerConfig() };
+  let editing = null;
+  let permission = false;
+  let busy = false;
+  let loading = false;
+  let dirty = false;
+  let timer = null;
+  const origins = ['https://chatgpt.com/*'];
+  const labels = {
+    ready: 'Готов к запуску',
+    queued: 'В очереди',
+    starting: 'Подключение',
+    running: 'Работает',
+    paused: 'Пауза',
+    stopped: 'Остановлен',
+    complete: 'Завершён',
+  };
+  function element(tag, text, className) {
+    const node = document.createElement(tag);
+    if (text !== undefined) node.textContent = text;
+    if (className) node.className = className;
+    return node;
+  }
+  function button(label, action, primary = false) {
+    const node = element('button', label, 'button ' + (primary ? 'button-primary' : 'button-secondary'));
+    node.type = 'button';
+    node.addEventListener('click', action);
+    return node;
+  }
+  function message(text = '') {
+    $('#manager-notice').textContent = text;
+  }
+  async function request(action, extra = {}) {
+    const result = await chrome.runtime.sendMessage({ type: 'MANAGER', action, ...extra });
+    if (!result || result.error) throw Error(result?.error || 'Нет ответа от менеджера.');
+    return result;
+  }
+  function effective(tab) {
+    return automationSettings(data.settings, data.profiles[sessionKey(tab.route, tab.id)]?.settings);
+  }
+  function mode(tab) {
+    if (data.queue.some((item) => item.id === tab.id)) return 'queued';
+    const session = data.sessions[tab.id];
+    if (!session) return 'ready';
+    if (session.route !== tab.route && !activeMode(session.mode)) return 'ready';
+    if (session.mode === 'stopped' && /стоп-слово|лимит отправок/i.test(session.reason || '')) return 'complete';
+    return session.mode;
+  }
+  function name(tab) {
+    return data.profiles[sessionKey(tab.route, tab.id)]?.name || tab.title || 'ChatGPT';
+  }
+  function controls() {
+    const ids = data.tabs.filter((tab) => selected.has(tab.id));
+    $('#select-all').checked = Boolean(data.tabs.length && ids.length === data.tabs.length);
+    $('#select-all').indeterminate = Boolean(ids.length && ids.length < data.tabs.length);
+    $('#start-selected').disabled = busy || !permission || !ids.some((tab) => ['ready', 'stopped', 'complete'].includes(mode(tab)));
+    $('#pause-selected').disabled = busy || !ids.some((tab) => mode(tab) === 'running');
+    $('#resume-selected').disabled = busy || !ids.some((tab) => mode(tab) === 'paused');
+    $('#stop-selected').disabled = busy || !ids.some((tab) => activeMode(mode(tab)) || mode(tab) === 'queued');
+    $('#stop-all').disabled = busy || !data.tabs.some((tab) => activeMode(mode(tab)) || mode(tab) === 'queued');
+  }
+  async function action(type, ids) {
+    if (busy) return;
+    busy = true;
+    message();
+    render();
+    try {
+      await request(type, { ids });
+    } catch (error) {
+      message(error.message);
+    } finally {
+      busy = false;
+      await refresh();
+    }
+  }
+  async function openTab(id) {
+    try {
+      const tab = await chrome.tabs.update(id, { active: true });
+      if (tab?.windowId !== undefined) await chrome.windows.update(tab.windowId, { focused: true });
+    } catch {
+      message('Вкладка уже закрыта.');
+      await refresh();
+    }
+  }
+  function buildCard(tab, state, settings, session) {
+    const card = element('article', undefined, 'chat-card');
+    card.dataset.mode = state;
+    const heading = element('div', undefined, 'chat-heading');
+    const label = element('label');
+    const check = element('input');
+    check.type = 'checkbox';
+    check.checked = selected.has(tab.id);
+    check.addEventListener('change', () => {
+      if (check.checked) selected.add(tab.id);
+      else selected.delete(tab.id);
+      controls();
+    });
+    label.append(check, element('h3', name(tab)));
+    heading.append(label, element('span', labels[state] || state, 'chat-state'));
+    const detail = element('p', state === 'queued' ? 'Ожидает свободный слот.' : session?.reason || session?.phase || 'Запустите наблюдение за следующей генерацией.', 'chat-detail');
+    if (session?.attemptUncertain) detail.textContent += ' Отправка не подтверждена; проверьте чат.';
+    const count = activeMode(state) || state === 'complete' || state === 'stopped' ? session?.iterations || 0 : 0;
+    const max = activeMode(state) || state === 'complete' || state === 'stopped' ? session?.maxIterations || settings.maxIterations : settings.maxIterations;
+    const counts = element('div', undefined, 'chat-count');
+    counts.append(element('span', 'Подтверждённые отправки'), element('strong', count + ' / ' + max));
+    const progress = element('progress');
+    progress.max = max;
+    progress.value = Math.min(count, max);
+    progress.setAttribute('aria-label', 'Подтверждённые отправки');
+    const parameters = element('p', 'Следующий запуск: ' + settings.message + ' · ' + settings.delay / 1000 + ' сек. · ' + settings.stopWord, 'chat-parameters');
+    const footer = element('div', undefined, 'chat-footer');
+    const primary = button(state === 'paused' ? 'Продолжить' : state === 'running' ? 'Пауза' : 'Запустить', () => action(state === 'paused' ? 'RESUME' : state === 'running' ? 'PAUSE' : 'START', [tab.id]), true);
+    primary.disabled = busy || state === 'queued' || state === 'starting' || (!permission && !activeMode(state));
+    const stop = button('Стоп', () => action('STOP', [tab.id]));
+    stop.disabled = busy || (!activeMode(state) && state !== 'queued');
+    footer.append(primary, stop, button('Параметры', () => edit(tab)), button('Журнал', () => logs(tab)), button('Открыть', () => openTab(tab.id)));
+    card.append(heading, detail, counts, progress, parameters, footer);
+    return { card, check };
+  }
+  function render() {
+    $('#permission-panel').hidden = permission;
+    const visible = new Set(data.tabs.map((tab) => tab.id));
+    for (const [id, record] of cards) {
+      if (!visible.has(id)) {
+        record.card.remove();
+        cards.delete(id);
+        selected.delete(id);
+      }
+    }
+    const counts = { running: 0, paused: 0, queued: 0 };
+    for (const tab of data.tabs) {
+      const state = mode(tab);
+      if (state === 'starting') counts.running++;
+      if (Object.hasOwn(counts, state)) counts[state]++;
+      const settings = effective(tab);
+      const session = data.sessions[tab.id];
+      const signature = JSON.stringify([tab, state, name(tab), settings, session, busy, permission]);
+      const previous = cards.get(tab.id);
+      if (previous?.signature === signature) continue;
+      const next = buildCard(tab, state, settings, session);
+      const focused = previous?.card.contains(document.activeElement);
+      const focusIndex = focused ? [...previous.card.querySelectorAll('button,input')].indexOf(document.activeElement) : -1;
+      if (previous) previous.card.replaceWith(next.card);
+      else $('#chat-list').append(next.card);
+      cards.set(tab.id, { ...next, signature });
+      if (focusIndex >= 0) next.card.querySelectorAll('button,input')[focusIndex]?.focus({ preventScroll: true });
+    }
+    $('#metric-total').textContent = data.tabs.length;
+    $('#metric-running').textContent = counts.running;
+    $('#metric-paused').textContent = counts.paused;
+    $('#metric-queued').textContent = counts.queued;
+    $('#capacity').textContent = 'Занято ' + (counts.running + counts.paused) + ' из ' + data.config.limit + ' слотов';
+    $('#empty').hidden = Boolean(data.tabs.length);
+    controls();
+  }
+  function renderHistory() {
+    const entries = data.history.map((item) => element('li', new Date(item.endedAt).toLocaleString() + ' · ' + item.iterations + ' отправок · ' + (item.reason || item.phase)));
+    $('#history-list').replaceChildren(...(entries.length ? entries : [element('li', 'Завершённых запусков пока нет.')]));
+    const known = Object.entries(data.profiles).filter(([key]) => key.startsWith('chat:'));
+    $('#saved-chats').replaceChildren(...known.map(([key, profile]) => {
+      const row = element('div', undefined, 'chat-footer');
+      const id = key.slice(5);
+      row.append(element('span', profile.name || 'Чат ' + id.slice(0, 8)), button('Открыть', () => chrome.tabs.create({ url: 'https://chatgpt.com/c/' + encodeURIComponent(id) })));
+      return row;
+    }));
+    if (!known.length) $('#saved-chats').textContent = 'Нет сохранённых настроек чатов.';
+  }
+  function refreshLater() {
+    clearTimeout(timer);
+    timer = setTimeout(refresh, 200);
+  }
+  async function refresh() {
+    if (loading) {
+      dirty = true;
+      return;
+    }
+    loading = true;
+    try {
+      permission = await chrome.permissions.contains({ origins });
+      data = await request('LIST');
+      applyTheme(data.settings.theme || DEFAULTS.theme);
+      if (!$('#scheduler').contains(document.activeElement)) {
+        $('#parallel-limit').value = data.config.limit;
+        $('#start-delay').value = data.config.stagger / 1000;
+      }
+      render();
+      renderHistory();
+    } catch (error) {
+      message(error.message);
+    } finally {
+      loading = false;
+      if (dirty) {
+        dirty = false;
+        refreshLater();
+      }
+    }
+  }
+  function fillFields(settings) {
+    $('#chat-message').value = settings.message;
+    $('#chat-delay').value = settings.delay / 1000;
+    $('#chat-limit').value = settings.maxIterations;
+    $('#chat-stop').value = settings.stopWord;
+    $('#chat-match').value = settings.matchMode;
+    $('#chat-case').checked = settings.caseSensitive;
+  }
+  function readFields() {
+    return automationSettings(data.settings, {
+      message: $('#chat-message').value,
+      delay: Math.round(Number($('#chat-delay').value) * 1000),
+      maxIterations: Number($('#chat-limit').value),
+      stopWord: $('#chat-stop').value,
+      matchMode: $('#chat-match').value,
+      caseSensitive: $('#chat-case').checked,
+    });
+  }
+  function presets() {
+    const names = Object.keys(data.presets);
+    const options = [new Option('Выберите профиль', ''), ...names.map((name) => new Option(name, name))];
+    $('#preset').replaceChildren(...options);
+  }
+  function edit(tab) {
+    editing = tab;
+    const profile = data.profiles[sessionKey(tab.route, tab.id)];
+    $('#chat-name').value = profile?.name || '';
+    $('#inherit').checked = !profile?.settings;
+    $('#profile-fields').disabled = $('#inherit').checked;
+    $('#preset-name').value = '';
+    $('#profile-error').textContent = '';
+    fillFields(effective(tab));
+    presets();
+    $('#profile-dialog').showModal();
+  }
+  async function saveProfile(remove = false) {
+    if (!editing) return;
+    const settings = readFields();
+    const inherit = $('#inherit').checked;
+    const error = !remove && !inherit && validateSettings(settings);
+    if (error) {
+      $('#profile-error').textContent = error;
+      return;
+    }
+    try {
+      await request('PROFILE', { id: editing.id, route: editing.route, name: $('#chat-name').value, inherit, settings, remove });
+      $('#profile-dialog').close();
+      await refresh();
+    } catch (error) {
+      $('#profile-error').textContent = error.message;
+    }
+  }
+  async function presetAction(remove) {
+    try {
+      const name = remove ? $('#preset').value : $('#preset-name').value;
+      await request('PRESET', { name, settings: readFields(), remove });
+      await refresh();
+      presets();
+    } catch (error) {
+      $('#profile-error').textContent = error.message;
+    }
+  }
+  async function logs(tab) {
+    $('#chat-log').replaceChildren(element('li', 'Загрузка…'));
+    $('#log-dialog').showModal();
+    try {
+      const result = await request('LOG', { id: tab.id, route: tab.route });
+      $('#chat-log').replaceChildren(...(result.logs.length ? result.logs.map((item) => element('li', new Date(item.time).toLocaleTimeString() + ' · ' + item.message)) : [element('li', 'Журнал пуст.')]));
+    } catch (error) {
+      $('#chat-log').replaceChildren(element('li', error.message));
+    }
+  }
+  $('#grant').addEventListener('click', async () => {
+    try {
+      await chrome.permissions.request({ origins });
+      await refresh();
+    } catch (error) {
+      message(error.message);
+    }
+  });
+  $('#refresh').addEventListener('click', refresh);
+  $('#new-chat').addEventListener('click', () => chrome.tabs.create({ url: 'https://chatgpt.com/' }));
+  $('#global-settings').addEventListener('click', () => chrome.runtime.openOptionsPage());
+  $('#select-all').addEventListener('change', (event) => {
+    selected.clear();
+    if (event.target.checked) data.tabs.forEach((tab) => selected.add(tab.id));
+    for (const [id, record] of cards) record.check.checked = selected.has(id);
+    controls();
+  });
+  for (const type of ['START', 'PAUSE', 'RESUME', 'STOP']) {
+    $('#' + type.toLowerCase() + '-selected').addEventListener('click', () => action(type, [...selected]));
+  }
+  $('#stop-all').addEventListener('click', () => action('STOP', [...new Set([...Object.keys(data.sessions).map(Number), ...data.queue.map((item) => item.id)])]));
+  $('#scheduler').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    try {
+      await request('CONFIG', { config: { limit: Number($('#parallel-limit').value), stagger: Math.round(Number($('#start-delay').value) * 1000) } });
+      await refresh();
+    } catch (error) {
+      message(error.message);
+    }
+  });
+  $('#inherit').addEventListener('change', () => { $('#profile-fields').disabled = $('#inherit').checked; });
+  $('#preset').addEventListener('change', () => {
+    const preset = data.presets[$('#preset').value];
+    if (preset) fillFields(preset);
+  });
+  $('#save-preset').addEventListener('click', () => presetAction(false));
+  $('#delete-preset').addEventListener('click', () => presetAction(true));
+  $('#profile-form').addEventListener('submit', (event) => { event.preventDefault(); saveProfile(); });
+  $('#forget-profile').addEventListener('click', () => saveProfile(true));
+  $('#close-profile').addEventListener('click', () => $('#profile-dialog').close());
+  $('#close-log').addEventListener('click', () => $('#log-dialog').close());
+  $('#clear-history').addEventListener('click', async () => {
+    try {
+      await request('CLEAR_HISTORY');
+      await refresh();
+    } catch (error) {
+      message(error.message);
+    }
+  });
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area === 'session' && changes.manager?.newValue) {
+      Object.assign(data, changes.manager.newValue);
+      render();
+    }
+    if (area === 'local') refreshLater();
+  });
+  chrome.tabs.onCreated.addListener(refreshLater);
+  chrome.tabs.onRemoved.addListener(refreshLater);
+  chrome.tabs.onUpdated.addListener((_id, change) => {
+    if (change.url || change.title || change.status === 'complete') refreshLater();
+  });
+  chrome.permissions.onAdded.addListener(refreshLater);
+  chrome.permissions.onRemoved.addListener(refreshLater);
+  refresh();
+})();
