@@ -31,6 +31,7 @@ export const sectionGroups: SectionGroup[] = [
     { kind: 'category', directory: 'docs/apps/documentation', title: 'Сайт документации', description: 'Разработка и публикация сайта.', icon: 'docs', sidebarClass: 'auto-continue-sidebar-docs', details: 'Docusaurus · Markdown · GitHub Pages' },
   ] },
   { id: 'development', title: 'Разработка', sections: [
+    { kind: 'category', directory: 'docs/project/agents', title: 'Агенты и skills', description: 'Инструкции агентов и локальные плагины.', icon: 'agents', sidebarClass: 'auto-continue-sidebar-workflow' },
     { kind: 'category', directory: 'docs/project/workflow', title: 'Процесс работы', description: 'Ветки и проверки проекта.', icon: 'workflow', sidebarClass: 'auto-continue-sidebar-workflow' },
     { kind: 'doc', docId: 'CONTRIBUTING', title: 'Работа над проектом', description: 'Начало работы для разработчиков.', icon: 'workflow', sidebarClass: 'auto-continue-sidebar-contributing' },
   ] },

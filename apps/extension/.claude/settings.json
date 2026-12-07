@@ -1,0 +1,13 @@
+{
+  "extraKnownMarketplaces": {
+    "auto-continue-local": {
+      "source": {
+        "source": "directory",
+        "path": "../../.ai-core"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "auto-continue-extension@auto-continue-local": true
+  }
+}

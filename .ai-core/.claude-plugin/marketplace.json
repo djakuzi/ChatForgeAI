@@ -1,0 +1,14 @@
+{
+  "name": "auto-continue-local",
+  "description": "Локальный marketplace Auto Continue.",
+  "owner": {
+    "name": "djakuzi"
+  },
+  "plugins": [
+    {
+      "name": "auto-continue-extension",
+      "source": "./extension",
+      "description": "Skills расширения Chrome: архитектура, автоматизация, интеграция ChatGPT, UI/UX, визуальный аудит и качество кода."
+    }
+  ]
+}
