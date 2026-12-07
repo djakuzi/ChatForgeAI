@@ -1,7 +1,7 @@
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
-const {spawnSync} = require('node:child_process');
+const { spawnSync } = require('node:child_process');
 const assert = require('node:assert/strict');
 const root = path.resolve(__dirname, '..');
 const dist = path.join(root, 'dist');
@@ -18,13 +18,23 @@ for (const size of [16, 32, 48, 128]) {
   assert.equal(icon.readUInt32BE(20), size, `Wrong icon height: ${size}`);
 }
 assert.deepEqual([...manifest.permissions].sort(), ['activeTab', 'scripting', 'storage']);
-for (const file of [manifest.background.service_worker, manifest.action.default_popup, manifest.options_page, ...Object.values(manifest.icons || {}), ...Object.values(manifest.action.default_icon || {})]) assert.ok(file && fs.existsSync(path.join(dist,file)), `Missing extension file: ${file}`);
-for (const file of ['popup.html','options.html']) {
-  const html = fs.readFileSync(path.join(dist,file), 'utf8');
-  for (const match of html.matchAll(/(?:src|href)="([^"#]+)"/g)) assert.ok(fs.existsSync(path.join(dist,match[1])), `Missing resource: ${file} → ${match[1]}`);
+for (const file of [
+  manifest.background.service_worker,
+  manifest.action.default_popup,
+  manifest.options_page,
+  ...Object.values(manifest.icons || {}),
+  ...Object.values(manifest.action.default_icon || {}),
+])
+  assert.ok(file && fs.existsSync(path.join(dist, file)), `Missing extension file: ${file}`);
+for (const file of ['popup.html', 'options.html']) {
+  const html = fs.readFileSync(path.join(dist, file), 'utf8');
+  for (const match of html.matchAll(/(?:src|href)="([^"#]+)"/g))
+    assert.ok(fs.existsSync(path.join(dist, match[1])), `Missing resource: ${file} → ${match[1]}`);
 }
-for (const file of fs.readdirSync(dist).filter(name=>name.endsWith('.js'))) {
-  const result=spawnSync(process.execPath,['--check',path.join(dist,file)],{stdio:'inherit'});
-  assert.equal(result.status,0,`Invalid JavaScript: ${file}`);
+for (const file of fs.readdirSync(dist).filter((name) => name.endsWith('.js'))) {
+  const result = spawnSync(process.execPath, ['--check', path.join(dist, file)], {
+    stdio: 'inherit',
+  });
+  assert.equal(result.status, 0, `Invalid JavaScript: ${file}`);
 }
 console.log(`Manifest ${manifest.version} and extension files verified.`);

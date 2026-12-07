@@ -3,11 +3,7 @@
   "name": "ChatGPT Auto Continue",
   "version": "1.0.0",
   "description": "Продолжает текущий диалог ChatGPT после завершения ответа.",
-  "permissions": [
-    "activeTab",
-    "scripting",
-    "storage"
-  ],
+  "permissions": ["activeTab", "scripting", "storage"],
   "background": {
     "service_worker": "background.js"
   },

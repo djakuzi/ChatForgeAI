@@ -1,1 +1,105 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Auto Continue</title><link rel="stylesheet" href="ui.css"></head><body class="popup"><main><header class="toolbar"><div><h1>Auto Continue</h1><p>Продолжение диалога ChatGPT</p></div><button id="options" class="link" title="Открыть настройки">Настройки</button></header><section class="card"><div id="phase" class="status">Проверяем вкладку…</div><p id="route" class="sub"></p><p id="reason" class="notice" role="status"></p><p id="count"></p><p id="confidence" class="sub"></p><div class="actions"><button class="primary" id="start" disabled>Запустить</button><button id="pause" disabled>Пауза</button><button id="stop" disabled>Остановить</button></div></section><section class="card"><div class="toolbar"><h2>Параметры запуска</h2><button class="link" id="edit-settings">Изменить</button></div><div id="params" class="sub"></div></section><section class="card"><details open><summary>Проверка чата</summary><ul id="checks" class="checks"></ul></details></section><section class="card"><details><summary>Журнал событий</summary><div class="toolbar"><span class="sub">Без текста диалога</span><button id="clear" class="link">Очистить</button></div><ul id="log" class="log"></ul></details></section></main><script src="shared.js"></script><script src="popup.js"></script></body></html>
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Auto Continue</title>
+    <link rel="stylesheet" href="ui.css" />
+  </head>
+  <body class="popup">
+    <main class="popup-shell">
+      <header class="popup-header">
+        <div class="brand">
+          <img class="brand-mark" src="icons/icon-32.png" alt="" />
+          <div>
+            <h1>Auto Continue</h1>
+            <p>Для ChatGPT</p>
+          </div>
+        </div>
+        <button
+          id="options"
+          class="icon-button"
+          type="button"
+          aria-label="Настройки"
+          title="Настройки"
+        >
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path
+              d="M4 7h16M4 17h16M9 4v6m6 4v6"
+              stroke="currentColor"
+              stroke-width="1.7"
+              stroke-linecap="round"
+            />
+          </svg>
+        </button>
+      </header>
+
+      <section class="run-panel" aria-labelledby="phase">
+        <div class="context-row">
+          <span class="context-label" id="route">Текущий чат</span
+          ><span class="context-count" id="count"></span>
+        </div>
+        <div class="status-row">
+          <span id="status-icon" class="status-icon" aria-hidden="true">●</span>
+          <h2 id="phase" class="status-heading" role="status">Проверяем чат…</h2>
+        </div>
+        <p id="reason" class="status-copy">Это займёт несколько секунд.</p>
+        <div class="run-actions">
+          <button class="button button-primary" id="start" type="button" disabled>Запустить</button>
+          <button class="button button-primary" id="pause" type="button" hidden>Пауза</button>
+          <button class="button button-secondary" id="stop" type="button" hidden>Остановить</button>
+        </div>
+        <p id="confidence" class="status-note"></p>
+      </section>
+
+      <section class="parameters" aria-labelledby="parameters-title">
+        <div class="section-heading">
+          <h2 id="parameters-title">Параметры</h2>
+          <button class="text-button" id="edit-settings" type="button">Изменить</button>
+        </div>
+        <dl class="parameter-list">
+          <div>
+            <dt>Сообщение</dt>
+            <dd id="param-message"></dd>
+          </div>
+          <div>
+            <dt>Задержка</dt>
+            <dd id="param-delay"></dd>
+          </div>
+          <div>
+            <dt>Стоп-слово</dt>
+            <dd id="param-stop"></dd>
+          </div>
+          <div>
+            <dt>Лимит</dt>
+            <dd id="param-limit"></dd>
+          </div>
+        </dl>
+      </section>
+
+      <div class="disclosures">
+        <details id="checks-details">
+          <summary>
+            <span>Проверка чата</span><span class="summary-meta" id="checks-summary">Подробнее</span
+            ><span class="chevron" aria-hidden="true">⌄</span>
+          </summary>
+          <ul id="checks" class="checks"></ul>
+        </details>
+        <details>
+          <summary>
+            <span>Журнал событий</span><span class="summary-meta">Подробнее</span
+            ><span class="chevron" aria-hidden="true">⌄</span>
+          </summary>
+          <div class="log-header">
+            <span>Без текста диалога</span
+            ><button id="clear" class="text-button" type="button">Очистить</button>
+          </div>
+          <ul id="log" class="log"></ul>
+        </details>
+      </div>
+    </main>
+    <script src="shared.js"></script>
+    <script src="view.js"></script>
+    <script src="popup.js"></script>
+  </body>
+</html>

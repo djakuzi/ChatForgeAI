@@ -3,11 +3,22 @@
   "version": "1.0.0",
   "private": true,
   "description": "Chrome extension for continuing ChatGPT conversations",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22.13.0"
+  },
   "scripts": {
     "build": "node scripts/build.cjs",
     "check": "node scripts/verify.cjs",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
     "test": "node --test tests/*.test.cjs",
-    "verify": "npm run build && npm run check && npm test"
+    "verify": "npm run format:check && npm run lint && npm run build && npm run check && npm test"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.16.0",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.2"
   }
 }

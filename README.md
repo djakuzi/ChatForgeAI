@@ -12,7 +12,7 @@ Chrome · Manifest V3 · JavaScript · Node.js
 
 По умолчанию отправляется «Дальше» через 3 секунды; стоп-слово — `TASK_COMPLETED`, лимит — 20 отправок за запуск. Попросите ChatGPT выводить стоп-слово последней строкой только после выполнения всей задачи.
 
-Расширение работает через пользовательский интерфейс `chatgpt.com`. API ChatGPT, backend и сторонние библиотеки не используются. Поскольку интерфейс сайта может меняться, предварительная проверка не гарантирует успешную отправку.
+Расширение работает через пользовательский интерфейс `chatgpt.com`. API ChatGPT и backend не используются. ESLint и Prettier применяются только при разработке и не включаются в расширение. Поскольку интерфейс сайта может меняться, предварительная проверка не гарантирует успешную отправку.
 
 ## Архитектура
 
@@ -25,11 +25,12 @@ Chrome · Manifest V3 · JavaScript · Node.js
 
 ## Быстрый старт
 
-Нужны Chrome, Git и Node.js 22 или новее:
+Нужны Chrome, Git и Node.js 22.13 или новее:
 
 ```bash
 git clone --branch development https://github.com/djakuzi/autoChatGpt.git
 cd autoChatGpt/apps/extension
+npm ci
 npm run verify
 ```
 
@@ -39,10 +40,11 @@ npm run verify
 
 ## Документация
 
-[Сайт документации](https://djakuzi.github.io/autoChatGpt/docs/) · [Версия development](https://djakuzi.github.io/autoChatGpt/docs/development/)
+Сайт документации собирается из этих же файлов: [стабильная версия](https://djakuzi.github.io/autoChatGpt/docs/) · [development](https://djakuzi.github.io/autoChatGpt/docs/development/). Ссылки заработают после настройки и успешной публикации GitHub Pages.
 
 - [Архитектура и потоки](./docs/apps/extension/architecture/index.md)
 - [Установка и обновление](./docs/apps/extension/projectSetup/index.md)
 - [Настройки, управление и ограничения](./docs/apps/extension/settings/index.md)
 - [Код и проверки](./docs/apps/extension/code/index.md) · [Тестирование](./docs/apps/extension/testing/index.md)
 - [Процесс работы](./docs/project/workflow/index.md) · [Инструкции агентам](./AGENTS.md)
+- [Сайт документации и публикация](./docs/apps/documentation/index.md)

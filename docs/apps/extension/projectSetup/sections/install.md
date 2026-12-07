@@ -1,9 +1,10 @@
 # Локальная установка
 
-Нужны Google Chrome и Node.js 22 или новее. Из корня репозитория:
+Нужны Google Chrome и Node.js 22.13 или новее. Из корня репозитория:
 
 ```bash
 cd apps/extension
+npm ci
 npm run verify
 ```
 

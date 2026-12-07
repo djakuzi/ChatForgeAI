@@ -1,1 +1,141 @@
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Настройки Auto Continue</title><link rel="stylesheet" href="ui.css"></head><body class="options"><main><header><h1>Настройки</h1><p>Общие для всех чатов. Изменения применятся при следующем запуске.</p></header><form id="settings"><section class="card"><h2>Продолжение диалога</h2><label>Сообщение<input name="message" required maxlength="2000"></label><div class="row"><label>Задержка, секунд<input name="delay" type="number" min="0" max="3600" step="0.1" required></label><label>Лимит отправок<input name="maxIterations" type="number" min="1" max="10000" step="1" required></label></div><label>Стоп-слово<input name="stopWord" required maxlength="200"></label><label>Совпадение последней строки<select name="matchMode"><option value="contains">Содержит стоп-слово</option><option value="equals">Полностью совпадает</option></select></label><label class="check"><input name="caseSensitive" type="checkbox"> Учитывать регистр</label></section><section class="card"><h2>Диагностика</h2><label class="check"><input name="debug" type="checkbox"> Подробный журнал</label><div class="row"><label>Тайм-аут интерфейса, секунд<input name="uiTimeout" type="number" min="3" max="120" step="1" required></label><label>Записей в журнале<input name="logLimit" type="number" min="20" max="1000" required></label></div></section><div class="actions"><button class="primary" type="submit">Сохранить</button><button type="button" id="reset">По умолчанию</button></div><p id="notice" role="status"></p></form></main><script src="shared.js"></script><script src="options.js"></script></body></html>
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Настройки Auto Continue</title>
+    <link rel="stylesheet" href="ui.css" />
+  </head>
+  <body class="options">
+    <main class="settings-shell">
+      <header class="settings-header">
+        <p class="eyebrow">AUTO CONTINUE <span> / НАСТРОЙКИ</span></p>
+        <h1>Настройте продолжение</h1>
+        <p>Параметры общие для всех чатов и применяются при следующем запуске.</p>
+      </header>
+      <form id="settings" novalidate>
+        <section class="settings-section" aria-labelledby="continuation-title">
+          <div class="section-intro">
+            <span class="section-number">01</span>
+            <div>
+              <h2 id="continuation-title">Продолжение</h2>
+              <p>Что отправить после ответа ChatGPT.</p>
+            </div>
+          </div>
+          <div class="field">
+            <label for="message">Сообщение</label
+            ><input id="message" name="message" required maxlength="2000" />
+            <p class="field-help">Текст для каждой автоматической отправки.</p>
+            <p class="field-error" id="message-error"></p>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="delay">Задержка, сек.</label
+              ><input
+                id="delay"
+                name="delay"
+                type="number"
+                min="0"
+                max="3600"
+                step="0.1"
+                required
+              />
+              <p class="field-help">После завершения ответа.</p>
+              <p class="field-error" id="delay-error"></p>
+            </div>
+            <div class="field">
+              <label for="maxIterations">Лимит отправок</label
+              ><input
+                id="maxIterations"
+                name="maxIterations"
+                type="number"
+                min="1"
+                max="10000"
+                step="1"
+                required
+              />
+              <p class="field-help">Максимум за один запуск.</p>
+              <p class="field-error" id="maxIterations-error"></p>
+            </div>
+          </div>
+        </section>
+        <section class="settings-section" aria-labelledby="stop-title">
+          <div class="section-intro">
+            <span class="section-number">02</span>
+            <div>
+              <h2 id="stop-title">Завершение</h2>
+              <p>Когда остановить автоматизацию.</p>
+            </div>
+          </div>
+          <div class="field">
+            <label for="stopWord">Стоп-слово</label
+            ><input
+              id="stopWord"
+              name="stopWord"
+              required
+              maxlength="200"
+              aria-describedby="stop-help stopWord-error"
+            />
+            <p class="field-help" id="stop-help">Ищем в последней непустой строке ответа.</p>
+            <p class="field-error" id="stopWord-error"></p>
+          </div>
+          <div class="field">
+            <label for="matchMode">Условие совпадения</label
+            ><select id="matchMode" name="matchMode">
+              <option value="contains">Строка содержит стоп-слово</option>
+              <option value="equals">Строка полностью совпадает</option>
+            </select>
+          </div>
+          <label class="check"
+            ><input name="caseSensitive" type="checkbox" /><span
+              ><strong>Учитывать регистр</strong
+              ><small>Например, TASK и task считаются разными.</small></span
+            ></label
+          >
+        </section>
+        <details class="advanced">
+          <summary>
+            <span>Дополнительно</span><span class="chevron" aria-hidden="true">⌄</span>
+          </summary>
+          <div class="advanced-content">
+            <label class="check"
+              ><input name="debug" type="checkbox" /><span
+                ><strong>Подробный журнал</strong
+                ><small>Больше событий без сохранения текста диалога.</small></span
+              ></label
+            >
+            <div class="field-row">
+              <div class="field">
+                <label for="uiTimeout">Тайм-аут, сек.</label
+                ><input
+                  id="uiTimeout"
+                  name="uiTimeout"
+                  type="number"
+                  min="3"
+                  max="120"
+                  step="1"
+                  required
+                />
+                <p class="field-help">Ожидание элементов чата.</p>
+                <p class="field-error" id="uiTimeout-error"></p>
+              </div>
+              <div class="field">
+                <label for="logLimit">Записей в журнале</label
+                ><input id="logLimit" name="logLimit" type="number" min="20" max="1000" required />
+                <p class="field-help">Максимум в текущей вкладке.</p>
+                <p class="field-error" id="logLimit-error"></p>
+              </div>
+            </div>
+          </div>
+        </details>
+        <div class="settings-footer">
+          <button class="button button-primary" type="submit">Сохранить настройки</button
+          ><button class="button button-quiet" type="button" id="reset">По умолчанию</button>
+          <p id="notice" role="status" aria-live="polite"></p>
+        </div>
+      </form>
+    </main>
+    <script src="shared.js"></script>
+    <script src="options.js"></script>
+  </body>
+</html>
