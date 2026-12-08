@@ -70,6 +70,8 @@
   color: var(--accent);
 }
 .manager-panel {
+  min-width: 0;
+  overflow-wrap: anywhere;
   padding: 22px;
   margin-bottom: 20px;
 }
@@ -182,7 +184,7 @@
 }
 .manager-columns {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 20px;
 }
 #scheduler .button {
@@ -246,7 +248,7 @@
   }
   .chat-list,
   .manager-columns {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .manager-panel {
     padding: 14px;
@@ -547,6 +549,10 @@
   }
 }
 
+.workspace-content .chat-count {
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
 .workspace-content .chat-count strong {
   flex: 0 0 auto;
   white-space: nowrap;
