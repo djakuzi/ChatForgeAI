@@ -263,12 +263,16 @@
   function renderTaskList() {
     const current = project();
     $('#project-view').hidden = !current;
+    $('.project-selection').hidden = !current;
+    $('#project-empty').hidden = Boolean(current);
+    $('#project-locked-hint').hidden = true;
     $('#edit-project').disabled = !current;
     $('#delete-project').disabled = !current;
     if (!current) return;
     const pending = summaries.filter((item) => !orchestratorTerminal(item.state));
     $('#edit-project').disabled = pending.length > 0;
     $('#delete-project').disabled = pending.length > 0;
+    $('#project-locked-hint').hidden = pending.length === 0;
     $('#project-title').textContent = current.name;
     $('#queue-summary').textContent =
       'В очереди: ' +
