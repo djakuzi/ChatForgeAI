@@ -427,6 +427,18 @@
     boundPath = null;
     report();
   }
+  function smartWaiting() {
+    const plan = pending?.smartPlan;
+    if (mode !== 'running' || phase !== 'Smart Task: ожидание события' || !plan)
+      return {};
+    return {
+      smartWaiting: {
+        dueAt: plan.dueAt,
+        check: plan.decision.nextState.waitChecks,
+        limit: settings.smartWaitChecks,
+      },
+    };
+  }
   function snapshot() {
     return {
       mode,
@@ -436,6 +448,7 @@
       maxIterations: settings.maxIterations,
       route: boundPath || path().path,
       attemptUncertain: attemptUncertain || attempt?.phase === 'submitted',
+      ...smartWaiting(),
       ...(smartHold ? { smartHold: true, canResume: Boolean(pending || generation) } : {}),
     };
   }
@@ -493,6 +506,7 @@
         stopWord: settings.stopWord,
       },
       attemptUncertain: attemptUncertain || attempt?.phase === 'submitted',
+      ...smartWaiting(),
       ...(smartHold ? { smartHold: true, canResume: Boolean(pending || generation) } : {}),
     };
   }
