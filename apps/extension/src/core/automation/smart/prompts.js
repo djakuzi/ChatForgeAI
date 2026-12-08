@@ -1,7 +1,7 @@
 'use strict';
 
 // Keep the protocol instructions separate from the editable task guidance.
-const SMART_TASK_GUIDANCE = [
+var SMART_TASK_GUIDANCE = [
   'Продолжай выполнение задачи, которую пользователь уже поставил в этом чате.',
   'Самостоятельно принимай обычные технические решения в рамках задачи.',
   'Не запрашивай повторное подтверждение уже разрешённых действий.',
