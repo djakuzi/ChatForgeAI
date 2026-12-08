@@ -352,6 +352,7 @@ async function capture(client, folder, prefix, page, state, theme, width, height
       'document.querySelector(\'.settings-nav a[href="#appearance-title"]\').click()',
     );
     await verifyThemeControls(client, theme);
+    if (prefix === 'after') await verifySmartSettings(client);
   }
   if (prefix === 'after' && page === 'dashboard' && state === 'empty') {
     const message = 'Long error '.repeat(500);
@@ -456,8 +457,19 @@ async function capture(client, folder, prefix, page, state, theme, width, height
     }
     await evaluate(
       client,
-      "document.querySelector('#inherit').click(); document.querySelector('#chat-message').value='Custom'; document.querySelector('#profile-form').requestSubmit()",
+      "document.querySelector('#inherit').click(); document.querySelector('#chat-message').value='Custom'",
     );
+    if (prefix === 'after') {
+      await evaluate(
+        client,
+        "document.querySelector('#chat-mode').value='smart'; document.querySelector('#chat-mode').dispatchEvent(new Event('change')); document.querySelector('#chat-guidance').value='Individual guidance'; document.querySelector('#chat-wait-initial').value='8'",
+      );
+      assert.equal(
+        await evaluate(client, "!document.querySelector('#chat-smart-fields').hidden"),
+        true,
+      );
+    }
+    await evaluate(client, "document.querySelector('#profile-form').requestSubmit()");
     await until(
       () =>
         evaluate(
@@ -466,7 +478,44 @@ async function capture(client, folder, prefix, page, state, theme, width, height
         ),
       'profile save',
     );
+    if (prefix === 'after') {
+      assert.equal(
+        await evaluate(
+          client,
+          "managerCalls.some(m=>m.action==='PROFILE'&&m.settings.automationMode==='smart'&&m.settings.smartGuidance==='Individual guidance'&&m.settings.smartWaitInitial===8)",
+        ),
+        true,
+      );
+    }
   }
+}
+
+async function verifySmartSettings(client) {
+  await evaluate(
+    client,
+    "document.querySelector('#automationMode').value='smart'; document.querySelector('#smartGuidance').value='Custom guidance'; document.querySelector('#smartWaitInitial').value='8'; document.querySelector('#smartWaitMax').value='30'; document.querySelector('#settings').requestSubmit()",
+  );
+  await until(
+    () =>
+      evaluate(
+        client,
+        "globalThis.previewSaved?.automationMode==='smart' && previewSaved.smartGuidance==='Custom guidance' && previewSaved.smartWaitInitial===8 && previewSaved.smartWaitMax===30",
+      ),
+    'saved Smart Task settings',
+  );
+  await evaluate(
+    client,
+    "document.querySelector('#smartWaitInitial').value='60'; document.querySelector('#settings').requestSubmit()",
+  );
+  assert.equal(await evaluate(client, 'globalThis.previewSaved.smartWaitInitial'), 8);
+  await evaluate(client, "document.querySelector('#reset').click()");
+  assert.equal(
+    await evaluate(
+      client,
+      "document.querySelector('#automationMode').value==='classic' && document.querySelector('#smartWaitInitial').value==='15'",
+    ),
+    true,
+  );
 }
 
 async function verifyThemeControls(client, systemTheme) {
