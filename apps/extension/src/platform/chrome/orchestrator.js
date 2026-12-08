@@ -1,0 +1,265 @@
+'use strict';
+
+function orchestratorRequest(request) {
+  return new Promise((resolve, reject) => {
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+function orchestratorTransaction(db, mode, action) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(['projects', 'tasks', 'summaries'], mode);
+    let result;
+    let failure;
+    tx.oncomplete = () => resolve(result);
+    tx.onabort = () => reject(failure || tx.error || Error('Transaction aborted'));
+    function abort(error) {
+      failure = error;
+      try {
+        tx.abort();
+      } catch {
+        reject(error);
+      }
+    }
+    try {
+      Promise.resolve(action(tx)).then((value) => {
+        result = value;
+      }, abort);
+    } catch (error) {
+      abort(error);
+    }
+  });
+}
+
+function orchestratorTerminal(state) {
+  return ['completed', 'cancelled'].includes(state);
+}
+
+function orchestratorSummary(task) {
+  return {
+    id: task.id,
+    projectId: task.projectId,
+    order: task.order,
+    createdAt: task.createdAt,
+    title: task.prompt.slice(0, 160),
+    state: task.state,
+    agentId: task.agentId,
+    step: task.step,
+  };
+}
+
+function openOrchestratorStore() {
+  const request = indexedDB.open('auto-continue-orchestrator', 1);
+  request.onupgradeneeded = () => {
+    const db = request.result;
+    db.createObjectStore('projects', { keyPath: 'id' });
+    db.createObjectStore('tasks', { keyPath: 'id' });
+    db.createObjectStore('summaries', { keyPath: 'id' }).createIndex('projectId', 'projectId');
+  };
+  return new Promise((resolve, reject) => {
+    request.onerror = () => reject(request.error);
+    request.onblocked = () => reject(Error('Close other Orchestrator tabs to upgrade storage'));
+    request.onsuccess = () => {
+      const db = request.result;
+      db.onversionchange = () => db.close();
+      resolve(orchestratorStoreApi(db));
+    };
+  });
+}
+
+function orchestratorStoreApi(db) {
+  const read = (action) => orchestratorTransaction(db, 'readonly', action);
+  const write = (action) => orchestratorTransaction(db, 'readwrite', action);
+  const projects = (tx) => tx.objectStore('projects');
+  const tasks = (tx) => tx.objectStore('tasks');
+  const summaries = (tx) => tx.objectStore('summaries');
+
+  async function listTasks(tx, projectId) {
+    const rows = await orchestratorRequest(summaries(tx).index('projectId').getAll(projectId));
+    return rows.sort((a, b) => a.order - b.order);
+  }
+
+  async function getProject(tx, id) {
+    const project = await orchestratorRequest(projects(tx).get(id));
+    if (!project) throw Error('Project not found');
+    return project;
+  }
+
+  async function getTask(tx, id) {
+    const task = await orchestratorRequest(tasks(tx).get(id));
+    if (!task) throw Error('Task not found');
+    return task;
+  }
+
+  async function saveTask(tx, task) {
+    await Promise.all([
+      orchestratorRequest(tasks(tx).put(task)),
+      orchestratorRequest(summaries(tx).put(orchestratorSummary(task))),
+    ]);
+    return task;
+  }
+
+  async function startNext(tx, projectId) {
+    const candidate = orchestratorNext(await listTasks(tx, projectId), projectId);
+    if (!candidate) return null;
+    return saveTask(tx, orchestratorStart(await getTask(tx, candidate.id)));
+  }
+
+  async function ensureUniqueProject(tx, project) {
+    const existing = await orchestratorRequest(projects(tx).getAll());
+    const chatKeys = new Set(
+      project.workflow.map((node) => orchestratorChat(node.chatUrl, project.projectRoute).key),
+    );
+    for (const other of existing) {
+      if (other.id === project.id) continue;
+      if (other.projectRoute === project.projectRoute)
+        throw Error('This ChatGPT Project is already registered');
+      if (
+        other.workflow.some((node) =>
+          chatKeys.has(orchestratorChat(node.chatUrl, other.projectRoute).key),
+        )
+      )
+        throw Error('A conversation is already assigned to another project');
+    }
+    if (existing.length >= 50 && !existing.some((item) => item.id === project.id))
+      throw Error('Project limit reached');
+  }
+
+  return {
+    close: () => db.close(),
+    projects: () => read((tx) => orchestratorRequest(projects(tx).getAll())),
+    tasks: (projectId) => read((tx) => listTasks(tx, projectId)),
+    task: (id) => read((tx) => getTask(tx, id)),
+
+    saveProject(input) {
+      return write(async (tx) => {
+        if (input.confirmedMembership !== true) throw Error('Confirm project chat membership');
+        const project = orchestratorProject(input);
+        if ((await listTasks(tx, project.id)).some((task) => !orchestratorTerminal(task.state)))
+          throw Error('Finish or cancel outstanding tasks before editing the project');
+        await ensureUniqueProject(tx, project);
+        await orchestratorRequest(projects(tx).put(project));
+        return project;
+      });
+    },
+
+    enqueue(projectId, id, prompt) {
+      return write(async (tx) => {
+        const project = await getProject(tx, projectId);
+        const existing = await listTasks(tx, projectId);
+        if (existing.length >= 1000) throw Error('Task history limit reached');
+        if (await orchestratorRequest(tasks(tx).get(id))) throw Error('Duplicate task id');
+        const task = {
+          ...orchestratorTask(project, id, prompt),
+          order: (existing.at(-1)?.order || 0) + 1,
+          createdAt: Date.now(),
+        };
+        await saveTask(tx, task);
+        await startNext(tx, projectId);
+        return id;
+      });
+    },
+
+    startNext(projectId) {
+      return write((tx) => startNext(tx, projectId));
+    },
+
+    accept(id, raw) {
+      return write(async (tx) => {
+        const next = orchestratorAccept(await getTask(tx, id), raw);
+        if (next.state === 'completed') {
+          next.state = 'awaiting_verification';
+          next.reason = 'Agent-reported release is not independently verified';
+        }
+        return saveTask(tx, next);
+      });
+    },
+
+    verify(id, expectedStep, evidence) {
+      return write(async (tx) => {
+        const task = await getTask(tx, id);
+        if (task.state !== 'awaiting_verification' || task.step !== expectedStep)
+          throw Error('Release verification is no longer applicable');
+        const verification = {
+          evidence: orchestratorText(evidence, 'verification evidence', 2000),
+          method: 'manual',
+          at: Date.now(),
+        };
+        const next = await saveTask(tx, {
+          ...task,
+          state: 'completed',
+          verification,
+          reason: null,
+        });
+        await startNext(tx, task.projectId);
+        return next;
+      });
+    },
+
+    replaceSession(id, expectedStep, chatUrl, confirmedMembership) {
+      return write(async (tx) => {
+        if (confirmedMembership !== true) throw Error('Confirm project chat membership');
+        const task = await getTask(tx, id);
+        if (task.step !== expectedStep) throw Error('Stale session replacement');
+        const next = orchestratorReplaceSession(task, chatUrl);
+        const project = await getProject(tx, task.projectId);
+        const replacement = orchestratorNode(next);
+        const workflow = project.workflow.map((node) =>
+          node.id === replacement.id ? { ...node, chatUrl: replacement.chatUrl } : node,
+        );
+        const updated = orchestratorProject({ ...project, workflow });
+        await ensureUniqueProject(tx, updated);
+        await orchestratorRequest(projects(tx).put(updated));
+        for (const summary of await listTasks(tx, task.projectId)) {
+          if (summary.state !== 'queued') continue;
+          const queued = await getTask(tx, summary.id);
+          const workflow = queued.config.workflow.map((node) =>
+            node.id === replacement.id ? { ...node, chatUrl: replacement.chatUrl } : node,
+          );
+          await saveTask(tx, { ...queued, config: { ...queued.config, workflow } });
+        }
+        return saveTask(tx, next);
+      });
+    },
+
+    cancel(id, expectedStep) {
+      return write(async (tx) => {
+        const task = await getTask(tx, id);
+        if (orchestratorTerminal(task.state) || task.step !== expectedStep)
+          throw Error('Task is no longer cancellable');
+        return saveTask(tx, {
+          ...task,
+          state: 'cancelled',
+          reason: 'Cancelled locally; external chat actions are not stopped',
+        });
+      });
+    },
+
+    removeTask(id) {
+      return write(async (tx) => {
+        const task = await getTask(tx, id);
+        if (!orchestratorTerminal(task.state)) throw Error('Only terminal tasks can be removed');
+        await Promise.all([
+          orchestratorRequest(tasks(tx).delete(id)),
+          orchestratorRequest(summaries(tx).delete(id)),
+        ]);
+      });
+    },
+
+    removeProject(id) {
+      return write(async (tx) => {
+        const existing = await listTasks(tx, id);
+        if (existing.some((task) => !orchestratorTerminal(task.state)))
+          throw Error('Finish or cancel outstanding tasks before deleting the project');
+        for (const task of existing) {
+          await Promise.all([
+            orchestratorRequest(tasks(tx).delete(task.id)),
+            orchestratorRequest(summaries(tx).delete(task.id)),
+          ]);
+        }
+        await orchestratorRequest(projects(tx).delete(id));
+      });
+    },
+  };
+}

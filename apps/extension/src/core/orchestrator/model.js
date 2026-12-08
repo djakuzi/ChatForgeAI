@@ -135,7 +135,9 @@ function orchestratorProject(input) {
     )
   )
     throw Error('Workflow must connect all agents and include development, review and release');
-  const canFinish = new Set(workflow.filter((node) => node.kind === 'release').map((node) => node.id));
+  const canFinish = new Set(
+    workflow.filter((node) => node.kind === 'release').map((node) => node.id),
+  );
   for (let i = 0; i < workflow.length; i++) {
     for (const node of workflow)
       if (Object.values(node.transitions).some((target) => canFinish.has(target)))
