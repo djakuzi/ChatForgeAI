@@ -148,12 +148,26 @@ document.addEventListener?.(
   true,
 );
 
+function removeNativeFieldError(control) {
+  const error = nativeFieldErrors.get(control);
+  if (!error) return;
+  const description = (control.getAttribute('aria-describedby') || '')
+    .split(/\s+/)
+    .filter((id) => id && id !== error.id);
+  if (description.length) control.setAttribute('aria-describedby', description.join(' '));
+  else control.removeAttribute('aria-describedby');
+  control.removeAttribute('aria-invalid');
+  error.remove();
+  nativeFieldErrors.delete(control);
+}
+
+function resetUiFieldErrors(scope) {
+  for (const control of scope.querySelectorAll('[aria-invalid]')) removeNativeFieldError(control);
+}
+
 function clearNativeFieldError(event) {
   const control = event.target;
-  const error = nativeFieldErrors.get(control);
-  if (!error || !control.validity.valid) return;
-  error.textContent = '';
-  control.removeAttribute('aria-invalid');
+  if (control.validity?.valid) removeNativeFieldError(control);
 }
 document.addEventListener?.('input', clearNativeFieldError);
 document.addEventListener?.('change', clearNativeFieldError);
