@@ -110,7 +110,16 @@ test('Smart Task durable journal survives worker restart and forbids replay of a
   boot();
   assert.equal((await call('SMART_ATTEMPT_CHECK')).uncertain, true);
   assert.equal((await call('SMART_ATTEMPT_REVIEW')).ok, false);
-  assert.equal((await call('SMART_ATTEMPT_REVIEW', { acknowledged: true })).ok, true);
+  assert.equal((await call('SMART_ATTEMPT_REVIEW', { acknowledged: true })).ok, false);
+  assert.equal(
+    (await call('SMART_ATTEMPT_REVIEW', { acknowledged: true, expectedAttemptId: 'stale' })).ok,
+    false,
+  );
+  assert.equal(
+    (await call('SMART_ATTEMPT_REVIEW', { acknowledged: true, expectedAttemptId: first.attemptId }))
+      .ok,
+    true,
+  );
   assert.equal(local.smartAttempts['chat:abc'].state, 'reviewed');
   assert.equal((await call('SMART_ATTEMPT_RESERVE', first)).ok, false);
   const second = { attemptId: 'attempt-2', turnKey: 'turn-2' };
