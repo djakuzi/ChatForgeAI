@@ -35,24 +35,15 @@ jobs:
         run: |
           (cd dist && zip -q -r "$RUNNER_TEMP/auto-continue-dev.zip" .)
           node scripts/size-budget.cjs "$RUNNER_TEMP/auto-continue-dev.zip"
-      - name: Record development package checksum
-        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-        run: |
-          cd "$RUNNER_TEMP"
-          sha256sum auto-continue-dev.zip > auto-continue-dev.zip.sha256
-          printf '%s\n' "$GITHUB_SHA" > auto-continue-dev.commit
       - name: Upload verified development package
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         uses: actions/upload-artifact@v4
         with:
           name: auto-continue-dev-${{ github.sha }}
-          path: |
-            ${{ runner.temp }}/auto-continue-dev.zip
-            ${{ runner.temp }}/auto-continue-dev.zip.sha256
-            ${{ runner.temp }}/auto-continue-dev.commit
+          path: apps/extension/dist/
           if-no-files-found: error
           retention-days: 14
-          compression-level: 0
+          compression-level: 6
       - name: Show formatting diff on failure
         if: failure()
         run: |

@@ -18,4 +18,4 @@
 
 ## Проверка экспериментальной сборки
 
-Готовый ZIP для ручной проверки доступен в артефактах успешных запусков [Extension / Verify](https://github.com/djakuzi/autoChatGpt/actions/workflows/verify.yml) на main. Используйте отдельный тестовый профиль Chrome; распакуйте вложенный auto-continue-dev.zip и загрузите папку с manifest.json. Проверьте Extension / Visual для того же SHA. Это временный артефакт разработки, не стабильный релиз и не подтверждение автономной работы. Срок хранения 14 дней. Подробности установки — в [README](https://github.com/djakuzi/autoChatGpt#экспериментальная-сборка-main).
+Готовый ZIP для ручной проверки доступен в артефактах успешных запусков [Extension / Verify](https://github.com/djakuzi/autoChatGpt/actions/workflows/verify.yml) на main. Используйте отдельный тестовый профиль Chrome; распакуйте скачанный ZIP один раз и загрузите папку с manifest.json. Проверьте Extension / Visual для того же SHA. Это временный артефакт разработки, не стабильный релиз и не подтверждение автономной работы. Срок хранения 14 дней. Подробности установки — в [README](https://github.com/djakuzi/autoChatGpt#экспериментальная-сборка-main).
