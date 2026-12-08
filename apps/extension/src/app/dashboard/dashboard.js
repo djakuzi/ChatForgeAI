@@ -170,11 +170,11 @@
       settings.automationMode === 'smart'
         ? 'Следующий запуск: Smart Task · ' + settings.maxIterations + ' отправок'
         : 'Следующий запуск: ' +
-          settings.message +
-          ' · ' +
-          settings.delay / 1000 +
-          ' сек. · ' +
-          settings.stopWord,
+            settings.message +
+            ' · ' +
+            settings.delay / 1000 +
+            ' сек. · ' +
+            settings.stopWord,
       'chat-parameters',
     );
     const footer = element('div', undefined, 'chat-footer');
