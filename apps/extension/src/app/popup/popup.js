@@ -11,6 +11,7 @@ let tabId,
   tempProfiles = {},
   smartAttempts = {},
   runMode = null,
+  reviewAttemptId = null,
   currentRoute = null,
   settings = { ...DEFAULTS };
 const $ = (s) => document.querySelector(s);
@@ -41,7 +42,14 @@ function render(status) {
     profileKey = sessionKey(currentRoute, tabId);
     settings = resolveSettings();
   }
-  const reserved = smartAttempts[profileKey]?.state === 'reserved';
+  const record = smartAttempts[profileKey];
+  const reserved = record?.state === 'reserved';
+  const nextReviewId = reserved ? record.attemptId : null;
+  if (nextReviewId !== reviewAttemptId) {
+    reviewAttemptId = nextReviewId;
+    $('#review-ack').checked = false;
+    $('#review-result').textContent = '';
+  }
   const review = Boolean(
     latest.mode === 'stopped' &&
     profileKey?.startsWith('chat:') &&
@@ -141,6 +149,7 @@ $('#review-confirm').addEventListener('click', async () => {
     const result = await send('SMART_REVIEW_ATTEMPT', {
       expectedRoute: route,
       acknowledged: true,
+      expectedAttemptId: reviewAttemptId,
     });
     if (!result?.ok) throw Error(result?.reason || 'Не удалось проверить отправку.');
     smartAttempts = (await chrome.storage.local.get('smartAttempts')).smartAttempts || {};
