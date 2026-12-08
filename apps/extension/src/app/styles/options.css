@@ -32,7 +32,7 @@
   font-weight: 400;
   padding: var(--space-1) var(--space-2);
 }
-.workspace-nav-group > [aria-current='page'] {
+.workspace-nav .workspace-nav-group > [aria-current='page'] {
   background: var(--panel);
 }
 .workspace-nav .settings-nav [aria-current='location'] {

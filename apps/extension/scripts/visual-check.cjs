@@ -341,6 +341,13 @@ async function capture(client, folder, prefix, page, state, theme, width, height
           ),
         'Dashboard action rows must align: ' + JSON.stringify(actionRows),
       );
+      assert.ok(
+        await evaluate(
+          client,
+          "[...document.querySelectorAll('.chat-footer button')].every(button => { const range = document.createRange(); range.selectNodeContents(button); const text = range.getBoundingClientRect(); const box = button.getBoundingClientRect(); return range.getClientRects().length === 1 && text.left >= box.left && text.right <= box.right; })",
+        ),
+        'Dashboard action labels must fit on one line',
+      );
     }
     await evaluate(client, "document.querySelector('#select-all').click()");
     await evaluate(client, "document.querySelector('#stop-selected').click()");

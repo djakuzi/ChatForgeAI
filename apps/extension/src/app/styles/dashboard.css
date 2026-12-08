@@ -489,7 +489,7 @@
 
 @media (min-width: 1180px) {
   .workspace-content .chat-card {
-    grid-template-columns: minmax(0, 1.2fr) minmax(130px, 0.8fr) minmax(0, 1.1fr);
+    grid-template-columns: minmax(0, 1.2fr) minmax(130px, 0.8fr) minmax(320px, 1.1fr);
     gap: var(--space-2) var(--space-5);
     grid-template-areas:
       'heading heading actions'
@@ -514,7 +514,7 @@
   .workspace-content .chat-footer {
     grid-area: actions;
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1.2fr) repeat(2, minmax(0, 1fr));
     grid-template-areas:
       'primary primary stop'
       'settings log open';
@@ -525,7 +525,7 @@
   .workspace-content .chat-footer .button {
     min-width: 0;
     padding-inline: var(--space-1);
-    overflow-wrap: anywhere;
+    white-space: nowrap;
   }
   .workspace-content .chat-footer .button:first-child {
     grid-area: primary;
