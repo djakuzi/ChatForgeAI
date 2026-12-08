@@ -26,7 +26,7 @@ async function isAlive(tabId, token) {
 }
 // Durable metadata only. Unconfirmed records must never be silently evicted.
 async function smartAttempt(message, sender) {
-  const route = chatRoute(sender.tab.url || sender.url);
+  const route = chatRoute(sender.url || sender.tab.url);
   const key = sessionKey(route, sender.tab.id);
   if (!route || !key.startsWith('chat:') || key.length > 500 || message.key !== key)
     return { ok: false, reason: 'Smart Task: дождитесь постоянного адреса чата.' };
@@ -35,6 +35,8 @@ async function smartAttempt(message, sender) {
     return { ok: false, reason: 'Smart Task: блокировка чата потеряна.' };
   const stored = (await chrome.storage.local.get('smartAttempts')).smartAttempts || {};
   const record = Object.hasOwn(stored, key) ? stored[key] : null;
+  if (record && !['reserved', 'confirmed', 'reviewed'].includes(record.state))
+    return { ok: false, reason: 'Smart Task: неизвестное состояние журнала отправки.' };
   if (message.type === 'SMART_ATTEMPT_CHECK') {
     if (record?.state === 'reserved')
       return {
