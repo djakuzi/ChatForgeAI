@@ -456,6 +456,136 @@ module.exports = async function checkOrchestrator(browser, origin, output) {
     assert.equal(github.method, 'github');
     assert.equal(github.next, 'running');
     console.log('ORCHESTRATOR_GITHUB ' + JSON.stringify(github));
+    const expired = await page.evaluate(async () => {
+      const store = await openOrchestratorStore();
+      const originalFetch = globalThis.fetch;
+      const originalNow = Date.now;
+      let releaseRequest;
+      try {
+        const [template] = await store.projects();
+        const project = await store.saveProject({
+          ...template,
+          id: 'expired-fixture',
+          name: 'Expired verification fixture',
+          projectRoute: '/g/expired-fixture',
+          githubRepo: 'owner/expired',
+          githubWorkflows: [],
+          limits: { ...template.limits, retries: 1 },
+          confirmedMembership: true,
+          workflow: template.workflow.map((node) => ({
+            ...node,
+            chatUrl: 'https://chatgpt.com/g/expired-fixture/c/expiry-' + node.id,
+          })),
+        });
+        await store.enqueue(project.id, 'expired-first', 'Interrupted release check');
+        await store.enqueue(project.id, 'expired-second', 'Queued task');
+        let task = await store.task('expired-first');
+        const sha = 'a'.repeat(40);
+        async function advance(status, extra = {}) {
+          task = await store.accept(
+            task.id,
+            JSON.stringify({
+              version: 1,
+              taskId: task.id,
+              step: task.step,
+              agentId: task.agentId,
+              status,
+              output: 'Fixture evidence',
+              ...extra,
+            }),
+          );
+        }
+        await advance('COMPLETE');
+        await advance('COMPLETE');
+        await advance('COMPLETE', { revision: sha });
+        await advance('APPROVED', { revision: sha });
+        await advance('RELEASED', { revision: sha, releaseTag: 'v1.0.0' });
+        let startedRequest;
+        const started = new Promise((resolve) => {
+          startedRequest = resolve;
+        });
+        const gate = new Promise((resolve) => {
+          releaseRequest = resolve;
+        });
+        let requests = 0;
+        globalThis.fetch = async (url) => {
+          requests++;
+          if (url.endsWith('/releases/tags/v1.0.0')) {
+            startedRequest();
+            await gate;
+            return {
+              ok: true,
+              json: async () => ({
+                tag_name: 'v1.0.0',
+                draft: false,
+                published_at: new Date().toISOString(),
+              }),
+            };
+          }
+          return {
+            ok: true,
+            json: async () => ({
+              ref: 'refs/tags/v1.0.0',
+              object: { type: 'commit', sha },
+            }),
+          };
+        };
+        const pending = store.verifyGitHub(task.id, task.step).then(
+          () => false,
+          () => true,
+        );
+        await started;
+        Date.now = () => originalNow() + 31000;
+        let limitRejected = false;
+        try {
+          await store.verifyGitHub(task.id, task.step);
+        } catch (error) {
+          limitRejected = /attempt limit/.test(error.message);
+        } finally {
+          Date.now = originalNow;
+          releaseRequest();
+        }
+        const staleRejected = await pending;
+        const blocked = await store.task(task.id);
+        const queued = await store.task('expired-second');
+        const repaired = await store.recover(
+          blocked.id,
+          blocked.step,
+          'reject_release',
+          'Recheck release before proceeding',
+        );
+        await store.cancel(repaired.id, repaired.step, repaired.state);
+        await store.cancel(queued.id, queued.step, queued.state);
+        await store.removeProject(project.id, project.version);
+        return {
+          limitRejected,
+          staleRejected,
+          requests,
+          state: blocked.state,
+          claim: blocked.verificationClaim,
+          attempts: blocked.verificationAttempts.map((attempt) => attempt.status),
+          queued: queued.state,
+          repair: repaired.agentId,
+          revision: repaired.approvedRevision,
+        };
+      } finally {
+        Date.now = originalNow;
+        globalThis.fetch = originalFetch;
+        if (releaseRequest) releaseRequest();
+        store.close();
+      }
+    });
+    assert.equal(expired.limitRejected, true);
+    assert.equal(expired.staleRejected, true);
+    assert.equal(expired.requests, 2);
+    assert.equal(expired.state, 'awaiting_verification');
+    assert.equal(expired.claim, null);
+    assert.deepEqual(expired.attempts, ['interrupted']);
+    assert.equal(expired.queued, 'queued');
+    assert.equal(expired.repair, 'developer');
+    assert.equal(expired.revision, null);
+    console.log('ORCHESTRATOR_EXPIRED_VERIFICATION ' + JSON.stringify(expired));
+
     const stale = await page.evaluate(async () => {
       const firstStore = await openOrchestratorStore();
       const secondStore = await openOrchestratorStore();
