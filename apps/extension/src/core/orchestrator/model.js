@@ -530,6 +530,7 @@ function orchestratorPrompt(task) {
     githubRepo: task.config.githubRepo || null,
     githubWorkflows: task.config.githubWorkflows || [],
     releasePlan: task.releasePlan || null,
+    baselineVerification: task.baselineVerification || null,
     progress: {
       iterations: task.iterations,
       retries: task.retries,

@@ -10,6 +10,9 @@ const source =
   '\n' +
   fs.readFileSync('src/integrations/github/release.js', 'utf8');
 const verify = vm.runInNewContext(source + '\norchestratorVerifyGitHub', { AbortSignal });
+const verifyBaseline = vm.runInNewContext(source + '\norchestratorVerifyBaseline', {
+  AbortSignal,
+});
 const sha = 'a'.repeat(40);
 const tagSha = 'b'.repeat(40);
 const tag = 'v1.0.0';
@@ -145,4 +148,46 @@ test('invalid required workflow filenames and duplicates fail closed', async () 
     const input = { ...task, config: { ...task.config, githubWorkflows: files } };
     await assert.rejects(verify(input, fixture().request), /workflow/);
   }
+});
+
+const baselinePlan = { baseTag: 'v1.0.0', bump: 'minor' };
+const stableRelease = {
+  tag_name: 'v1.0.0',
+  draft: false,
+  prerelease: false,
+  published_at: '2026-01-02T00:00:00Z',
+};
+
+test('SemVer baseline requires GitHub latest stable release and an unused target tag', async () => {
+  const { request, calls } = fixture({ '/releases/latest': stableRelease });
+  const result = await verifyBaseline('owner/repo', baselinePlan, request);
+  assert.equal(result.baseTag, 'v1.0.0');
+  assert.equal(result.targetTag, 'v1.1.0');
+  assert.deepEqual(calls, ['/releases/latest', '/git/ref/tags/v1.1.0']);
+});
+
+test('SemVer baseline rejects stale releases, prereleases and existing target tags', async () => {
+  for (const release of [
+    { ...stableRelease, tag_name: 'v1.0.1' },
+    { ...stableRelease, prerelease: true },
+    { ...stableRelease, draft: true },
+    { ...stableRelease, published_at: null },
+  ]) {
+    await assert.rejects(
+      verifyBaseline('owner/repo', baselinePlan, fixture({ '/releases/latest': release }).request),
+      /baseline/,
+    );
+  }
+  await assert.rejects(
+    verifyBaseline(
+      'owner/repo',
+      baselinePlan,
+      fixture({
+        '/releases/latest': stableRelease,
+        '/git/ref/tags/v1.1.0': { ref: 'refs/tags/v1.1.0' },
+      }).request,
+    ),
+    /already exists/,
+  );
+  await assert.rejects(verifyBaseline('owner/repo', baselinePlan, fixture().request), /404/);
 });

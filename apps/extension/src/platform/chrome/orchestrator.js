@@ -191,9 +191,30 @@ function orchestratorStoreApi(db) {
       return write((tx) => startNext(tx, projectId, resume === true));
     },
 
-    accept(id, raw) {
+    async accept(id, raw) {
+      const initial = await read((tx) => getTask(tx, id));
+      const candidate = orchestratorAccept(initial, raw);
+      const checkBaseline =
+        candidate.state === 'running' &&
+        !initial.releasePlan &&
+        candidate.releasePlan &&
+        initial.config.githubRepo;
+      const baseline = checkBaseline
+        ? await orchestratorVerifyBaseline(initial.config.githubRepo, candidate.releasePlan)
+        : null;
       return write(async (tx) => {
-        const next = orchestratorAccept(await getTask(tx, id), raw);
+        const current = await getTask(tx, id);
+        const next = orchestratorAccept(current, raw);
+        if (baseline) {
+          if (
+            current.releasePlan ||
+            current.config.githubRepo !== initial.config.githubRepo ||
+            next.releasePlan?.baseTag !== baseline.baseTag ||
+            next.releasePlan?.targetTag !== baseline.targetTag
+          )
+            throw Error('Release plan changed during baseline verification');
+          next.baselineVerification = baseline;
+        }
         if (next.state === 'completed') {
           next.state = 'awaiting_verification';
           next.reason = 'Agent-reported release is not independently verified';

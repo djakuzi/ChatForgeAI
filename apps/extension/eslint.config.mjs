@@ -32,6 +32,8 @@ export default [
         orchestratorText: 'readonly',
         orchestratorGitHubRepo: 'readonly',
         orchestratorReleaseTag: 'readonly',
+        orchestratorReleasePlan: 'readonly',
+        orchestratorVerifyBaseline: 'readonly',
         orchestratorWorkflows: 'readonly',
         orchestratorVerifyGitHub: 'readonly',
         orchestratorDefaultWorkflow: 'readonly',

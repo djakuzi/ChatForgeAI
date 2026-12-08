@@ -1,5 +1,43 @@
 'use strict';
 
+async function orchestratorVerifyBaseline(repository, input, request = fetch) {
+  const repo = orchestratorGitHubRepo(repository);
+  const plan = orchestratorReleasePlan(input);
+  if (!repo) throw Error('Missing GitHub repository');
+  const base = 'https://api.github.com/repos/' + repo;
+  const options = {
+    method: 'GET',
+    credentials: 'omit',
+    redirect: 'error',
+    cache: 'no-store',
+    signal: AbortSignal.timeout(15000),
+  };
+  const response = await request(base + '/releases/latest', options);
+  if (!response.ok) throw Error('GitHub baseline HTTP ' + response.status);
+  const release = await response.json();
+  if (
+    release.draft !== false ||
+    release.prerelease !== false ||
+    !Number.isFinite(Date.parse(release.published_at))
+  )
+    throw Error('GitHub baseline is not a stable published release');
+  if (release.tag_name !== plan.baseTag)
+    throw Error('GitHub latest release differs from planned baseline: ' + release.tag_name);
+  const target = await request(
+    base + '/git/ref/tags/' + encodeURIComponent(plan.targetTag),
+    options,
+  );
+  if (target.ok) throw Error('Planned release tag already exists');
+  if (target.status !== 404) throw Error('GitHub target tag HTTP ' + target.status);
+  return {
+    method: 'github',
+    baseTag: plan.baseTag,
+    targetTag: plan.targetTag,
+    publishedAt: release.published_at,
+    at: Date.now(),
+  };
+}
+
 async function orchestratorVerifyGitHub(task, request = fetch) {
   const repository = orchestratorGitHubRepo(task.config.githubRepo);
   const tag = orchestratorReleaseTag(task.releaseTag);
