@@ -727,7 +727,7 @@
       waiting,
       message,
       kind,
-      id: crypto.randomUUID(),
+      attemptId: crypto.randomUUID(),
       phase: 'editing',
       expires: Date.now() + settings.uiTimeout,
       inserted: false,
@@ -762,7 +762,7 @@
     const own = token;
     owned.reservationStarted = true;
     setPhase('Smart Task: запись попытки');
-    smartJournal('SMART_ATTEMPT_RESERVE', own, owned, owned.id).then((result) => {
+    smartJournal('SMART_ATTEMPT_RESERVE', own, owned, owned.attemptId).then((result) => {
       if (token !== own || attempt !== owned || mode !== 'running') return;
       if (!result?.ok) {
         stop(result?.reason || 'Smart Task: запись отправки не подтверждена.');
@@ -775,7 +775,7 @@
   function confirmSmart(owned) {
     const own = token;
     owned.confirming = true;
-    smartJournal('SMART_ATTEMPT_CONFIRM', own, owned, owned.id).then((result) => {
+    smartJournal('SMART_ATTEMPT_CONFIRM', own, owned, owned.attemptId).then((result) => {
       if (token !== own || attempt !== owned) return;
       if (!result?.ok) {
         stop(result?.reason || 'Smart Task: подтверждение не сохранено.');
