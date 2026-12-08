@@ -834,11 +834,11 @@
         (b) => b.matches(':enabled') && !b.closest('[aria-disabled="true"]'),
       );
       if (buttons.length === 1) {
+        if (settings.automationMode === 'smart' && now >= attempt.expires) {
+          stop('Smart Task: истёк срок подготовки отправки.');
+          return true;
+        }
         if (settings.automationMode === 'smart' && !attempt.reserved) {
-          if (now >= attempt.expires) {
-            stop('Smart Task: истёк срок записи попытки отправки.');
-            return true;
-          }
           if (!attempt.reservationStarted) reserveSmart(attempt);
           schedule(attempt.expires);
           return true;
