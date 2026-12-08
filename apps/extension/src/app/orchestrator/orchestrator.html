@@ -14,9 +14,15 @@
           <span>Auto Continue</span>
         </div>
         <nav class="workspace-nav" aria-label="Основная навигация">
-          <button id="dashboard" class="button" type="button"><span class="ui-icon icon-dashboard" aria-hidden="true"></span> Все чаты</button>
-          <a href="orchestrator.html" aria-current="page"><span class="ui-icon icon-activity" aria-hidden="true"></span> AI Orchestrator</a>
-          <a href="options.html"><span class="ui-icon icon-settings" aria-hidden="true"></span> Настройки</a>
+          <button id="dashboard" class="button" type="button">
+            <span class="ui-icon icon-dashboard" aria-hidden="true"></span> Все чаты
+          </button>
+          <a href="orchestrator.html" aria-current="page"
+            ><span class="ui-icon icon-activity" aria-hidden="true"></span> AI Orchestrator</a
+          >
+          <a href="options.html"
+            ><span class="ui-icon icon-settings" aria-hidden="true"></span> Настройки</a
+          >
         </nav>
       </aside>
       <div class="workspace-content">
@@ -26,266 +32,276 @@
             <p>Проекты, задачи и выполнение</p>
           </div>
         </header>
-      <p class="orchestrator-notice">
-        Экспериментальный режим: ручная передача или явный автоматический запуск. Не закрывайте эту
-        страницу во время цепочки. Автоматизация допустима только при наличии разрешения сервиса.
-      </p>
-      <section class="manager-panel">
-        <div class="manager-section-heading">
-          <h2>Проекты</h2>
-          <div class="manager-actions">
-            <button id="refresh" class="button button-secondary" type="button">Обновить</button>
-            <button id="new-project" class="button button-primary" type="button" disabled>
-              Новый проект
-            </button>
-          </div>
-        </div>
-        <div class="field">
-          <label for="project-select">Активный проект</label>
-          <select id="project-select"></select>
-        </div>
-        <p id="notice" role="status" aria-live="polite"></p>
-        <div class="manager-actions">
-          <button id="edit-project" class="button button-secondary" type="button" disabled>
-            Настройки проекта
-          </button>
-          <button id="delete-project" class="button button-quiet" type="button" disabled>
-            Удалить проект
-          </button>
-        </div>
-      </section>
-      <section id="project-editor" class="manager-panel" hidden>
-        <h2 id="editor-title">Новый проект</h2>
-        <form id="project-form">
-          <section class="project-group" aria-labelledby="project-general-title">
-            <h3 id="project-general-title">Основное</h3>
-          <div class="field-row">
-            <div class="field">
-              <label for="project-name">Название</label>
-              <input id="project-name" maxlength="200" required />
-            </div>
-            <div class="field">
-              <label for="project-route">Ссылка на ChatGPT Project</label>
-              <input
-                id="project-route"
-                placeholder="https://chatgpt.com/g/g-p-.../project"
-                maxlength="2000"
-                required
-              />
-            </div>
-          </div>
-          <div class="field">
-            <label for="project-context">Контекст проекта, документация, skills и правила</label>
-            <textarea id="project-context" rows="5" maxlength="16000" required></textarea>
-          </div>
-          </section>
-          <section class="project-group" aria-labelledby="project-release-title">
-            <h3 id="project-release-title">Репозиторий и релизы</h3>
-          <div class="field">
-            <label for="github-repo">Публичный GitHub-репозиторий (необязательно)</label>
-            <input id="github-repo" placeholder="owner/repository" maxlength="200" />
-            <p>Если указан, релиз проверяется по GitHub API без токена.</p>
-          </div>
-          <div class="field">
-            <label for="github-workflows">Обязательные CI workflows (необязательно)</label>
-            <textarea id="github-workflows" rows="3" maxlength="1200"></textarea>
-            <p>
-              Имена файлов из .github/workflows, по одному на строку. Проверяются последние
-              push-запуски для одобренного SHA. До 10 файлов.
-            </p>
-          </div>
-          <label class="check">
-            <input id="semver-policy" type="checkbox" />
-            Строгое планирование SemVer (major / minor / patch)
-          </label>
-          <p>Manager выбирает базовый тег и тип релиза; целевой тег вычисляется до разработки.</p>
-          </section>
-          <section class="project-group" aria-labelledby="project-agents-title">
-          <h3 id="project-agents-title">Команда и переходы</h3>
-          <p>Выберите роль, чтобы изменить чат, инструкции и переходы. Первый агент — начальный этап.</p>
-          <datalist id="open-chats"></datalist>
-          <div id="agent-editor"></div>
-          <button id="add-agent" class="button button-secondary" type="button">
-            Добавить роль
-          </button>
-          </section>
-          <section class="project-group" aria-labelledby="project-limits-title">
-          <h3 id="project-limits-title">Лимиты выполнения</h3>
-          <div id="limit-fields" class="orchestrator-limits"></div>
-          <label class="check">
-            <input id="membership" type="checkbox" required />
-            Все назначенные чаты принадлежат указанному ChatGPT Project.
-          </label>
-          </section>
-          <div class="manager-actions project-save">
-            <button class="button button-primary" type="submit">Сохранить проект</button>
-            <button id="cancel-editor" class="button button-secondary" type="button">Отмена</button>
-          </div>
-        </form>
-      </section>
-      <div id="project-view" class="manager-columns" hidden>
+        <p class="orchestrator-notice">
+          Экспериментальный режим: ручная передача или явный автоматический запуск. Не закрывайте
+          эту страницу во время цепочки. Автоматизация допустима только при наличии разрешения
+          сервиса.
+        </p>
         <section class="manager-panel">
-          <h2 id="project-title">Задачи</h2>
-          <p id="queue-summary"></p>
-          <form id="task-form">
-            <div class="field">
-              <label for="task-prompt">Новая задача</label>
-              <textarea id="task-prompt" rows="4" maxlength="16000" required></textarea>
+          <div class="manager-section-heading">
+            <h2>Проекты</h2>
+            <div class="manager-actions">
+              <button id="refresh" class="button button-secondary" type="button">Обновить</button>
+              <button id="new-project" class="button button-primary" type="button" disabled>
+                Новый проект
+              </button>
             </div>
-            <button class="button button-primary" type="submit">Добавить в очередь</button>
-          </form>
-          <div class="manager-section-heading orchestrator-history-heading">
-            <h3>Очередь и история</h3>
-            <button id="start-next" class="button button-secondary" type="button">
-              Начать следующую
-            </button>
           </div>
-          <div id="task-list" class="orchestrator-task-list"></div>
+          <div class="field">
+            <label for="project-select">Активный проект</label>
+            <select id="project-select"></select>
+          </div>
+          <p id="notice" role="status" aria-live="polite"></p>
           <div class="manager-actions">
-            <button id="prev-page" class="button button-secondary" type="button">Назад</button>
-            <span id="page-number"></span>
-            <button id="next-page" class="button button-secondary" type="button">Далее</button>
+            <button id="edit-project" class="button button-secondary" type="button" disabled>
+              Настройки проекта
+            </button>
+            <button id="delete-project" class="button button-quiet" type="button" disabled>
+              Удалить проект
+            </button>
           </div>
         </section>
-        <section id="task-detail" class="manager-panel" hidden>
-          <h2 id="task-heading">Задача</h2>
-          <p id="task-state" role="status"></p>
-          <p id="task-reason"></p>
-          <p id="task-metrics"></p>
-          <p id="task-revision" class="orchestrator-revision"></p>
-          <p id="task-release-plan" hidden></p>
-          <details class="orchestrator-original icon-chevron">
-            <summary>Исходная задача</summary>
-            <pre id="original-task"></pre>
-          </details>
-          <div id="task-workflow" class="orchestrator-workflow"></div>
-          <div id="preflight-panel" hidden>
-            <p>Перед продолжением релиза требуется проверить CI одобренной ревизии.</p>
-            <button id="check-preflight" class="button button-primary" type="button">
-              Проверить CI
-            </button>
-          </div>
-          <div id="auto-panel" hidden>
-            <p id="auto-hint" role="status"></p>
-            <div class="manager-actions">
-              <button id="auto-run" class="button button-primary" type="button">
-                Запустить автоматически
-              </button>
-              <button id="auto-stop" class="button button-secondary" type="button" hidden>
-                Остановить передачу
-              </button>
-              <button id="auto-recover" class="button button-secondary" type="button" hidden>
-                Проверить и продолжить вручную
-              </button>
-            </div>
-          </div>
-          <form id="handoff-form" hidden>
-            <div class="field">
-              <label for="prepared-prompt">Инструкции текущего агента</label>
-              <textarea id="prepared-prompt" rows="8" readonly></textarea>
-            </div>
-            <div class="manager-actions">
-              <button id="copy-prompt" class="button button-secondary" type="button">
-                Копировать промпт
-              </button>
-              <button id="open-chat" class="button button-secondary" type="button">
-                Открыть чат
-              </button>
-              <button id="prepare-draft" class="button button-secondary" type="button">
-                Подготовить черновик
-              </button>
-            </div>
-            <div class="field">
-              <label for="handoff-result">Результат агента (JSON)</label>
-              <textarea id="handoff-result" rows="6" maxlength="40000" required></textarea>
-            </div>
-            <button class="button button-primary" type="submit">Принять результат</button>
-          </form>
-          <form id="rotation-form" hidden>
-            <p>Создайте новый чат в исходном проекте, затем назначьте его текущей роли.</p>
-            <div class="manager-actions">
-              <button id="open-rotation-project" class="button button-secondary" type="button">
-                Открыть проект
-              </button>
-              <button id="find-rotation-chats" class="button button-secondary" type="button">
-                Найти открытые чаты
-              </button>
-            </div>
-            <p id="rotation-hint" role="status"></p>
-            <datalist id="rotation-chats"></datalist>
-            <div class="field">
-              <label for="replacement-chat">URL нового чата в том же проекте</label>
-              <input id="replacement-chat" type="url" list="rotation-chats" required />
-            </div>
-            <label class="check">
-              <input id="rotation-membership" type="checkbox" required />
-              Новый чат находится в исходном проекте.
-            </label>
-            <button class="button button-primary" type="submit">Заменить сессию</button>
-          </form>
-          <form id="verification-form" hidden>
-            <p id="verification-attempts"></p>
-            <p id="verification-last-error"></p>
-            <div id="release-evidence-field" class="field">
-              <label for="release-evidence">Проверенное свидетельство релиза</label>
-              <textarea id="release-evidence" rows="3" maxlength="2000" required></textarea>
-            </div>
-            <button id="verify-release" class="button button-primary" type="submit">
-              Отметить проверенным
-            </button>
-          </form>
-          <details id="recovery-panel" class="icon-chevron" hidden>
-            <summary>Восстановление задачи</summary>
-            <form id="recovery-form">
-              <div class="field">
-                <label for="recovery-action">Действие</label>
-                <select id="recovery-action"></select>
+        <section id="project-editor" class="manager-panel" hidden>
+          <h2 id="editor-title">Новый проект</h2>
+          <form id="project-form">
+            <section class="project-group" aria-labelledby="project-general-title">
+              <h3 id="project-general-title">Основное</h3>
+              <div class="field-row">
+                <div class="field">
+                  <label for="project-name">Название</label>
+                  <input id="project-name" maxlength="200" required />
+                </div>
+                <div class="field">
+                  <label for="project-route">Ссылка на ChatGPT Project</label>
+                  <input
+                    id="project-route"
+                    placeholder="https://chatgpt.com/g/g-p-.../project"
+                    maxlength="2000"
+                    required
+                  />
+                </div>
               </div>
               <div class="field">
-                <label for="recovery-reason">Причина и подтверждённое состояние работы</label>
-                <textarea id="recovery-reason" rows="3" maxlength="2000" required></textarea>
+                <label for="project-context"
+                  >Контекст проекта, документация, skills и правила</label
+                >
+                <textarea id="project-context" rows="5" maxlength="16000" required></textarea>
+              </div>
+            </section>
+            <section class="project-group" aria-labelledby="project-release-title">
+              <h3 id="project-release-title">Репозиторий и релизы</h3>
+              <div class="field">
+                <label for="github-repo">Публичный GitHub-репозиторий (необязательно)</label>
+                <input id="github-repo" placeholder="owner/repository" maxlength="200" />
+                <p>Если указан, релиз проверяется по GitHub API без токена.</p>
+              </div>
+              <div class="field">
+                <label for="github-workflows">Обязательные CI workflows (необязательно)</label>
+                <textarea id="github-workflows" rows="3" maxlength="1200"></textarea>
+                <p>
+                  Имена файлов из .github/workflows, по одному на строку. Проверяются последние
+                  push-запуски для одобренного SHA. До 10 файлов.
+                </p>
               </div>
               <label class="check">
-                <input id="recovery-confirm" type="checkbox" required />
-                Проверены предыдущие внешние действия. Нет неподтверждённой операции.
+                <input id="semver-policy" type="checkbox" />
+                Строгое планирование SemVer (major / minor / patch)
               </label>
-              <button class="button button-secondary" type="submit">Восстановить</button>
-            </form>
-          </details>
-          <section id="artifacts" hidden>
-            <h3>Артефакты и результат</h3>
-            <div class="field">
-              <label for="artifact-select">Результат этапа</label>
-              <select id="artifact-select"></select>
+              <p>
+                Manager выбирает базовый тег и тип релиза; целевой тег вычисляется до разработки.
+              </p>
+            </section>
+            <section class="project-group" aria-labelledby="project-agents-title">
+              <h3 id="project-agents-title">Команда и переходы</h3>
+              <p>
+                Выберите роль, чтобы изменить чат, инструкции и переходы. Первый агент — начальный
+                этап.
+              </p>
+              <datalist id="open-chats"></datalist>
+              <div id="agent-editor"></div>
+              <button id="add-agent" class="button button-secondary" type="button">
+                Добавить роль
+              </button>
+            </section>
+            <section class="project-group" aria-labelledby="project-limits-title">
+              <h3 id="project-limits-title">Лимиты выполнения</h3>
+              <div id="limit-fields" class="orchestrator-limits"></div>
+              <label class="check">
+                <input id="membership" type="checkbox" required />
+                Все назначенные чаты принадлежат указанному ChatGPT Project.
+              </label>
+            </section>
+            <div class="manager-actions project-save">
+              <button class="button button-primary" type="submit">Сохранить проект</button>
+              <button id="cancel-editor" class="button button-secondary" type="button">
+                Отмена
+              </button>
             </div>
-            <textarea
-              id="artifact-output"
-              aria-label="Полный текст артефакта"
-              rows="8"
-              readonly
-            ></textarea>
-            <button id="copy-artifact" class="button button-secondary" type="button" disabled>
-              Копировать полный артефакт
-            </button>
-          </section>
-          <p id="verification-report" hidden></p>
-          <p class="orchestrator-export-note">
-            Отчёт содержит исходные инструкции, ссылки на чаты и полные артефакты. Сохраняйте его
-            только в доверенном месте.
-          </p>
-          <div class="manager-actions orchestrator-history-heading">
-            <button id="export-report" class="button button-secondary" type="button">
-              Экспорт отчёта JSON
-            </button>
-            <button id="cancel-task" class="button button-secondary" type="button">
-              Остановить локально
-            </button>
-            <button id="delete-task" class="button button-quiet" type="button">
-              Удалить запись
-            </button>
-          </div>
+          </form>
         </section>
-      </div>
+        <div id="project-view" class="manager-columns" hidden>
+          <section class="manager-panel">
+            <h2 id="project-title">Задачи</h2>
+            <p id="queue-summary"></p>
+            <form id="task-form">
+              <div class="field">
+                <label for="task-prompt">Новая задача</label>
+                <textarea id="task-prompt" rows="4" maxlength="16000" required></textarea>
+              </div>
+              <button class="button button-primary" type="submit">Добавить в очередь</button>
+            </form>
+            <div class="manager-section-heading orchestrator-history-heading">
+              <h3>Очередь и история</h3>
+              <button id="start-next" class="button button-secondary" type="button">
+                Начать следующую
+              </button>
+            </div>
+            <div id="task-list" class="orchestrator-task-list"></div>
+            <div class="manager-actions">
+              <button id="prev-page" class="button button-secondary" type="button">Назад</button>
+              <span id="page-number"></span>
+              <button id="next-page" class="button button-secondary" type="button">Далее</button>
+            </div>
+          </section>
+          <section id="task-detail" class="manager-panel" hidden>
+            <h2 id="task-heading">Задача</h2>
+            <p id="task-state" role="status"></p>
+            <p id="task-reason"></p>
+            <p id="task-metrics"></p>
+            <p id="task-revision" class="orchestrator-revision"></p>
+            <p id="task-release-plan" hidden></p>
+            <details class="orchestrator-original icon-chevron">
+              <summary>Исходная задача</summary>
+              <pre id="original-task"></pre>
+            </details>
+            <div id="task-workflow" class="orchestrator-workflow"></div>
+            <div id="preflight-panel" hidden>
+              <p>Перед продолжением релиза требуется проверить CI одобренной ревизии.</p>
+              <button id="check-preflight" class="button button-primary" type="button">
+                Проверить CI
+              </button>
+            </div>
+            <div id="auto-panel" hidden>
+              <p id="auto-hint" role="status"></p>
+              <div class="manager-actions">
+                <button id="auto-run" class="button button-primary" type="button">
+                  Запустить автоматически
+                </button>
+                <button id="auto-stop" class="button button-secondary" type="button" hidden>
+                  Остановить передачу
+                </button>
+                <button id="auto-recover" class="button button-secondary" type="button" hidden>
+                  Проверить и продолжить вручную
+                </button>
+              </div>
+            </div>
+            <form id="handoff-form" hidden>
+              <div class="field">
+                <label for="prepared-prompt">Инструкции текущего агента</label>
+                <textarea id="prepared-prompt" rows="8" readonly></textarea>
+              </div>
+              <div class="manager-actions">
+                <button id="copy-prompt" class="button button-secondary" type="button">
+                  Копировать промпт
+                </button>
+                <button id="open-chat" class="button button-secondary" type="button">
+                  Открыть чат
+                </button>
+                <button id="prepare-draft" class="button button-secondary" type="button">
+                  Подготовить черновик
+                </button>
+              </div>
+              <div class="field">
+                <label for="handoff-result">Результат агента (JSON)</label>
+                <textarea id="handoff-result" rows="6" maxlength="40000" required></textarea>
+              </div>
+              <button class="button button-primary" type="submit">Принять результат</button>
+            </form>
+            <form id="rotation-form" hidden>
+              <p>Создайте новый чат в исходном проекте, затем назначьте его текущей роли.</p>
+              <div class="manager-actions">
+                <button id="open-rotation-project" class="button button-secondary" type="button">
+                  Открыть проект
+                </button>
+                <button id="find-rotation-chats" class="button button-secondary" type="button">
+                  Найти открытые чаты
+                </button>
+              </div>
+              <p id="rotation-hint" role="status"></p>
+              <datalist id="rotation-chats"></datalist>
+              <div class="field">
+                <label for="replacement-chat">URL нового чата в том же проекте</label>
+                <input id="replacement-chat" type="url" list="rotation-chats" required />
+              </div>
+              <label class="check">
+                <input id="rotation-membership" type="checkbox" required />
+                Новый чат находится в исходном проекте.
+              </label>
+              <button class="button button-primary" type="submit">Заменить сессию</button>
+            </form>
+            <form id="verification-form" hidden>
+              <p id="verification-attempts"></p>
+              <p id="verification-last-error"></p>
+              <div id="release-evidence-field" class="field">
+                <label for="release-evidence">Проверенное свидетельство релиза</label>
+                <textarea id="release-evidence" rows="3" maxlength="2000" required></textarea>
+              </div>
+              <button id="verify-release" class="button button-primary" type="submit">
+                Отметить проверенным
+              </button>
+            </form>
+            <details id="recovery-panel" class="icon-chevron" hidden>
+              <summary>Восстановление задачи</summary>
+              <form id="recovery-form">
+                <div class="field">
+                  <label for="recovery-action">Действие</label>
+                  <select id="recovery-action"></select>
+                </div>
+                <div class="field">
+                  <label for="recovery-reason">Причина и подтверждённое состояние работы</label>
+                  <textarea id="recovery-reason" rows="3" maxlength="2000" required></textarea>
+                </div>
+                <label class="check">
+                  <input id="recovery-confirm" type="checkbox" required />
+                  Проверены предыдущие внешние действия. Нет неподтверждённой операции.
+                </label>
+                <button class="button button-secondary" type="submit">Восстановить</button>
+              </form>
+            </details>
+            <section id="artifacts" hidden>
+              <h3>Артефакты и результат</h3>
+              <div class="field">
+                <label for="artifact-select">Результат этапа</label>
+                <select id="artifact-select"></select>
+              </div>
+              <textarea
+                id="artifact-output"
+                aria-label="Полный текст артефакта"
+                rows="8"
+                readonly
+              ></textarea>
+              <button id="copy-artifact" class="button button-secondary" type="button" disabled>
+                Копировать полный артефакт
+              </button>
+            </section>
+            <p id="verification-report" hidden></p>
+            <p class="orchestrator-export-note">
+              Отчёт содержит исходные инструкции, ссылки на чаты и полные артефакты. Сохраняйте его
+              только в доверенном месте.
+            </p>
+            <div class="manager-actions orchestrator-history-heading">
+              <button id="export-report" class="button button-secondary" type="button">
+                Экспорт отчёта JSON
+              </button>
+              <button id="cancel-task" class="button button-secondary" type="button">
+                Остановить локально
+              </button>
+              <button id="delete-task" class="button button-quiet" type="button">
+                Удалить запись
+              </button>
+            </div>
+          </section>
+        </div>
       </div>
     </main>
     <script src="theme.js"></script>

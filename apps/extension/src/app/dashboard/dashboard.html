@@ -14,9 +14,15 @@
           <span>Auto Continue</span>
         </div>
         <nav class="workspace-nav" aria-label="Основная навигация">
-          <a href="dashboard.html" aria-current="page"><span class="ui-icon icon-dashboard" aria-hidden="true"></span> Все чаты</a>
-          <button id="orchestrator" class="button" type="button"><span class="ui-icon icon-activity" aria-hidden="true"></span> AI Orchestrator</button>
-          <button id="global-settings" class="button" type="button"><span class="ui-icon icon-settings" aria-hidden="true"></span> Настройки</button>
+          <a href="dashboard.html" aria-current="page"
+            ><span class="ui-icon icon-dashboard" aria-hidden="true"></span> Все чаты</a
+          >
+          <button id="orchestrator" class="button" type="button">
+            <span class="ui-icon icon-activity" aria-hidden="true"></span> AI Orchestrator
+          </button>
+          <button id="global-settings" class="button" type="button">
+            <span class="ui-icon icon-settings" aria-hidden="true"></span> Настройки
+          </button>
         </nav>
       </aside>
       <div class="workspace-content">
@@ -26,80 +32,82 @@
             <p>Параллельная автоматизация ChatGPT</p>
           </div>
         </header>
-      <section id="permission-panel" class="manager-panel" hidden>
-        <h2>Подключите ChatGPT</h2>
-        <p>Разрешите доступ только к chatgpt.com для поиска и запуска открытых чатов.</p>
-        <button id="grant" class="button button-primary" type="button">Разрешить доступ</button>
-      </section>
-      <section class="manager-metrics" aria-label="Сводка">
-        <div><span>Открыто чатов</span><strong id="metric-total">0</strong></div>
-        <div><span>В работе</span><strong id="metric-running">0</strong></div>
-        <div><span>На паузе</span><strong id="metric-paused">0</strong></div>
-        <div><span>В очереди</span><strong id="metric-queued">0</strong></div>
-      </section>
-      <section class="manager-panel">
-        <div class="manager-section-heading">
-          <div>
-            <h2>Мои чаты</h2>
-            <p id="capacity">Лимит параллельности: 3</p>
-          </div>
-          <div class="manager-actions">
-            <button id="refresh" class="button button-secondary" type="button">
-              Обновить список
-            </button>
-            <button id="new-chat" class="button button-primary" type="button">
-              Открыть ChatGPT
-            </button>
-          </div>
-        </div>
-        <div class="manager-toolbar">
-          <label><input id="select-all" type="checkbox" /> Выбрать все</label>
-          <div class="manager-actions">
-            <button id="start-selected" class="button button-primary" type="button">
-              Запустить
-            </button>
-            <button id="pause-selected" class="button button-secondary" type="button">Пауза</button>
-            <button id="resume-selected" class="button button-secondary" type="button">
-              Продолжить
-            </button>
-            <button id="stop-selected" class="button button-secondary" type="button">Стоп</button>
-          </div>
-          <button id="stop-all" class="button button-quiet" type="button">Остановить все</button>
-        </div>
-        <p id="manager-notice" role="status" aria-live="polite"></p>
-        <div id="chat-list" class="chat-list"></div>
-        <p id="empty" class="manager-empty">Откройте чат ChatGPT, затем обновите список.</p>
-      </section>
-      <div class="manager-columns">
-        <section class="manager-panel">
-          <h2>Управление нагрузкой</h2>
-          <p>Пауза занимает слот. Очередь ждёт освобождения места.</p>
-          <form id="scheduler">
-            <div class="field">
-              <label for="parallel-limit">Активных чатов (1–20)</label>
-              <input id="parallel-limit" type="number" min="1" max="20" required />
-            </div>
-            <div class="field">
-              <label for="start-delay">Интервал запуска, сек.</label>
-              <input id="start-delay" type="number" min="0" max="60" step="0.1" required />
-            </div>
-            <button class="button button-primary" type="submit">Сохранить</button>
-          </form>
+        <section id="permission-panel" class="manager-panel" hidden>
+          <h2>Подключите ChatGPT</h2>
+          <p>Разрешите доступ только к chatgpt.com для поиска и запуска открытых чатов.</p>
+          <button id="grant" class="button button-primary" type="button">Разрешить доступ</button>
+        </section>
+        <section class="manager-metrics" aria-label="Сводка">
+          <div><span>Открыто чатов</span><strong id="metric-total">0</strong></div>
+          <div><span>В работе</span><strong id="metric-running">0</strong></div>
+          <div><span>На паузе</span><strong id="metric-paused">0</strong></div>
+          <div><span>В очереди</span><strong id="metric-queued">0</strong></div>
         </section>
         <section class="manager-panel">
-          <h2>История запусков</h2>
-          <p>До 50 результатов, без содержимого диалогов.</p>
-          <ul id="history-list" class="manager-history"></ul>
-          <button id="clear-history" class="button button-quiet" type="button">
-            Очистить историю
-          </button>
+          <div class="manager-section-heading">
+            <div>
+              <h2>Мои чаты</h2>
+              <p id="capacity">Лимит параллельности: 3</p>
+            </div>
+            <div class="manager-actions">
+              <button id="refresh" class="button button-secondary" type="button">
+                Обновить список
+              </button>
+              <button id="new-chat" class="button button-primary" type="button">
+                Открыть ChatGPT
+              </button>
+            </div>
+          </div>
+          <div class="manager-toolbar">
+            <label><input id="select-all" type="checkbox" /> Выбрать все</label>
+            <div class="manager-actions">
+              <button id="start-selected" class="button button-primary" type="button">
+                Запустить
+              </button>
+              <button id="pause-selected" class="button button-secondary" type="button">
+                Пауза
+              </button>
+              <button id="resume-selected" class="button button-secondary" type="button">
+                Продолжить
+              </button>
+              <button id="stop-selected" class="button button-secondary" type="button">Стоп</button>
+            </div>
+            <button id="stop-all" class="button button-quiet" type="button">Остановить все</button>
+          </div>
+          <p id="manager-notice" role="status" aria-live="polite"></p>
+          <div id="chat-list" class="chat-list"></div>
+          <p id="empty" class="manager-empty">Откройте чат ChatGPT, затем обновите список.</p>
         </section>
-      </div>
-      <section class="manager-panel">
-        <h2>Сохранённые чаты</h2>
-        <p>Откройте ранее настроенный чат. Запуск всегда выполняется вручную.</p>
-        <div id="saved-chats" class="manager-history"></div>
-      </section>
+        <div class="manager-columns">
+          <section class="manager-panel">
+            <h2>Управление нагрузкой</h2>
+            <p>Пауза занимает слот. Очередь ждёт освобождения места.</p>
+            <form id="scheduler">
+              <div class="field">
+                <label for="parallel-limit">Активных чатов (1–20)</label>
+                <input id="parallel-limit" type="number" min="1" max="20" required />
+              </div>
+              <div class="field">
+                <label for="start-delay">Интервал запуска, сек.</label>
+                <input id="start-delay" type="number" min="0" max="60" step="0.1" required />
+              </div>
+              <button class="button button-primary" type="submit">Сохранить</button>
+            </form>
+          </section>
+          <section class="manager-panel">
+            <h2>История запусков</h2>
+            <p>До 50 результатов, без содержимого диалогов.</p>
+            <ul id="history-list" class="manager-history"></ul>
+            <button id="clear-history" class="button button-quiet" type="button">
+              Очистить историю
+            </button>
+          </section>
+        </div>
+        <section class="manager-panel">
+          <h2>Сохранённые чаты</h2>
+          <p>Откройте ранее настроенный чат. Запуск всегда выполняется вручную.</p>
+          <div id="saved-chats" class="manager-history"></div>
+        </section>
       </div>
     </main>
     <dialog id="profile-dialog" class="manager-dialog">

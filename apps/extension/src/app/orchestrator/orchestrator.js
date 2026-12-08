@@ -125,13 +125,21 @@
           .map(([status, target]) => {
             if (status === 'RELEASED') return 'Завершение';
             const next = draftNodes.find((node) => node.id === target);
-            return (status === 'CHANGES_REQUIRED' ? 'Исправления: ' : 'Далее: ') +
-              (next?.name || 'Не задано');
+            return (
+              (status === 'CHANGES_REQUIRED' ? 'Исправления: ' : 'Далее: ') +
+              (next?.name || 'Не задано')
+            );
           })
           .join(' · ');
       }
       updateSummary();
-      summary.append(element('span', String(index + 1), 'agent-order'), roleName, chatState, transition, chevron);
+      summary.append(
+        element('span', String(index + 1), 'agent-order'),
+        roleName,
+        chatState,
+        transition,
+        chevron,
+      );
       card.append(summary);
       const body = element('div', undefined, 'agent-body');
       const name = element('input');
@@ -179,7 +187,17 @@
             updateSummary();
           });
         }
-        transitions.append(field(({ COMPLETE: 'После завершения', APPROVED: 'При одобрении', CHANGES_REQUIRED: 'При замечаниях', RELEASED: 'После релиза' })[status] || status, select));
+        transitions.append(
+          field(
+            {
+              COMPLETE: 'После завершения',
+              APPROVED: 'При одобрении',
+              CHANGES_REQUIRED: 'При замечаниях',
+              RELEASED: 'После релиза',
+            }[status] || status,
+            select,
+          ),
+        );
       }
       body.append(transitions);
       const actions = element('div', undefined, 'manager-actions');
@@ -448,14 +466,18 @@
   });
   // Reveal the first invalid control before native form validation focuses it.
   let revealingInvalid = false;
-  $('#project-form').addEventListener('invalid', (event) => {
-    if (revealingInvalid) return;
-    revealingInvalid = true;
-    queueMicrotask(() => (revealingInvalid = false));
-    const details = event.target.closest('details');
-    if (details) details.open = true;
-    notice('Проверьте поле: ' + event.target.validationMessage, 'error');
-  }, true);
+  $('#project-form').addEventListener(
+    'invalid',
+    (event) => {
+      if (revealingInvalid) return;
+      revealingInvalid = true;
+      queueMicrotask(() => (revealingInvalid = false));
+      const details = event.target.closest('details');
+      if (details) details.open = true;
+      notice('Проверьте поле: ' + event.target.validationMessage, 'error');
+    },
+    true,
+  );
   $('#project-form').addEventListener('submit', (event) => {
     event.preventDefault();
     run(async () => {
