@@ -1,4 +1,4 @@
-/* global document, chrome, openOrchestratorStore, innerWidth, HTMLAnchorElement */
+/* global indexedDB, document, chrome, openOrchestratorStore, innerWidth, HTMLAnchorElement */
 'use strict';
 
 const assert = require('node:assert/strict');
@@ -387,6 +387,41 @@ module.exports = async function checkOrchestrator(browser, origin, output) {
         preflightPassed = true;
         await advance('APPROVED', { revision: sha });
         const preflightEvidence = task.preflightVerification;
+        // Simulate a persisted release stage from before the preflight field existed.
+        const db = await new Promise((resolve, reject) => {
+          const request = indexedDB.open('auto-continue-orchestrator', 1);
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error);
+        });
+        try {
+          await new Promise((resolve, reject) => {
+            const tx = db.transaction('tasks', 'readwrite');
+            const legacy = { ...task };
+            delete legacy.preflightVerification;
+            tx.objectStore('tasks').put(legacy);
+            tx.oncomplete = resolve;
+            tx.onabort = () => reject(tx.error);
+          });
+        } finally {
+          db.close();
+        }
+        let legacyRejected = false;
+        try {
+          await advance('RELEASED', { revision: sha, releaseTag: 'v1.0.0' });
+        } catch (error) {
+          legacyRejected = /preflight/.test(error.message);
+        }
+        preflightPassed = false;
+        let repairRejected = false;
+        try {
+          await store.checkPreflight(task.id, task.step);
+        } catch (error) {
+          repairRejected = /CI/.test(error.message);
+        }
+        const heldLegacy = await store.task(task.id);
+        preflightPassed = true;
+        task = await store.checkPreflight(task.id, task.step);
+        const repairedPreflight = task.preflightVerification;
         await advance('RELEASED', { revision: sha, releaseTag: 'v1.0.0' });
         let manualRejected = false;
         try {
@@ -479,6 +514,11 @@ module.exports = async function checkOrchestrator(browser, origin, output) {
         const verified = await store.verifyGitHub(task.id, task.step);
         return {
           preflightRejected,
+          legacyRejected,
+          repairRejected,
+          legacyStep: heldLegacy.step,
+          legacyAgent: heldLegacy.agentId,
+          repairedRevision: repairedPreflight.revision,
           heldAgent: heldReview.agentId,
           heldApproval: heldReview.approvedRevision,
           heldQueue: heldQueue.state,
@@ -505,6 +545,11 @@ module.exports = async function checkOrchestrator(browser, origin, output) {
       }
     });
     assert.equal(github.preflightRejected, true);
+    assert.equal(github.legacyRejected, true);
+    assert.equal(github.repairRejected, true);
+    assert.equal(github.legacyStep, 5);
+    assert.equal(github.legacyAgent, 'release');
+    assert.equal(github.repairedRevision, 'a'.repeat(40));
     assert.equal(github.heldAgent, 'reviewer');
     assert.equal(github.heldApproval, null);
     assert.equal(github.heldQueue, 'queued');

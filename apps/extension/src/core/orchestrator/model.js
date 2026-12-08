@@ -335,6 +335,27 @@ function orchestratorNode(task) {
   return task.config.workflow.find((node) => node.id === task.agentId);
 }
 
+function orchestratorNeedsPreflight(task) {
+  if (
+    task.state !== 'running' ||
+    orchestratorNode(task).kind !== 'release' ||
+    !task.config.githubWorkflows?.length
+  )
+    return false;
+  const evidence = task.preflightVerification;
+  return !(
+    evidence?.method === 'github' &&
+    task.revision &&
+    task.approvedRevision === task.revision &&
+    evidence.revision === task.revision &&
+    Array.isArray(evidence.checks) &&
+    evidence.checks.length === task.config.githubWorkflows.length &&
+    task.config.githubWorkflows.every((file) =>
+      evidence.checks.some((check) => check.file === file && check.conclusion === 'success'),
+    )
+  );
+}
+
 function orchestratorFail(task, reason) {
   return { ...task, state: 'failed', reason };
 }
@@ -551,6 +572,7 @@ function orchestratorContextArtifacts(task) {
 
 function orchestratorPrompt(task) {
   if (task.state !== 'running') throw Error('Task is not running');
+  if (orchestratorNeedsPreflight(task)) throw Error('CI preflight required');
   const node = orchestratorNode(task);
   const context = {
     project: task.config.name,

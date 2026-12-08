@@ -279,7 +279,9 @@
       if (agent.id === task.agentId) item.dataset.active = 'true';
       workflow.append(item);
     }
-    $('#handoff-form').hidden = task.state !== 'running';
+    const needsPreflight = orchestratorNeedsPreflight(task);
+    $('#preflight-panel').hidden = !needsPreflight;
+    $('#handoff-form').hidden = task.state !== 'running' || needsPreflight;
     $('#rotation-form').hidden = task.state !== 'awaiting_session';
     $('#verification-form').hidden = task.state !== 'awaiting_verification';
     const attempts = (task.verificationAttempts || []).filter(
@@ -302,7 +304,8 @@
     $('#verify-release').textContent = task.config.githubRepo
       ? 'Проверить GitHub Release'
       : 'Отметить проверенным';
-    if (task.state === 'running') $('#prepared-prompt').value = orchestratorPrompt(task);
+    $('#prepared-prompt').value =
+      task.state === 'running' && !needsPreflight ? orchestratorPrompt(task) : '';
     if (changed) {
       $('#handoff-result').value = '';
       $('#replacement-chat').value = '';
@@ -475,8 +478,20 @@
       await refresh();
       throw Error('Состояние задачи изменилось. Проверьте текущий этап.');
     }
+    if (orchestratorNeedsPreflight(current)) {
+      await refresh();
+      throw Error('Сначала проверьте CI одобренной ревизии.');
+    }
     return current;
   }
+
+  $('#check-preflight').addEventListener('click', () =>
+    run(async () => {
+      await store.checkPreflight(selectedTask.id, selectedTask.step);
+      await refresh();
+      notice('CI одобренной ревизии подтверждён.');
+    }),
+  );
 
   $('#copy-prompt').addEventListener('click', () =>
     run(async () => {

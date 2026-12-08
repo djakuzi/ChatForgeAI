@@ -137,6 +137,12 @@
             <pre id="original-task"></pre>
           </details>
           <div id="task-workflow" class="orchestrator-workflow"></div>
+          <div id="preflight-panel" hidden>
+            <p>Перед продолжением релиза требуется проверить CI одобренной ревизии.</p>
+            <button id="check-preflight" class="button button-primary" type="button">
+              Проверить CI
+            </button>
+          </div>
           <form id="handoff-form" hidden>
             <div class="field">
               <label for="prepared-prompt">Инструкции текущего агента</label>

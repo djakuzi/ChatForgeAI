@@ -8,7 +8,8 @@ const model = vm.runInNewContext(
     '\n({' +
     'orchestratorDefaultWorkflow, orchestratorProject, orchestratorTask, orchestratorNext, ' +
     'orchestratorStart, orchestratorAccept, orchestratorReplaceSession, orchestratorPrompt, ' +
-    'orchestratorRecover, orchestratorReport, orchestratorFindTab, orchestratorRotationCandidates' +
+    'orchestratorRecover, orchestratorReport, orchestratorFindTab, orchestratorRotationCandidates, ' +
+    'orchestratorNeedsPreflight' +
     '})',
 );
 
@@ -390,4 +391,28 @@ test('rotation suggestions exclude assigned, retired, ambiguous and unrelated co
   assert.equal(candidates[0].url, 'https://chatgpt.com/g/project/c/new');
   assert.equal(candidates[0].title, 'New chat');
   assert.equal(model.orchestratorRotationCandidates(start(), [], tabs).length, 0);
+});
+
+test('release prompt requires CI evidence for the exact approved revision and workflows', () => {
+  let task = advance(start(), 'COMPLETE');
+  task = advance(task, 'COMPLETE');
+  task = advance(task, 'COMPLETE', { revision: 'abc' });
+  task = advance(task, 'APPROVED', { revision: 'abc' });
+  task.config.githubWorkflows = ['verify.yml'];
+  assert.equal(model.orchestratorNeedsPreflight(task), true);
+  assert.throws(() => model.orchestratorPrompt(task), /preflight/);
+  task.preflightVerification = {
+    method: 'github',
+    revision: 'other',
+    checks: [{ file: 'verify.yml', conclusion: 'success' }],
+  };
+  assert.equal(model.orchestratorNeedsPreflight(task), true);
+  task.preflightVerification.revision = 'abc';
+  task.preflightVerification.checks[0].conclusion = 'failure';
+  assert.equal(model.orchestratorNeedsPreflight(task), true);
+  task.preflightVerification.checks[0].conclusion = 'success';
+  assert.equal(model.orchestratorNeedsPreflight(task), false);
+  assert.match(model.orchestratorPrompt(task), /verify.yml/);
+  task.config.githubWorkflows.push('visual.yml');
+  assert.equal(model.orchestratorNeedsPreflight(task), true);
 });

@@ -191,8 +191,31 @@ function orchestratorStoreApi(db) {
       return write((tx) => startNext(tx, projectId, resume === true));
     },
 
+    async checkPreflight(id, expectedStep) {
+      const initial = await read((tx) => getTask(tx, id));
+      if (initial.step !== expectedStep || !orchestratorNeedsPreflight(initial))
+        throw Error('CI preflight is not applicable');
+      const evidence = await orchestratorVerifyPreflight(initial);
+      return write(async (tx) => {
+        const current = await getTask(tx, id);
+        if (
+          current.step !== expectedStep ||
+          !orchestratorNeedsPreflight(current) ||
+          current.agentId !== initial.agentId ||
+          current.revision !== evidence.revision ||
+          current.approvedRevision !== evidence.revision ||
+          current.config.githubRepo !== initial.config.githubRepo ||
+          JSON.stringify(current.config.githubWorkflows) !==
+            JSON.stringify(initial.config.githubWorkflows)
+        )
+          throw Error('CI preflight is no longer applicable');
+        return saveTask(tx, { ...current, preflightVerification: evidence });
+      });
+    },
+
     async accept(id, raw) {
       const initial = await read((tx) => getTask(tx, id));
+      if (orchestratorNeedsPreflight(initial)) throw Error('CI preflight required');
       const candidate = orchestratorAccept(initial, raw);
       const checkBaseline =
         candidate.state === 'running' &&
@@ -210,6 +233,7 @@ function orchestratorStoreApi(db) {
       const preflight = checkPreflight ? await orchestratorVerifyPreflight(candidate) : null;
       return write(async (tx) => {
         const current = await getTask(tx, id);
+        if (orchestratorNeedsPreflight(current)) throw Error('CI preflight required');
         const next = orchestratorAccept(current, raw);
         if (preflight) {
           if (
