@@ -8,6 +8,7 @@ const path = require('node:path');
 const puppeteer = require('puppeteer');
 const checkOrchestrator = require('./orchestrator-check.cjs');
 const checkDraft = require('./orchestrator-draft-check.cjs');
+const checkDraftTransport = require('./orchestrator-transport-check.cjs');
 
 async function main() {
   const dist = path.resolve(__dirname, '../dist');
@@ -119,6 +120,9 @@ async function main() {
     assert.equal(persisted.history, 1);
     console.log('ORCHESTRATOR_RESTART ' + JSON.stringify(persisted));
     await page.close();
+    await browser.close();
+    browser = null;
+    await checkDraftTransport(dist);
   } finally {
     if (browser) await browser.close();
     fs.rmSync(profile, { recursive: true, force: true });
