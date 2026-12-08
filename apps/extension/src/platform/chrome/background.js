@@ -48,6 +48,9 @@ async function smartAttempt(message, sender) {
   }
   if (message.type === 'SMART_ATTEMPT_REVIEW') {
     if (message.acknowledged !== true) return { ok: false };
+    const expected = record?.state === 'reserved' ? record.attemptId : null;
+    if (message.expectedAttemptId !== expected)
+      return { ok: false, reason: 'Smart Task: попытка изменилась. Проверьте чат заново.' };
     if (record?.state === 'reserved') {
       stored[key] = { ...record, state: 'reviewed' };
       await chrome.storage.local.set({ smartAttempts: stored });
