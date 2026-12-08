@@ -8,7 +8,7 @@ const model = vm.runInNewContext(
     '\n({' +
     'orchestratorDefaultWorkflow, orchestratorProject, orchestratorTask, orchestratorNext, ' +
     'orchestratorStart, orchestratorAccept, orchestratorReplaceSession, orchestratorPrompt, ' +
-    'orchestratorRecover, orchestratorReport, orchestratorFindTab' +
+    'orchestratorRecover, orchestratorReport, orchestratorFindTab, orchestratorRotationCandidates' +
     '})',
 );
 
@@ -355,4 +355,39 @@ test('planned release tag is required and cannot change during review or recover
   );
   assert.equal(task.releaseTag, null);
   assert.equal(task.releasePlan.targetTag, '3.2.0');
+});
+
+test('rotation suggestions exclude assigned, retired, ambiguous and unrelated conversations', () => {
+  let task = advance(start(), 'CONTEXT_LIMIT');
+  task = model.orchestratorReplaceSession(task, 'https://chatgpt.com/g/project/c/replacement');
+  task = advance(task, 'CONTEXT_LIMIT');
+  const other = model.orchestratorProject({
+    ...project(),
+    id: 'other',
+    projectRoute: '/g/other',
+    workflow: project().workflow.map((node) => ({
+      ...node,
+      chatUrl: 'https://chatgpt.com/g/other/c/other-' + node.id,
+    })),
+  });
+  const tabs = [
+    { id: 1, url: 'https://chatgpt.com/g/project/c/manager' },
+    { id: 2, url: 'https://chatgpt.com/g/project/c/replacement' },
+    { id: 3, url: 'https://chatgpt.com/g/project/c/developer' },
+    { id: 4, url: 'https://chatgpt.com/g/project/c/other-manager' },
+    { id: 5, url: 'https://chatgpt.com/c/unknown' },
+    { id: 6, url: 'https://chatgpt.com/g/other/c/new' },
+    {
+      id: 7,
+      url: 'https://chatgpt.com/g/project/c/loading',
+      pendingUrl: 'https://chatgpt.com/g/project',
+    },
+    { id: 8, url: 'https://chatgpt.com/g/project/c/new', title: 'New chat' },
+    { id: 9, url: 'https://chatgpt.com/g/project/c/new/' },
+  ];
+  const candidates = model.orchestratorRotationCandidates(task, [other], tabs);
+  assert.equal(candidates.length, 1);
+  assert.equal(candidates[0].url, 'https://chatgpt.com/g/project/c/new');
+  assert.equal(candidates[0].title, 'New chat');
+  assert.equal(model.orchestratorRotationCandidates(start(), [], tabs).length, 0);
 });

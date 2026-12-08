@@ -306,6 +306,8 @@
     if (changed) {
       $('#handoff-result').value = '';
       $('#replacement-chat').value = '';
+      $('#rotation-chats').replaceChildren();
+      $('#rotation-hint').textContent = '';
       $('#rotation-membership').checked = false;
       $('#release-evidence').value = '';
       $('#recovery-reason').value = '';
@@ -563,6 +565,40 @@
         }
       }
     });
+  });
+  async function currentRotationTask() {
+    const task = await store.task(selectedTask.id);
+    if (task.step !== selectedTask.step || task.state !== 'awaiting_session') {
+      await refresh();
+      throw Error('Состояние задачи изменилось. Проверьте текущий этап.');
+    }
+    return task;
+  }
+
+  $('#open-rotation-project').addEventListener('click', () =>
+    run(async () => {
+      const task = await currentRotationTask();
+      await chrome.tabs.create({ url: 'https://chatgpt.com' + task.config.projectRoute });
+      notice('Создайте новый чат в проекте, затем вернитесь к форме замены.');
+    }),
+  );
+  $('#find-rotation-chats').addEventListener('click', () =>
+    run(async () => {
+      const task = await currentRotationTask();
+      const tabs = await chrome.tabs.query({ url: 'https://chatgpt.com/*' });
+      const candidates = orchestratorRotationCandidates(task, await store.projects(), tabs);
+      await currentRotationTask();
+      const list = $('#rotation-chats');
+      list.replaceChildren();
+      for (const chat of candidates) list.append(selectOption(chat.url, chat.title));
+      $('#rotation-hint').textContent = candidates.length
+        ? 'Найдено подходящих вкладок: ' + candidates.length + '. Выберите URL или введите свой.'
+        : 'Подходящие вкладки не найдены. Можно вставить URL нового чата вручную.';
+      $('#replacement-chat').focus();
+    }),
+  );
+  $('#replacement-chat').addEventListener('input', () => {
+    $('#rotation-membership').checked = false;
   });
   $('#rotation-form').addEventListener('submit', (event) => {
     event.preventDefault();

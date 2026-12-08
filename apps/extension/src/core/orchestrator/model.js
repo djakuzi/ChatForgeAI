@@ -96,6 +96,33 @@ function orchestratorFindTab(task, tabs) {
   return matches.find((tab) => tab.active) || matches[0] || null;
 }
 
+function orchestratorRotationCandidates(task, projects, tabs) {
+  if (task.state !== 'awaiting_session') return [];
+  const route = task.config.projectRoute;
+  const assigned = new Set(
+    projects.flatMap((project) =>
+      project.workflow.map((node) => orchestratorChat(node.chatUrl, project.projectRoute).key),
+    ),
+  );
+  for (const node of [...task.config.workflow, ...task.sessionHistory])
+    assigned.add(orchestratorChat(node.chatUrl, route).key);
+  const candidates = [];
+  for (const tab of tabs) {
+    if (!Number.isInteger(tab.id) || !tab.url || tab.pendingUrl) continue;
+    try {
+      const chat = orchestratorChat(tab.url, route);
+      // Ordinary /c/ URLs cannot prove membership. Keep them available via manual input.
+      if (!chat.url.startsWith('https://chatgpt.com' + route + '/c/') || assigned.has(chat.key))
+        continue;
+      assigned.add(chat.key);
+      candidates.push({ url: chat.url, title: String(tab.title || 'ChatGPT').slice(0, 160) });
+    } catch {
+      // Ignore unrelated or malformed URLs.
+    }
+  }
+  return candidates;
+}
+
 function orchestratorGitHubRepo(value) {
   if (value === undefined || value === null || value === '') return null;
   if (typeof value !== 'string' || !/^[a-zA-Z0-9-]+\/[a-zA-Z0-9_.-]+$/.test(value))

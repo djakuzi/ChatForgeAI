@@ -39,6 +39,7 @@ export default [
         orchestratorDefaultWorkflow: 'readonly',
         orchestratorChat: 'readonly',
         orchestratorFindTab: 'readonly',
+        orchestratorRotationCandidates: 'readonly',
         orchestratorProject: 'readonly',
         orchestratorTask: 'readonly',
         orchestratorNext: 'readonly',
