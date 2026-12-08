@@ -146,8 +146,13 @@
         : session?.reason || session?.phase || 'Запустите наблюдение за следующей генерацией.',
       'chat-detail',
     );
+    if (state === 'running' && session?.smartWaiting) {
+      const wait = session.smartWaiting;
+      const time = new Date(wait.dueAt).toLocaleTimeString('ru-RU', { hour12: false });
+      detail.textContent = `Ожидание события · проверка ${wait.check}/${wait.limit} в ${time}`;
+    }
     if (session?.attemptUncertain)
-      detail.textContent += ' Отправка не подтверждена; проверьте чат.';
+      detail.textContent += ' Отправка не подтверждена; проверьте чат через Popup.';
     const count =
       activeMode(state) || state === 'complete' || state === 'stopped'
         ? session?.iterations || 0
