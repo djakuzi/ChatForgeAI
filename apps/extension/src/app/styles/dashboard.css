@@ -356,11 +356,22 @@
   font-size: 24px;
 }
 .workspace-content .manager-toolbar {
-  padding: var(--space-3) 0;
+  padding: var(--space-3);
   margin: var(--space-4) 0;
-  background: transparent;
-  border-bottom: 1px solid var(--line);
-  border-radius: 0;
+  gap: var(--space-3);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+}
+.manager-selection {
+  padding-right: var(--space-3);
+  border-right: 1px solid var(--line);
+}
+.manager-toolbar #stop-all {
+  margin-left: auto;
+}
+.manager-toolbar #stop-all:not(:disabled) {
+  color: var(--error);
 }
 .workspace-content .chat-list {
   grid-template-columns: minmax(0, 1fr);
@@ -455,17 +466,24 @@
 @media (max-width: 520px) {
   .workspace-content .chat-card {
     grid-template-columns: minmax(0, 1fr);
-    gap: 6px;
+    gap: var(--space-2);
   }
   .workspace-content .chat-card progress {
     grid-column: 1;
   }
   .workspace-content .manager-metrics > div {
-    padding: 8px;
+    padding: var(--space-2);
     border: 0;
   }
   .workspace-content .manager-toolbar {
-    gap: 8px;
+    gap: var(--space-2);
+  }
+  .manager-selection {
+    flex-basis: 100%;
+    border-right: 0;
+  }
+  .manager-toolbar #stop-all {
+    margin-left: 0;
   }
 }
 

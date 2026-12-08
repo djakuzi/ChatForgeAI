@@ -1,4 +1,4 @@
-:root {
+:root:has(body.options) {
   scroll-padding: 24px 0 112px;
 }
 
@@ -74,7 +74,7 @@
 .field label,
 .theme-picker legend {
   display: block;
-  margin-bottom: 6px;
+  margin-bottom: var(--space-2);
   font-weight: 550;
 }
 .field input,
@@ -128,8 +128,8 @@
 .check {
   display: flex;
   align-items: flex-start;
-  gap: 12px;
-  margin-top: 20px;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
   cursor: pointer;
 }
 .check input {
@@ -271,7 +271,7 @@
   position: sticky;
   bottom: 0;
   z-index: 1;
-  padding: var(--space-4) 0;
+  padding: var(--space-3) 0;
   border-top: 1px solid var(--line);
   background: var(--page);
 }
