@@ -27,6 +27,7 @@
             >
             <div class="settings-nav" role="group" aria-label="Подразделы настроек">
               <a href="#appearance-title" aria-current="location">Внешний вид</a>
+              <a href="#smart-title">Автономная работа</a>
               <a href="#continuation-title">Продолжение</a>
               <a href="#stop-title">Завершение</a>
               <a href="#diagnostics-title">Диагностика</a>
@@ -43,7 +44,7 @@
         <header class="manager-header">
           <div>
             <h1>Настройки</h1>
-            <p>Оформление и параметры автоматизации · 4.0.1</p>
+            <p>Оформление и параметры автоматизации</p>
           </div>
         </header>
         <form id="settings" novalidate>
@@ -76,6 +77,132 @@
               <p class="field-help">Системная тема автоматически меняется вместе с устройством.</p>
             </fieldset>
           </section>
+          <section class="settings-section" aria-labelledby="smart-title">
+            <div class="section-intro">
+              <h2 id="smart-title">Автономная работа</h2>
+              <p>Режим одиночных чатов. Настройки AI Orchestrator не затрагиваются.</p>
+            </div>
+            <div class="section-fields">
+              <div class="field">
+                <label for="automationMode">Режим по умолчанию</label>
+                <select id="automationMode" name="automationMode">
+                  <option value="classic">Классический</option>
+                  <option value="smart">Автономный · Smart Task</option>
+                </select>
+                <p class="field-help">
+                  В автономном режиме стартовые инструкции отправляются после готового ответа.
+                </p>
+              </div>
+              <div class="field">
+                <label for="smartGuidance">Дополнительные инструкции</label>
+                <textarea
+                  id="smartGuidance"
+                  name="smartGuidance"
+                  rows="5"
+                  maxlength="4000"
+                  aria-describedby="smartGuidance-help smartGuidance-error"
+                ></textarea>
+                <p class="field-help" id="smartGuidance-help">
+                  Добавляются к обязательным правилам Smart Task. Можно оставить пустыми.
+                </p>
+                <p class="field-error" id="smartGuidance-error"></p>
+              </div>
+              <p class="field-help">
+                Интервал удваивается после каждой проверки события до заданного максимума.
+                Лимит отправок остаётся общим для всех автоматических сообщений.
+              </p>
+              <div class="field-row">
+                <div class="field">
+                  <label for="smartWaitInitial">Первый интервал, сек.</label>
+                  <input
+                    id="smartWaitInitial"
+                    name="smartWaitInitial"
+                    type="number"
+                    min="5"
+                    max="600"
+                    step="1"
+                    required
+                    aria-describedby="smartWaitInitial-error"
+                  />
+                  <p class="field-error" id="smartWaitInitial-error"></p>
+                </div>
+                <div class="field">
+                  <label for="smartWaitMax">Максимальный интервал, сек.</label>
+                  <input
+                    id="smartWaitMax"
+                    name="smartWaitMax"
+                    type="number"
+                    min="5"
+                    max="600"
+                    step="1"
+                    required
+                    aria-describedby="smartWaitMax-error"
+                  />
+                  <p class="field-error" id="smartWaitMax-error"></p>
+                </div>
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <label for="smartWaitChecks">Проверок одного события</label>
+                  <input
+                    id="smartWaitChecks"
+                    name="smartWaitChecks"
+                    type="number"
+                    min="1"
+                    max="20"
+                    step="1"
+                    required
+                    aria-describedby="smartWaitChecks-error"
+                  />
+                  <p class="field-error" id="smartWaitChecks-error"></p>
+                </div>
+                <div class="field">
+                  <label for="smartWaitMinutes">Предельное ожидание, мин.</label>
+                  <input
+                    id="smartWaitMinutes"
+                    name="smartWaitMinutes"
+                    type="number"
+                    min="1"
+                    max="60"
+                    step="1"
+                    required
+                    aria-describedby="smartWaitMinutes-error"
+                  />
+                  <p class="field-error" id="smartWaitMinutes-error"></p>
+                </div>
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <label for="smartErrorRetries">Попыток восстановления</label>
+                  <input
+                    id="smartErrorRetries"
+                    name="smartErrorRetries"
+                    type="number"
+                    min="0"
+                    max="5"
+                    step="1"
+                    required
+                    aria-describedby="smartErrorRetries-error"
+                  />
+                  <p class="field-error" id="smartErrorRetries-error"></p>
+                </div>
+                <div class="field">
+                  <label for="smartClarifications">Уточнений статуса</label>
+                  <input
+                    id="smartClarifications"
+                    name="smartClarifications"
+                    type="number"
+                    min="0"
+                    max="3"
+                    step="1"
+                    required
+                    aria-describedby="smartClarifications-error"
+                  />
+                  <p class="field-error" id="smartClarifications-error"></p>
+                </div>
+              </div>
+            </div>
+          </section>
           <section class="settings-section" aria-labelledby="continuation-title">
             <div class="section-intro">
               <h2 id="continuation-title">Продолжение</h2>
@@ -92,7 +219,7 @@
                   aria-describedby="message-help message-error"
                 />
                 <p class="field-help" id="message-help">
-                  Текст для каждой автоматической отправки.
+                  Текст для каждой автоматической отправки в классическом режиме.
                 </p>
                 <p class="field-error" id="message-error"></p>
               </div>
@@ -133,7 +260,7 @@
           <section class="settings-section" aria-labelledby="stop-title">
             <div class="section-intro">
               <h2 id="stop-title">Завершение</h2>
-              <p>Когда остановить автоматизацию.</p>
+              <p>Стоп-слово классического режима.</p>
             </div>
             <div class="section-fields">
               <div class="field">
