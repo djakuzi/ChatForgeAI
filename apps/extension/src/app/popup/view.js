@@ -25,12 +25,22 @@ function createPopupView() {
     let description = status.reason || '';
     let tone = 'idle';
 
-    if (paused) {
+    if (!active && status.smartReview) {
+      heading = 'Проверьте отправку';
+      description = 'Предыдущая попытка не подтверждена. Автономный запуск заблокирован.';
+      tone = 'warning';
+    } else if (paused) {
       heading = status.smartHold ? 'Требуется внимание' : 'Пауза';
       description = status.smartHold
         ? status.reason
         : 'Отправка приостановлена. Продолжите, когда будете готовы.';
       tone = 'paused';
+    } else if (active && status.smartWaiting) {
+      heading = 'Ожидание события';
+      const wait = status.smartWaiting;
+      const seconds = Math.max(0, Math.ceil((wait.dueAt - Date.now()) / 1000));
+      description = `Проверка ${wait.check} из ${wait.limit} через ${seconds} сек.`;
+      tone = 'active';
     } else if (active) {
       tone = 'active';
       if (heading === 'Задержка перед продолжением') heading = 'Задержка';
@@ -75,7 +85,18 @@ function createPopupView() {
     $('#progress').max = status.maxIterations;
     $('#progress').value = status.iterations;
     $('#start').hidden = active;
-    $('#start').disabled = busy || Boolean(problem);
+    $('#start').disabled =
+      busy || Boolean(problem) || Boolean(status.smartReview && settings.automationMode === 'smart');
+    $('#run-mode').value =
+      (active ? status.settings?.automationMode : settings.automationMode) || 'classic';
+    $('#run-mode').disabled = busy || active;
+    $('#review-attempt').hidden = !status.smartReview;
+    $('#review-ack').disabled = busy;
+    $('#review-confirm').disabled = busy || !$('#review-ack').checked;
+    if (!status.smartReview) {
+      $('#review-ack').checked = false;
+      setText('#review-result', '');
+    }
     $('#pause').hidden = !active;
     $('#pause').disabled =
       busy ||
@@ -102,6 +123,7 @@ function createPopupView() {
     const smart = shown.automationMode === 'smart';
     const message = smart ? 'Smart Task v1' : shown.message;
     const stop = smart ? 'TASK_COMPLETED' : shown.stopWord;
+    setText('#param-message-label', smart ? 'Протокол' : 'Сообщение');
     $('#param-message').textContent = message;
     $('#param-message').title = message;
     $('#param-delay').textContent = `${shown.delay / 1000} сек.`;
@@ -246,6 +268,9 @@ function createPopupView() {
     $('#status-icon').dataset.tone = 'warning';
     $('#start').hidden = false;
     $('#start').disabled = true;
+    $('#run-mode').disabled = true;
+    $('#review-attempt').hidden = true;
+    $('#review-ack').checked = false;
     $('#pause').hidden = true;
     $('#stop').hidden = true;
     $('#confidence').textContent = '';
