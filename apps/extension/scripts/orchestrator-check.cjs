@@ -21,7 +21,9 @@ module.exports = async function checkOrchestrator(browser, origin, output) {
     await page.click('[data-agent-id="manager"] > summary');
     await page.click('[data-agent-id="planner"] > summary');
     assert.equal(await page.$$eval('.orchestrator-agent[open]', (roles) => roles.length), 1);
+    await page.$eval('#membership', (input) => input.scrollIntoView({ block: 'center' }));
     await page.click('#membership');
+    assert.equal(await page.$eval('#membership', (input) => input.checked), true);
     await page.click('#project-form button[type="submit"]');
     await page.waitForFunction(
       () =>

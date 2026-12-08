@@ -227,6 +227,7 @@
   background: var(--page);
   border-top: 1px solid var(--line);
   align-self: end;
+  justify-content: flex-end;
 }
 .orchestrator .orchestrator-task-list {
   gap: 0;
@@ -353,4 +354,17 @@
 .agent-body .field > .field-error {
   color: var(--error);
   margin: 0;
+}
+
+/* Keep controls clear of the sticky action bar when focusing or scrolling to them. */
+:root:has(body.orchestrator) {
+  scroll-padding-bottom: 88px;
+}
+.orchestrator #project-form .check {
+  scroll-margin-block: 88px;
+}
+@media (max-width: 760px), (max-height: 480px) {
+  .project-save {
+    position: static;
+  }
 }
