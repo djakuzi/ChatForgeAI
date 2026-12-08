@@ -168,6 +168,17 @@ module.exports = async function checkOrchestrator(browser, origin, output) {
     assert.equal(await page.$eval('#delete-project', (button) => button.disabled), false);
     await page.keyboard.press('Escape');
     assert.equal(await page.$eval('.project-overflow', (menu) => menu.open), false);
+    await page.click('#task-form button[type="submit"]');
+    assert.equal(
+      await page.$eval('#notice', (notice) => notice.textContent),
+      'Новая задача · Заполните поле.',
+    );
+    assert.equal(
+      await page.$eval('#task-prompt', (input) => input.getAttribute('aria-invalid')),
+      'true',
+    );
+    assert.equal(await page.$$eval('#task-list button', (tasks) => tasks.length), 0);
+    await page.click('.ui-notice-close');
     await page.type('#task-prompt', 'First task');
     await page.click('#task-form button[type="submit"]');
     await page.waitForFunction(() =>
@@ -205,6 +216,16 @@ module.exports = async function checkOrchestrator(browser, origin, output) {
         store.close();
       }
     });
+    await page.click('#handoff-form button[type="submit"]');
+    assert.equal(
+      await page.$eval('#notice', (notice) => notice.textContent),
+      'Результат агента (JSON) · Заполните поле.',
+    );
+    assert.equal(
+      await page.$eval('#handoff-result', (input) => input.getAttribute('aria-invalid')),
+      'true',
+    );
+    await page.click('.ui-notice-close');
     await page.type('#handoff-result', envelope);
     await page.click('#handoff-form button[type="submit"]');
     await page.waitForFunction(() =>
