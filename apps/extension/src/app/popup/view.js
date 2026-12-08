@@ -54,7 +54,10 @@ function createPopupView() {
       tone = 'success';
     } else if (initial) {
       heading = 'Готов к запуску';
-      description = 'Запустите расширение — оно продолжит диалог после следующего ответа.';
+      description =
+        settings.automationMode === 'smart'
+          ? 'Запустите расширение — оно отправит инструкции после готового ответа.'
+          : 'Запустите расширение — оно продолжит диалог после следующего ответа.';
     } else {
       heading = 'Остановлено';
       tone = problem ? 'warning' : 'idle';
@@ -96,11 +99,14 @@ function createPopupView() {
     const shown = active
       ? { ...settings, ...status.settings, maxIterations: status.maxIterations }
       : settings;
-    $('#param-message').textContent = shown.message;
-    $('#param-message').title = shown.message;
+    const smart = shown.automationMode === 'smart';
+    const message = smart ? 'Smart Task v1' : shown.message;
+    const stop = smart ? 'TASK_COMPLETED' : shown.stopWord;
+    $('#param-message').textContent = message;
+    $('#param-message').title = message;
     $('#param-delay').textContent = `${shown.delay / 1000} сек.`;
-    $('#param-stop').textContent = shown.stopWord;
-    $('#param-stop').title = shown.stopWord;
+    $('#param-stop').textContent = stop;
+    $('#param-stop').title = stop;
     $('#param-limit').textContent = `${shown.maxIterations} отправок`;
   }
 
