@@ -484,12 +484,16 @@
     });
     renderRoles();
   });
-  // Reveal the first invalid control before native form validation focuses it.
+  // Only the first invalid control can be revealed in the exclusive role accordion.
   let revealingInvalid = false;
   $('#project-form').addEventListener(
     'invalid',
     (event) => {
-      if (revealingInvalid) return;
+      if (revealingInvalid) {
+        // Cancel only native error reporting, not the failed constraint or submit guard.
+        event.preventDefault();
+        return;
+      }
       revealingInvalid = true;
       setTimeout(() => (revealingInvalid = false), 0);
       const details = event.target.closest('details');
