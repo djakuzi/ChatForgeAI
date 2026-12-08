@@ -460,3 +460,30 @@ test('accepts pasted ChatGPT project URLs and canonicalizes project identity', (
     /different project/,
   );
 });
+
+
+test('first SemVer release has an explicit initial tag and no invented baseline', () => {
+  const task = advance(semverTask(), 'COMPLETE', {
+    releasePlan: { baseTag: null, initialTag: 'v0.1.0', bump: 'minor' },
+  });
+  assert.equal(task.agentId, 'planner');
+  assert.equal(task.releasePlan.baseTag, null);
+  assert.equal(task.releasePlan.targetTag, 'v0.1.0');
+  for (const initialTag of [undefined, 'v01.0.0', '1.0.0-beta', '1.0']) {
+    assert.throws(
+      () =>
+        advance(semverTask(), 'COMPLETE', {
+          releasePlan: { baseTag: null, initialTag, bump: 'minor' },
+        }),
+      /SemVer/,
+    );
+  }
+});
+
+test('accepts a single JSON code fence and gives actionable parse errors', () => {
+  const task = start();
+  const raw = result(task, 'COMPLETE');
+  assert.equal(model.orchestratorAccept(task, '```json\n' + raw + '\n```').agentId, 'planner');
+  assert.throws(() => model.orchestratorAccept(task, '{\\\n&#x20; "version": 1}'), /JSON/);
+  assert.throws(() => model.orchestratorAccept(task, 'prose\n' + raw), /JSON/);
+});

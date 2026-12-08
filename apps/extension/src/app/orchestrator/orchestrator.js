@@ -265,7 +265,7 @@
     $('#task-release-plan').hidden = !task.config.semver;
     $('#task-release-plan').textContent = task.releasePlan
       ? 'Релиз: ' +
-        task.releasePlan.baseTag +
+        (task.releasePlan.baseTag ?? 'Первый релиз') +
         ' → ' +
         task.releasePlan.targetTag +
         ' (' +

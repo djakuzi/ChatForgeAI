@@ -176,6 +176,23 @@ function orchestratorReleaseTag(value) {
 }
 
 function orchestratorReleasePlan(input) {
+  if (input?.baseTag === null) {
+    const initial =
+      typeof input.initialTag === 'string' &&
+      input.initialTag.match(/^(v?)(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/);
+    if (
+      !initial ||
+      !['major', 'minor', 'patch'].includes(input.bump) ||
+      initial.slice(2).map(Number).some((part) => !Number.isSafeInteger(part))
+    )
+      throw Error('First SemVer release requires baseTag: null, initialTag and bump');
+    return {
+      baseTag: null,
+      initialTag: input.initialTag,
+      bump: input.bump,
+      targetTag: input.initialTag,
+    };
+  }
   const match =
     typeof input?.baseTag === 'string' &&
     input.baseTag.match(/^(v?)(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/);
@@ -381,7 +398,14 @@ function orchestratorFail(task, reason) {
 function orchestratorApply(task, raw) {
   if (task.state !== 'running') throw Error('Task is not accepting results');
   if (typeof raw !== 'string' || raw.length > 40000) throw Error('Invalid envelope length');
-  const result = JSON.parse(raw);
+  const text = raw.trim();
+  const fenced = text.match(/^```(?:json)?[ \t]*\r?\n([\s\S]*?)\r?\n```$/i);
+  let result;
+  try {
+    result = JSON.parse(fenced ? fenced[1] : text);
+  } catch {
+    throw Error('Некорректный JSON: скопируйте только блок кода ответа агента (Copy code).');
+  }
   if (
     result?.version !== 1 ||
     result.taskId !== task.id ||
@@ -628,7 +652,8 @@ function orchestratorPrompt(task) {
     'A checkpoint must include relevant completed work, remaining work and verified revision.',
     'Use BLOCKED for missing access and CONTEXT_LIMIT for a checkpoint before changing chats.',
     'If an artifact is marked truncated, do not assume omitted details; ask for the full artifact.',
-    'Return exactly one JSON object with the following identifiers and fields.',
+    'Return exactly one valid JSON object in a single JSON code block, with no prose outside it.',
+    'Keep output within 16000 characters. Do not escape punctuation for Markdown inside JSON.',
     JSON.stringify(envelope),
     'Allowed status: ' +
       [...Object.keys(node.transitions), 'IN_PROGRESS', 'RETRY', 'CONTEXT_LIMIT', 'BLOCKED'].join(
@@ -640,7 +665,7 @@ function orchestratorPrompt(task) {
           'Use the planned stable SemVer version and preserve the existing tag prefix.',
           'Manager: on first COMPLETE include releasePlan with verified baseTag and bump (major, minor, patch).',
           'Classify breaking changes as major, compatible features as minor, fixes as patch.',
-          'For a first release, follow the project rules for the initial version and baseline.',
+          'For a first release with no existing tags or releases, set baseTag to null and add initialTag (e.g. v0.1.0) plus bump. Do not invent a baseline.',
           'Developer: include planned version and changelog changes before submitting the revision.',
           'Reviewer: check the planned version against the actual changes before approving.',
           'Release: report releaseTag equal to the planned target; do not change it after review.',

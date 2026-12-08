@@ -13,6 +13,37 @@ async function orchestratorVerifyBaseline(repository, input, request = fetch) {
     signal: AbortSignal.timeout(15000),
   };
   const response = await request(base + '/releases/latest', options);
+  if (plan.baseTag === null) {
+    if (response.status !== 404)
+      throw Error('First release requires no existing stable GitHub release');
+    const metadata = await request(base, options);
+    if (!metadata.ok) throw Error('GitHub repository HTTP ' + metadata.status);
+    const info = await metadata.json();
+    if (info.private !== false || info.full_name?.toLowerCase() !== repo.toLowerCase())
+      throw Error('Cannot verify public GitHub repository identity');
+    const releases = await request(base + '/releases?per_page=1', options);
+    if (!releases.ok) throw Error('GitHub releases HTTP ' + releases.status);
+    const published = await releases.json();
+    if (!Array.isArray(published) || published.length)
+      throw Error('First release requires an empty release history');
+    const tags = await request(base + '/tags?per_page=1', options);
+    if (tags.ok) {
+      const existing = await tags.json();
+      if (!Array.isArray(existing) || existing.length)
+        throw Error('First release requires an empty tag history');
+    } else {
+      const error = tags.status === 409 ? await tags.json() : null;
+      if (error?.message !== 'Git Repository is empty.')
+        throw Error('GitHub tags HTTP ' + tags.status);
+    }
+    return {
+      method: 'github',
+      baseTag: null,
+      targetTag: plan.targetTag,
+      publishedAt: null,
+      at: Date.now(),
+    };
+  }
   if (!response.ok) throw Error('GitHub baseline HTTP ' + response.status);
   const release = await response.json();
   if (

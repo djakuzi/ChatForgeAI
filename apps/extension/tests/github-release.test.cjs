@@ -44,7 +44,7 @@ function fixture(overrides = {}) {
   return {
     calls,
     request: async (url, options) => {
-      assert.ok(url.startsWith(base + '/'));
+      assert.ok(url === base || url.startsWith(base + '/'));
       assert.equal(options.credentials, 'omit');
       assert.equal(options.redirect, 'error');
       const key = url.slice(base.length);
@@ -213,5 +213,37 @@ test('preflight checks only approved revision workflows before a release exists'
       }).request,
     ),
     /CI/,
+  );
+});
+
+
+test('first release requires a verified public repository with no tags or releases', async () => {
+  const plan = { baseTag: null, initialTag: 'v0.1.0', bump: 'minor' };
+  const clean = {
+    '': { full_name: 'owner/repo', private: false },
+    '/releases?per_page=1': [],
+    '/tags?per_page=1': [],
+  };
+  const verified = await verifyBaseline('owner/repo', plan, fixture(clean).request);
+  assert.equal(verified.baseTag, null);
+  assert.equal(verified.targetTag, 'v0.1.0');
+  const empty = fixture(clean).request;
+  const emptyVerified = await verifyBaseline('owner/repo', plan, async (url, options) =>
+    url.endsWith('/tags?per_page=1')
+      ? { ok: false, status: 409, json: async () => ({ message: 'Git Repository is empty.' }) }
+      : empty(url, options),
+  );
+  assert.equal(emptyVerified.targetTag, 'v0.1.0');
+  for (const override of [
+    { '/releases/latest': stableRelease },
+    { '': { full_name: 'other/repo', private: false } },
+    { '/releases?per_page=1': [{ tag_name: 'v0.0.1' }] },
+    { '/tags?per_page=1': [{ name: 'v0.0.1' }] },
+  ]) {
+    await assert.rejects(verifyBaseline('owner/repo', plan, fixture({ ...clean, ...override }).request));
+  }
+  await assert.rejects(
+    verifyBaseline('owner/repo', plan, fixture({ ...clean, '/tags?per_page=1': undefined }).request),
+    /404/,
   );
 });
