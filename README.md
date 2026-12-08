@@ -68,3 +68,7 @@ npm run verify
 - [Код и проверки](./docs/apps/extension/code/index.md) · [Тестирование](./docs/apps/extension/testing/index.md)
 - [Процесс работы](./docs/project/workflow/index.md) · [Инструкции агентам](./AGENTS.md) · [Skills](./docs/project/agents/index.md)
 - [Сайт документации и публикация](./docs/apps/documentation/index.md)
+
+## AI Orchestrator — экспериментальная разработка
+
+В текущей ветке main добавлена отдельная страница проектов и команд агентов с локальной очередью, настройкой ролей, переходами и артефактами. Передача результатов выполняется вручную; автоматический транспорт ChatGPT не реализован. Эта функция не входит в опубликованный релиз 3.1.1. [Описание и границы](./docs/apps/extension/orchestrator/index.md).

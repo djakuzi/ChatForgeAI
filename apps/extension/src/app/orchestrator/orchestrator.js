@@ -101,7 +101,7 @@
     for (const [index, agent] of draftNodes.entries()) {
       const card = element('fieldset', undefined, 'orchestrator-agent');
       card.dataset.agentId = agent.id;
-      card.append(element('legend', (index + 1) + '. ' + agent.id + ' · ' + agent.kind));
+      card.append(element('legend', index + 1 + '. ' + agent.id + ' · ' + agent.kind));
       const name = element('input');
       name.value = agent.name;
       name.maxLength = 100;
@@ -205,7 +205,10 @@
       ' · Всего задач: ' +
       summaries.length;
     $('#start-next').disabled = !orchestratorNext(summaries, current.id);
-    const ordered = [...pending, ...summaries.filter((item) => orchestratorTerminal(item.state)).reverse()];
+    const ordered = [
+      ...pending,
+      ...summaries.filter((item) => orchestratorTerminal(item.state)).reverse(),
+    ];
     const count = Math.max(1, Math.ceil(ordered.length / pageSize));
     page = Math.min(page, count - 1);
     $('#page-number').textContent = page + 1 + ' / ' + count;
@@ -218,7 +221,10 @@
       const item = button('', () => run(() => selectTask(task.id)));
       item.classList.add('orchestrator-task');
       item.setAttribute('aria-pressed', String(selectedTask?.id === task.id));
-      item.append(element('strong', task.title), element('span', statuses[task.state] || task.state));
+      item.append(
+        element('strong', task.title),
+        element('span', statuses[task.state] || task.state),
+      );
       list.append(item);
     }
   }
@@ -236,8 +242,7 @@
     const node = orchestratorNode(task);
     const changed = previous?.id !== task.id || previous?.step !== task.step;
     $('#task-heading').textContent = 'Задача ' + task.order;
-    $('#task-state').textContent =
-      statuses[task.state] + ' · ' + node.name + ' · Шаг ' + task.step;
+    $('#task-state').textContent = statuses[task.state] + ' · ' + node.name + ' · Шаг ' + task.step;
     $('#task-reason').textContent = task.reason || '';
     const workflow = $('#task-workflow');
     workflow.replaceChildren();
@@ -268,10 +273,7 @@
     select.replaceChildren();
     for (const [index, artifact] of task.artifacts.entries()) {
       select.append(
-        selectOption(
-          index,
-          artifact.step + ' · ' + artifact.agentId + ' · ' + artifact.status,
-        ),
+        selectOption(index, artifact.step + ' · ' + artifact.agentId + ' · ' + artifact.status),
       );
     }
     select.value = changed ? String(task.artifacts.length - 1) : before;

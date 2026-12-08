@@ -22,7 +22,7 @@
 - [Тестирование](../../docs/apps/extension/testing/index.md)
 - [Производительность](../../docs/apps/extension/performance/index.md)
 - [Multi-Chat Manager](../../docs/apps/extension/multiChat/index.md)
-- [AI Orchestrator](../../docs/apps/extension/orchestrator/index.md) — экспериментальное ядро.
+- [AI Orchestrator](../../docs/apps/extension/orchestrator/index.md) — экспериментальный модуль.
 
 ## Skills
 

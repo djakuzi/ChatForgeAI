@@ -6,6 +6,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const puppeteer = require('puppeteer');
+const checkOrchestrator = require('./orchestrator-check.cjs');
 
 async function main() {
   const dist = path.resolve(__dirname, '../dist');
@@ -29,7 +30,8 @@ async function main() {
     const worker = await workerTarget.worker();
     assert.ok(worker, 'Installed extension worker missing');
     const url = new URL(workerTarget.url());
-    const popupUrl = url.protocol + '//' + url.host + '/popup.html';
+    const origin = url.protocol + '//' + url.host;
+    const popupUrl = origin + '/popup.html';
     const [tab] = await browser.pages();
     await tab.goto('about:blank');
     for (const theme of ['light', 'dark']) {
@@ -67,6 +69,7 @@ async function main() {
       await popup.screenshot({ path: path.join(output, 'native-popup-' + theme + '.png') });
       await popup.close();
     }
+    await checkOrchestrator(browser, origin, output);
   } finally {
     if (browser) await browser.close();
     fs.rmSync(profile, { recursive: true, force: true });
