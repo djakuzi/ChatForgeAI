@@ -484,17 +484,27 @@
     });
     renderRoles();
   });
-  // Reveal the first invalid control before native form validation focuses it.
-  let revealingInvalid = false;
-  $('#project-form').addEventListener(
-    'invalid',
+  // Validate before submission instead of asking Chrome to focus closed role panels.
+  // Keep the native constraints; only the presentation of their errors is custom.
+  document.addEventListener(
+    'submit',
     (event) => {
-      if (revealingInvalid) return;
-      revealingInvalid = true;
-      setTimeout(() => (revealingInvalid = false), 0);
-      const details = event.target.closest('details');
-      if (details) details.open = true;
-      notice(uiFieldError(event.target).summary, 'error');
+      const form = event.target;
+      if (!form.matches('form[novalidate]')) return;
+      const control = [...form.elements].find((item) => item.willValidate && !item.validity.valid);
+      if (!control) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      for (
+        let details = control.closest('details');
+        details;
+        details = details.parentElement.closest('details')
+      ) {
+        details.open = true;
+      }
+      showUiFieldError(control);
+      notice(uiFieldError(control).summary, 'error');
+      control.focus();
     },
     true,
   );
