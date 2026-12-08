@@ -9,3 +9,4 @@
 - [ChatGPT и Chrome](./sections/integrations.md) — интерфейс сайта, сообщения, разрешения и хранение.
 
 - [Платформа Chrome](./sections/platform.md)
+- [AI Orchestrator (экспериментальное ядро)](../orchestrator/index.md)
