@@ -196,7 +196,10 @@
               <label for="artifact-select">Результат этапа</label>
               <select id="artifact-select"></select>
             </div>
-            <pre id="artifact-output"></pre>
+            <textarea id="artifact-output" aria-label="Полный текст артефакта" rows="8" readonly></textarea>
+            <button id="copy-artifact" class="button button-secondary" type="button" disabled>
+              Копировать полный артефакт
+            </button>
           </section>
           <p id="verification-report" hidden></p>
           <p class="orchestrator-export-note">

@@ -36,6 +36,7 @@ export default [
         orchestratorVerifyGitHub: 'readonly',
         orchestratorDefaultWorkflow: 'readonly',
         orchestratorChat: 'readonly',
+        orchestratorFindTab: 'readonly',
         orchestratorProject: 'readonly',
         orchestratorTask: 'readonly',
         orchestratorNext: 'readonly',

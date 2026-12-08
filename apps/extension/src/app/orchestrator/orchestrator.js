@@ -238,7 +238,8 @@
   function renderArtifact() {
     const index = Number($('#artifact-select').value);
     const artifact = selectedTask?.artifacts[index];
-    $('#artifact-output').textContent = artifact?.output || '';
+    $('#artifact-output').value = artifact?.output || '';
+    $('#copy-artifact').disabled = !artifact;
   }
 
   function renderTask(previous) {
@@ -479,7 +480,24 @@
   $('#open-chat').addEventListener('click', () =>
     run(async () => {
       const task = await currentRunningTask();
-      await chrome.tabs.create({ url: orchestratorNode(task).chatUrl });
+      const url = orchestratorNode(task).chatUrl;
+      let tab;
+      try {
+        tab = orchestratorFindTab(task, await chrome.tabs.query({ url: 'https://chatgpt.com/*' }));
+      } catch {
+        // The optional ChatGPT permission may be absent.
+      }
+      if (tab) {
+        try {
+          await chrome.tabs.update(tab.id, { active: true });
+          await chrome.windows.update(tab.windowId, { focused: true });
+          return;
+        } catch {
+          notice('Не удалось переключиться на существующую вкладку. Откройте её вручную.');
+          return;
+        }
+      }
+      await chrome.tabs.create({ url });
     }),
   );
   $('#handoff-form').addEventListener('submit', (event) => {
@@ -565,6 +583,20 @@
       } finally {
         link.remove();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+    }),
+  );
+  $('#copy-artifact').addEventListener('click', () =>
+    run(async () => {
+      const field = $('#artifact-output');
+      if (!field.value) return;
+      try {
+        await navigator.clipboard.writeText(field.value);
+        notice('Полный артефакт скопирован.');
+      } catch {
+        field.focus();
+        field.select();
+        notice('Полный артефакт выделен для ручного копирования.');
       }
     }),
   );

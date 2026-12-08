@@ -82,6 +82,20 @@ function orchestratorChat(value, projectRoute) {
   return { url: value.replace(/\/$/, ''), key: match[2] };
 }
 
+function orchestratorFindTab(task, tabs) {
+  const route = task.config.projectRoute;
+  const target = orchestratorChat(orchestratorNode(task).chatUrl, route);
+  const matches = tabs.filter((tab) => {
+    if (!Number.isInteger(tab.id) || !tab.url || tab.pendingUrl) return false;
+    try {
+      return orchestratorChat(tab.url, route).url === target.url;
+    } catch {
+      return false;
+    }
+  });
+  return matches.find((tab) => tab.active) || matches[0] || null;
+}
+
 function orchestratorGitHubRepo(value) {
   if (value === undefined || value === null || value === '') return null;
   if (typeof value !== 'string' || !/^[a-zA-Z0-9-]+\/[a-zA-Z0-9_.-]+$/.test(value))

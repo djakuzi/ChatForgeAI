@@ -237,7 +237,7 @@ module.exports = async function checkOrchestrator(browser, origin, output) {
           retries: task.retries,
           source: task.artifacts.at(-1).source,
           original: document.querySelector('#original-task').textContent,
-          output: document.querySelector('#artifact-output').textContent,
+          output: document.querySelector('#artifact-output').value,
         };
       } finally {
         store.close();

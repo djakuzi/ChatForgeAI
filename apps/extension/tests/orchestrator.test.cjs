@@ -8,7 +8,7 @@ const model = vm.runInNewContext(
     '\n({' +
     'orchestratorDefaultWorkflow, orchestratorProject, orchestratorTask, orchestratorNext, ' +
     'orchestratorStart, orchestratorAccept, orchestratorReplaceSession, orchestratorPrompt, ' +
-    'orchestratorRecover, orchestratorReport' +
+    'orchestratorRecover, orchestratorReport, orchestratorFindTab' +
     '})',
 );
 
@@ -274,4 +274,20 @@ test('keeps an agent rotation checkpoint independently of later progress', () =>
   const prompt = model.orchestratorPrompt(task);
   assert.match(prompt, /Final specification/);
   assert.equal(prompt.includes('Rotation checkpoint: verify pending tests'), false);
+});
+
+test('chat navigation reuses only the exact assigned stable conversation', () => {
+  const task = start();
+  const url = task.config.workflow[0].chatUrl;
+  const tabs = [
+    { id: 1, url: 'https://chatgpt.com/g/other/c/manager', active: true },
+    { id: 2, url: 'https://chatgpt.com/c/manager', active: true },
+    { id: 3, url, pendingUrl: 'https://chatgpt.com/c/other' },
+    { id: 4, url: url + '/' },
+    { id: 5, url, active: true },
+  ];
+  assert.equal(model.orchestratorFindTab(task, tabs).id, 5);
+  assert.equal(model.orchestratorFindTab(task, tabs.slice(0, 4)).id, 4);
+  assert.equal(model.orchestratorFindTab(task, tabs.slice(0, 3)), null);
+  assert.equal(model.orchestratorFindTab(task, [{ id: 6 }]), null);
 });
