@@ -1,7 +1,7 @@
 'use strict';
 
 // Pure decisions: no timers, DOM, storage or implicit user authorization.
-const SMART_TASK_LIMITS = Object.freeze({
+var SMART_TASK_LIMITS = Object.freeze({
   waitDelays: Object.freeze([15000, 30000, 60000, 120000, 120000]),
   maxWaitMs: 600000,
   maxWaitChecks: 5,
