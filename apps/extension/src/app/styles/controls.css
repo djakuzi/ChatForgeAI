@@ -248,3 +248,27 @@ details[open] > summary .chevron {
   color: var(--muted);
   font-size: 12px;
 }
+
+.feature-beta {
+  display: inline-block;
+  flex: 0 0 auto;
+  padding: 1px 4px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: 0;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.feature-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.feature-heading .feature-beta {
+  font-size: 12px;
+}
