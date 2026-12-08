@@ -8,6 +8,7 @@
 - [Правила выполнения](./rules/executionRule.md).
 - [Постоянное хранение](./sections/persistence.md).
 - [Экспериментальный интерфейс](./sections/interface.md).
+- [Критерии приёмки и оставшиеся ограничения](./sections/acceptance.md).
 
 ## Границы реализации
 
