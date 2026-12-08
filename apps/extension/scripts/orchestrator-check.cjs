@@ -389,6 +389,78 @@ module.exports = async function checkOrchestrator(browser, origin, output) {
     assert.equal(github.method, 'github');
     assert.equal(github.next, 'running');
     console.log('ORCHESTRATOR_GITHUB ' + JSON.stringify(github));
+    const stale = await page.evaluate(async () => {
+      const firstStore = await openOrchestratorStore();
+      const secondStore = await openOrchestratorStore();
+      try {
+        const [template] = await firstStore.projects();
+        const original = await firstStore.saveProject({
+          ...template,
+          id: 'concurrency-fixture',
+          name: 'Concurrency fixture',
+          projectRoute: '/g/concurrency-fixture',
+          confirmedMembership: true,
+          workflow: template.workflow.map((node) => ({
+            ...node,
+            chatUrl: 'https://chatgpt.com/g/concurrency-fixture/c/cas-' + node.id,
+          })),
+        });
+        const updated = await firstStore.saveProject(
+          { ...original, name: 'Updated fixture', confirmedMembership: true },
+          original.version,
+        );
+        let editRejected = false;
+        let deleteRejected = false;
+        try {
+          await secondStore.saveProject(
+            { ...original, name: 'Stale fixture', confirmedMembership: true },
+            original.version,
+          );
+        } catch {
+          editRejected = true;
+        }
+        try {
+          await secondStore.removeProject(original.id, original.version);
+        } catch {
+          deleteRejected = true;
+        }
+        await firstStore.enqueue(updated.id, 'concurrency-task', 'Recover a chat');
+        let task = await firstStore.task('concurrency-task');
+        task = await firstStore.recover(task.id, task.step, 'rotate', 'Chat unavailable');
+        const before = task;
+        task = await firstStore.replaceSession(
+          task.id,
+          task.step,
+          'https://chatgpt.com/g/concurrency-fixture/c/new-manager',
+          true,
+        );
+        let cancelRejected = false;
+        try {
+          await secondStore.cancel(before.id, before.step, before.state);
+        } catch {
+          cancelRejected = true;
+        }
+        const current = (await firstStore.projects()).find((item) => item.id === original.id);
+        return {
+          editRejected,
+          deleteRejected,
+          cancelRejected,
+          version: current.version,
+          name: current.name,
+          state: (await firstStore.task(task.id)).state,
+        };
+      } finally {
+        firstStore.close();
+        secondStore.close();
+      }
+    });
+    assert.equal(stale.editRejected, true);
+    assert.equal(stale.deleteRejected, true);
+    assert.equal(stale.cancelRejected, true);
+    assert.equal(stale.version, 3);
+    assert.equal(stale.name, 'Updated fixture');
+    assert.equal(stale.state, 'running');
+    console.log('ORCHESTRATOR_STALE ' + JSON.stringify(stale));
     assert.deepEqual(errors, [], 'Orchestrator page errors');
     console.log('ORCHESTRATOR_BROWSER ' + JSON.stringify({ concurrency, recovered }));
   } finally {

@@ -26,6 +26,7 @@
   let selectedProjectId = '';
   let selectedTask;
   let editingId;
+  let editingVersion;
   let draftNodes = [];
   let page = 0;
   let busy = false;
@@ -163,6 +164,7 @@
 
   async function openEditor(existing) {
     editingId = existing?.id || crypto.randomUUID();
+    editingVersion = existing ? (existing.version ?? 0) : null;
     $('#editor-title').textContent = existing ? 'Настройки проекта' : 'Новый проект';
     $('#project-name').value = existing?.name || '';
     $('#project-route').value = existing?.projectRoute || '';
@@ -372,16 +374,19 @@
           Number(input.value),
         ]),
       );
-      await store.saveProject({
-        id: editingId,
-        name: $('#project-name').value,
-        projectRoute: $('#project-route').value,
-        context: $('#project-context').value,
-        githubRepo: $('#github-repo').value.trim(),
-        confirmedMembership: $('#membership').checked,
-        workflow: draftNodes,
-        limits,
-      });
+      await store.saveProject(
+        {
+          id: editingId,
+          name: $('#project-name').value,
+          projectRoute: $('#project-route').value,
+          context: $('#project-context').value,
+          githubRepo: $('#github-repo').value.trim(),
+          confirmedMembership: $('#membership').checked,
+          workflow: draftNodes,
+          limits,
+        },
+        editingVersion,
+      );
       selectedProjectId = editingId;
       selectedTask = null;
       page = 0;
@@ -392,7 +397,7 @@
   $('#delete-project').addEventListener('click', () =>
     run(async () => {
       if (!confirm('Удалить проект и все его локальные артефакты?')) return;
-      await store.removeProject(selectedProjectId);
+      await store.removeProject(selectedProjectId, project().version ?? 0);
       selectedProjectId = '';
       selectedTask = null;
       await refresh();
@@ -427,8 +432,19 @@
     page++;
     renderTaskList();
   });
+  async function currentRunningTask() {
+    const current = await store.task(selectedTask.id);
+    if (current.step !== selectedTask.step || current.state !== 'running') {
+      await refresh();
+      throw Error('Состояние задачи изменилось. Проверьте текущий этап.');
+    }
+    return current;
+  }
+
   $('#copy-prompt').addEventListener('click', () =>
     run(async () => {
+      const task = await currentRunningTask();
+      $('#prepared-prompt').value = orchestratorPrompt(task);
       try {
         await navigator.clipboard.writeText($('#prepared-prompt').value);
         notice('Промпт скопирован.');
@@ -439,7 +455,10 @@
     }),
   );
   $('#open-chat').addEventListener('click', () =>
-    run(() => chrome.tabs.create({ url: orchestratorNode(selectedTask).chatUrl })),
+    run(async () => {
+      const task = await currentRunningTask();
+      await chrome.tabs.create({ url: orchestratorNode(task).chatUrl });
+    }),
   );
   $('#handoff-form').addEventListener('submit', (event) => {
     event.preventDefault();
@@ -491,7 +510,7 @@
   $('#cancel-task').addEventListener('click', () =>
     run(async () => {
       if (!confirm('Остановить локальную задачу? Действия в ChatGPT не будут отменены.')) return;
-      await store.cancel(selectedTask.id, selectedTask.step);
+      await store.cancel(selectedTask.id, selectedTask.step, selectedTask.state);
       await refresh();
     }),
   );

@@ -133,15 +133,19 @@ function orchestratorStoreApi(db) {
     tasks: (projectId) => read((tx) => listTasks(tx, projectId)),
     task: (id) => read((tx) => getTask(tx, id)),
 
-    saveProject(input) {
+    saveProject(input, expectedVersion = null) {
       return write(async (tx) => {
         if (input.confirmedMembership !== true) throw Error('Confirm project chat membership');
         const project = orchestratorProject(input);
+        const current = await orchestratorRequest(projects(tx).get(project.id));
+        const version = current ? (current.version ?? 0) : null;
+        if (version !== expectedVersion) throw Error('Project changed; reopen project settings');
         if ((await listTasks(tx, project.id)).some((task) => !orchestratorTerminal(task.state)))
           throw Error('Finish or cancel outstanding tasks before editing the project');
         await ensureUniqueProject(tx, project);
-        await orchestratorRequest(projects(tx).put(project));
-        return project;
+        const updated = { ...project, version: (version ?? 0) + 1 };
+        await orchestratorRequest(projects(tx).put(updated));
+        return updated;
       });
     },
 
@@ -243,7 +247,10 @@ function orchestratorStoreApi(db) {
         const workflow = project.workflow.map((node) =>
           node.id === replacement.id ? { ...node, chatUrl: replacement.chatUrl } : node,
         );
-        const updated = orchestratorProject({ ...project, workflow });
+        const updated = {
+          ...orchestratorProject({ ...project, workflow }),
+          version: (project.version ?? 0) + 1,
+        };
         await ensureUniqueProject(tx, updated);
         await orchestratorRequest(projects(tx).put(updated));
         for (const summary of await listTasks(tx, task.projectId)) {
@@ -258,10 +265,14 @@ function orchestratorStoreApi(db) {
       });
     },
 
-    cancel(id, expectedStep) {
+    cancel(id, expectedStep, expectedState) {
       return write(async (tx) => {
         const task = await getTask(tx, id);
-        if (orchestratorTerminal(task.state) || task.step !== expectedStep)
+        if (
+          orchestratorTerminal(task.state) ||
+          task.step !== expectedStep ||
+          task.state !== expectedState
+        )
           throw Error('Task is no longer cancellable');
         return saveTask(tx, {
           ...task,
@@ -282,8 +293,11 @@ function orchestratorStoreApi(db) {
       });
     },
 
-    removeProject(id) {
+    removeProject(id, expectedVersion) {
       return write(async (tx) => {
+        const project = await getProject(tx, id);
+        if ((project.version ?? 0) !== expectedVersion)
+          throw Error('Project changed; reopen project settings');
         const existing = await listTasks(tx, id);
         if (existing.some((task) => !orchestratorTerminal(task.state)))
           throw Error('Finish or cancel outstanding tasks before deleting the project');

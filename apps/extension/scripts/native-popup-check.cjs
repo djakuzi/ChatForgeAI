@@ -1,4 +1,4 @@
-/* global chrome, document, innerWidth, innerHeight */
+/* global chrome, document, innerWidth, innerHeight, openOrchestratorStore */
 'use strict';
 
 const assert = require('node:assert/strict');
@@ -13,16 +13,17 @@ async function main() {
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'auto-continue-native-'));
   const output = path.resolve(__dirname, '../artifacts/visual');
   fs.mkdirSync(output, { recursive: true });
+  const options = {
+    headless: false,
+    userDataDir: profile,
+    defaultViewport: null,
+    pipe: true,
+    enableExtensions: [dist],
+    args: ['--no-sandbox', '--window-size=1280,900'],
+  };
   let browser;
   try {
-    browser = await puppeteer.launch({
-      headless: false,
-      userDataDir: profile,
-      defaultViewport: null,
-      pipe: true,
-      enableExtensions: [dist],
-      args: ['--no-sandbox', '--window-size=1280,900'],
-    });
+    browser = await puppeteer.launch(options);
     const workerTarget = await browser.waitForTarget(
       (target) => target.type() === 'service_worker' && target.url().endsWith('/background.js'),
       { timeout: 30000 },
@@ -70,6 +71,46 @@ async function main() {
       await popup.close();
     }
     await checkOrchestrator(browser, origin, output);
+    await browser.close();
+    browser = null;
+    browser = await puppeteer.launch(options);
+    const restartedWorker = await browser.waitForTarget(
+      (target) => target.type() === 'service_worker' && target.url().endsWith('/background.js'),
+      { timeout: 30000 },
+    );
+    const restartedUrl = new URL(restartedWorker.url());
+    const restartedOrigin = restartedUrl.protocol + '//' + restartedUrl.host;
+    assert.equal(restartedOrigin, origin, 'Extension identity changed after restart');
+    const page = await browser.newPage();
+    await page.goto(restartedOrigin + '/orchestrator.html');
+    await page.waitForFunction(() => !document.querySelector('#new-project').disabled);
+    const persisted = await page.evaluate(async () => {
+      const store = await openOrchestratorStore();
+      try {
+        const projects = await store.projects();
+        const released = await store.task('github-first');
+        const queued = await store.task('github-second');
+        const recovered = await store.task('concurrency-task');
+        return {
+          projects: projects.length,
+          released: released.state,
+          verification: released.verification.method,
+          next: queued.state,
+          recovered: recovered.state,
+          history: recovered.sessionHistory.length,
+        };
+      } finally {
+        store.close();
+      }
+    });
+    assert.equal(persisted.projects, 3);
+    assert.equal(persisted.released, 'completed');
+    assert.equal(persisted.verification, 'github');
+    assert.equal(persisted.next, 'running');
+    assert.equal(persisted.recovered, 'running');
+    assert.equal(persisted.history, 1);
+    console.log('ORCHESTRATOR_RESTART ' + JSON.stringify(persisted));
+    await page.close();
   } finally {
     if (browser) await browser.close();
     fs.rmSync(profile, { recursive: true, force: true });
