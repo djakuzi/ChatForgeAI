@@ -302,6 +302,7 @@
       if (!$('#scheduler').contains(document.activeElement)) {
         $('#parallel-limit').value = data.config.limit;
         $('#start-delay').value = data.config.stagger / 1000;
+        resetUiFieldErrors($('#scheduler'));
       }
       render();
       renderHistory();
@@ -316,6 +317,8 @@
     }
   }
   function fillFields(settings) {
+    resetUiFieldErrors($('#profile-fields'));
+    $('#profile-error').textContent = '';
     $('#chat-message').value = settings.message;
     $('#chat-delay').value = settings.delay / 1000;
     $('#chat-limit').value = settings.maxIterations;
@@ -450,6 +453,8 @@
   });
   $('#inherit').addEventListener('change', () => {
     $('#profile-fields').disabled = $('#inherit').checked;
+    resetUiFieldErrors($('#profile-fields'));
+    $('#profile-error').textContent = '';
   });
   $('#preset').addEventListener('change', () => {
     const key = $('#preset').value;
