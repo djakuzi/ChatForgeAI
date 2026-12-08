@@ -57,8 +57,11 @@
     return wrapper;
   }
 
-  function notice(text = '') {
-    $('#notice').textContent = text;
+  function notice(text = '', tone = 'info') {
+    const context = selectedTask
+      ? orchestratorNode(selectedTask).name + ' · Шаг ' + selectedTask.step
+      : 'AI Orchestrator';
+    showUiNotice($('#notice'), text, tone, context);
   }
 
   function project() {
@@ -73,7 +76,7 @@
     try {
       await action();
     } catch (error) {
-      notice('Ошибка: ' + error.message);
+      notice('Ошибка: ' + error.message, 'error');
     } finally {
       busy = false;
       $('main').setAttribute('aria-busy', 'false');
@@ -451,7 +454,7 @@
     queueMicrotask(() => (revealingInvalid = false));
     const details = event.target.closest('details');
     if (details) details.open = true;
-    notice('Ошибка: ' + event.target.validationMessage);
+    notice('Проверьте поле: ' + event.target.validationMessage, 'error');
   }, true);
   $('#project-form').addEventListener('submit', (event) => {
     event.preventDefault();
@@ -674,7 +677,7 @@
   $('#auto-stop').addEventListener('click', () => {
     autoStop = true;
     abortAutoResponse?.();
-    notice('Остановка цепочки. Уже отправленный запрос не отменяется.');
+    notice('Остановка цепочки. Уже отправленный запрос не отменяется.', 'warning');
   });
   $('#auto-recover').addEventListener('click', () =>
     run(async () => {
@@ -692,7 +695,7 @@
     run(async () => {
       await store.checkPreflight(selectedTask.id, selectedTask.step);
       await refresh();
-      notice('CI одобренной ревизии подтверждён.');
+      notice('CI одобренной ревизии подтверждён.', 'success');
     }),
   );
 
@@ -702,7 +705,7 @@
       $('#prepared-prompt').value = orchestratorPrompt(task);
       try {
         await navigator.clipboard.writeText($('#prepared-prompt').value);
-        notice('Промпт скопирован.');
+        notice('Промпт скопирован.', 'success');
       } catch {
         $('#prepared-prompt').select();
         notice('Выделенный промпт можно скопировать вручную.');
@@ -725,7 +728,7 @@
           await chrome.windows.update(tab.windowId, { focused: true });
           return;
         } catch {
-          notice('Не удалось переключиться на существующую вкладку. Откройте её вручную.');
+          notice('Не удалось переключиться на существующую вкладку. Откройте её вручную.', 'error');
           return;
         }
       }
@@ -766,7 +769,7 @@
         { frameId: 0 },
       );
       if (!result?.ok) throw Error(result?.reason || 'Проверьте поле ввода вручную.');
-      notice('Черновик подготовлен. Проверьте текст и отправьте его самостоятельно.');
+      notice('Черновик подготовлен. Проверьте текст и отправьте его самостоятельно.', 'success');
     }),
   );
   $('#handoff-form').addEventListener('submit', (event) => {
@@ -897,7 +900,7 @@
       if (!field.value) return;
       try {
         await navigator.clipboard.writeText(field.value);
-        notice('Полный артефакт скопирован.');
+        notice('Полный артефакт скопирован.', 'success');
       } catch {
         field.focus();
         field.select();
@@ -916,5 +919,5 @@
     await refresh();
     $('#new-project').disabled = false;
   }
-  init().catch((error) => notice('Не удалось открыть хранилище: ' + error.message));
+  init().catch((error) => notice('Не удалось открыть хранилище: ' + error.message, 'error'));
 })();

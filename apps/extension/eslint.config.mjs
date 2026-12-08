@@ -22,6 +22,7 @@ export default [
         observeChatGptPage: 'readonly',
         createPopupView: 'readonly',
         applyTheme: 'readonly',
+        showUiNotice: 'readonly',
         chatRoute: 'readonly',
         sessionKey: 'readonly',
         activeMode: 'readonly',

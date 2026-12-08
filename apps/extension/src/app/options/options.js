@@ -45,7 +45,7 @@ async function load() {
   try {
     fill({ ...DEFAULTS, ...(await chrome.storage.local.get('settings')).settings });
   } catch {
-    notice.textContent = 'Не удалось загрузить настройки. Попробуйте открыть страницу снова.';
+    showUiNotice(notice, 'Не удалось загрузить настройки. Попробуйте открыть страницу снова.', 'error', 'Настройки', 'inline');
   }
 }
 form.addEventListener('change', (event) => {
@@ -54,7 +54,7 @@ form.addEventListener('change', (event) => {
 form.addEventListener('submit', async (event) => {
   event.preventDefault();
   clearErrors();
-  notice.textContent = '';
+  showUiNotice(notice, '', 'info', 'Настройки', 'inline');
   const settings = read();
   const invalid = Object.entries(messages).find(([name]) => {
     const field = form.elements[name];
@@ -80,20 +80,19 @@ form.addEventListener('submit', async (event) => {
   }
   const error = validateSettings(settings);
   if (error) {
-    notice.textContent = error;
+    showUiNotice(notice, error, 'error', 'Настройки', 'inline');
     return;
   }
   try {
     await chrome.storage.local.set({ settings });
-    notice.textContent =
-      'Сохранено. Тема обновлена; параметры автоматизации применятся при следующем запуске.';
+    showUiNotice(notice, 'Сохранено. Тема обновлена; параметры автоматизации применятся при следующем запуске.', 'success', 'Настройки', 'inline');
   } catch {
-    notice.textContent = 'Не удалось сохранить настройки. Попробуйте ещё раз.';
+    showUiNotice(notice, 'Не удалось сохранить настройки. Попробуйте ещё раз.', 'error', 'Настройки', 'inline');
   }
 });
 document.querySelector('#reset').addEventListener('click', () => {
   fill(DEFAULTS);
   clearErrors();
-  notice.textContent = 'Значения восстановлены. Нажмите «Сохранить настройки».';
+  showUiNotice(notice, 'Значения восстановлены. Нажмите «Сохранить настройки».', 'info', 'Настройки', 'inline');
 });
 load();

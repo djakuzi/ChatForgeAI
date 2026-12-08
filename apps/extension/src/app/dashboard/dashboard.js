@@ -49,7 +49,7 @@
     return node;
   }
   function message(text = '') {
-    $('#manager-notice').textContent = text;
+    showUiNotice($('#manager-notice'), text, 'error', 'Все чаты');
   }
   async function request(action, extra = {}) {
     const result = await chrome.runtime.sendMessage({ type: 'MANAGER', action, ...extra });
