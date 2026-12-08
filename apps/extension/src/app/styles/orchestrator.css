@@ -87,7 +87,8 @@
   color: var(--accent);
   border-color: var(--accent);
 }
-.orchestrator #artifact-output {
+.orchestrator #artifact-output,
+.orchestrator #original-task {
   max-height: 360px;
   overflow: auto;
   white-space: pre-wrap;
@@ -106,4 +107,15 @@
 }
 .orchestrator h3 {
   font-size: 15px;
+}
+.orchestrator-original {
+  margin: 12px 0;
+}
+.orchestrator-revision,
+.orchestrator-export-note {
+  overflow-wrap: anywhere;
+}
+.orchestrator-export-note {
+  color: var(--muted);
+  font-size: 13px;
 }

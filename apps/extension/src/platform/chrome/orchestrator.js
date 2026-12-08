@@ -93,11 +93,12 @@ function orchestratorStoreApi(db) {
   }
 
   async function saveTask(tx, task) {
+    const updated = { ...task, updatedAt: Date.now() };
     await Promise.all([
-      orchestratorRequest(tasks(tx).put(task)),
-      orchestratorRequest(summaries(tx).put(orchestratorSummary(task))),
+      orchestratorRequest(tasks(tx).put(updated)),
+      orchestratorRequest(summaries(tx).put(orchestratorSummary(updated))),
     ]);
-    return task;
+    return updated;
   }
 
   async function startNext(tx, projectId) {

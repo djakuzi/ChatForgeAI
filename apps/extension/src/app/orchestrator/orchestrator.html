@@ -116,6 +116,12 @@
           <h2 id="task-heading">Задача</h2>
           <p id="task-state" role="status"></p>
           <p id="task-reason"></p>
+          <p id="task-metrics"></p>
+          <p id="task-revision" class="orchestrator-revision"></p>
+          <details class="orchestrator-original">
+            <summary>Исходная задача</summary>
+            <pre id="original-task"></pre>
+          </details>
           <div id="task-workflow" class="orchestrator-workflow"></div>
           <form id="handoff-form" hidden>
             <div class="field">
@@ -183,7 +189,14 @@
             <pre id="artifact-output"></pre>
           </section>
           <p id="verification-report" hidden></p>
+          <p class="orchestrator-export-note">
+            Отчёт содержит исходные инструкции, ссылки на чаты и полные артефакты. Сохраняйте его
+            только в доверенном месте.
+          </p>
           <div class="manager-actions orchestrator-history-heading">
+            <button id="export-report" class="button button-secondary" type="button">
+              Экспорт отчёта JSON
+            </button>
             <button id="cancel-task" class="button button-secondary" type="button">
               Остановить локально
             </button>

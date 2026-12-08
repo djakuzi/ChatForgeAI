@@ -245,6 +245,12 @@
     $('#task-heading').textContent = 'Задача ' + task.order;
     $('#task-state').textContent = statuses[task.state] + ' · ' + node.name + ' · Шаг ' + task.step;
     $('#task-reason').textContent = task.reason || '';
+    $('#original-task').textContent = task.prompt;
+    $('#task-metrics').textContent =
+      'Артефактов: ' + task.artifacts.length +
+      ' · Исправлений: ' + task.reviews +
+      ' · Ротаций: ' + task.rotations;
+    $('#task-revision').textContent = task.revision ? 'Ревизия: ' + task.revision : '';
     const workflow = $('#task-workflow');
     workflow.replaceChildren();
     for (const agent of task.config.workflow) {
@@ -290,7 +296,11 @@
     select.replaceChildren();
     for (const [index, artifact] of task.artifacts.entries()) {
       select.append(
-        selectOption(index, artifact.step + ' · ' + artifact.agentId + ' · ' + artifact.status),
+        selectOption(
+          index,
+          artifact.step + ' · ' + artifact.agentId + ' · ' + artifact.status +
+            (artifact.source === 'operator' ? ' · оператор' : ''),
+        ),
       );
     }
     select.value = changed ? String(task.artifacts.length - 1) : before;
@@ -484,6 +494,24 @@
       await store.removeTask(selectedTask.id);
       selectedTask = null;
       await refresh();
+    }),
+  );
+  $('#export-report').addEventListener('click', () =>
+    run(async () => {
+      const task = await store.task(selectedTask.id);
+      const url = URL.createObjectURL(
+        new Blob([orchestratorReport(task)], { type: 'application/json' }),
+      );
+      const link = element('a');
+      link.href = url;
+      link.download = 'orchestrator-task-' + task.order + '.json';
+      document.body.append(link);
+      try {
+        link.click();
+      } finally {
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
     }),
   );
   $('#artifact-select').addEventListener('change', renderArtifact);

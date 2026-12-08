@@ -8,7 +8,7 @@ const model = vm.runInNewContext(
     '\n({' +
     'orchestratorDefaultWorkflow, orchestratorProject, orchestratorTask, orchestratorNext, ' +
     'orchestratorStart, orchestratorAccept, orchestratorReplaceSession, orchestratorPrompt, ' +
-    'orchestratorRecover' +
+    'orchestratorRecover, orchestratorReport' +
     '})',
 );
 
@@ -211,4 +211,29 @@ test('recovery cannot restart failed tasks or bypass execution budgets', () => {
     () => model.orchestratorRecover(start(), 'reject_release', 'Not published'),
     /not applicable/,
   );
+});
+
+test('prompt bounds artifact context and retains full results in the report', () => {
+  const p = project();
+  const task = model.orchestratorStart(model.orchestratorTask(p, 't', 'Original request'));
+  task.artifacts = Array.from({ length: 10 }, (_, index) => ({
+    step: index + 1,
+    agentId: 'agent-' + index,
+    status: 'COMPLETE',
+    output: 'x'.repeat(16000),
+  }));
+  const prompt = model.orchestratorPrompt(task);
+  const context = JSON.parse(prompt.split('Context (JSON):\n')[1]);
+  assert.equal(context.artifacts.length, 10);
+  assert.equal(
+    context.artifacts.reduce((sum, item) => sum + item.output.length, 0),
+    40000,
+  );
+  assert.equal(context.artifacts.every((item) => item.truncated), true);
+  assert.equal(context.task, 'Original request');
+  const report = JSON.parse(model.orchestratorReport(task, 123));
+  assert.equal(report.version, 1);
+  assert.equal(report.exportedAt, 123);
+  assert.equal(report.task.artifacts[0].output.length, 16000);
+  assert.equal(report.task.prompt, 'Original request');
 });
