@@ -108,6 +108,35 @@ module.exports = async function checkOrchestrator(browser, origin, output) {
       document.querySelector('#agent-editor').scrollIntoView({ block: 'center' });
     });
     await page.screenshot({ path: path.join(output, 'orchestrator-agent-editor.png') });
+    for (const width of [320, 375, 768, 901, 1200]) {
+      await client.send('Emulation.setDeviceMetricsOverride', {
+        width,
+        height: 800,
+        deviceScaleFactor: 1,
+        mobile: false,
+      });
+      const geometry = await page.evaluate(() => {
+        const name = document.querySelector('.agent-name');
+        const original = name.textContent;
+        name.textContent = 'LongRoleName'.repeat(8);
+        const result = {
+          width: document.documentElement.scrollWidth,
+          viewport: innerWidth,
+          transitionVisible:
+            getComputedStyle(document.querySelector('.agent-transition')).display !== 'none',
+        };
+        name.textContent = original;
+        return result;
+      });
+      assert.ok(geometry.width <= width + 1, JSON.stringify(geometry));
+      assert.equal(geometry.transitionVisible, true);
+      assert.equal(geometry.viewport, width);
+      if (width === 375) {
+        await page.$eval('#agent-editor', (editor) => editor.scrollIntoView({ block: 'center' }));
+        await page.screenshot({ path: path.join(output, 'orchestrator-agent-narrow.png') });
+      }
+    }
+    await client.send('Emulation.clearDeviceMetricsOverride');
     const saveReady = await page.evaluate(() => {
       const form = document.querySelector('#project-form');
       const button = form.querySelector('button[type="submit"]');
@@ -279,6 +308,36 @@ module.exports = async function checkOrchestrator(browser, origin, output) {
     await page.waitForFunction(() =>
       document.querySelector('#task-state').textContent.includes('Planner'),
     );
+    for (const width of [320, 375, 768, 901, 1024, 1200]) {
+      await client.send('Emulation.setDeviceMetricsOverride', {
+        width,
+        height: 800,
+        deviceScaleFactor: 1,
+        mobile: false,
+      });
+      const geometry = await page.evaluate(() => {
+        const role = document.querySelector('#task-workflow span');
+        const original = role.textContent;
+        role.textContent = 'LongRoleName'.repeat(8);
+        const result = {
+          width: document.documentElement.scrollWidth,
+          viewport: innerWidth,
+          detail: document.querySelector('#task-detail').getBoundingClientRect().right,
+        };
+        role.textContent = original;
+        return result;
+      });
+      assert.ok(
+        geometry.width <= width + 1 && geometry.detail <= width + 1,
+        JSON.stringify(geometry),
+      );
+      assert.equal(geometry.viewport, width);
+      if (width === 375) {
+        await page.$eval('#task-detail', (detail) => detail.scrollIntoView({ block: 'start' }));
+        await page.screenshot({ path: path.join(output, 'orchestrator-task-narrow.png') });
+      }
+    }
+    await client.send('Emulation.clearDeviceMetricsOverride');
     const concurrency = await page.evaluate(async () => {
       const firstStore = await openOrchestratorStore();
       const secondStore = await openOrchestratorStore();
