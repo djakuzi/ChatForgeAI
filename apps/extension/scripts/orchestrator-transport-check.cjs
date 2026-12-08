@@ -232,6 +232,99 @@ module.exports = async function checkDraftTransport(dist) {
       (await ui.$eval('#prepared-prompt', (field) => field.value)).includes(rotated.checkpoint),
     );
     console.log('ORCHESTRATOR_ROTATION_UI ' + JSON.stringify({ options, ...rotated }));
+
+    const handoffs = [
+      ['manager', 'COMPLETE', 'Manager acceptance criteria'],
+      ['planner', 'COMPLETE', 'Planner implementation plan'],
+      ['developer', 'COMPLETE', 'Developer first revision', { revision: 'first-revision' }],
+      ['reviewer', 'CHANGES_REQUIRED', 'Reviewer requires missing regression test'],
+      ['developer', 'COMPLETE', 'Developer corrected revision', { revision: 'fixed-revision' }],
+      ['reviewer', 'APPROVED', 'Reviewer approves corrected SHA', { revision: 'fixed-revision' }],
+      ['release', 'RELEASED', 'Release agent reports publication', { revision: 'fixed-revision' }],
+    ];
+    let step = 2;
+    let previousOutput = rotated.checkpoint;
+    for (const [agentId, status, output, extra] of handoffs) {
+      const currentPrompt = await ui.$eval('#prepared-prompt', (field) => field.value);
+      assert.ok(currentPrompt.includes(previousOutput), 'Missing previous role handoff');
+      assert.ok(currentPrompt.includes('"agentId":"' + agentId + '"'));
+      const envelope = JSON.stringify({
+        version: 1,
+        taskId: 'draft-e2e-task',
+        step,
+        agentId,
+        status,
+        output,
+        ...extra,
+      });
+      await ui.$eval(
+        '#handoff-result',
+        (field, value) => (field.value = value),
+        envelope,
+      );
+      await ui.click('#handoff-form button[type="submit"]');
+      step++;
+      await ui.waitForFunction(
+        (expected) =>
+          document.querySelector('#task-state').textContent.endsWith('Шаг ' + expected) &&
+          document.querySelector('main').getAttribute('aria-busy') === 'false',
+        { timeout: 10000 },
+        step,
+      );
+      previousOutput = output;
+    }
+    assert.equal(await ui.$eval('#verification-form', (form) => form.hidden), false);
+    const beforeVerification = await ui.evaluate(async () => {
+      const store = await openOrchestratorStore();
+      try {
+        const task = await store.task('draft-e2e-task');
+        const queued = await store.task('rotation-queued');
+        return { state: task.state, queued: queued.state, revision: task.approvedRevision };
+      } finally {
+        store.close();
+      }
+    });
+    assert.deepEqual(beforeVerification, {
+      state: 'awaiting_verification',
+      queued: 'queued',
+      revision: 'fixed-revision',
+    });
+    await ui.type('#release-evidence', 'Fixture-only manual release evidence');
+    await ui.click('#verify-release');
+    await ui.waitForFunction(
+      () =>
+        document.querySelector('#original-task').textContent === 'Queued follow-up' &&
+        document.querySelector('main').getAttribute('aria-busy') === 'false',
+      { timeout: 10000 },
+    );
+    const lifecycle = await ui.evaluate(async () => {
+      const store = await openOrchestratorStore();
+      try {
+        const task = await store.task('draft-e2e-task');
+        const queued = await store.task('rotation-queued');
+        return {
+          state: task.state,
+          reviews: task.reviews,
+          revision: task.approvedRevision,
+          evidence: task.verification.evidence,
+          statuses: task.artifacts.map((artifact) => artifact.status),
+          next: queued.state,
+          nextAgent: queued.agentId,
+          nextArtifacts: queued.artifacts.length,
+        };
+      } finally {
+        store.close();
+      }
+    });
+    assert.equal(lifecycle.state, 'completed');
+    assert.equal(lifecycle.reviews, 1);
+    assert.equal(lifecycle.revision, 'fixed-revision');
+    assert.equal(lifecycle.evidence, 'Fixture-only manual release evidence');
+    assert.deepEqual(lifecycle.statuses, ['CONTEXT_LIMIT', ...handoffs.map((item) => item[1])]);
+    assert.equal(lifecycle.next, 'running');
+    assert.equal(lifecycle.nextAgent, 'manager');
+    assert.equal(lifecycle.nextArtifacts, 0);
+    console.log('ORCHESTRATOR_LIFECYCLE_UI ' + JSON.stringify(lifecycle));
   } finally {
     if (browser) await browser.close();
     fs.rmSync(temp, { recursive: true, force: true });
