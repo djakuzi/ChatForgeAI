@@ -9,6 +9,9 @@ let tabId,
   globalSettings = {},
   profiles = {},
   tempProfiles = {},
+  smartAttempts = {},
+  runMode = null,
+  reviewAttemptId = null,
   currentRoute = null,
   settings = { ...DEFAULTS };
 const $ = (s) => document.querySelector(s);
@@ -17,7 +20,10 @@ function resolveSettings() {
   const profile = profileKey?.startsWith('tab:') ? tempProfiles[profileKey] : profiles[profileKey];
   const override =
     profileKey?.startsWith('tab:') && profile?.route !== currentRoute ? null : profile?.settings;
-  return automationSettings(globalSettings, override);
+  return automationSettings(globalSettings, {
+    ...override,
+    ...(runMode ? { automationMode: runMode } : {}),
+  });
 }
 function render(status) {
   if (!status) throw Error('Нет ответа контроллера');
@@ -27,11 +33,33 @@ function render(status) {
     logs: status.logs ? status.logs.slice(-40) : same ? latest?.logs || [] : [],
   };
   if (status?.route) {
+    if (currentRoute !== status.route) {
+      runMode = null;
+      $('#review-ack').checked = false;
+      $('#review-result').textContent = '';
+    }
     currentRoute = status.route;
     profileKey = sessionKey(currentRoute, tabId);
     settings = resolveSettings();
   }
-  view.render(latest, busy, settings);
+  const record = smartAttempts[profileKey];
+  const reserved = record?.state === 'reserved';
+  const nextReviewId = reserved ? record.attemptId : null;
+  if (nextReviewId !== reviewAttemptId) {
+    reviewAttemptId = nextReviewId;
+    $('#review-ack').checked = false;
+    $('#review-result').textContent = '';
+  }
+  const review = Boolean(
+    latest.mode === 'stopped' &&
+    profileKey?.startsWith('chat:') &&
+    (reserved || (latest.attemptUncertain && latest.settings?.automationMode === 'smart')),
+  );
+  view.render(
+    { ...latest, smartReview: review, attemptUncertain: latest.attemptUncertain || reserved },
+    busy,
+    settings,
+  );
 }
 function fail(message) {
   latest = null;
@@ -74,9 +102,10 @@ async function command(type, extra = {}) {
   }
 }
 async function init() {
-  const stored = await chrome.storage.local.get(['settings', 'chatProfiles']);
+  const stored = await chrome.storage.local.get(['settings', 'chatProfiles', 'smartAttempts']);
   globalSettings = stored.settings || {};
   profiles = stored.chatProfiles || {};
+  smartAttempts = stored.smartAttempts || {};
   tempProfiles = (await chrome.storage.session.get('manager')).manager?.tempProfiles || {};
   settings = { ...DEFAULTS, ...globalSettings };
   applyTheme(settings.theme);
@@ -100,6 +129,40 @@ async function init() {
     fail('Не удалось подключиться к странице. Обновите её и откройте расширение снова.');
   }
 }
+$('#run-mode').addEventListener('change', () => {
+  if (busy || latest?.mode !== 'stopped') return;
+  runMode = $('#run-mode').value;
+  settings = resolveSettings();
+  render(latest);
+});
+$('#review-ack').addEventListener('change', () => {
+  if (latest) render(latest);
+});
+$('#review-confirm').addEventListener('click', async () => {
+  if (busy || latest?.mode !== 'stopped' || !$('#review-ack').checked) return;
+  const route = currentRoute;
+  requestVersion++;
+  busy = true;
+  $('#review-result').textContent = '';
+  render(latest);
+  try {
+    const result = await send('SMART_REVIEW_ATTEMPT', {
+      expectedRoute: route,
+      acknowledged: true,
+      expectedAttemptId: reviewAttemptId,
+    });
+    if (!result?.ok) throw Error(result?.reason || 'Не удалось проверить отправку.');
+    smartAttempts = (await chrome.storage.local.get('smartAttempts')).smartAttempts || {};
+    const status = await send('STATUS', { logLimit: 40 });
+    $('#review-ack').checked = false;
+    busy = false;
+    render(status);
+  } catch (error) {
+    busy = false;
+    if (latest) render(latest);
+    $('#review-result').textContent = error.message || 'Не удалось проверить отправку.';
+  }
+});
 $('#start').addEventListener('click', () =>
   command('START', { settings, expectedRoute: currentRoute }),
 );
@@ -130,7 +193,11 @@ chrome.storage.onChanged.addListener((changes, area) => {
       JSON.stringify(tempProfiles[profileKey]) !== JSON.stringify(next[profileKey]);
     tempProfiles = next;
     if (!changed) return;
-  } else if (area === 'local' && (changes.settings || changes.chatProfiles)) {
+  } else if (
+    area === 'local' &&
+    (changes.settings || changes.chatProfiles || changes.smartAttempts)
+  ) {
+    if (changes.smartAttempts) smartAttempts = changes.smartAttempts.newValue || {};
     if (changes.settings) globalSettings = changes.settings.newValue || {};
     if (changes.chatProfiles) profiles = changes.chatProfiles.newValue || {};
   } else return;

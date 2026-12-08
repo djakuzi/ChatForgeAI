@@ -45,12 +45,30 @@
           aria-label="Отправки"
           hidden
         ></progress>
+        <div class="field popup-mode" id="run-mode-field">
+          <label for="run-mode">Режим следующего запуска</label>
+          <select id="run-mode" disabled>
+            <option value="classic">Классический</option>
+            <option value="smart">Автономный · Smart Task</option>
+          </select>
+        </div>
         <div class="run-actions">
           <button class="button button-primary" id="start" type="button" disabled>Запустить</button>
           <button class="button button-primary" id="pause" type="button" hidden>Пауза</button>
           <button class="button button-secondary" id="stop" type="button" hidden>Остановить</button>
         </div>
         <p id="confidence" class="status-note"></p>
+        <div id="review-attempt" class="attempt-review" hidden>
+          <p>Проверьте последнее сообщение в чате. Проверка не отправляет сообщение повторно.</p>
+          <label class="review-check">
+            <input id="review-ack" type="checkbox" />
+            <span>Я проверил предыдущую отправку</span>
+          </label>
+          <button id="review-confirm" class="button button-secondary" type="button" disabled>
+            Отметить проверенной
+          </button>
+          <p id="review-result" role="status" class="status-note"></p>
+        </div>
       </section>
 
       <div class="popup-scroll" tabindex="0" role="region" aria-label="Параметры и диагностика">
@@ -61,7 +79,7 @@
           </div>
           <dl class="parameter-list">
             <div>
-              <dt>Сообщение</dt>
+              <dt id="param-message-label">Сообщение</dt>
               <dd id="param-message"></dd>
             </div>
             <div>

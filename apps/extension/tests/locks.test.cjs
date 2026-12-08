@@ -72,3 +72,67 @@ test('serializes competing tabs, moves and releases leases', async () => {
   await call(1, 'LOCK_RELEASE', null, 'a');
   assert.equal((await call(2, 'LOCK_ACQUIRE', 'chat:z', 'b')).ok, true);
 });
+
+test('Smart Task durable journal survives worker restart and forbids replay of a reviewed turn', async () => {
+  const local = { managerConfig: { limit: 3 } };
+  const session = {};
+  const storage = (data) => ({
+    get: async () => structuredClone(data),
+    set: async (value) => Object.assign(data, structuredClone(value)),
+  });
+  let listeners;
+  function boot() {
+    listeners = [];
+    const chrome = {
+      storage: { local: storage(local), session: storage(session) },
+      runtime: { onMessage: { addListener: (fn) => listeners.push(fn) } },
+      tabs: { onRemoved: { addListener() {} } },
+    };
+    const source = ['src/core/sessions/model.js', 'src/platform/chrome/background.js']
+      .map((file) => fs.readFileSync(file, 'utf8'))
+      .join('\n');
+    vm.runInNewContext(source, { chrome, URL });
+  }
+  const sender = { tab: { id: 1, url: 'https://chatgpt.com/c/abc' }, frameId: 0 };
+  const call = (type, extra = {}, from = sender) =>
+    new Promise((resolve) => {
+      for (const listener of listeners) {
+        if (listener({ type, key: 'chat:abc', token: 'a', ...extra }, from, resolve)) break;
+      }
+    });
+  const first = { attemptId: 'attempt-1', turnKey: 'turn-1' };
+  boot();
+  assert.equal((await call('LOCK_ACQUIRE')).ok, true);
+  assert.equal((await call('SMART_ATTEMPT_RESERVE', first)).ok, true);
+  assert.equal(local.smartAttempts['chat:abc'].state, 'reserved');
+  assert.equal((await call('SMART_ATTEMPT_RESERVE', first)).ok, false);
+  assert.equal((await call('SMART_ATTEMPT_RESERVE', { ...first, key: 'chat:other' })).ok, false);
+  boot();
+  assert.equal((await call('SMART_ATTEMPT_CHECK')).uncertain, true);
+  assert.equal((await call('SMART_ATTEMPT_REVIEW')).ok, false);
+  assert.equal((await call('SMART_ATTEMPT_REVIEW', { acknowledged: true })).ok, false);
+  assert.equal(
+    (await call('SMART_ATTEMPT_REVIEW', { acknowledged: true, expectedAttemptId: 'stale' })).ok,
+    false,
+  );
+  assert.equal(
+    (await call('SMART_ATTEMPT_REVIEW', { acknowledged: true, expectedAttemptId: first.attemptId }))
+      .ok,
+    true,
+  );
+  assert.equal(local.smartAttempts['chat:abc'].state, 'reviewed');
+  assert.equal((await call('SMART_ATTEMPT_RESERVE', first)).ok, false);
+  const second = { attemptId: 'attempt-2', turnKey: 'turn-2' };
+  assert.equal((await call('SMART_ATTEMPT_RESERVE', second)).ok, true);
+  assert.equal((await call('SMART_ATTEMPT_CONFIRM', first)).ok, false);
+  assert.equal((await call('SMART_ATTEMPT_CONFIRM', second)).ok, true);
+  assert.equal(local.smartAttempts['chat:abc'].state, 'confirmed');
+  assert.equal((await call('SMART_ATTEMPT_CHECK')).ok, true);
+  assert.equal((await call('SMART_ATTEMPT_RESERVE', second)).ok, false);
+  assert.deepEqual(Object.keys(local.smartAttempts['chat:abc']).sort(), [
+    'at',
+    'attemptId',
+    'state',
+    'turnKey',
+  ]);
+});

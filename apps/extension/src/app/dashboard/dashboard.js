@@ -69,7 +69,10 @@
     const session = data.sessions[tab.id];
     if (!session) return 'ready';
     if (session.route !== tab.route && !activeMode(session.mode)) return 'ready';
-    if (session.mode === 'stopped' && /стоп-слово|лимит отправок/i.test(session.reason || ''))
+    if (
+      session.mode === 'stopped' &&
+      /стоп-слово|лимит отправок|TASK_COMPLETED/i.test(session.reason || '')
+    )
       return 'complete';
     return session.mode;
   }
@@ -86,7 +89,13 @@
       !permission ||
       !ids.some((tab) => ['ready', 'stopped', 'complete'].includes(mode(tab)));
     $('#pause-selected').disabled = busy || !ids.some((tab) => mode(tab) === 'running');
-    $('#resume-selected').disabled = busy || !ids.some((tab) => mode(tab) === 'paused');
+    $('#resume-selected').disabled =
+      busy ||
+      !ids.some(
+        (tab) =>
+          mode(tab) === 'paused' &&
+          (!data.sessions[tab.id]?.smartHold || data.sessions[tab.id]?.canResume),
+      );
     $('#stop-selected').disabled =
       busy || !ids.some((tab) => activeMode(mode(tab)) || mode(tab) === 'queued');
     $('#stop-all').disabled =
@@ -137,8 +146,13 @@
         : session?.reason || session?.phase || 'Запустите наблюдение за следующей генерацией.',
       'chat-detail',
     );
+    if (state === 'running' && session?.smartWaiting) {
+      const wait = session.smartWaiting;
+      const time = new Date(wait.dueAt).toLocaleTimeString('ru-RU', { hour12: false });
+      detail.textContent = `Ожидание события · проверка ${wait.check}/${wait.limit} в ${time}`;
+    }
     if (session?.attemptUncertain)
-      detail.textContent += ' Отправка не подтверждена; проверьте чат.';
+      detail.textContent += ' Отправка не подтверждена; проверьте чат через Popup.';
     const count =
       activeMode(state) || state === 'complete' || state === 'stopped'
         ? session?.iterations || 0
@@ -158,12 +172,14 @@
     progress.setAttribute('aria-label', 'Подтверждённые отправки');
     const parameters = element(
       'p',
-      'Следующий запуск: ' +
-        settings.message +
-        ' · ' +
-        settings.delay / 1000 +
-        ' сек. · ' +
-        settings.stopWord,
+      settings.automationMode === 'smart'
+        ? 'Следующий запуск: Smart Task · ' + settings.maxIterations + ' отправок'
+        : 'Следующий запуск: ' +
+            settings.message +
+            ' · ' +
+            settings.delay / 1000 +
+            ' сек. · ' +
+            settings.stopWord,
       'chat-parameters',
     );
     const footer = element('div', undefined, 'chat-footer');
@@ -174,7 +190,11 @@
       true,
     );
     primary.disabled =
-      busy || state === 'queued' || state === 'starting' || (!permission && !activeMode(state));
+      busy ||
+      state === 'queued' ||
+      state === 'starting' ||
+      (!permission && !activeMode(state)) ||
+      Boolean(state === 'paused' && session?.smartHold && !session.canResume);
     const stop = button('Стоп', () => action('STOP', [tab.id]));
     stop.disabled = busy || (!activeMode(state) && state !== 'queued');
     footer.append(
@@ -317,7 +337,23 @@
       }
     }
   }
+  function syncSmartFields() {
+    const hidden = $('#chat-mode').value !== 'smart';
+    $('#chat-smart-fields').hidden = hidden;
+    for (const field of $('#chat-smart-fields').querySelectorAll('input, textarea'))
+      field.disabled = hidden;
+  }
   function fillFields(settings) {
+    settings = automationSettings(data.settings, settings);
+    $('#chat-mode').value = settings.automationMode;
+    $('#chat-guidance').value = settings.smartGuidance;
+    $('#chat-wait-initial').value = settings.smartWaitInitial;
+    $('#chat-wait-max').value = settings.smartWaitMax;
+    $('#chat-wait-checks').value = settings.smartWaitChecks;
+    $('#chat-wait-minutes').value = settings.smartWaitMinutes;
+    $('#chat-error-retries').value = settings.smartErrorRetries;
+    $('#chat-clarifications').value = settings.smartClarifications;
+    syncSmartFields();
     resetUiFieldErrors($('#profile-fields'));
     $('#profile-error').textContent = '';
     $('#chat-message').value = settings.message;
@@ -329,6 +365,14 @@
   }
   function readFields() {
     return automationSettings(data.settings, {
+      automationMode: $('#chat-mode').value,
+      smartGuidance: $('#chat-guidance').value,
+      smartWaitInitial: Number($('#chat-wait-initial').value),
+      smartWaitMax: Number($('#chat-wait-max').value),
+      smartWaitChecks: Number($('#chat-wait-checks').value),
+      smartWaitMinutes: Number($('#chat-wait-minutes').value),
+      smartErrorRetries: Number($('#chat-error-retries').value),
+      smartClarifications: Number($('#chat-clarifications').value),
       message: $('#chat-message').value,
       delay: Math.round(Number($('#chat-delay').value) * 1000),
       maxIterations: Number($('#chat-limit').value),
@@ -452,6 +496,7 @@
       message(error.message);
     }
   });
+  $('#chat-mode').addEventListener('change', syncSmartFields);
   $('#inherit').addEventListener('change', () => {
     $('#profile-fields').disabled = $('#inherit').checked;
     resetUiFieldErrors($('#profile-fields'));

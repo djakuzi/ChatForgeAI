@@ -20,6 +20,9 @@ write(
     'src/integrations/chatgpt/observer.js',
     'src/core/automation/turn.js',
     'src/core/automation/policy.js',
+    'src/core/automation/smart/prompts.js',
+    'src/core/automation/smart/protocol.js',
+    'src/core/automation/smart/state-machine.js',
     'src/core/automation/controller.js',
   ]
     .map(read)

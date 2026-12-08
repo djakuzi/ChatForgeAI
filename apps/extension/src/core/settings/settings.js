@@ -1,5 +1,13 @@
 'use strict';
 var DEFAULTS = Object.freeze({
+  automationMode: 'classic',
+  smartGuidance: '',
+  smartWaitInitial: 15,
+  smartWaitMax: 120,
+  smartWaitChecks: 5,
+  smartWaitMinutes: 10,
+  smartErrorRetries: 2,
+  smartClarifications: 1,
   message: 'Дальше',
   delay: 3000,
   stopWord: 'TASK_COMPLETED',
@@ -13,6 +21,23 @@ var DEFAULTS = Object.freeze({
 });
 function validateSettings(input) {
   const s = { ...DEFAULTS, ...input };
+  if (!['classic', 'smart'].includes(s.automationMode)) return 'Некорректный режим автоматизации';
+  if (typeof s.smartGuidance !== 'string' || s.smartGuidance.length > 4000)
+    return 'Дополнительные инструкции Smart Task: не более 4000 символов';
+  const ranges = {
+    smartWaitInitial: [5, 600],
+    smartWaitMax: [5, 600],
+    smartWaitChecks: [1, 20],
+    smartWaitMinutes: [1, 60],
+    smartErrorRetries: [0, 5],
+    smartClarifications: [0, 3],
+  };
+  for (const [key, [min, max]] of Object.entries(ranges)) {
+    if (!Number.isInteger(s[key]) || s[key] < min || s[key] > max)
+      return 'Некорректные лимиты Smart Task';
+  }
+  if (s.smartWaitInitial > s.smartWaitMax)
+    return 'Начальный интервал не может превышать максимальный';
   if (
     typeof s.message !== 'string' ||
     !s.message.trim() ||
