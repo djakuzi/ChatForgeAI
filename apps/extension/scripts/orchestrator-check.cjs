@@ -1,4 +1,4 @@
-/* global indexedDB, document, chrome, openOrchestratorStore, innerWidth, HTMLAnchorElement */
+/* global indexedDB, document, chrome, openOrchestratorStore, innerWidth, innerHeight, getComputedStyle, HTMLAnchorElement */
 'use strict';
 
 const assert = require('node:assert/strict');
@@ -16,13 +16,41 @@ module.exports = async function checkOrchestrator(browser, origin, output) {
     await page.type('#project-name', 'Orchestrator fixture');
     await page.type('#project-route', 'https://chatgpt.com/g/fixture/project?source=sidebar');
     await page.type('#project-context', 'Fixture instructions and AGENTS.md');
+    assert.equal(await page.$eval('.orchestrator-agent', (roles) => roles.length), 5);
+    assert.equal(await page.$eval('.orchestrator-agent[open]', (roles) => roles.length), 0);
+    await page.click('[data-agent-id="manager"] > summary');
+    await page.click('[data-agent-id="planner"] > summary');
+    assert.equal(await page.$eval('.orchestrator-agent[open]', (roles) => roles.length), 1);
+    await page.click('#membership');
+    await page.click('#project-form button[type="submit"]');
+    await page.waitForFunction(
+      () => document.querySelector('[data-agent-id="manager"]').open &&
+        document.querySelector('#notice').getAttribute('role') === 'alert',
+    );
+    const feedback = await page.evaluate(() => {
+      const box = document.querySelector('.ui-notice');
+      document.querySelector('#membership').scrollIntoView({ block: 'center' });
+      const rect = box.getBoundingClientRect();
+      return {
+        visible: !box.hidden && rect.top >= 0 && rect.bottom <= innerHeight,
+        fixed: getComputedStyle(box).position === 'fixed',
+        count: document.querySelectorAll('.orchestrator-agent[open]').length,
+      };
+    });
+    assert.deepEqual(feedback, { visible: true, fixed: true, count: 1 });
+    await page.click('.ui-notice-close');
+    assert.equal(await page.$eval('.ui-notice', (box) => box.hidden), true);
+    await page.screenshot({ path: path.join(output, 'orchestrator-agent-editor.png') });
     await page.evaluate(() => {
       for (const [index, input] of document.querySelectorAll('[data-chat-url]').entries()) {
         input.value = 'https://chatgpt.com/g/fixture/c/' + index;
         input.dispatchEvent(new Event('input', { bubbles: true }));
       }
     });
-    await page.click('#membership');
+    assert.equal(
+      await page.$eval('.agent-chat-state[data-assigned="true"]', (roles) => roles.length),
+      5,
+    );
     await page.click('#project-form button[type="submit"]');
     await page.waitForFunction(
       () => document.querySelector('#project-title').textContent === 'Orchestrator fixture',

@@ -334,3 +334,17 @@
     padding-inline: 8px;
   }
 }
+
+.orchestrator #project-editor:not([hidden]) ~ #project-view {
+  display: none;
+}
+.orchestrator #task-detail:not([data-state='failed']) #task-reason:not(:empty) {
+  border-color: var(--warning);
+  background: var(--warning-bg);
+  color: var(--warning);
+}
+.orchestrator #project-form input,
+.orchestrator #project-form textarea,
+.orchestrator #project-form select {
+  scroll-margin-block: 72px;
+}

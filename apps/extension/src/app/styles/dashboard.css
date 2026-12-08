@@ -283,7 +283,8 @@
   gap: 4px;
 }
 .workspace-nav a,
-.workspace-nav .button {
+.workspace-nav .button,
+.workspace-nav [aria-current='page'] {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -443,7 +444,8 @@
     flex-wrap: wrap;
   }
   .workspace-nav a,
-  .workspace-nav .button {
+  .workspace-nav .button,
+  .workspace-nav [aria-current='page'] {
     width: auto;
   }
 }

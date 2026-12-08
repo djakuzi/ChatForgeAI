@@ -58,9 +58,11 @@
   }
 
   function notice(text = '', tone = 'info') {
-    const context = selectedTask
-      ? orchestratorNode(selectedTask).name + ' · Шаг ' + selectedTask.step
-      : 'AI Orchestrator';
+    const context = !$('#project-editor').hidden
+      ? $('#editor-title').textContent
+      : selectedTask
+        ? orchestratorNode(selectedTask).name + ' · Шаг ' + selectedTask.step
+        : 'AI Orchestrator';
     showUiNotice($('#notice'), text, tone, context);
   }
 
@@ -106,7 +108,9 @@
 
   function renderRoles() {
     const container = $('#agent-editor');
+    const expandedId = container.querySelector('details[open]')?.dataset.agentId;
     container.replaceChildren();
+    const updateSummaries = [];
     for (const [index, agent] of draftNodes.entries()) {
       const card = element('details', undefined, 'orchestrator-agent');
       card.dataset.agentId = agent.id;
@@ -132,6 +136,7 @@
           })
           .join(' · ');
       }
+      updateSummaries.push(updateSummary);
       updateSummary();
       summary.append(
         element('span', String(index + 1), 'agent-order'),
@@ -148,7 +153,7 @@
       name.required = true;
       name.addEventListener('input', () => {
         agent.name = name.value;
-        updateSummary();
+        for (const update of updateSummaries) update();
       });
       const chat = element('input');
       chat.value = agent.chatUrl || '';
@@ -217,6 +222,7 @@
       body.append(actions);
       card.append(body);
       container.append(card);
+      if (agent.id === expandedId) card.open = true;
     }
     $('#add-agent').disabled = draftNodes.length >= 30;
   }
@@ -306,6 +312,7 @@
     const task = selectedTask;
     $('#task-detail').hidden = !task;
     if (!task) return;
+    $('#task-detail').dataset.state = task.state;
     const node = orchestratorNode(task);
     const changed =
       previous?.id !== task.id || previous?.step !== task.step || previous?.state !== task.state;
