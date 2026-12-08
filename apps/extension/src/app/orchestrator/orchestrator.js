@@ -57,13 +57,13 @@
     return wrapper;
   }
 
-  function notice(text = '', tone = 'info') {
+  function notice(text = '', tone = 'info', contextOverride) {
     const context = !$('#project-editor').hidden
       ? $('#editor-title').textContent
       : selectedTask
         ? orchestratorNode(selectedTask).name + ' · Шаг ' + selectedTask.step
         : 'AI Orchestrator';
-    showUiNotice($('#notice'), text, tone, context);
+    showUiNotice($('#notice'), text, tone, contextOverride || context);
   }
 
   function project() {
@@ -228,6 +228,7 @@
   }
 
   async function openEditor(existing) {
+    resetUiFieldErrors($('#project-form'));
     editingId = existing?.id || crypto.randomUUID();
     editingVersion = existing ? (existing.version ?? 0) : null;
     $('#editor-title').textContent = existing ? 'Настройки проекта' : 'Новый проект';
@@ -262,12 +263,16 @@
   function renderTaskList() {
     const current = project();
     $('#project-view').hidden = !current;
+    $('.project-selection').hidden = !current;
+    $('#project-empty').hidden = Boolean(current);
+    $('#project-locked-hint').hidden = true;
     $('#edit-project').disabled = !current;
     $('#delete-project').disabled = !current;
     if (!current) return;
     const pending = summaries.filter((item) => !orchestratorTerminal(item.state));
     $('#edit-project').disabled = pending.length > 0;
     $('#delete-project').disabled = pending.length > 0;
+    $('#project-locked-hint').hidden = pending.length === 0;
     $('#project-title').textContent = current.name;
     $('#queue-summary').textContent =
       'В очереди: ' +
@@ -311,7 +316,10 @@
   function renderTask(previous) {
     const task = selectedTask;
     $('#task-detail').hidden = !task;
-    if (!task) return;
+    if (!task) {
+      resetUiFieldErrors($('#task-detail'));
+      return;
+    }
     $('#task-detail').dataset.state = task.state;
     const node = orchestratorNode(task);
     const changed =
@@ -381,6 +389,7 @@
     $('#prepared-prompt').value =
       task.state === 'running' && !needsPreflight ? orchestratorPrompt(task) : '';
     if (changed) {
+      resetUiFieldErrors($('#task-detail'));
       $('#handoff-result').value = '';
       $('#replacement-chat').value = '';
       $('#rotation-chats').replaceChildren();
@@ -463,7 +472,11 @@
   $('#refresh').addEventListener('click', () => run(refresh));
   $('#new-project').addEventListener('click', () => run(() => openEditor()));
   $('#edit-project').addEventListener('click', () => run(() => openEditor(project())));
-  $('#cancel-editor').addEventListener('click', () => ($('#project-editor').hidden = true));
+  $('#cancel-editor').addEventListener('click', () => {
+    resetUiFieldErrors($('#project-form'));
+    $('#project-editor').hidden = true;
+    notice();
+  });
   $('#project-select').addEventListener('change', () =>
     run(async () => {
       selectedProjectId = $('#project-select').value;
@@ -484,17 +497,24 @@
     });
     renderRoles();
   });
-  // Reveal the first invalid control before native form validation focuses it.
-  let revealingInvalid = false;
-  $('#project-form').addEventListener(
+  // Report the first invalid control of each form, including the exclusive role accordion.
+  const revealingInvalid = new WeakSet();
+  $('main').addEventListener(
     'invalid',
     (event) => {
-      if (revealingInvalid) return;
-      revealingInvalid = true;
-      setTimeout(() => (revealingInvalid = false), 0);
+      const form = event.target.form;
+      if (!form || form.noValidate) return;
+      if (revealingInvalid.has(form)) {
+        // Cancel only native error reporting, not the failed constraint or submit guard.
+        event.preventDefault();
+        return;
+      }
+      revealingInvalid.add(form);
+      setTimeout(() => revealingInvalid.delete(form), 0);
       const details = event.target.closest('details');
       if (details) details.open = true;
-      notice(uiFieldError(event.target).summary, 'error');
+      const context = form.id === 'task-form' ? 'Новая задача' : undefined;
+      notice(uiFieldError(event.target).summary, 'error', context);
     },
     true,
   );

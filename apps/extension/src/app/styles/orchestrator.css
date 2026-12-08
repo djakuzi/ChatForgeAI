@@ -30,7 +30,7 @@
 }
 .orchestrator-limits {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(140px, 100%), 1fr));
   gap: 8px;
 }
 .orchestrator-history-heading {
@@ -135,11 +135,13 @@
   margin-bottom: 20px;
 }
 .orchestrator #project-form {
+  grid-template-columns: minmax(0, 1fr);
   display: grid;
   gap: 24px;
 }
 .project-group {
   min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
   display: grid;
   gap: 16px;
   padding: 0 0 24px;
@@ -211,6 +213,8 @@
   transform: rotate(0);
 }
 .agent-body {
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
   display: grid;
   gap: 16px;
   padding: 16px 12px 20px;
@@ -243,6 +247,7 @@
   justify-content: flex-end;
 }
 .orchestrator .orchestrator-task-list {
+  grid-template-columns: minmax(0, 1fr);
   gap: 0;
   border-top: 1px solid var(--line);
 }
@@ -260,11 +265,13 @@
 }
 .orchestrator .orchestrator-workflow {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(92px, 100%), 1fr));
   gap: 4px;
   margin: 16px 0 20px;
 }
 .orchestrator .orchestrator-workflow span {
+  min-width: 0;
+  overflow-wrap: anywhere;
   border: 0;
   border-top: 2px solid var(--line);
   padding: 8px 4px;
@@ -343,7 +350,12 @@
     gap: 6px;
   }
   .agent-transition {
-    display: none;
+    grid-column: 2 / 4;
+    grid-row: 2;
+  }
+  .agent-summary .chevron {
+    grid-column: 4;
+    grid-row: 1;
   }
   .agent-body {
     padding-inline: 8px;

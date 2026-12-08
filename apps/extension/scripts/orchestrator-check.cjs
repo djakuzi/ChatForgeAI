@@ -8,9 +8,20 @@ module.exports = async function checkOrchestrator(browser, origin, output) {
   const page = await browser.newPage();
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
+  const validationErrors = [];
+  const recordValidationError = (text) => {
+    if (/invalid form control.*not focusable/i.test(text)) validationErrors.push(text);
+  };
+  page.on('console', (message) => recordValidationError(message.text()));
+  const client = await page.target().createCDPSession();
+  client.on('Log.entryAdded', ({ entry }) => recordValidationError(entry.text));
   try {
+    await client.send('Log.enable');
     await page.goto(origin + '/orchestrator.html');
     await page.waitForFunction(() => !document.querySelector('#new-project').disabled);
+    assert.equal(await page.$eval('#project-empty', (hint) => hint.hidden), false);
+    assert.equal(await page.$eval('.project-selection', (selection) => selection.hidden), true);
+    assert.equal(await page.$eval('#project-view', (view) => view.hidden), true);
     await page.click('#new-project');
     await page.waitForFunction(() => !document.querySelector('#project-editor').hidden);
     await page.type('#project-name', 'Orchestrator fixture');
@@ -30,6 +41,16 @@ module.exports = async function checkOrchestrator(browser, origin, output) {
         document.querySelector('[data-agent-id="manager"]').open &&
         document.querySelector('#notice').getAttribute('role') === 'alert',
     );
+    await page.waitForFunction(
+      () =>
+        document.activeElement ===
+        document.querySelector('[data-agent-id="manager"] [data-chat-url]'),
+    );
+    const invalidRoles = await page.$$eval(
+      '[data-chat-url]',
+      (inputs) => inputs.filter((input) => !input.validity.valid).length,
+    );
+    assert.equal(invalidRoles, 5, 'Collapsed roles must retain native validation');
     const feedback = await page.evaluate(() => {
       const box = document.querySelector('.ui-notice');
       document.querySelector('#membership').scrollIntoView({ block: 'center' });
@@ -62,6 +83,19 @@ module.exports = async function checkOrchestrator(browser, origin, output) {
     await page.click('.notice-history .button');
     await page.waitForFunction(() => !document.querySelector('.notice-history'));
     assert.equal(await page.$eval('.notice-count', (count) => count.hidden), true);
+    await page.$eval('[data-agent-id="manager"] [data-chat-url]', (input) => {
+      input.value = 'https://chatgpt.com/g/fixture/c/0';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await page.click('#project-form button[type="submit"]');
+    await page.waitForFunction(
+      () =>
+        document.activeElement ===
+        document.querySelector('[data-agent-id="planner"] [data-chat-url]'),
+    );
+    assert.equal(await page.$$eval('.orchestrator-agent[open]', (roles) => roles.length), 1);
+    assert.equal(await page.$eval('#project-editor', (editor) => editor.hidden), false);
+    await page.click('.ui-notice-close');
     await page.evaluate(() => {
       for (const [index, input] of document.querySelectorAll('[data-chat-url]').entries()) {
         input.value = 'https://chatgpt.com/g/fixture/c/' + index;
@@ -77,6 +111,35 @@ module.exports = async function checkOrchestrator(browser, origin, output) {
       document.querySelector('#agent-editor').scrollIntoView({ block: 'center' });
     });
     await page.screenshot({ path: path.join(output, 'orchestrator-agent-editor.png') });
+    for (const width of [320, 375, 768, 901, 1200]) {
+      await client.send('Emulation.setDeviceMetricsOverride', {
+        width,
+        height: 800,
+        deviceScaleFactor: 1,
+        mobile: false,
+      });
+      const geometry = await page.evaluate(() => {
+        const name = document.querySelector('.agent-name');
+        const original = name.textContent;
+        name.textContent = 'LongRoleName'.repeat(8);
+        const result = {
+          width: document.documentElement.scrollWidth,
+          viewport: innerWidth,
+          transitionVisible:
+            getComputedStyle(document.querySelector('.agent-transition')).display !== 'none',
+        };
+        name.textContent = original;
+        return result;
+      });
+      assert.ok(geometry.width <= width + 1, JSON.stringify(geometry));
+      assert.equal(geometry.transitionVisible, true);
+      assert.equal(geometry.viewport, width);
+      if (width === 375) {
+        await page.$eval('#agent-editor', (editor) => editor.scrollIntoView({ block: 'center' }));
+        await page.screenshot({ path: path.join(output, 'orchestrator-agent-narrow.png') });
+      }
+    }
+    await client.send('Emulation.clearDeviceMetricsOverride');
     const saveReady = await page.evaluate(() => {
       const form = document.querySelector('#project-form');
       const button = form.querySelector('button[type="submit"]');
@@ -113,6 +176,28 @@ module.exports = async function checkOrchestrator(browser, origin, output) {
       throw error;
     }
     await page.waitForFunction(() => !document.querySelector('#edit-project').disabled);
+    assert.equal(await page.$eval('#project-empty', (hint) => hint.hidden), true);
+    assert.equal(await page.$eval('#project-locked-hint', (hint) => hint.hidden), true);
+    assert.equal(await page.$eval('#start-next', (button) => button.disabled), true);
+    await page.click('#edit-project');
+    await page.waitForFunction(() => !document.querySelector('#project-editor').hidden);
+    await page.$eval('#project-name', (input) => (input.value = ''));
+    await page.click('#project-form button[type="submit"]');
+    assert.equal(
+      await page.$eval('#project-name', (input) => input.getAttribute('aria-invalid')),
+      'true',
+    );
+    await page.click('#cancel-editor');
+    assert.equal(await page.$eval('.ui-notice', (box) => box.hidden), true);
+    await page.click('#edit-project');
+    await page.waitForFunction(() => !document.querySelector('#project-editor').hidden);
+    const reopened = await page.$eval('#project-name', (input) => ({
+      value: input.value,
+      invalid: input.hasAttribute('aria-invalid'),
+      described: input.hasAttribute('aria-describedby'),
+    }));
+    assert.deepEqual(reopened, { value: 'Orchestrator fixture', invalid: false, described: false });
+    await page.click('#cancel-editor');
     await page.evaluate(() => document.documentElement.scrollTo(0, 0));
     const projectSpacing = await page.evaluate(() => {
       const header = document.querySelector('.project-panel .manager-section-heading');
@@ -137,6 +222,17 @@ module.exports = async function checkOrchestrator(browser, origin, output) {
     assert.equal(await page.$eval('#delete-project', (button) => button.disabled), false);
     await page.keyboard.press('Escape');
     assert.equal(await page.$eval('.project-overflow', (menu) => menu.open), false);
+    await page.click('#task-form button[type="submit"]');
+    assert.equal(
+      await page.$eval('#notice', (notice) => notice.textContent),
+      'Новая задача · Заполните поле.',
+    );
+    assert.equal(
+      await page.$eval('#task-prompt', (input) => input.getAttribute('aria-invalid')),
+      'true',
+    );
+    assert.equal(await page.$$eval('#task-list button', (tasks) => tasks.length), 0);
+    await page.click('.ui-notice-close');
     await page.type('#task-prompt', 'First task');
     await page.click('#task-form button[type="submit"]');
     await page.waitForFunction(() =>
@@ -148,6 +244,9 @@ module.exports = async function checkOrchestrator(browser, origin, output) {
     await page.type('#task-prompt', 'Second task');
     await page.click('#task-form button[type="submit"]');
     await page.waitForFunction(() => document.querySelectorAll('#task-list button').length === 2);
+    assert.equal(await page.$eval('#project-locked-hint', (hint) => hint.hidden), false);
+    assert.equal(await page.$eval('#edit-project', (button) => button.disabled), true);
+    assert.equal(await page.$eval('#delete-project', (button) => button.disabled), true);
     await page.waitForFunction(
       () => document.querySelector('main').getAttribute('aria-busy') === 'false',
     );
@@ -174,11 +273,80 @@ module.exports = async function checkOrchestrator(browser, origin, output) {
         store.close();
       }
     });
+    await page.click('#handoff-form button[type="submit"]');
+    assert.equal(
+      await page.$eval('#notice', (notice) => notice.textContent),
+      'Результат агента (JSON) · Заполните поле.',
+    );
+    assert.equal(
+      await page.$eval('#handoff-result', (input) => input.getAttribute('aria-invalid')),
+      'true',
+    );
+    await page.click('.ui-notice-close');
+    await page.click('#refresh');
+    await page.waitForFunction(
+      () => document.querySelector('main').getAttribute('aria-busy') === 'false',
+    );
+    assert.equal(
+      await page.$eval('#handoff-result', (input) => input.getAttribute('aria-invalid')),
+      'true',
+      'Refreshing the same task must retain current feedback',
+    );
+    await page.click('#task-list button:nth-of-type(2)');
+    await page.waitForFunction(
+      () => document.querySelector('#original-task').textContent === 'Second task',
+    );
+    await page.waitForFunction(
+      () => document.querySelector('main').getAttribute('aria-busy') === 'false',
+    );
+    await page.click('#task-list button');
+    await page.waitForFunction(
+      () => document.querySelector('#original-task').textContent === 'First task',
+    );
+    await page.waitForFunction(
+      () => document.querySelector('main').getAttribute('aria-busy') === 'false',
+    );
+    const handoffFeedback = await page.$eval('#handoff-result', (input) => ({
+      invalid: input.hasAttribute('aria-invalid'),
+      described: input.hasAttribute('aria-describedby'),
+      errors: input.closest('.field').querySelectorAll('.field-error').length,
+    }));
+    assert.deepEqual(handoffFeedback, { invalid: false, described: false, errors: 0 });
     await page.type('#handoff-result', envelope);
     await page.click('#handoff-form button[type="submit"]');
     await page.waitForFunction(() =>
       document.querySelector('#task-state').textContent.includes('Planner'),
     );
+    for (const width of [320, 375, 768, 901, 1024, 1200]) {
+      await client.send('Emulation.setDeviceMetricsOverride', {
+        width,
+        height: 800,
+        deviceScaleFactor: 1,
+        mobile: false,
+      });
+      const geometry = await page.evaluate(() => {
+        const role = document.querySelector('#task-workflow span');
+        const original = role.textContent;
+        role.textContent = 'LongRoleName'.repeat(8);
+        const result = {
+          width: document.documentElement.scrollWidth,
+          viewport: innerWidth,
+          detail: document.querySelector('#task-detail').getBoundingClientRect().right,
+        };
+        role.textContent = original;
+        return result;
+      });
+      assert.ok(
+        geometry.width <= width + 1 && geometry.detail <= width + 1,
+        JSON.stringify(geometry),
+      );
+      assert.equal(geometry.viewport, width);
+      if (width === 375) {
+        await page.$eval('#task-detail', (detail) => detail.scrollIntoView({ block: 'start' }));
+        await page.screenshot({ path: path.join(output, 'orchestrator-task-narrow.png') });
+      }
+    }
+    await client.send('Emulation.clearDeviceMetricsOverride');
     const concurrency = await page.evaluate(async () => {
       const firstStore = await openOrchestratorStore();
       const secondStore = await openOrchestratorStore();
@@ -1159,6 +1327,7 @@ module.exports = async function checkOrchestrator(browser, origin, output) {
     assert.equal(baseline.waiting, 'queued');
     console.log('ORCHESTRATOR_BASELINE ' + JSON.stringify(baseline));
     assert.deepEqual(errors, [], 'Orchestrator page errors');
+    assert.deepEqual(validationErrors, [], 'Native form validation focus errors');
     console.log('ORCHESTRATOR_BROWSER ' + JSON.stringify({ concurrency, recovered }));
   } finally {
     await page.close();

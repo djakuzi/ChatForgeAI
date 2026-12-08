@@ -120,7 +120,8 @@ details[open] > summary .chevron {
   gap: var(--space-1) var(--space-3);
   width: min(420px, calc(100% - 32px));
   max-height: 40vh;
-  overflow: auto;
+  grid-template-rows: auto minmax(0, 1fr);
+  overflow: hidden;
   padding: var(--space-3) var(--space-4);
   border: 1px solid var(--line);
   border-left: 3px solid var(--accent);
@@ -149,6 +150,8 @@ details[open] > summary .chevron {
 }
 .ui-notice .ui-notice-message {
   grid-column: 1 / -1;
+  min-height: 0;
+  overflow: auto;
   color: var(--text) !important;
   font-size: 13px;
   margin: 0;
@@ -179,7 +182,7 @@ details[open] > summary .chevron {
 .ui-notice[data-placement='inline'] {
   position: static;
   width: 100%;
-  max-height: none;
+  max-height: 40vh;
   flex-basis: 100%;
   box-shadow: none;
 }

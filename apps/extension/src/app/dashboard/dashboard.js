@@ -78,6 +78,7 @@
   }
   function controls() {
     const ids = data.tabs.filter((tab) => selected.has(tab.id));
+    $('#select-all').disabled = !data.tabs.length;
     $('#select-all').checked = Boolean(data.tabs.length && ids.length === data.tabs.length);
     $('#select-all').indeterminate = Boolean(ids.length && ids.length < data.tabs.length);
     $('#start-selected').disabled =
@@ -302,6 +303,7 @@
       if (!$('#scheduler').contains(document.activeElement)) {
         $('#parallel-limit').value = data.config.limit;
         $('#start-delay').value = data.config.stagger / 1000;
+        resetUiFieldErrors($('#scheduler'));
       }
       render();
       renderHistory();
@@ -316,6 +318,8 @@
     }
   }
   function fillFields(settings) {
+    resetUiFieldErrors($('#profile-fields'));
+    $('#profile-error').textContent = '';
     $('#chat-message').value = settings.message;
     $('#chat-delay').value = settings.delay / 1000;
     $('#chat-limit').value = settings.maxIterations;
@@ -450,6 +454,8 @@
   });
   $('#inherit').addEventListener('change', () => {
     $('#profile-fields').disabled = $('#inherit').checked;
+    resetUiFieldErrors($('#profile-fields'));
+    $('#profile-error').textContent = '';
   });
   $('#preset').addEventListener('change', () => {
     const key = $('#preset').value;
