@@ -1,0 +1,461 @@
+'use strict';
+
+(() => {
+  const $ = (selector) => document.querySelector(selector);
+  const statuses = {
+    queued: 'В очереди',
+    running: 'Ожидает результат агента',
+    awaiting_session: 'Требуется новый чат',
+    awaiting_verification: 'Релиз заявлен, не проверен',
+    blocked: 'Заблокирована',
+    failed: 'Ошибка',
+    completed: 'Завершена',
+    cancelled: 'Остановлена',
+  };
+  const limitLabels = {
+    retries: 'Повторы',
+    reviews: 'Циклы исправлений',
+    iterations: 'Итерации этапа',
+    rotations: 'Ротации',
+    steps: 'Всего шагов',
+  };
+  const pageSize = 20;
+  let store;
+  let projects = [];
+  let summaries = [];
+  let selectedProjectId = '';
+  let selectedTask;
+  let editingId;
+  let draftNodes = [];
+  let page = 0;
+  let busy = false;
+
+  function element(tag, text, className) {
+    const node = document.createElement(tag);
+    if (text !== undefined) node.textContent = text;
+    if (className) node.className = className;
+    return node;
+  }
+
+  function button(label, action, disabled = false) {
+    const node = element('button', label, 'button button-secondary');
+    node.type = 'button';
+    node.disabled = disabled;
+    node.addEventListener('click', action);
+    return node;
+  }
+
+  function field(label, control) {
+    const wrapper = element('label', undefined, 'field');
+    wrapper.append(element('span', label), control);
+    return wrapper;
+  }
+
+  function notice(text = '') {
+    $('#notice').textContent = text;
+  }
+
+  function project() {
+    return projects.find((item) => item.id === selectedProjectId);
+  }
+
+  async function run(action) {
+    if (!store || busy) return;
+    busy = true;
+    $('main').setAttribute('aria-busy', 'true');
+    notice();
+    try {
+      await action();
+    } catch (error) {
+      notice('Ошибка: ' + error.message);
+    } finally {
+      busy = false;
+      $('main').setAttribute('aria-busy', 'false');
+    }
+  }
+
+  function selectOption(value, label) {
+    const option = element('option', label);
+    option.value = value;
+    return option;
+  }
+
+  function renderLimits(limits = ORCHESTRATOR_LIMITS) {
+    const container = $('#limit-fields');
+    container.replaceChildren();
+    for (const [key, label] of Object.entries(limitLabels)) {
+      const input = element('input');
+      input.type = 'number';
+      input.min = '1';
+      input.max = '1000';
+      input.required = true;
+      input.value = limits[key];
+      input.dataset.limit = key;
+      container.append(field(label, input));
+    }
+  }
+
+  function renderRoles() {
+    const container = $('#agent-editor');
+    container.replaceChildren();
+    for (const [index, agent] of draftNodes.entries()) {
+      const card = element('fieldset', undefined, 'orchestrator-agent');
+      card.dataset.agentId = agent.id;
+      card.append(element('legend', (index + 1) + '. ' + agent.id + ' · ' + agent.kind));
+      const name = element('input');
+      name.value = agent.name;
+      name.maxLength = 100;
+      name.required = true;
+      name.addEventListener('input', () => (agent.name = name.value));
+      const chat = element('input');
+      chat.value = agent.chatUrl || '';
+      chat.type = 'url';
+      chat.required = true;
+      chat.dataset.chatUrl = '';
+      chat.setAttribute('list', 'open-chats');
+      chat.addEventListener('input', () => (agent.chatUrl = chat.value));
+      const prompt = element('textarea');
+      prompt.value = agent.prompt;
+      prompt.rows = 3;
+      prompt.maxLength = 8000;
+      prompt.required = true;
+      prompt.addEventListener('input', () => (agent.prompt = prompt.value));
+      card.append(field('Название роли', name), field('Существующий чат', chat));
+      card.append(field('Инструкции', prompt));
+      const transitions = element('div', undefined, 'orchestrator-limits');
+      for (const [status, target] of Object.entries(agent.transitions)) {
+        const select = element('select');
+        if (status === 'RELEASED') {
+          select.append(selectOption('', 'Завершение задачи'));
+          select.disabled = true;
+        } else {
+          select.required = true;
+          select.append(selectOption('', 'Выберите этап'));
+          for (const other of draftNodes) {
+            if (status === 'CHANGES_REQUIRED' && other.kind !== 'developer') continue;
+            select.append(selectOption(other.id, other.name || other.id));
+          }
+          select.value = target || '';
+          select.addEventListener('change', () => (agent.transitions[status] = select.value));
+        }
+        transitions.append(field(status, select));
+      }
+      card.append(transitions);
+      const actions = element('div', undefined, 'manager-actions');
+      function move(delta) {
+        const next = index + delta;
+        [draftNodes[index], draftNodes[next]] = [draftNodes[next], draftNodes[index]];
+        renderRoles();
+      }
+      actions.append(
+        button('Выше', () => move(-1), index === 0),
+        button('Ниже', () => move(1), index === draftNodes.length - 1),
+        button('Удалить роль', () => {
+          draftNodes = draftNodes.filter((item) => item.id !== agent.id);
+          renderRoles();
+        }),
+      );
+      card.append(actions);
+      container.append(card);
+    }
+    $('#add-agent').disabled = draftNodes.length >= 30;
+  }
+
+  async function openEditor(existing) {
+    editingId = existing?.id || crypto.randomUUID();
+    $('#editor-title').textContent = existing ? 'Настройки проекта' : 'Новый проект';
+    $('#project-name').value = existing?.name || '';
+    $('#project-route').value = existing?.projectRoute || '';
+    $('#project-context').value = existing?.context || '';
+    $('#membership').checked = false;
+    draftNodes = structuredClone(existing?.workflow || orchestratorDefaultWorkflow());
+    if (existing && existing.start !== draftNodes[0].id) {
+      const index = draftNodes.findIndex((node) => node.id === existing.start);
+      draftNodes.unshift(draftNodes.splice(index, 1)[0]);
+    }
+    renderLimits(existing?.limits);
+    renderRoles();
+    $('#project-editor').hidden = false;
+    $('#project-name').focus();
+    const list = $('#open-chats');
+    list.replaceChildren();
+    try {
+      for (const tab of await chrome.tabs.query({ url: 'https://chatgpt.com/*' })) {
+        if (!tab.url || !/\/c\/[a-zA-Z0-9_-]+\/?$/.test(tab.url)) continue;
+        list.append(selectOption(tab.url, tab.title || 'ChatGPT'));
+      }
+    } catch {
+      // Manual URL assignment remains available without the optional host permission.
+    }
+  }
+
+  function renderTaskList() {
+    const current = project();
+    $('#project-view').hidden = !current;
+    $('#edit-project').disabled = !current;
+    $('#delete-project').disabled = !current;
+    if (!current) return;
+    const pending = summaries.filter((item) => !orchestratorTerminal(item.state));
+    $('#edit-project').disabled = pending.length > 0;
+    $('#delete-project').disabled = pending.length > 0;
+    $('#project-title').textContent = current.name;
+    $('#queue-summary').textContent =
+      'В очереди: ' +
+      summaries.filter((item) => item.state === 'queued').length +
+      ' · Всего задач: ' +
+      summaries.length;
+    $('#start-next').disabled = !orchestratorNext(summaries, current.id);
+    const ordered = [...pending, ...summaries.filter((item) => orchestratorTerminal(item.state)).reverse()];
+    const count = Math.max(1, Math.ceil(ordered.length / pageSize));
+    page = Math.min(page, count - 1);
+    $('#page-number').textContent = page + 1 + ' / ' + count;
+    $('#prev-page').disabled = page === 0;
+    $('#next-page').disabled = page + 1 >= count;
+    const list = $('#task-list');
+    list.replaceChildren();
+    if (!ordered.length) list.append(element('p', 'Задач пока нет.', 'manager-empty'));
+    for (const task of ordered.slice(page * pageSize, (page + 1) * pageSize)) {
+      const item = button('', () => run(() => selectTask(task.id)));
+      item.classList.add('orchestrator-task');
+      item.setAttribute('aria-pressed', String(selectedTask?.id === task.id));
+      item.append(element('strong', task.title), element('span', statuses[task.state] || task.state));
+      list.append(item);
+    }
+  }
+
+  function renderArtifact() {
+    const index = Number($('#artifact-select').value);
+    const artifact = selectedTask?.artifacts[index];
+    $('#artifact-output').textContent = artifact?.output || '';
+  }
+
+  function renderTask(previous) {
+    const task = selectedTask;
+    $('#task-detail').hidden = !task;
+    if (!task) return;
+    const node = orchestratorNode(task);
+    const changed = previous?.id !== task.id || previous?.step !== task.step;
+    $('#task-heading').textContent = 'Задача ' + task.order;
+    $('#task-state').textContent =
+      statuses[task.state] + ' · ' + node.name + ' · Шаг ' + task.step;
+    $('#task-reason').textContent = task.reason || '';
+    const workflow = $('#task-workflow');
+    workflow.replaceChildren();
+    for (const agent of task.config.workflow) {
+      const item = element('span', agent.name);
+      if (agent.id === task.agentId) item.dataset.active = 'true';
+      workflow.append(item);
+    }
+    $('#handoff-form').hidden = task.state !== 'running';
+    $('#rotation-form').hidden = task.state !== 'awaiting_session';
+    $('#verification-form').hidden = task.state !== 'awaiting_verification';
+    if (task.state === 'running') $('#prepared-prompt').value = orchestratorPrompt(task);
+    if (changed) {
+      $('#handoff-result').value = '';
+      $('#replacement-chat').value = '';
+      $('#rotation-membership').checked = false;
+      $('#release-evidence').value = '';
+    }
+    $('#cancel-task').hidden = orchestratorTerminal(task.state);
+    $('#delete-task').hidden = !orchestratorTerminal(task.state);
+    $('#verification-report').hidden = !task.verification;
+    $('#verification-report').textContent = task.verification
+      ? 'Ручная проверка: ' + task.verification.evidence
+      : '';
+    $('#artifacts').hidden = !task.artifacts.length;
+    const select = $('#artifact-select');
+    const before = select.value;
+    select.replaceChildren();
+    for (const [index, artifact] of task.artifacts.entries()) {
+      select.append(
+        selectOption(
+          index,
+          artifact.step + ' · ' + artifact.agentId + ' · ' + artifact.status,
+        ),
+      );
+    }
+    select.value = changed ? String(task.artifacts.length - 1) : before;
+    renderArtifact();
+  }
+
+  async function selectTask(id) {
+    const previous = selectedTask;
+    selectedTask = id ? await store.task(id) : null;
+    renderTaskList();
+    renderTask(previous);
+  }
+
+  async function refresh() {
+    projects = await store.projects();
+    if (!project()) selectedProjectId = projects[0]?.id || '';
+    const select = $('#project-select');
+    select.replaceChildren();
+    if (!projects.length) select.append(selectOption('', 'Нет проектов'));
+    for (const item of projects) select.append(selectOption(item.id, item.name));
+    select.value = selectedProjectId;
+    select.disabled = !projects.length;
+    summaries = selectedProjectId ? await store.tasks(selectedProjectId) : [];
+    const current =
+      summaries.find((item) => item.id === selectedTask?.id) ||
+      summaries.find((item) => !orchestratorTerminal(item.state)) ||
+      summaries.at(-1);
+    await selectTask(current?.id);
+  }
+
+  $('#dashboard').addEventListener('click', () => (location.href = 'dashboard.html'));
+  $('#refresh').addEventListener('click', () => run(refresh));
+  $('#new-project').addEventListener('click', () => run(() => openEditor()));
+  $('#edit-project').addEventListener('click', () => run(() => openEditor(project())));
+  $('#cancel-editor').addEventListener('click', () => ($('#project-editor').hidden = true));
+  $('#project-select').addEventListener('change', () =>
+    run(async () => {
+      selectedProjectId = $('#project-select').value;
+      selectedTask = null;
+      page = 0;
+      $('#project-editor').hidden = true;
+      await refresh();
+    }),
+  );
+  $('#add-agent').addEventListener('click', () => {
+    draftNodes.push({
+      id: 'custom-' + crypto.randomUUID().slice(0, 8),
+      kind: 'custom',
+      name: 'Custom Agent',
+      prompt: '',
+      chatUrl: '',
+      transitions: { COMPLETE: '' },
+    });
+    renderRoles();
+  });
+  $('#project-form').addEventListener('submit', (event) => {
+    event.preventDefault();
+    run(async () => {
+      const limits = Object.fromEntries(
+        [...document.querySelectorAll('[data-limit]')].map((input) => [
+          input.dataset.limit,
+          Number(input.value),
+        ]),
+      );
+      await store.saveProject({
+        id: editingId,
+        name: $('#project-name').value,
+        projectRoute: $('#project-route').value,
+        context: $('#project-context').value,
+        confirmedMembership: $('#membership').checked,
+        workflow: draftNodes,
+        limits,
+      });
+      selectedProjectId = editingId;
+      selectedTask = null;
+      page = 0;
+      $('#project-editor').hidden = true;
+      await refresh();
+    });
+  });
+  $('#delete-project').addEventListener('click', () =>
+    run(async () => {
+      if (!confirm('Удалить проект и все его локальные артефакты?')) return;
+      await store.removeProject(selectedProjectId);
+      selectedProjectId = '';
+      selectedTask = null;
+      await refresh();
+    }),
+  );
+  $('#task-form').addEventListener('submit', (event) => {
+    event.preventDefault();
+    run(async () => {
+      const id = await store.enqueue(
+        selectedProjectId,
+        crypto.randomUUID(),
+        $('#task-prompt').value,
+      );
+      $('#task-prompt').value = '';
+      page = 0;
+      await refresh();
+      await selectTask(id);
+    });
+  });
+  $('#start-next').addEventListener('click', () =>
+    run(async () => {
+      const task = await store.startNext(selectedProjectId);
+      await refresh();
+      if (task) await selectTask(task.id);
+    }),
+  );
+  $('#prev-page').addEventListener('click', () => {
+    page--;
+    renderTaskList();
+  });
+  $('#next-page').addEventListener('click', () => {
+    page++;
+    renderTaskList();
+  });
+  $('#copy-prompt').addEventListener('click', () =>
+    run(async () => {
+      try {
+        await navigator.clipboard.writeText($('#prepared-prompt').value);
+        notice('Промпт скопирован.');
+      } catch {
+        $('#prepared-prompt').select();
+        notice('Выделенный промпт можно скопировать вручную.');
+      }
+    }),
+  );
+  $('#open-chat').addEventListener('click', () =>
+    run(() => chrome.tabs.create({ url: orchestratorNode(selectedTask).chatUrl })),
+  );
+  $('#handoff-form').addEventListener('submit', (event) => {
+    event.preventDefault();
+    run(async () => {
+      await store.accept(selectedTask.id, $('#handoff-result').value);
+      await refresh();
+    });
+  });
+  $('#rotation-form').addEventListener('submit', (event) => {
+    event.preventDefault();
+    run(async () => {
+      await store.replaceSession(
+        selectedTask.id,
+        selectedTask.step,
+        $('#replacement-chat').value,
+        $('#rotation-membership').checked,
+      );
+      await refresh();
+    });
+  });
+  $('#verification-form').addEventListener('submit', (event) => {
+    event.preventDefault();
+    run(async () => {
+      await store.verify(selectedTask.id, selectedTask.step, $('#release-evidence').value);
+      selectedTask = null;
+      await refresh();
+    });
+  });
+  $('#cancel-task').addEventListener('click', () =>
+    run(async () => {
+      if (!confirm('Остановить локальную задачу? Действия в ChatGPT не будут отменены.')) return;
+      await store.cancel(selectedTask.id, selectedTask.step);
+      await refresh();
+    }),
+  );
+  $('#delete-task').addEventListener('click', () =>
+    run(async () => {
+      if (!confirm('Удалить локальную запись и все её артефакты?')) return;
+      await store.removeTask(selectedTask.id);
+      selectedTask = null;
+      await refresh();
+    }),
+  );
+  $('#artifact-select').addEventListener('change', renderArtifact);
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area === 'local' && changes.settings) applyTheme(changes.settings.newValue?.theme);
+  });
+
+  async function init() {
+    applyTheme((await chrome.storage.local.get('settings')).settings?.theme);
+    store = await openOrchestratorStore();
+    await refresh();
+    $('#new-project').disabled = false;
+  }
+  init().catch((error) => notice('Не удалось открыть хранилище: ' + error.message));
+})();

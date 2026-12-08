@@ -46,6 +46,7 @@
 - `session-management` — состояние, хранение и восстановление.
 - `concurrency-management` — lease, лимит и очередь.
 - `dashboard-design` — доступный Dashboard, статусы и групповые действия.
+- `agent-orchestration` — протокол, граф, хранение и границы транспорта.
 
 [Правила подключения](../../docs/project/agents/rules/skillRule.md).
 

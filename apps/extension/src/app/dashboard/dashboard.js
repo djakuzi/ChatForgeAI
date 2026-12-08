@@ -420,6 +420,7 @@
   $('#new-chat').addEventListener('click', () =>
     chrome.tabs.create({ url: 'https://chatgpt.com/' }),
   );
+  $('#orchestrator').addEventListener('click', () => (location.href = 'orchestrator.html'));
   $('#global-settings').addEventListener('click', () => chrome.runtime.openOptionsPage());
   $('#select-all').addEventListener('change', (event) => {
     selected.clear();

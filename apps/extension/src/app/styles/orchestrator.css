@@ -1,0 +1,109 @@
+.orchestrator .manager-columns {
+  align-items: start;
+}
+.orchestrator-notice {
+  color: var(--muted);
+  border-left: 3px solid var(--line);
+  padding: 8px 12px;
+  margin-bottom: 20px;
+}
+.orchestrator textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 10px 12px;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--input-line);
+  border-radius: var(--radius-control);
+  font: inherit;
+  resize: vertical;
+}
+.orchestrator .field > span {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.orchestrator .field > input,
+.orchestrator .field > select {
+  width: 100%;
+  min-width: 0;
+}
+.orchestrator-agent {
+  min-width: 0;
+  margin: 14px 0;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+}
+.orchestrator-agent legend {
+  padding: 0 6px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.orchestrator-limits {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 8px;
+}
+.orchestrator-history-heading {
+  margin: 20px 0 10px;
+}
+.orchestrator-task-list {
+  display: grid;
+  gap: 6px;
+  margin: 10px 0;
+}
+.orchestrator-task {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.orchestrator-task span {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+.orchestrator-task[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.orchestrator-workflow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 12px 0 18px;
+}
+.orchestrator-workflow span {
+  padding: 4px 8px;
+  color: var(--muted);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  font-size: 12px;
+}
+.orchestrator-workflow span[data-active='true'] {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.orchestrator #artifact-output {
+  max-height: 360px;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--text);
+  background: var(--page);
+  padding: 12px;
+  border-radius: var(--radius-control);
+  font-size: 13px;
+}
+.orchestrator #task-detail {
+  min-width: 0;
+}
+.orchestrator #task-reason {
+  overflow-wrap: anywhere;
+}
+.orchestrator h3 {
+  font-size: 15px;
+}

@@ -36,17 +36,19 @@ write(
     .map(read)
     .join('\n'),
 );
-for (const view of ['popup', 'options', 'dashboard']) {
+for (const view of ['popup', 'options', 'dashboard', 'orchestrator']) {
   write(`${view}.html`, read(`src/app/${view}/${view}.html`).replace('shared.js', 'settings.js'));
   write(`${view}.js`, read(`src/app/${view}/${view}.js`));
 }
 write('session-model.js', read('src/core/sessions/model.js'));
+write('orchestrator-model.js', read('src/core/orchestrator/model.js'));
+write('orchestrator-store.js', read('src/platform/chrome/orchestrator.js'));
 write('theme.js', read('src/app/theme.js'));
 write('view.js', read('src/app/popup/view.js'));
 write('settings.js', read('src/core/settings/settings.js'));
 write(
   'ui.css',
-  ['tokens', 'base', 'controls', 'popup', 'options', 'dashboard']
+  ['tokens', 'base', 'controls', 'popup', 'options', 'dashboard', 'orchestrator']
     .map((name) => read(`src/app/styles/${name}.css`))
     .join('\n'),
 );

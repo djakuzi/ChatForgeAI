@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AI Orchestrator · Auto Continue</title>
+    <link rel="stylesheet" href="ui.css" />
+  </head>
+  <body class="dashboard orchestrator">
+    <main class="manager-shell">
+      <header class="manager-header">
+        <div class="settings-brand">
+          <img src="icons/icon-48.png" width="48" height="48" alt="" />
+          <div>
+            <p class="eyebrow">AUTO CONTINUE</p>
+            <h1>AI Orchestrator</h1>
+            <p>Проекты, роли и последовательность выполнения задач</p>
+          </div>
+        </div>
+        <button id="dashboard" class="button button-secondary" type="button">Все чаты</button>
+      </header>
+      <p class="orchestrator-notice">
+        Экспериментальный режим: перенос результатов выполняется вручную. Расширение не читает
+        ответы ChatGPT и не отправляет сообщения самостоятельно.
+      </p>
+      <section class="manager-panel">
+        <div class="manager-section-heading">
+          <h2>Проекты</h2>
+          <div class="manager-actions">
+            <button id="refresh" class="button button-secondary" type="button">Обновить</button>
+            <button id="new-project" class="button button-primary" type="button" disabled>
+              Новый проект
+            </button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="project-select">Активный проект</label>
+          <select id="project-select"></select>
+        </div>
+        <p id="notice" role="status" aria-live="polite"></p>
+        <div class="manager-actions">
+          <button id="edit-project" class="button button-secondary" type="button" disabled>
+            Настройки проекта
+          </button>
+          <button id="delete-project" class="button button-quiet" type="button" disabled>
+            Удалить проект
+          </button>
+        </div>
+      </section>
+      <section id="project-editor" class="manager-panel" hidden>
+        <h2 id="editor-title">Новый проект</h2>
+        <form id="project-form">
+          <div class="field-row">
+            <div class="field">
+              <label for="project-name">Название</label>
+              <input id="project-name" maxlength="200" required />
+            </div>
+            <div class="field">
+              <label for="project-route">Путь ChatGPT Project (/g/…)</label>
+              <input id="project-route" placeholder="/g/g-p-..." maxlength="200" required />
+            </div>
+          </div>
+          <div class="field">
+            <label for="project-context">Контекст проекта, документация, skills и правила</label>
+            <textarea id="project-context" rows="5" maxlength="16000" required></textarea>
+          </div>
+          <h3>Команда и переходы</h3>
+          <p>Первый агент — начальный этап. Переходы задаются явно для каждого результата.</p>
+          <datalist id="open-chats"></datalist>
+          <div id="agent-editor"></div>
+          <button id="add-agent" class="button button-secondary" type="button">Добавить роль</button>
+          <h3>Лимиты выполнения</h3>
+          <div id="limit-fields" class="orchestrator-limits"></div>
+          <label class="check">
+            <input id="membership" type="checkbox" required />
+            Все назначенные чаты принадлежат указанному ChatGPT Project.
+          </label>
+          <div class="manager-actions">
+            <button class="button button-primary" type="submit">Сохранить проект</button>
+            <button id="cancel-editor" class="button button-secondary" type="button">Отмена</button>
+          </div>
+        </form>
+      </section>
+      <div id="project-view" class="manager-columns" hidden>
+        <section class="manager-panel">
+          <h2 id="project-title">Задачи</h2>
+          <p id="queue-summary"></p>
+          <form id="task-form">
+            <div class="field">
+              <label for="task-prompt">Новая задача</label>
+              <textarea id="task-prompt" rows="4" maxlength="16000" required></textarea>
+            </div>
+            <button class="button button-primary" type="submit">Добавить в очередь</button>
+          </form>
+          <div class="manager-section-heading orchestrator-history-heading">
+            <h3>Очередь и история</h3>
+            <button id="start-next" class="button button-secondary" type="button">
+              Начать следующую
+            </button>
+          </div>
+          <div id="task-list" class="orchestrator-task-list"></div>
+          <div class="manager-actions">
+            <button id="prev-page" class="button button-secondary" type="button">Назад</button>
+            <span id="page-number"></span>
+            <button id="next-page" class="button button-secondary" type="button">Далее</button>
+          </div>
+        </section>
+        <section id="task-detail" class="manager-panel" hidden>
+          <h2 id="task-heading">Задача</h2>
+          <p id="task-state" role="status"></p>
+          <p id="task-reason"></p>
+          <div id="task-workflow" class="orchestrator-workflow"></div>
+          <form id="handoff-form" hidden>
+            <div class="field">
+              <label for="prepared-prompt">Инструкции текущего агента</label>
+              <textarea id="prepared-prompt" rows="8" readonly></textarea>
+            </div>
+            <div class="manager-actions">
+              <button id="copy-prompt" class="button button-secondary" type="button">
+                Копировать промпт
+              </button>
+              <button id="open-chat" class="button button-secondary" type="button">
+                Открыть чат
+              </button>
+            </div>
+            <div class="field">
+              <label for="handoff-result">Результат агента (JSON)</label>
+              <textarea id="handoff-result" rows="6" maxlength="40000" required></textarea>
+            </div>
+            <button class="button button-primary" type="submit">Принять результат</button>
+          </form>
+          <form id="rotation-form" hidden>
+            <div class="field">
+              <label for="replacement-chat">URL нового чата в том же проекте</label>
+              <input id="replacement-chat" type="url" required />
+            </div>
+            <label class="check">
+              <input id="rotation-membership" type="checkbox" required />
+              Новый чат находится в исходном проекте.
+            </label>
+            <button class="button button-primary" type="submit">Заменить сессию</button>
+          </form>
+          <form id="verification-form" hidden>
+            <div class="field">
+              <label for="release-evidence">Проверенное свидетельство релиза</label>
+              <textarea id="release-evidence" rows="3" maxlength="2000" required></textarea>
+            </div>
+            <button class="button button-primary" type="submit">Отметить проверенным</button>
+          </form>
+          <section id="artifacts" hidden>
+            <h3>Артефакты и результат</h3>
+            <div class="field">
+              <label for="artifact-select">Результат этапа</label>
+              <select id="artifact-select"></select>
+            </div>
+            <pre id="artifact-output"></pre>
+          </section>
+          <p id="verification-report" hidden></p>
+          <div class="manager-actions orchestrator-history-heading">
+            <button id="cancel-task" class="button button-secondary" type="button">
+              Остановить локально
+            </button>
+            <button id="delete-task" class="button button-quiet" type="button">
+              Удалить запись
+            </button>
+          </div>
+        </section>
+      </div>
+    </main>
+    <script src="theme.js"></script>
+    <script src="orchestrator-model.js"></script>
+    <script src="orchestrator-store.js"></script>
+    <script src="orchestrator.js"></script>
+  </body>
+</html>
