@@ -228,6 +228,7 @@
   }
 
   async function openEditor(existing) {
+    resetUiFieldErrors($('#project-form'));
     editingId = existing?.id || crypto.randomUUID();
     editingVersion = existing ? (existing.version ?? 0) : null;
     $('#editor-title').textContent = existing ? 'Настройки проекта' : 'Новый проект';
@@ -311,7 +312,10 @@
   function renderTask(previous) {
     const task = selectedTask;
     $('#task-detail').hidden = !task;
-    if (!task) return;
+    if (!task) {
+      resetUiFieldErrors($('#task-detail'));
+      return;
+    }
     $('#task-detail').dataset.state = task.state;
     const node = orchestratorNode(task);
     const changed =
@@ -381,6 +385,7 @@
     $('#prepared-prompt').value =
       task.state === 'running' && !needsPreflight ? orchestratorPrompt(task) : '';
     if (changed) {
+      resetUiFieldErrors($('#task-detail'));
       $('#handoff-result').value = '';
       $('#replacement-chat').value = '';
       $('#rotation-chats').replaceChildren();
@@ -463,7 +468,11 @@
   $('#refresh').addEventListener('click', () => run(refresh));
   $('#new-project').addEventListener('click', () => run(() => openEditor()));
   $('#edit-project').addEventListener('click', () => run(() => openEditor(project())));
-  $('#cancel-editor').addEventListener('click', () => ($('#project-editor').hidden = true));
+  $('#cancel-editor').addEventListener('click', () => {
+    resetUiFieldErrors($('#project-form'));
+    $('#project-editor').hidden = true;
+    notice();
+  });
   $('#project-select').addEventListener('change', () =>
     run(async () => {
       selectedProjectId = $('#project-select').value;
