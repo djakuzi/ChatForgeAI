@@ -167,12 +167,14 @@
     progress.setAttribute('aria-label', 'Подтверждённые отправки');
     const parameters = element(
       'p',
-      'Следующий запуск: ' +
-        settings.message +
-        ' · ' +
-        settings.delay / 1000 +
-        ' сек. · ' +
-        settings.stopWord,
+      settings.automationMode === 'smart'
+        ? 'Следующий запуск: Smart Task · ' + settings.maxIterations + ' отправок'
+        : 'Следующий запуск: ' +
+          settings.message +
+          ' · ' +
+          settings.delay / 1000 +
+          ' сек. · ' +
+          settings.stopWord,
       'chat-parameters',
     );
     const footer = element('div', undefined, 'chat-footer');
@@ -330,7 +332,23 @@
       }
     }
   }
+  function syncSmartFields() {
+    const hidden = $('#chat-mode').value !== 'smart';
+    $('#chat-smart-fields').hidden = hidden;
+    for (const field of $('#chat-smart-fields').querySelectorAll('input, textarea'))
+      field.disabled = hidden;
+  }
   function fillFields(settings) {
+    settings = automationSettings(data.settings, settings);
+    $('#chat-mode').value = settings.automationMode;
+    $('#chat-guidance').value = settings.smartGuidance;
+    $('#chat-wait-initial').value = settings.smartWaitInitial;
+    $('#chat-wait-max').value = settings.smartWaitMax;
+    $('#chat-wait-checks').value = settings.smartWaitChecks;
+    $('#chat-wait-minutes').value = settings.smartWaitMinutes;
+    $('#chat-error-retries').value = settings.smartErrorRetries;
+    $('#chat-clarifications').value = settings.smartClarifications;
+    syncSmartFields();
     resetUiFieldErrors($('#profile-fields'));
     $('#profile-error').textContent = '';
     $('#chat-message').value = settings.message;
@@ -342,6 +360,14 @@
   }
   function readFields() {
     return automationSettings(data.settings, {
+      automationMode: $('#chat-mode').value,
+      smartGuidance: $('#chat-guidance').value,
+      smartWaitInitial: Number($('#chat-wait-initial').value),
+      smartWaitMax: Number($('#chat-wait-max').value),
+      smartWaitChecks: Number($('#chat-wait-checks').value),
+      smartWaitMinutes: Number($('#chat-wait-minutes').value),
+      smartErrorRetries: Number($('#chat-error-retries').value),
+      smartClarifications: Number($('#chat-clarifications').value),
       message: $('#chat-message').value,
       delay: Math.round(Number($('#chat-delay').value) * 1000),
       maxIterations: Number($('#chat-limit').value),
@@ -465,6 +491,7 @@
       message(error.message);
     }
   });
+  $('#chat-mode').addEventListener('change', syncSmartFields);
   $('#inherit').addEventListener('change', () => {
     $('#profile-fields').disabled = $('#inherit').checked;
     resetUiFieldErrors($('#profile-fields'));
