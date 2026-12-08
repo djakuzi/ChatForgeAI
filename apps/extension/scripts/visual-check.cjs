@@ -297,6 +297,27 @@ async function capture(client, folder, prefix, page, state, theme, width, height
       Buffer.from(logImage.data, 'base64'),
     );
   }
+  if (prefix === 'after' && page === 'options' && state === 'invalid') {
+    await evaluate(
+      client,
+      "document.querySelector('#message').value='   '; document.querySelector('#message').dispatchEvent(new Event('input',{bubbles:true}));",
+    );
+    assert.equal(
+      await evaluate(client, "document.querySelector('#message').getAttribute('aria-invalid')"),
+      'true',
+    );
+    await evaluate(
+      client,
+      "document.querySelector('#message').value='Corrected'; document.querySelector('#message').dispatchEvent(new Event('input',{bubbles:true}));",
+    );
+    assert.equal(
+      await evaluate(
+        client,
+        "!document.querySelector('#message').hasAttribute('aria-invalid') && !document.querySelector('#message-error').textContent && !globalThis.previewSaved",
+      ),
+      true,
+    );
+  }
   if (prefix === 'after' && page === 'options' && state === 'ready') {
     assert.equal(
       await evaluate(
@@ -364,6 +385,48 @@ async function capture(client, folder, prefix, page, state, theme, width, height
       "[...document.querySelector('.chat-card').querySelectorAll('button')].find(b=>b.textContent==='Параметры').click()",
     );
     assert.equal(await evaluate(client, "document.querySelector('#profile-dialog').open"), true);
+    if (prefix === 'after') {
+      await evaluate(
+        client,
+        "document.querySelector('#inherit').click(); document.querySelector('#chat-message').value=''; document.querySelector('#profile-form').requestSubmit()",
+      );
+      assert.equal(
+        await evaluate(
+          client,
+          "document.querySelector('#chat-message').getAttribute('aria-invalid')",
+        ),
+        'true',
+      );
+      await evaluate(client, "document.querySelector('#inherit').click()");
+      assert.equal(
+        await evaluate(
+          client,
+          "document.querySelector('#profile-fields').disabled && !document.querySelector('#chat-message').hasAttribute('aria-invalid') && !document.querySelector('#chat-message').hasAttribute('aria-describedby')",
+        ),
+        true,
+      );
+      await evaluate(client, "document.querySelector('#inherit').click()");
+      await sleep(20);
+      await evaluate(client, "document.querySelector('#profile-form').requestSubmit()");
+      assert.equal(
+        await evaluate(
+          client,
+          "document.querySelector('#chat-message').getAttribute('aria-invalid')",
+        ),
+        'true',
+      );
+      await evaluate(
+        client,
+        "document.querySelector('#close-profile').click(); [...document.querySelector('.chat-card').querySelectorAll('button')].find(b=>b.textContent==='Параметры').click()",
+      );
+      assert.equal(
+        await evaluate(
+          client,
+          "document.querySelector('#inherit').checked && !document.querySelector('#chat-message').hasAttribute('aria-invalid') && !document.querySelector('#chat-message').hasAttribute('aria-describedby') && !managerCalls.some(m=>m.action==='PROFILE')",
+        ),
+        true,
+      );
+    }
     await evaluate(
       client,
       "document.querySelector('#inherit').click(); document.querySelector('#chat-message').value='Custom'; document.querySelector('#profile-form').requestSubmit()",
