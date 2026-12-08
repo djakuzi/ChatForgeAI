@@ -126,6 +126,112 @@ module.exports = async function checkDraftTransport(dist) {
       'ORCHESTRATOR_DRAFT_TRANSPORT ' +
         JSON.stringify({ inserted: inserted === prompt, preserved, submits, state, locks }),
     );
+
+    // Keep every test page local, including the candidate tabs.
+    const replacementUrl = 'https://chatgpt.com/g/draft-e2e/c/new-manager';
+    for (const url of [
+      replacementUrl,
+      'https://chatgpt.com/g/draft-e2e/c/draft-e2e-planner',
+      'https://chatgpt.com/g/other-project/c/other-manager',
+      'https://chatgpt.com/c/unknown-membership',
+    ]) {
+      const candidate = await browser.newPage();
+      await candidate.setRequestInterception(true);
+      candidate.on('request', (request) => {
+        if (request.url() === url && request.isNavigationRequest())
+          return request.respond({
+            status: 200,
+            contentType: 'text/html',
+            body: '<!doctype html><title>Rotation fixture</title>',
+          });
+        return request.abort();
+      });
+      await candidate.goto(url);
+    }
+    await ui.evaluate(async () => {
+      const store = await openOrchestratorStore();
+      try {
+        await store.enqueue('draft-e2e', 'rotation-queued', 'Queued follow-up');
+        const task = await store.task('draft-e2e-task');
+        await store.accept(
+          task.id,
+          JSON.stringify({
+            version: 1,
+            taskId: task.id,
+            step: task.step,
+            agentId: task.agentId,
+            status: 'CONTEXT_LIMIT',
+            output: 'Retain this rotation checkpoint',
+          }),
+        );
+      } finally {
+        store.close();
+      }
+    });
+    await ui.bringToFront();
+    await ui.click('#refresh');
+    await ui.waitForFunction(
+      () =>
+        !document.querySelector('#rotation-form').hidden &&
+        document.querySelector('main').getAttribute('aria-busy') === 'false',
+    );
+    await ui.click('#find-rotation-chats');
+    await ui.waitForFunction(() =>
+      document.querySelector('#rotation-hint').textContent.includes('Найдено'),
+    );
+    const options = await ui.$eval('#rotation-chats option', (items) =>
+      items.map((item) => item.value),
+    );
+    assert.deepEqual(options, [replacementUrl]);
+    await ui.click('#rotation-membership');
+    await ui.$eval(
+      '#replacement-chat',
+      (field, url) => {
+        field.value = url;
+        field.dispatchEvent(new Event('input', { bubbles: true }));
+      },
+      replacementUrl,
+    );
+    assert.equal(await ui.$eval('#rotation-membership', (field) => field.checked), false);
+    await ui.click('#rotation-membership');
+    await ui.click('#rotation-form button[type="submit"]');
+    await ui.waitForFunction(
+      () =>
+        !document.querySelector('#handoff-form').hidden &&
+        document.querySelector('main').getAttribute('aria-busy') === 'false',
+    );
+    const rotated = await ui.evaluate(async () => {
+      const store = await openOrchestratorStore();
+      try {
+        const [project] = await store.projects();
+        const task = await store.task('draft-e2e-task');
+        const queued = await store.task('rotation-queued');
+        return {
+          state: task.state,
+          queued: queued.state,
+          agent: task.agentId,
+          previous: task.sessionHistory[0].chatUrl,
+          checkpoint: task.artifacts.at(-1).output,
+          taskChat: task.config.workflow.find((node) => node.id === 'manager').chatUrl,
+          projectChat: project.workflow.find((node) => node.id === 'manager').chatUrl,
+          queuedChat: queued.config.workflow.find((node) => node.id === 'manager').chatUrl,
+        };
+      } finally {
+        store.close();
+      }
+    });
+    assert.equal(rotated.state, 'running');
+    assert.equal(rotated.queued, 'queued');
+    assert.equal(rotated.agent, 'manager');
+    assert.equal(rotated.previous, chatUrl);
+    assert.equal(rotated.checkpoint, 'Retain this rotation checkpoint');
+    assert.equal(rotated.taskChat, replacementUrl);
+    assert.equal(rotated.projectChat, replacementUrl);
+    assert.equal(rotated.queuedChat, replacementUrl);
+    assert.ok(
+      (await ui.$eval('#prepared-prompt', (field) => field.value)).includes(rotated.checkpoint),
+    );
+    console.log('ORCHESTRATOR_ROTATION_UI ' + JSON.stringify({ options, ...rotated }));
   } finally {
     if (browser) await browser.close();
     fs.rmSync(temp, { recursive: true, force: true });
