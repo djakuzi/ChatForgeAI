@@ -113,9 +113,7 @@ function uiFieldError(control) {
   }
   return {
     message,
-    summary: [role, fieldLabel.trim().replace(/\s+/g, ' '), message]
-      .filter(Boolean)
-      .join(' · '),
+    summary: [role, fieldLabel.trim().replace(/\s+/g, ' '), message].filter(Boolean).join(' · '),
   };
 }
 
