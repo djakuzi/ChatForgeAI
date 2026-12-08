@@ -98,3 +98,50 @@ test('old releases and unsafe repository or tag paths are rejected', async () =>
     /repository/,
   );
 });
+
+const workflowPath = '/actions/workflows/verify.yml/runs?head_sha=' + sha + '&event=push&per_page=100';
+const ciTask = { ...task, config: { ...task.config, githubWorkflows: ['verify.yml'] } };
+const passedRun = {
+  head_sha: sha,
+  event: 'push',
+  run_number: 1,
+  id: 123,
+  run_attempt: 1,
+  status: 'completed',
+  conclusion: 'success',
+};
+
+test('required workflow records exact commit and successful run evidence', async () => {
+  const { request } = fixture({
+    [workflowPath]: { total_count: 1, workflow_runs: [passedRun] },
+  });
+  const result = await verify(ciTask, request);
+  assert.equal(result.checks.length, 1);
+  assert.equal(result.checks[0].runId, 123);
+  assert.equal(result.checks[0].file, 'verify.yml');
+});
+
+test('missing, incomplete, failed or pending CI blocks completion', async () => {
+  for (const data of [
+    { total_count: 0, workflow_runs: [] },
+    { total_count: 2, workflow_runs: [passedRun] },
+    { total_count: 1, workflow_runs: [{ ...passedRun, head_sha: tagSha }] },
+    {
+      total_count: 2,
+      workflow_runs: [
+        passedRun,
+        { ...passedRun, run_number: 2, id: 124, status: 'in_progress', conclusion: null },
+      ],
+    },
+    { total_count: 1, workflow_runs: [{ ...passedRun, conclusion: 'failure' }] },
+  ]) {
+    await assert.rejects(verify(ciTask, fixture({ [workflowPath]: data }).request), /CI/);
+  }
+});
+
+test('invalid required workflow filenames and duplicates fail closed', async () => {
+  for (const files of [['../verify.yml'], ['verify.yml', 'verify.yml'], ['not-yaml']]) {
+    const input = { ...task, config: { ...task.config, githubWorkflows: files } };
+    await assert.rejects(verify(input, fixture().request), /workflow/);
+  }
+});

@@ -69,6 +69,14 @@
             <input id="github-repo" placeholder="owner/repository" maxlength="200" />
             <p>Если указан, релиз проверяется по GitHub API без токена.</p>
           </div>
+          <div class="field">
+            <label for="github-workflows">Обязательные CI workflows (необязательно)</label>
+            <textarea id="github-workflows" rows="3" maxlength="1200"></textarea>
+            <p>
+              Имена файлов из .github/workflows, по одному на строку. Проверяются последние
+              push-запуски для одобренного SHA. До 10 файлов.
+            </p>
+          </div>
           <h3>Команда и переходы</h3>
           <p>Первый агент — начальный этап. Переходы задаются явно для каждого результата.</p>
           <datalist id="open-chats"></datalist>

@@ -170,6 +170,7 @@
     $('#project-route').value = existing?.projectRoute || '';
     $('#project-context').value = existing?.context || '';
     $('#github-repo').value = existing?.githubRepo || '';
+    $('#github-workflows').value = (existing?.githubWorkflows || []).join('\n');
     $('#membership').checked = false;
     draftNodes = structuredClone(existing?.workflow || orchestratorDefaultWorkflow());
     if (existing && existing.start !== draftNodes[0].id) {
@@ -293,7 +294,10 @@
     $('#verification-report').hidden = !task.verification;
     $('#verification-report').textContent = task.verification
       ? (task.verification.method === 'github' ? 'GitHub: ' : 'Ручная проверка: ') +
-        task.verification.evidence
+        task.verification.evidence +
+        (task.verification.checks?.length
+          ? ' · CI: ' + task.verification.checks.map((check) => check.file).join(', ')
+          : '')
       : '';
     $('#artifacts').hidden = !task.artifacts.length;
     const select = $('#artifact-select');
@@ -381,6 +385,10 @@
           projectRoute: $('#project-route').value,
           context: $('#project-context').value,
           githubRepo: $('#github-repo').value.trim(),
+          githubWorkflows: $('#github-workflows')
+            .value.split(/\r?\n/)
+            .map((file) => file.trim())
+            .filter(Boolean),
           confirmedMembership: $('#membership').checked,
           workflow: draftNodes,
           limits,

@@ -91,6 +91,22 @@ function orchestratorGitHubRepo(value) {
   return value;
 }
 
+function orchestratorWorkflows(value, repository) {
+  const files = value ?? [];
+  if (!Array.isArray(files) || files.length > 10) throw Error('Expected up to 10 CI workflows');
+  if (files.length && !repository) throw Error('CI workflows require a GitHub repository');
+  for (const file of files) {
+    if (
+      typeof file !== 'string' ||
+      !/^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,100}\.ya?ml$/.test(file) ||
+      file.includes('..')
+    )
+      throw Error('Invalid CI workflow filename');
+  }
+  if (new Set(files).size !== files.length) throw Error('Duplicate CI workflow');
+  return [...files];
+}
+
 function orchestratorReleaseTag(value) {
   if (typeof value !== 'string' || !/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,99}$/.test(value))
     throw Error('Expected a simple GitHub release tag');
@@ -211,6 +227,7 @@ function orchestratorProject(input) {
     projectRoute: route,
     context: orchestratorText(input.context, 'project context', 16000),
     githubRepo: orchestratorGitHubRepo(input.githubRepo),
+    githubWorkflows: orchestratorWorkflows(input.githubWorkflows, input.githubRepo),
     limits,
     start,
     workflow,
@@ -460,6 +477,7 @@ function orchestratorPrompt(task) {
     revision: task.revision,
     approvedRevision: task.approvedRevision,
     githubRepo: task.config.githubRepo || null,
+    githubWorkflows: task.config.githubWorkflows || [],
     progress: {
       iterations: task.iterations,
       retries: task.retries,
@@ -495,6 +513,7 @@ function orchestratorPrompt(task) {
       ? [
           'Use the full lowercase Git commit SHA for revision.',
           'For RELEASED include releaseTag for the published GitHub Release.',
+          'Ensure all configured GitHub CI workflows have succeeded for the approved SHA.',
         ]
       : []),
     'Context (JSON):',

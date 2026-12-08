@@ -3,6 +3,7 @@
 async function orchestratorVerifyGitHub(task, request = fetch) {
   const repository = orchestratorGitHubRepo(task.config.githubRepo);
   const tag = orchestratorReleaseTag(task.releaseTag);
+  const workflows = orchestratorWorkflows(task.config.githubWorkflows, repository);
   if (!repository || !/^[a-f0-9]{40}$/.test(task.approvedRevision || ''))
     throw Error('Missing GitHub verification configuration');
   if (task.revision !== task.approvedRevision) throw Error('Unapproved release revision');
@@ -36,8 +37,46 @@ async function orchestratorVerifyGitHub(task, request = fetch) {
   }
   if (object?.type !== 'commit' || object.sha !== task.approvedRevision)
     throw Error('Published GitHub tag does not match approved commit');
+  const checks = await Promise.all(
+    workflows.map(async (file) => {
+      const data = await get(
+        '/actions/workflows/' +
+          encodeURIComponent(file) +
+          '/runs?head_sha=' +
+          object.sha +
+          '&event=push&per_page=100',
+      );
+      const runs = data.workflow_runs;
+      if (
+        !Array.isArray(runs) ||
+        !runs.length ||
+        data.total_count !== runs.length ||
+        runs.length > 100 ||
+        runs.some(
+          (run) =>
+            run.head_sha !== object.sha ||
+            run.event !== 'push' ||
+            !Number.isSafeInteger(run.run_number) ||
+            !Number.isSafeInteger(run.id) ||
+            !Number.isSafeInteger(run.run_attempt),
+        )
+      )
+        throw Error('Missing or incomplete CI evidence: ' + file);
+      const latest = [...runs].sort((a, b) => b.run_number - a.run_number)[0];
+      if (latest.status !== 'completed' || latest.conclusion !== 'success')
+        throw Error('Required CI workflow not successful: ' + file);
+      return {
+        file,
+        runId: latest.id,
+        attempt: latest.run_attempt,
+        url: 'https://github.com/' + repository + '/actions/runs/' + latest.id,
+        conclusion: latest.conclusion,
+      };
+    }),
+  );
   return {
     method: 'github',
+    checks,
     evidence: 'https://github.com/' + repository + '/releases/tag/' + encodeURIComponent(tag),
     revision: object.sha,
     tag,
