@@ -9,6 +9,8 @@
     settings = { ...DEFAULTS };
   let scheduledAt = null;
   let smartStartupPending = false;
+  let smartState = smartTaskInitialState(),
+    smartHold = false;
   let moving = false,
     token = null,
     route = null,
@@ -43,6 +45,7 @@
     blocked,
     checks,
     readFinalResponse,
+    readSmartTaskStatus,
     rememberLocal,
   } = createChatGptAdapter({ localThreads, getCreation: () => creation });
   function keyFor(r) {
@@ -344,12 +347,13 @@
     clock();
     pending = generation = manual = creation = null;
     smartStartupPending = false;
+    smartHold = false;
     attemptUncertain = attempt?.phase === 'submitted';
     releaseAttempt();
     add(
       why,
       false,
-      /стоп-слово|лимит отправок/i.test(why)
+      /стоп-слово|лимит отправок|TASK_COMPLETED/i.test(why)
         ? 'success'
         : why === 'Остановлено пользователем'
           ? 'info'
@@ -489,6 +493,8 @@
     }
     mode = 'running';
     smartStartupPending = settings.automationMode === 'smart';
+    smartState = smartTaskInitialState();
+    smartHold = false;
     phase = 'Ожидание генерации';
     unsubscribe = observeChatGptPage({
       selectors: S,
@@ -684,7 +690,10 @@
         ctx.state !== 'complete' ||
         ctx.busy ||
         attempt.userEdited ||
-        text(ctx.editor) !== attempt.message
+        text(ctx.editor) !== attempt.message ||
+        (attempt.waiting?.smartPlan &&
+          (readFinalResponse(ctx.turn) !== attempt.waiting.text ||
+            readSmartTaskStatus(ctx.turn, attempt.waiting.text) !== attempt.waiting.smartPlan.status))
       ) {
         stop('Поле ввода или состояние диалога изменилось перед отправкой.');
         return true;
@@ -695,6 +704,7 @@
       if (buttons.length === 1) {
         attempt.phase = 'submitted';
         if (attempt.kind === 'smart-start') smartStartupPending = false;
+        if (attempt.waiting?.smartPlan) smartState = attempt.waiting.smartPlan.decision.nextState;
         attempt.expires = now + settings.uiTimeout;
         setPhase('Подтверждение отправки');
         add('Сообщение передано интерфейсу; ожидаем подтверждение.', true);
@@ -790,6 +800,7 @@
       else schedule(pending.expires);
       return;
     }
+    if (pending.text !== response) pending.smartPlan = null;
     if (pending.text !== response || pending.readyAt === null) {
       pending.text = response;
       pending.readyAt = now + settings.delay;
@@ -805,9 +816,8 @@
       return;
     }
     if (settings.automationMode === 'smart') {
-      // Until the complete protocol is integrated, never fall back to blind continuation.
       if (!smartStartupPending) {
-        stop('Стартовые инструкции отправлены. Обработка статусов Smart Task ещё не подключена.');
+        continueSmart(ctx, response, now);
         return;
       }
       if (!ctx.editor) {
@@ -832,6 +842,69 @@
     }
     setPhase('Подготовка отправки');
     send(ctx);
+  }
+  function holdSmart(why) {
+    smartHold = true;
+    mode = 'paused';
+    reason = why;
+    pending = null;
+    clock();
+    setPhase('Пауза: требуется внимание');
+    add(why, false, 'warning');
+  }
+  function continueSmart(ctx, response, now) {
+    const status = readSmartTaskStatus(ctx.turn, response);
+    if (!pending.smartPlan || pending.smartPlan.status !== status) {
+      const decision = smartTaskDecision(status, smartState, {
+        now,
+        iterations,
+        maxIterations: settings.maxIterations,
+      });
+      pending.smartPlan = { status, decision, dueAt: now + decision.delay };
+      add('Smart Task: ' + (status || 'статус не распознан'), true);
+    }
+    const { decision, dueAt } = pending.smartPlan;
+    const reasons = {
+      completed: 'Smart Task: задача завершена (TASK_COMPLETED).',
+      blocked: 'Smart Task: задача заблокирована. Проверьте ответ.',
+      confirmation: 'Smart Task: требуется явное подтверждение пользователя.',
+      input: 'Smart Task: необходимы данные пользователя.',
+      iteration_limit: 'Достигнут лимит автоматических отправок.',
+      wait_limit: 'Smart Task: достигнут лимит ожидания события.',
+      retry_limit: 'Smart Task: исчерпаны попытки восстановления.',
+      unknown_status: 'Smart Task: не удалось уточнить статус задачи.',
+    };
+    if (decision.action === 'stop') {
+      stop(reasons[decision.reason]);
+      return;
+    }
+    if (decision.action === 'pause') {
+      holdSmart(reasons[decision.reason]);
+      return;
+    }
+    if (decision.action === 'wait') {
+      if (now - decision.nextState.waitingSince >= SMART_TASK_LIMITS.maxWaitMs) {
+        holdSmart(reasons.wait_limit);
+        return;
+      }
+      if (now < dueAt) {
+        setPhase('Smart Task: ожидание события');
+        schedule(dueAt);
+        return;
+      }
+    }
+    if (!ctx.editor) {
+      if (now >= pending.expires) stop('Поле ввода не появилось после ответа.');
+      else schedule(pending.expires);
+      return;
+    }
+    const message = smartTaskContinuationPrompt(status);
+    if (!message) {
+      holdSmart(reasons.unknown_status);
+      return;
+    }
+    setPhase('Smart Task: подготовка отправки');
+    send(ctx, message, 'smart-continue');
   }
   function refresh() {
     if (runningRefresh) {
@@ -867,6 +940,9 @@
   }
   function resume() {
     if (mode !== 'paused') return status();
+    if (smartHold && !pending && !generation) return status();
+    smartHold = false;
+    reason = null;
     mode = 'running';
     if (pending) pending.readyAt = null;
     add('Работа возобновлена.');
