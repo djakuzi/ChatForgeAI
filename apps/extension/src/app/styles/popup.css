@@ -13,7 +13,7 @@ body.popup {
   display: flex;
   flex-direction: column;
   height: 600px;
-  padding: 14px 16px 0;
+  padding: 12px 16px 0;
   overflow: hidden;
 }
 .popup-header,
@@ -28,8 +28,10 @@ body.popup {
   overflow-y: auto;
   overflow-x: hidden;
   overscroll-behavior: contain;
-  margin-right: -10px;
-  padding-right: 10px;
+  margin-right: -6px;
+  padding-right: 6px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--subtle) transparent;
   padding-bottom: 8px;
 }
 .popup-scroll:focus-visible {
@@ -94,11 +96,11 @@ body.popup {
   height: 19px;
 }
 .run-panel {
-  padding: 12px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-panel);
-  background: var(--surface);
-  box-shadow: var(--shadow-panel);
+  padding: 12px 0;
+  border: 0;
+  border-block: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
 }
 .context-row {
   min-height: 18px;
@@ -133,7 +135,7 @@ body.popup {
   align-items: flex-start;
 }
 .status-heading {
-  font-size: 22px;
+  font-size: 20px;
   font-weight: 600;
   letter-spacing: -0.025em;
   line-height: 1.3;
@@ -238,11 +240,11 @@ body.popup {
   display: flex;
   align-items: center;
   gap: 9px;
-  min-height: 42px;
+  min-height: 38px;
   padding: 7px 4px;
-  border-radius: 6px;
+  border-radius: 4px;
   font-weight: 500;
-  font-size: 14px;
+  font-size: 13px;
 }
 .disclosures summary:hover {
   background: var(--panel);
@@ -293,14 +295,15 @@ body.popup {
 }
 .check-bad,
 .check-bad .check-state {
-  color: var(--warning);
+  color: var(--error);
 }
 .check-wait {
   color: var(--muted);
 }
 .checks li[data-state='bad'] {
-  background: var(--warning-bg);
-  border-radius: 7px;
+  background: var(--error-bg);
+  border-left: 2px solid var(--error);
+  border-radius: 0;
   margin: 3px 0;
   padding: 8px;
 }
@@ -338,10 +341,10 @@ body.popup {
 }
 .log li {
   display: grid;
-  grid-template-columns: auto 16px minmax(0, 1fr);
+  grid-template-columns: 56px 14px minmax(0, 1fr);
   align-items: baseline;
-  gap: 8px;
-  padding: 7px 2px;
+  gap: 6px;
+  padding: 6px 2px;
   border-bottom: 1px solid var(--line);
   font-size: 13px;
   overflow-wrap: anywhere;
@@ -459,4 +462,32 @@ body.popup {
   .ui-icon {
     background: ButtonText;
   }
+}
+
+.popup .icon-button {
+  border-color: transparent;
+  background: transparent;
+}
+.popup .icon-button:hover {
+  background: var(--panel);
+}
+.popup .run-actions .button {
+  min-height: 40px;
+}
+.popup .disclosures .chevron {
+  transform: rotate(-90deg);
+}
+.popup .disclosures details[open] > summary .chevron {
+  transform: rotate(0);
+}
+.popup .log li > .ui-icon {
+  width: 14px;
+  height: 14px;
+}
+.popup .log-notice:not(:empty) {
+  padding: 6px 8px;
+  border-left: 2px solid var(--line);
+}
+.popup .run-panel:has(.status-icon[data-tone='warning']) .status-copy {
+  color: var(--error);
 }

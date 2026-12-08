@@ -6,16 +6,16 @@
     BlinkMacSystemFont,
     'Segoe UI',
     sans-serif;
-  font-size: 15px;
+  font-size: 14px;
   line-height: 1.5;
-  --page: #f5f6f8;
+  --page: #f7f7f8;
   --surface: #ffffff;
   --panel: #eef1f6;
-  --text: #1c2534;
+  --text: #24262b;
   --muted: #515d70;
   --subtle: #64728a;
-  --line: #dce1e8;
-  --input-line: #b7c3d8;
+  --line: #dedfe3;
+  --input-line: #868b96;
   --accent: #4056d6;
   --accent-hover: #3045bd;
   --accent-soft: #e8edff;
@@ -23,25 +23,27 @@
   --success: #087c59;
   --warning: #9c4710;
   --warning-bg: #fff1df;
+  --error: #b42332;
+  --error-bg: #fff1f2;
   --focus: #4056d6;
-  --radius-control: 9px;
-  --radius-icon: 9px;
-  --radius-panel: 14px;
-  --shadow-panel: 0 2px 8px #253c6810;
+  --radius-control: 5px;
+  --radius-icon: 5px;
+  --radius-panel: 6px;
+  --shadow-panel: none;
   --space: 8px;
   --motion: 140ms;
 }
 
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --page: #15171c;
-  --surface: #1e2229;
-  --panel: #2b303b;
+  --page: #18191c;
+  --surface: #202125;
+  --panel: #2a2c31;
   --text: #f1f3f6;
   --muted: #b5bdcb;
   --subtle: #a1aabb;
-  --line: #353c48;
-  --input-line: #687284;
+  --line: #36383e;
+  --input-line: #70747d;
   --accent: #93a6ff;
   --accent-hover: #b0beff;
   --accent-soft: #2b3552;
@@ -49,21 +51,23 @@
   --success: #69dfb1;
   --warning: #ffcb88;
   --warning-bg: #47321f;
+  --error: #ff9a9f;
+  --error-bg: #3a252a;
   --focus: #b2c2ff;
-  --shadow-panel: 0 2px 8px #00000025;
+  --shadow-panel: none;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']):not([data-theme='dark']) {
     color-scheme: dark;
-    --page: #15171c;
-    --surface: #1e2229;
-    --panel: #2b303b;
+    --page: #18191c;
+    --surface: #202125;
+    --panel: #2a2c31;
     --text: #f1f3f6;
     --muted: #b5bdcb;
     --subtle: #a1aabb;
-    --line: #353c48;
-    --input-line: #687284;
+    --line: #36383e;
+    --input-line: #70747d;
     --accent: #93a6ff;
     --accent-hover: #b0beff;
     --accent-soft: #2b3552;
@@ -71,7 +75,9 @@
     --success: #69dfb1;
     --warning: #ffcb88;
     --warning-bg: #47321f;
+    --error: #ff9a9f;
+    --error-bg: #3a252a;
     --focus: #b2c2ff;
-    --shadow-panel: 0 2px 8px #00000025;
+    --shadow-panel: none;
   }
 }

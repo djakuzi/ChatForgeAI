@@ -4,10 +4,10 @@
 
 .settings-shell {
   width: min(100% - 48px, 1060px);
-  margin: 40px auto 24px;
+  margin: 24px auto 24px;
 }
 .settings-header {
-  margin-bottom: 28px;
+  margin-bottom: 20px;
 }
 .settings-brand {
   display: flex;
@@ -18,7 +18,7 @@
   border-radius: var(--radius-icon);
 }
 .settings-header h1 {
-  font-size: 28px;
+  font-size: 24px;
   line-height: 1.2;
   letter-spacing: -0.035em;
 }
@@ -61,18 +61,18 @@
 .settings-section,
 .advanced {
   margin-bottom: 16px;
-  padding: 22px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-panel);
-  background: var(--surface);
-  box-shadow: var(--shadow-panel);
+  padding: 20px 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
 }
 .section-intro {
   margin-bottom: 20px;
 }
 .section-intro h2 {
-  font-size: 20px;
-  letter-spacing: -0.025em;
+  font-size: 17px;
+  letter-spacing: -0.01em;
 }
 .section-intro p {
   margin-top: 4px;
@@ -87,24 +87,24 @@
 }
 .field {
   min-width: 0;
-  margin-top: 18px;
+  margin-top: 16px;
 }
 .field label,
 .theme-picker legend {
   display: block;
-  margin-bottom: 8px;
-  font-weight: 600;
+  margin-bottom: 6px;
+  font-weight: 550;
 }
 .field input,
 .field select {
   width: 100%;
-  min-height: 46px;
-  padding: 11px 13px;
+  min-height: 36px;
+  padding: 7px 10px;
   border: 1px solid var(--input-line);
   border-radius: var(--radius-control);
   color: var(--text);
   background: var(--surface);
-  font-size: 15px;
+  font-size: 14px;
   transition: border-color var(--motion);
 }
 .field input:hover,
@@ -120,7 +120,7 @@
   background-repeat: no-repeat;
 }
 .field input[aria-invalid='true'] {
-  border-color: var(--warning);
+  border-color: var(--error);
 }
 .field-help,
 .field-error {
@@ -132,8 +132,8 @@
   color: var(--muted);
 }
 .field-error {
-  color: var(--warning);
-  font-weight: 600;
+  color: var(--error);
+  font-weight: 500;
 }
 .field-error:empty {
   display: none;
@@ -268,14 +268,14 @@
   background: linear-gradient(90deg, #f2f5ff 50%, #1b2537 50%);
 }
 .advanced {
-  padding: 0 22px;
+  padding: 0;
 }
 .advanced > summary {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 12px;
-  padding: 18px 0;
+  padding: 16px 0;
   font-weight: 600;
 }
 .advanced-content {
@@ -318,10 +318,10 @@
     margin-top: 24px;
   }
   .settings-section {
-    padding: 16px;
+    padding: 16px 0;
   }
   .advanced {
-    padding: 0 16px;
+    padding: 0;
   }
   .field-row {
     grid-template-columns: 1fr;
@@ -333,4 +333,24 @@
   .theme-preview {
     padding: 6px;
   }
+}
+
+.settings-nav {
+  padding-right: 12px;
+}
+.settings-nav a {
+  font-weight: 500;
+}
+.settings-footer {
+  padding: 12px 0;
+}
+.field > span {
+  display: block;
+  margin-bottom: 6px;
+}
+.field > p {
+  margin-top: 6px;
+}
+.field [aria-invalid='true'] {
+  border-color: var(--error);
 }

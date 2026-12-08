@@ -1,9 +1,9 @@
 .button {
-  min-height: 44px;
-  padding: 10px 16px;
+  min-height: 36px;
+  padding: 7px 12px;
   border: 1px solid transparent;
   border-radius: var(--radius-control);
-  font-size: 15px;
+  font-size: 13px;
   font-weight: 600;
   line-height: 1.3;
   transition:
@@ -107,4 +107,83 @@ details[open] > summary .chevron {
 }
 .icon-info {
   --icon: url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%229%22%2F%3E%3Cpath%20d%3D%22M12%2011v5m0-8h.01%22%2F%3E%3C%2Fsvg%3E');
+}
+
+/* Shared feedback surface. Dismissing a message never changes application state. */
+.ui-notice {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 20;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 28px;
+  gap: 4px 12px;
+  width: min(420px, calc(100% - 32px));
+  max-height: 40vh;
+  overflow: auto;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 8px 24px #0002;
+}
+.ui-notice[data-tone='error'] {
+  border-left-color: var(--error);
+}
+.ui-notice[data-tone='warning'] {
+  border-left-color: var(--warning);
+}
+.ui-notice[data-tone='success'] {
+  border-left-color: var(--success);
+}
+.ui-notice-title {
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.ui-notice[data-tone='error'] .ui-notice-title {
+  color: var(--error);
+}
+.ui-notice .ui-notice-message {
+  grid-column: 1 / -1;
+  color: var(--text) !important;
+  font-size: 13px;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.ui-notice-close {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--muted);
+  display: grid;
+  place-items: center;
+}
+.ui-notice-close:hover {
+  background: var(--panel);
+}
+.ui-notice-close::before {
+  content: '';
+  width: 14px;
+  height: 14px;
+  background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='m6 6 12 12M18 6 6 18'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.ui-notice[data-placement='inline'] {
+  position: static;
+  width: 100%;
+  max-height: none;
+  flex-basis: 100%;
+  box-shadow: none;
+}
+@media (forced-colors: active) {
+  .ui-notice-close::before {
+    background: ButtonText;
+  }
 }
