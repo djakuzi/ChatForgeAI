@@ -179,8 +179,8 @@ module.exports = async function checkDraftTransport(dist) {
     await ui.waitForFunction(() =>
       document.querySelector('#rotation-hint').textContent.includes('Найдено'),
     );
-    const options = await ui.$eval('#rotation-chats option', (items) =>
-      items.map((item) => item.value),
+    const options = await ui.evaluate(() =>
+      Array.from(document.querySelectorAll('#rotation-chats option'), (item) => item.value),
     );
     assert.deepEqual(options, [replacementUrl]);
     await ui.click('#rotation-membership');
