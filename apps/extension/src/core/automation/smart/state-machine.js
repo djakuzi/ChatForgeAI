@@ -20,7 +20,8 @@ function smartTaskDecision(status, state, { now, iterations, maxIterations, sett
     maxWaitMs: (settings.smartWaitMinutes ?? 10) * 60000,
     maxWaitChecks: settings.smartWaitChecks ?? SMART_TASK_LIMITS.maxWaitChecks,
     maxErrorRetries: settings.smartErrorRetries ?? SMART_TASK_LIMITS.maxErrorRetries,
-    maxStatusClarifications: settings.smartClarifications ?? SMART_TASK_LIMITS.maxStatusClarifications,
+    maxStatusClarifications:
+      settings.smartClarifications ?? SMART_TASK_LIMITS.maxStatusClarifications,
   };
   const nextState = { ...state };
   const result = (action, reason, delay = 0) => ({ action, reason, delay, nextState });
@@ -52,8 +53,7 @@ function smartTaskDecision(status, state, { now, iterations, maxIterations, sett
   }
   // Retry and clarification budgets apply to the entire run, not alternating statuses.
   if (status === 'TASK_ERROR') {
-    if (nextState.errorRetries >= limits.maxErrorRetries)
-      return result('pause', 'retry_limit');
+    if (nextState.errorRetries >= limits.maxErrorRetries) return result('pause', 'retry_limit');
     nextState.errorRetries++;
     return result('send', 'recover');
   }
