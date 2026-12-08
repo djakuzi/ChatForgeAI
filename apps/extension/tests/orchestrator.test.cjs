@@ -436,11 +436,15 @@ test('accepts pasted ChatGPT project URLs and canonicalizes project identity', (
     model.orchestratorStart(model.orchestratorTask(saved, 't', 'Test')),
     'CONTEXT_LIMIT',
   );
-  const candidates = model.orchestratorRotationCandidates(task, [saved], [
-    { id: 1, url: 'https://chatgpt.com' + route + '/c/new?model=auto' },
-    { id: 2, url: 'https://chatgpt.com/g/g-p-' + 'b'.repeat(32) + '/c/new' },
-    { id: 3, url: 'https://chatgpt.com/c/unknown' },
-  ]);
+  const candidates = model.orchestratorRotationCandidates(
+    task,
+    [saved],
+    [
+      { id: 1, url: 'https://chatgpt.com' + route + '/c/new?model=auto' },
+      { id: 2, url: 'https://chatgpt.com/g/g-p-' + 'b'.repeat(32) + '/c/new' },
+      { id: 3, url: 'https://chatgpt.com/c/unknown' },
+    ],
+  );
   assert.equal(candidates.length, 1);
   assert.equal(candidates[0].url, 'https://chatgpt.com' + route + '/c/new');
   for (const invalid of [

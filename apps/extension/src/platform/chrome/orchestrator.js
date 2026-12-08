@@ -119,7 +119,9 @@ function orchestratorStoreApi(db) {
     );
     for (const other of existing) {
       if (other.id === project.id) continue;
-      if (orchestratorProjectKey(other.projectRoute) === orchestratorProjectKey(project.projectRoute))
+      if (
+        orchestratorProjectKey(other.projectRoute) === orchestratorProjectKey(project.projectRoute)
+      )
         throw Error('This ChatGPT Project is already registered');
       if (
         other.workflow.some((node) =>

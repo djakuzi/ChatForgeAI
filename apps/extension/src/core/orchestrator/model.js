@@ -91,9 +91,11 @@ function orchestratorProjectKey(route) {
 function orchestratorChat(value, projectRoute) {
   const match =
     typeof value === 'string' &&
-    value.trim().match(
-      /^(https:\/\/chatgpt\.com(?:\/g\/([a-zA-Z0-9_-]+))?\/c\/([a-zA-Z0-9_-]+))\/?(?:[?#][^\s]*)?$/,
-    );
+    value
+      .trim()
+      .match(
+        /^(https:\/\/chatgpt\.com(?:\/g\/([a-zA-Z0-9_-]+))?\/c\/([a-zA-Z0-9_-]+))\/?(?:[?#][^\s]*)?$/,
+      );
   if (!match) throw Error('Expected an existing ChatGPT conversation URL');
   if (match[2] && orchestratorProjectKey('/g/' + match[2]) !== orchestratorProjectKey(projectRoute))
     throw Error('Conversation belongs to a different project route');
@@ -130,8 +132,7 @@ function orchestratorRotationCandidates(task, projects, tabs) {
     try {
       const chat = orchestratorChat(tab.url, route);
       // Ordinary /c/ URLs cannot prove membership. Keep them available via manual input.
-      if (!chat.url.startsWith('https://chatgpt.com/g/') || assigned.has(chat.key))
-        continue;
+      if (!chat.url.startsWith('https://chatgpt.com/g/') || assigned.has(chat.key)) continue;
       assigned.add(chat.key);
       candidates.push({ url: chat.url, title: String(tab.title || 'ChatGPT').slice(0, 160) });
     } catch {
