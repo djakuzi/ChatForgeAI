@@ -461,7 +461,6 @@ test('accepts pasted ChatGPT project URLs and canonicalizes project identity', (
   );
 });
 
-
 test('first SemVer release has an explicit initial tag and no invented baseline', () => {
   const task = advance(semverTask(), 'COMPLETE', {
     releasePlan: { baseTag: null, initialTag: 'v0.1.0', bump: 'minor' },

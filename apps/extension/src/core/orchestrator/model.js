@@ -183,7 +183,10 @@ function orchestratorReleasePlan(input) {
     if (
       !initial ||
       !['major', 'minor', 'patch'].includes(input.bump) ||
-      initial.slice(2).map(Number).some((part) => !Number.isSafeInteger(part))
+      initial
+        .slice(2)
+        .map(Number)
+        .some((part) => !Number.isSafeInteger(part))
     )
       throw Error('First SemVer release requires baseTag: null, initialTag and bump');
     return {

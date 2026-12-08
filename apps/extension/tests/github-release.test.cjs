@@ -216,7 +216,6 @@ test('preflight checks only approved revision workflows before a release exists'
   );
 });
 
-
 test('first release requires a verified public repository with no tags or releases', async () => {
   const plan = { baseTag: null, initialTag: 'v0.1.0', bump: 'minor' };
   const clean = {
@@ -240,10 +239,16 @@ test('first release requires a verified public repository with no tags or releas
     { '/releases?per_page=1': [{ tag_name: 'v0.0.1' }] },
     { '/tags?per_page=1': [{ name: 'v0.0.1' }] },
   ]) {
-    await assert.rejects(verifyBaseline('owner/repo', plan, fixture({ ...clean, ...override }).request));
+    await assert.rejects(
+      verifyBaseline('owner/repo', plan, fixture({ ...clean, ...override }).request),
+    );
   }
   await assert.rejects(
-    verifyBaseline('owner/repo', plan, fixture({ ...clean, '/tags?per_page=1': undefined }).request),
+    verifyBaseline(
+      'owner/repo',
+      plan,
+      fixture({ ...clean, '/tags?per_page=1': undefined }).request,
+    ),
     /404/,
   );
 });
