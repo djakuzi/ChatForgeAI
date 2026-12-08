@@ -267,6 +267,13 @@
     $('#handoff-form').hidden = task.state !== 'running';
     $('#rotation-form').hidden = task.state !== 'awaiting_session';
     $('#verification-form').hidden = task.state !== 'awaiting_verification';
+    const attempts = (task.verificationAttempts || []).filter(
+      (attempt) => attempt.step === task.step,
+    );
+    $('#verification-attempts').hidden = !task.config.githubRepo;
+    $('#verification-attempts').textContent =
+      'Попытки проверки: ' + attempts.length + ' / ' + task.config.limits.retries;
+    $('#verification-last-error').textContent = attempts.at(-1)?.message || '';
     const recovery = $('#recovery-action');
     recovery.replaceChildren();
     if (task.state === 'blocked') recovery.append(selectOption('resume', 'Продолжить этап'));
@@ -474,9 +481,12 @@
       const task = await store.accept(selectedTask.id, $('#handoff-result').value);
       await refresh();
       if (task.state === 'awaiting_verification' && task.config.githubRepo) {
-        await store.verifyGitHub(task.id, task.step);
-        selectedTask = null;
-        await refresh();
+        try {
+          await store.verifyGitHub(task.id, task.step);
+          selectedTask = null;
+        } finally {
+          await refresh();
+        }
       }
     });
   });
@@ -495,11 +505,14 @@
   $('#verification-form').addEventListener('submit', (event) => {
     event.preventDefault();
     run(async () => {
-      if (selectedTask.config.githubRepo)
-        await store.verifyGitHub(selectedTask.id, selectedTask.step);
-      else await store.verify(selectedTask.id, selectedTask.step, $('#release-evidence').value);
-      selectedTask = null;
-      await refresh();
+      try {
+        if (selectedTask.config.githubRepo)
+          await store.verifyGitHub(selectedTask.id, selectedTask.step);
+        else await store.verify(selectedTask.id, selectedTask.step, $('#release-evidence').value);
+        selectedTask = null;
+      } finally {
+        await refresh();
+      }
     });
   });
   $('#recovery-form').addEventListener('submit', (event) => {

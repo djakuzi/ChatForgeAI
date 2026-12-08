@@ -339,7 +339,21 @@ module.exports = async function checkOrchestrator(browser, origin, output) {
         }
         let matches = false;
         let ciPassed = false;
+        let releaseRequest;
+        let releaseStarted;
+        const started = new Promise((resolve) => {
+          releaseStarted = resolve;
+        });
+        const gate = new Promise((resolve) => {
+          releaseRequest = resolve;
+        });
+        let firstRequest = true;
         globalThis.fetch = async (url) => {
+          if (firstRequest) {
+            firstRequest = false;
+            releaseStarted();
+            await gate;
+          }
           if (url.endsWith('/releases/tags/v1.0.0'))
             return {
               ok: true,
@@ -377,13 +391,23 @@ module.exports = async function checkOrchestrator(browser, origin, output) {
             };
           throw Error('Unexpected request');
         };
-        let wrongRejected = false;
+        const pending = store.verifyGitHub(task.id, task.step).then(
+          () => false,
+          () => true,
+        );
+        await started;
+        let concurrentRejected = false;
         try {
           await store.verifyGitHub(task.id, task.step);
         } catch {
-          wrongRejected = true;
+          concurrentRejected = true;
+        } finally {
+          releaseRequest();
         }
-        const blocked = (await store.task(task.id)).state;
+        const wrongRejected = await pending;
+        const failedAttempt = await store.task(task.id);
+        const firstError = failedAttempt.verificationAttempts[0].message;
+        const blocked = failedAttempt.state;
         const queued = (await store.task('github-second')).state;
         matches = true;
         let ciRejected = false;
@@ -399,6 +423,9 @@ module.exports = async function checkOrchestrator(browser, origin, output) {
         return {
           manualRejected,
           wrongRejected,
+          concurrentRejected,
+          firstError,
+          attempts: verified.verificationAttempts.map((attempt) => attempt.status),
           ciRejected,
           ciBlocked,
           ciQueued,
@@ -416,6 +443,9 @@ module.exports = async function checkOrchestrator(browser, origin, output) {
     });
     assert.equal(github.manualRejected, true);
     assert.equal(github.wrongRejected, true);
+    assert.equal(github.concurrentRejected, true);
+    assert.match(github.firstError, /approved commit/);
+    assert.deepEqual(github.attempts, ['failed', 'failed', 'verified']);
     assert.equal(github.ciRejected, true);
     assert.equal(github.ciBlocked, 'awaiting_verification');
     assert.equal(github.ciQueued, 'queued');

@@ -127,6 +127,18 @@ function orchestratorStoreApi(db) {
       throw Error('Project limit reached');
   }
 
+  function finishAttempt(task, status, message) {
+    return {
+      ...task,
+      verificationAttempts: (task.verificationAttempts || []).map((attempt) =>
+        attempt.id === task.verificationClaim?.id
+          ? { ...attempt, status, message, finishedAt: Date.now() }
+          : attempt,
+      ),
+      verificationClaim: null,
+    };
+  }
+
   return {
     close: () => db.close(),
     projects: () => read((tx) => orchestratorRequest(projects(tx).getAll())),
@@ -204,21 +216,76 @@ function orchestratorStoreApi(db) {
     },
 
     async verifyGitHub(id, expectedStep) {
-      const task = await read((tx) => getTask(tx, id));
-      if (task.state !== 'awaiting_verification' || task.step !== expectedStep)
-        throw Error('Release verification is no longer applicable');
-      const verification = await orchestratorVerifyGitHub(task);
-      return write(async (tx) => {
+      const claimed = await write(async (tx) => {
+        let task = await getTask(tx, id);
+        if (
+          task.state !== 'awaiting_verification' ||
+          task.step !== expectedStep ||
+          !task.config.githubRepo
+        )
+          throw Error('Release verification is no longer applicable');
+        const now = Date.now();
+        if (task.verificationClaim) {
+          if (task.verificationClaim.expiresAt > now)
+            throw Error('Release verification is already running');
+          task = finishAttempt(task, 'interrupted', 'Previous verification expired');
+        }
+        const attempts = task.verificationAttempts || [];
+        if (
+          attempts.filter((attempt) => attempt.step === task.step).length >= task.config.limits.retries
+        ) {
+          await saveTask(tx, {
+            ...task,
+            reason: 'Release verification attempt limit reached; review required',
+          });
+          return null;
+        }
+        const claim = { id: crypto.randomUUID(), expiresAt: now + 30000 };
+        return saveTask(tx, {
+          ...task,
+          verificationClaim: claim,
+          verificationAttempts: [
+            ...attempts,
+            { id: claim.id, step: task.step, status: 'checking', startedAt: now },
+          ],
+        });
+      });
+      if (!claimed) throw Error('Release verification attempt limit reached');
+      let verification;
+      let error;
+      try {
+        verification = await orchestratorVerifyGitHub(claimed);
+      } catch (failure) {
+        error = failure;
+      }
+      const result = await write(async (tx) => {
         const current = await getTask(tx, id);
         if (
           current.state !== 'awaiting_verification' ||
           current.step !== expectedStep ||
-          current.revision !== verification.revision ||
-          current.releaseTag !== verification.tag
+          current.verificationClaim?.id !== claimed.verificationClaim.id ||
+          current.revision !== claimed.revision ||
+          current.releaseTag !== claimed.releaseTag
         )
           throw Error('Release verification is no longer applicable');
+        if (error) {
+          const message = String(error.message || error).slice(0, 1000);
+          const updated = finishAttempt(current, 'failed', message);
+          const used = updated.verificationAttempts.filter(
+            (attempt) => attempt.step === current.step,
+          ).length;
+          return saveTask(tx, {
+            ...updated,
+            reason:
+              used >= current.config.limits.retries
+                ? 'Release verification attempt limit reached: ' + message
+                : message,
+          });
+        }
+        if (verification.revision !== current.revision || verification.tag !== current.releaseTag)
+          throw Error('Release verification differs from current revision');
         const next = await saveTask(tx, {
-          ...current,
+          ...finishAttempt(current, 'verified', null),
           state: 'completed',
           verification,
           reason: null,
@@ -226,13 +293,18 @@ function orchestratorStoreApi(db) {
         await startNext(tx, current.projectId);
         return next;
       });
+      if (error) throw Error(result.reason);
+      return result;
     },
 
     recover(id, expectedStep, action, reason) {
       return write(async (tx) => {
         const task = await getTask(tx, id);
         if (task.step !== expectedStep) throw Error('Stale recovery request');
-        return saveTask(tx, orchestratorRecover(task, action, reason));
+        const current = task.verificationClaim
+          ? finishAttempt(task, 'interrupted', 'Task recovery requested')
+          : task;
+        return saveTask(tx, orchestratorRecover(current, action, reason));
       });
     },
 
@@ -275,7 +347,9 @@ function orchestratorStoreApi(db) {
         )
           throw Error('Task is no longer cancellable');
         return saveTask(tx, {
-          ...task,
+          ...(task.verificationClaim
+            ? finishAttempt(task, 'interrupted', 'Task cancelled')
+            : task),
           state: 'cancelled',
           reason: 'Cancelled locally; external chat actions are not stopped',
         });
