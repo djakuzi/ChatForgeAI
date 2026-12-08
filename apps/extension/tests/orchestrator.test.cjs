@@ -9,7 +9,7 @@ const model = vm.runInNewContext(
     'orchestratorDefaultWorkflow, orchestratorProject, orchestratorTask, orchestratorNext, ' +
     'orchestratorStart, orchestratorAccept, orchestratorReplaceSession, orchestratorPrompt, ' +
     'orchestratorRecover, orchestratorReport, orchestratorFindTab, orchestratorRotationCandidates, ' +
-    'orchestratorNeedsPreflight' +
+    'orchestratorNeedsPreflight, orchestratorProjectRoute, orchestratorProjectKey, orchestratorChat' +
     '})',
 );
 
@@ -415,4 +415,44 @@ test('release prompt requires CI evidence for the exact approved revision and wo
   assert.match(model.orchestratorPrompt(task), /verify.yml/);
   task.config.githubWorkflows.push('visual.yml');
   assert.equal(model.orchestratorNeedsPreflight(task), true);
+});
+
+test('accepts pasted ChatGPT project URLs and canonicalizes project identity', () => {
+  const route = '/g/g-p-' + 'a'.repeat(32);
+  const full = 'https://chatgpt.com' + route + '-auto-chat/project/?source=sidebar#top';
+  const p = project();
+  p.projectRoute = full;
+  p.workflow = p.workflow.map((node) => ({
+    ...node,
+    chatUrl: 'https://chatgpt.com' + route + '/c/' + node.id + '?model=auto',
+  }));
+  const saved = model.orchestratorProject(p);
+  assert.equal(saved.projectRoute, route + '-auto-chat');
+  assert.equal(saved.workflow[0].chatUrl, 'https://chatgpt.com' + route + '/c/manager');
+  assert.equal(model.orchestratorProjectKey(saved.projectRoute), route);
+  assert.equal(model.orchestratorProjectRoute(route + '/project'), route);
+  assert.equal(model.orchestratorProjectRoute('  ' + full + '  '), route + '-auto-chat');
+  const task = advance(
+    model.orchestratorStart(model.orchestratorTask(saved, 't', 'Test')),
+    'CONTEXT_LIMIT',
+  );
+  const candidates = model.orchestratorRotationCandidates(task, [saved], [
+    { id: 1, url: 'https://chatgpt.com' + route + '/c/new?model=auto' },
+    { id: 2, url: 'https://chatgpt.com/g/g-p-' + 'b'.repeat(32) + '/c/new' },
+    { id: 3, url: 'https://chatgpt.com/c/unknown' },
+  ]);
+  assert.equal(candidates.length, 1);
+  assert.equal(candidates[0].url, 'https://chatgpt.com' + route + '/c/new');
+  for (const invalid of [
+    'https://example.com' + route + '/project',
+    'https://chatgpt.com.example.com' + route,
+    'https://chatgpt.com' + route + '/c/chat',
+    'https://chatgpt.com' + route + '/../project',
+    'https://chatgpt.com',
+  ])
+    assert.throws(() => model.orchestratorProjectRoute(invalid), /ChatGPT/);
+  assert.throws(
+    () => model.orchestratorChat('https://chatgpt.com/g/g-p-' + 'b'.repeat(32) + '/c/new', route),
+    /different project/,
+  );
 });

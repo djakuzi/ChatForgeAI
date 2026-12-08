@@ -593,7 +593,7 @@
   $('#open-rotation-project').addEventListener('click', () =>
     run(async () => {
       const task = await currentRotationTask();
-      await chrome.tabs.create({ url: 'https://chatgpt.com' + task.config.projectRoute });
+      await chrome.tabs.create({ url: 'https://chatgpt.com' + task.config.projectRoute + '/project' });
       notice('Создайте новый чат в проекте, затем вернитесь к форме замены.');
     }),
   );

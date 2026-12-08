@@ -38,6 +38,8 @@ export default [
         orchestratorVerifyGitHub: 'readonly',
         orchestratorVerifyPreflight: 'readonly',
         orchestratorDefaultWorkflow: 'readonly',
+        orchestratorProjectRoute: 'readonly',
+        orchestratorProjectKey: 'readonly',
         orchestratorChat: 'readonly',
         orchestratorFindTab: 'readonly',
         orchestratorRotationCandidates: 'readonly',

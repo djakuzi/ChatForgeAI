@@ -14,7 +14,7 @@ module.exports = async function checkOrchestrator(browser, origin, output) {
     await page.click('#new-project');
     await page.waitForFunction(() => !document.querySelector('#project-editor').hidden);
     await page.type('#project-name', 'Orchestrator fixture');
-    await page.type('#project-route', '/g/fixture');
+    await page.type('#project-route', 'https://chatgpt.com/g/fixture/project?source=sidebar');
     await page.type('#project-context', 'Fixture instructions and AGENTS.md');
     await page.evaluate(() => {
       for (const [index, input] of document.querySelectorAll('[data-chat-url]').entries()) {

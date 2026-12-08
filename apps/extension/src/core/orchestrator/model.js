@@ -72,14 +72,32 @@ function orchestratorDefaultWorkflow() {
   ];
 }
 
+function orchestratorProjectRoute(value) {
+  const input = orchestratorText(value, 'project route', 2000);
+  const match = input.match(
+    /^(?:https:\/\/chatgpt\.com)?(\/g\/[a-zA-Z0-9_-]+)(?:\/project)?\/?(?:[?#][^\s]*)?$/,
+  );
+  if (!match || match[1].length > 200)
+    throw Error('Вставьте ссылку на проект ChatGPT: https://chatgpt.com/g/g-p-.../project');
+  return match[1];
+}
+
+function orchestratorProjectKey(route) {
+  const normalized = orchestratorProjectRoute(route);
+  const match = normalized.match(/^(\/g\/g-p-[a-fA-F0-9]{32})(?:-[a-zA-Z0-9_-]+)?$/);
+  return match ? match[1].toLowerCase() : normalized;
+}
+
 function orchestratorChat(value, projectRoute) {
   const match =
     typeof value === 'string' &&
-    value.match(/^https:\/\/chatgpt\.com(?:\/g\/([a-zA-Z0-9_-]+))?\/c\/([a-zA-Z0-9_-]+)\/?$/);
+    value.trim().match(
+      /^(https:\/\/chatgpt\.com(?:\/g\/([a-zA-Z0-9_-]+))?\/c\/([a-zA-Z0-9_-]+))\/?(?:[?#][^\s]*)?$/,
+    );
   if (!match) throw Error('Expected an existing ChatGPT conversation URL');
-  if (match[1] && '/g/' + match[1] !== projectRoute)
+  if (match[2] && orchestratorProjectKey('/g/' + match[2]) !== orchestratorProjectKey(projectRoute))
     throw Error('Conversation belongs to a different project route');
-  return { url: value.replace(/\/$/, ''), key: match[2] };
+  return { url: match[1], key: match[3] };
 }
 
 function orchestratorFindTab(task, tabs) {
@@ -112,7 +130,7 @@ function orchestratorRotationCandidates(task, projects, tabs) {
     try {
       const chat = orchestratorChat(tab.url, route);
       // Ordinary /c/ URLs cannot prove membership. Keep them available via manual input.
-      if (!chat.url.startsWith('https://chatgpt.com' + route + '/c/') || assigned.has(chat.key))
+      if (!chat.url.startsWith('https://chatgpt.com/g/') || assigned.has(chat.key))
         continue;
       assigned.add(chat.key);
       candidates.push({ url: chat.url, title: String(tab.title || 'ChatGPT').slice(0, 160) });
@@ -214,8 +232,7 @@ function orchestratorValidateFlow(workflow, start) {
 }
 
 function orchestratorProject(input) {
-  const route = orchestratorText(input.projectRoute, 'project route', 200);
-  if (!/^\/g\/[a-zA-Z0-9_-]+$/.test(route)) throw Error('Invalid project route');
+  const route = orchestratorProjectRoute(input.projectRoute);
   const limits = { ...ORCHESTRATOR_LIMITS, ...input.limits };
   for (const [key, value] of Object.entries(limits)) {
     if (
