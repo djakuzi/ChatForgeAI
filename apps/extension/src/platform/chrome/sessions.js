@@ -75,6 +75,9 @@
       iterations: Number(status.iterations) || 0,
       maxIterations: Number(status.maxIterations) || 0,
       attemptUncertain: Boolean(status.attemptUncertain),
+      ...(status.mode === 'paused' && status.smartHold
+        ? { smartHold: true, canResume: Boolean(status.canResume) }
+        : {}),
       instanceId: String(status.instanceId || '').slice(0, 100),
       reportSequence: Number(status.reportSequence) || 0,
     };
