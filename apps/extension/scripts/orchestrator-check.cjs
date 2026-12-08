@@ -50,6 +50,7 @@ module.exports = async function checkOrchestrator(browser, origin, output) {
       1,
     );
     await page.click('.notice-history .button');
+    await page.waitForFunction(() => !document.querySelector('.notice-history'));
     assert.equal(await page.$eval('.notice-count', (count) => count.hidden), true);
     await page.evaluate(() => {
       for (const [index, input] of document.querySelectorAll('[data-chat-url]').entries()) {
@@ -66,10 +67,41 @@ module.exports = async function checkOrchestrator(browser, origin, output) {
       document.querySelector('#agent-editor').scrollIntoView({ block: 'center' });
     });
     await page.screenshot({ path: path.join(output, 'orchestrator-agent-editor.png') });
+    const saveReady = await page.evaluate(() => {
+      const form = document.querySelector('#project-form');
+      const button = form.querySelector('button[type="submit"]');
+      button.scrollIntoView({ block: 'center' });
+      const rect = button.getBoundingClientRect();
+      return {
+        invalid: [...form.elements]
+          .filter((control) => control.willValidate && !control.validity.valid)
+          .map((control) => control.id || control.closest('[data-agent-id]')?.dataset.agentId),
+        hit: button.contains(
+          document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2),
+        ),
+        busy: document.querySelector('main').getAttribute('aria-busy'),
+      };
+    });
+    assert.deepEqual(saveReady, { invalid: [], hit: true, busy: 'false' });
     await page.click('#project-form button[type="submit"]');
-    await page.waitForFunction(
-      () => document.querySelector('#project-title').textContent === 'Orchestrator fixture',
-    );
+    try {
+      await page.waitForFunction(
+        () => document.querySelector('#project-title').textContent === 'Orchestrator fixture',
+        { timeout: 5000 },
+      );
+    } catch (error) {
+      console.error(
+        'PROJECT_SAVE_UI',
+        await page.evaluate(() => ({
+          notice: document.querySelector('#notice').textContent,
+          membership: document.querySelector('#membership').checked,
+          editor: document.querySelector('#project-editor').hidden,
+          busy: document.querySelector('main').getAttribute('aria-busy'),
+          title: document.querySelector('#project-title').textContent,
+        })),
+      );
+      throw error;
+    }
     await page.type('#task-prompt', 'First task');
     await page.click('#task-form button[type="submit"]');
     await page.waitForFunction(() =>

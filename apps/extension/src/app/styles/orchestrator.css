@@ -226,6 +226,7 @@
   padding: 12px 0;
   background: var(--page);
   border-top: 1px solid var(--line);
+  align-self: end;
 }
 .orchestrator .orchestrator-task-list {
   gap: 0;
