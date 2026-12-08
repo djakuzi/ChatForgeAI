@@ -374,6 +374,7 @@
       maxIterations: settings.maxIterations,
       route: boundPath || path().path,
       attemptUncertain: attemptUncertain || attempt?.phase === 'submitted',
+      ...(smartHold ? { smartHold: true, canResume: Boolean(pending || generation) } : {}),
     };
   }
   function report() {
@@ -425,6 +426,7 @@
       checks: ctx ? checks(ctx) : [],
       settings: { message: settings.message, delay: settings.delay, stopWord: settings.stopWord },
       attemptUncertain: attemptUncertain || attempt?.phase === 'submitted',
+      ...(smartHold ? { smartHold: true, canResume: Boolean(pending || generation) } : {}),
     };
   }
   async function begin(s) {
