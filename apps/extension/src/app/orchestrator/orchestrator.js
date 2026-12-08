@@ -57,13 +57,13 @@
     return wrapper;
   }
 
-  function notice(text = '', tone = 'info') {
+  function notice(text = '', tone = 'info', contextOverride) {
     const context = !$('#project-editor').hidden
       ? $('#editor-title').textContent
       : selectedTask
         ? orchestratorNode(selectedTask).name + ' · Шаг ' + selectedTask.step
         : 'AI Orchestrator';
-    showUiNotice($('#notice'), text, tone, context);
+    showUiNotice($('#notice'), text, tone, contextOverride || context);
   }
 
   function project() {
@@ -484,21 +484,24 @@
     });
     renderRoles();
   });
-  // Only the first invalid control can be revealed in the exclusive role accordion.
-  let revealingInvalid = false;
-  $('#project-form').addEventListener(
+  // Report the first invalid control of each form, including the exclusive role accordion.
+  const revealingInvalid = new WeakSet();
+  $('main').addEventListener(
     'invalid',
     (event) => {
-      if (revealingInvalid) {
+      const form = event.target.form;
+      if (!form || form.noValidate) return;
+      if (revealingInvalid.has(form)) {
         // Cancel only native error reporting, not the failed constraint or submit guard.
         event.preventDefault();
         return;
       }
-      revealingInvalid = true;
-      setTimeout(() => (revealingInvalid = false), 0);
+      revealingInvalid.add(form);
+      setTimeout(() => revealingInvalid.delete(form), 0);
       const details = event.target.closest('details');
       if (details) details.open = true;
-      notice(uiFieldError(event.target).summary, 'error');
+      const context = form.id === 'task-form' ? 'Новая задача' : undefined;
+      notice(uiFieldError(event.target).summary, 'error', context);
     },
     true,
   );
