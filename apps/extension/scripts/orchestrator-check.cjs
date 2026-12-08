@@ -24,7 +24,8 @@ module.exports = async function checkOrchestrator(browser, origin, output) {
     await page.click('#membership');
     await page.click('#project-form button[type="submit"]');
     await page.waitForFunction(
-      () => document.querySelector('[data-agent-id="manager"]').open &&
+      () =>
+        document.querySelector('[data-agent-id="manager"]').open &&
         document.querySelector('#notice').getAttribute('role') === 'alert',
     );
     const feedback = await page.evaluate(() => {
@@ -40,7 +41,7 @@ module.exports = async function checkOrchestrator(browser, origin, output) {
     assert.deepEqual(feedback, { visible: true, fixed: true, count: 1 });
     await page.click('.ui-notice-close');
     assert.equal(await page.$eval('.ui-notice', (box) => box.hidden), true);
-    await page.screenshot({ path: path.join(output, 'orchestrator-agent-editor.png') });
+    await page.screenshot({ path: path.join(output, 'orchestrator-agent-error.png') });
     await page.evaluate(() => {
       for (const [index, input] of document.querySelectorAll('[data-chat-url]').entries()) {
         input.value = 'https://chatgpt.com/g/fixture/c/' + index;
@@ -51,6 +52,11 @@ module.exports = async function checkOrchestrator(browser, origin, output) {
       await page.$eval('.agent-chat-state[data-assigned="true"]', (roles) => roles.length),
       5,
     );
+    await page.evaluate(() => {
+      for (const role of document.querySelectorAll('.orchestrator-agent')) role.open = false;
+      document.querySelector('#agent-editor').scrollIntoView({ block: 'center' });
+    });
+    await page.screenshot({ path: path.join(output, 'orchestrator-agent-editor.png') });
     await page.click('#project-form button[type="submit"]');
     await page.waitForFunction(
       () => document.querySelector('#project-title').textContent === 'Orchestrator fixture',

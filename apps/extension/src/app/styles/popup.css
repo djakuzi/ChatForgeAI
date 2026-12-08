@@ -23,15 +23,13 @@ body.popup {
 }
 .popup-scroll {
   position: relative;
-  flex: 0 1 auto;
+  flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
   overscroll-behavior: contain;
   margin-right: -6px;
   padding-right: 6px;
-  scrollbar-width: thin;
-  scrollbar-color: var(--subtle) transparent;
   padding-bottom: 8px;
 }
 .popup-scroll:focus-visible {

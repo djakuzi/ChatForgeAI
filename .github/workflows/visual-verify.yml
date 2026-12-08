@@ -55,7 +55,7 @@ jobs:
       - name: Review dashboard screenshots
         if: success()
         run: |
-          for f in after-popup-ready-light after-popup-details-dark after-popup-error-dark after-popup-log-dark after-popup-log-dark-short after-options-ready-light after-dashboard-ready-dark; do
+          for f in after-popup-ready-light after-popup-details-dark after-popup-error-dark after-popup-log-dark after-popup-log-dark-short after-options-ready-light after-dashboard-ready-dark orchestrator-agent-editor orchestrator-agent-error; do
             echo "SCREENSHOT_BEGIN:$f"
             base64 -w 1000 "apps/extension/artifacts/visual/$f.png"
             echo "SCREENSHOT_END:$f"

@@ -266,7 +266,9 @@
   position: sticky;
   top: 24px;
   min-width: 0;
+  min-height: calc(100dvh - 48px);
   display: grid;
+  align-content: start;
   gap: 24px;
   padding-right: 16px;
   border-right: 1px solid var(--line);
@@ -434,6 +436,7 @@
   }
   .workspace-sidebar {
     position: static;
+    min-height: 0;
     padding: 0 0 12px;
     border-right: 0;
     border-bottom: 1px solid var(--line);
@@ -463,5 +466,35 @@
   }
   .workspace-content .manager-toolbar {
     gap: 8px;
+  }
+}
+
+@media (min-width: 1180px) {
+  .workspace-content .chat-card {
+    grid-template-columns: minmax(0, 1.2fr) minmax(130px, 0.8fr) minmax(0, 1.1fr);
+    gap: 4px 20px;
+    grid-template-areas:
+      'heading heading actions'
+      'detail count actions'
+      'params progress actions';
+  }
+  .workspace-content .chat-heading {
+    grid-area: heading;
+  }
+  .workspace-content .chat-detail {
+    grid-area: detail;
+  }
+  .workspace-content .chat-count {
+    grid-area: count;
+  }
+  .workspace-content .chat-card progress {
+    grid-area: progress;
+  }
+  .workspace-content .chat-parameters {
+    grid-area: params;
+  }
+  .workspace-content .chat-footer {
+    grid-area: actions;
+    justify-content: flex-end;
   }
 }

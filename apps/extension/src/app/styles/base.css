@@ -45,3 +45,27 @@ summary {
     transition-duration: 0s !important;
   }
 }
+
+/* Consistent, unobtrusive document scrollbars without native arrow buttons. */
+:root:has(body.dashboard)::-webkit-scrollbar,
+:root:has(body.options)::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+:root:has(body.dashboard)::-webkit-scrollbar-thumb,
+:root:has(body.options)::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  background: var(--subtle);
+  background-clip: padding-box;
+  border-radius: 6px;
+}
+:root:has(body.dashboard)::-webkit-scrollbar-track,
+:root:has(body.options)::-webkit-scrollbar-track {
+  background: transparent;
+}
+:root:has(body.dashboard)::-webkit-scrollbar-button,
+:root:has(body.options)::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
