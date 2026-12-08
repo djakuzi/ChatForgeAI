@@ -704,7 +704,8 @@
         text(ctx.editor) !== attempt.message ||
         (attempt.waiting?.smartPlan &&
           (readFinalResponse(ctx.turn) !== attempt.waiting.text ||
-            readSmartTaskStatus(ctx.turn, attempt.waiting.text) !== attempt.waiting.smartPlan.status))
+            readSmartTaskStatus(ctx.turn, attempt.waiting.text) !==
+              attempt.waiting.smartPlan.status))
       ) {
         stop('Поле ввода или состояние диалога изменилось перед отправкой.');
         return true;
