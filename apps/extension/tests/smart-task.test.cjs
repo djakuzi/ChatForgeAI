@@ -91,5 +91,8 @@ test('Smart Task retry and clarification budgets cannot be reset by alternating 
   assert.equal(decision('TASK_ERROR', second.nextState).reason, 'retry_limit');
   const unknown = decision(null);
   assert.equal(unknown.reason, 'clarify');
-  assert.equal(decision(null, decision('TASK_CONTINUE', unknown.nextState).nextState).action, 'pause');
+  assert.equal(
+    decision(null, decision('TASK_CONTINUE', unknown.nextState).nextState).action,
+    'pause',
+  );
 });
