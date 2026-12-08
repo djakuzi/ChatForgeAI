@@ -96,3 +96,24 @@ test('Smart Task retry and clarification budgets cannot be reset by alternating 
     'pause',
   );
 });
+
+test('Smart Task applies custom backoff and zero retry budgets', () => {
+  const settings = {
+    smartWaitInitial: 5,
+    smartWaitMax: 7,
+    smartWaitChecks: 2,
+    smartWaitMinutes: 1,
+    smartErrorRetries: 0,
+    smartClarifications: 0,
+  };
+  const options = { now: 0, iterations: 0, maxIterations: 20, settings };
+  const first = decide('TASK_WAITING', initial(), options);
+  assert.equal(first.delay, 5000);
+  const second = decide('TASK_WAITING', first.nextState, { ...options, now: 5000 });
+  assert.equal(second.delay, 7000);
+  assert.equal(decide('TASK_WAITING', second.nextState, options).reason, 'wait_limit');
+  assert.equal(decide('TASK_ERROR', initial(), options).reason, 'retry_limit');
+  assert.equal(decide(null, initial(), options).reason, 'unknown_status');
+  assert.match(startPrompt('Custom'), /Самостоятельно принимай/);
+  assert.match(startPrompt('Custom'), /Custom/);
+});
