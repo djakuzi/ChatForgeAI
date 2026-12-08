@@ -44,6 +44,14 @@ async function smartAttempt(message, sender) {
       };
     return { ok: true };
   }
+  if (message.type === 'SMART_ATTEMPT_REVIEW') {
+    if (message.acknowledged !== true) return { ok: false };
+    if (record?.state === 'reserved') {
+      stored[key] = { ...record, state: 'reviewed' };
+      await chrome.storage.local.set({ smartAttempts: stored });
+    }
+    return { ok: true };
+  }
   if (
     typeof message.attemptId !== 'string' ||
     !message.attemptId ||
@@ -70,7 +78,7 @@ async function smartAttempt(message, sender) {
       };
     if (!record && Object.keys(stored).length >= 200) {
       const oldest = Object.entries(stored)
-        .filter(([, item]) => item.state === 'confirmed')
+        .filter(([, item]) => ['confirmed', 'reviewed'].includes(item.state))
         .sort((a, b) => a[1].at - b[1].at)[0];
       if (!oldest)
         return { ok: false, reason: 'Smart Task: журнал неподтверждённых отправок заполнен.' };
@@ -89,9 +97,12 @@ async function smartAttempt(message, sender) {
 
 chrome.runtime.onMessage.addListener((message, sender, respond) => {
   if (
-    !['SMART_ATTEMPT_CHECK', 'SMART_ATTEMPT_RESERVE', 'SMART_ATTEMPT_CONFIRM'].includes(
-      message?.type,
-    ) ||
+    ![
+      'SMART_ATTEMPT_CHECK',
+      'SMART_ATTEMPT_RESERVE',
+      'SMART_ATTEMPT_CONFIRM',
+      'SMART_ATTEMPT_REVIEW',
+    ].includes(message?.type) ||
     !sender.tab?.id ||
     sender.frameId !== 0
   )
