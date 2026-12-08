@@ -19,6 +19,7 @@ export default [
         createChatGptComposer: 'readonly',
         sameTurn: 'readonly',
         continuationStopReason: 'readonly',
+        smartTaskStartPrompt: 'readonly',
         observeChatGptPage: 'readonly',
         createPopupView: 'readonly',
         applyTheme: 'readonly',
