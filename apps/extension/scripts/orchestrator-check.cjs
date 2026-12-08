@@ -144,6 +144,25 @@ module.exports = async function checkOrchestrator(browser, origin, output) {
       throw error;
     }
     await page.waitForFunction(() => !document.querySelector('#edit-project').disabled);
+    await page.click('#edit-project');
+    await page.waitForFunction(() => !document.querySelector('#project-editor').hidden);
+    await page.$eval('#project-name', (input) => (input.value = ''));
+    await page.click('#project-form button[type="submit"]');
+    assert.equal(
+      await page.$eval('#project-name', (input) => input.getAttribute('aria-invalid')),
+      'true',
+    );
+    await page.click('#cancel-editor');
+    assert.equal(await page.$eval('.ui-notice', (box) => box.hidden), true);
+    await page.click('#edit-project');
+    await page.waitForFunction(() => !document.querySelector('#project-editor').hidden);
+    const reopened = await page.$eval('#project-name', (input) => ({
+      value: input.value,
+      invalid: input.hasAttribute('aria-invalid'),
+      described: input.hasAttribute('aria-describedby'),
+    }));
+    assert.deepEqual(reopened, { value: 'Orchestrator fixture', invalid: false, described: false });
+    await page.click('#cancel-editor');
     await page.evaluate(() => document.documentElement.scrollTo(0, 0));
     const projectSpacing = await page.evaluate(() => {
       const header = document.querySelector('.project-panel .manager-section-heading');
@@ -226,6 +245,35 @@ module.exports = async function checkOrchestrator(browser, origin, output) {
       'true',
     );
     await page.click('.ui-notice-close');
+    await page.click('#refresh');
+    await page.waitForFunction(
+      () => document.querySelector('main').getAttribute('aria-busy') === 'false',
+    );
+    assert.equal(
+      await page.$eval('#handoff-result', (input) => input.getAttribute('aria-invalid')),
+      'true',
+      'Refreshing the same task must retain current feedback',
+    );
+    await page.click('#task-list button:nth-of-type(2)');
+    await page.waitForFunction(
+      () => document.querySelector('#original-task').textContent === 'Second task',
+    );
+    await page.waitForFunction(
+      () => document.querySelector('main').getAttribute('aria-busy') === 'false',
+    );
+    await page.click('#task-list button');
+    await page.waitForFunction(
+      () => document.querySelector('#original-task').textContent === 'First task',
+    );
+    await page.waitForFunction(
+      () => document.querySelector('main').getAttribute('aria-busy') === 'false',
+    );
+    const handoffFeedback = await page.$eval('#handoff-result', (input) => ({
+      invalid: input.hasAttribute('aria-invalid'),
+      described: input.hasAttribute('aria-describedby'),
+      errors: input.closest('.field').querySelectorAll('.field-error').length,
+    }));
+    assert.deepEqual(handoffFeedback, { invalid: false, described: false, errors: 0 });
     await page.type('#handoff-result', envelope);
     await page.click('#handoff-form button[type="submit"]');
     await page.waitForFunction(() =>
