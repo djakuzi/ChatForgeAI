@@ -75,6 +75,71 @@
     );
   }
   const composer = createChatGptComposer({ visible, text });
+  let draftLease = null;
+
+  async function prepareDraft(message) {
+    const reject = (reason) => ({ ok: false, reason });
+    if (mode !== 'stopped' || draftLease || attemptUncertain)
+      return reject('Остановите автоматизацию и проверьте предыдущую отправку.');
+    if (
+      typeof message.prompt !== 'string' ||
+      !message.prompt.trim() ||
+      message.prompt.length > 200000
+    )
+      return reject('Некорректный размер промпта. Используйте ручное копирование.');
+    function ready(ctx) {
+      return (
+        location.hostname === 'chatgpt.com' &&
+        ctx.route.id &&
+        ctx.route.path === message.expectedRoute &&
+        ctx.thread &&
+        ctx.editor &&
+        ctx.state === 'complete' &&
+        !ctx.busy &&
+        !draft(ctx.editor) &&
+        !blocked(ctx)
+      );
+    }
+    const before = context();
+    if (!ready(before)) return reject('Чат не готов или уже содержит черновик.');
+    const own = crypto.randomUUID();
+    draftLease = own;
+    try {
+      const lease = await chrome.runtime.sendMessage({
+        type: 'LOCK_ACQUIRE',
+        key: keyFor(before.route),
+        token: own,
+      });
+      if (!lease?.ok) return reject(lease?.reason || 'Не удалось получить блокировку чата.');
+      const current = context();
+      if (
+        draftLease !== own ||
+        mode !== 'stopped' ||
+        !ready(current) ||
+        current.editor !== before.editor ||
+        current.key !== before.key
+      )
+        return reject('Чат изменился до подготовки черновика.');
+      current.editor.focus({ preventScroll: true });
+      const fresh = context();
+      if (
+        draftLease !== own ||
+        !ready(fresh) ||
+        fresh.editor !== current.editor ||
+        fresh.key !== current.key
+      )
+        return reject('Поле ввода изменилось до подготовки черновика.');
+      const result = composer.insert(fresh.editor, message.prompt);
+      if (!result.inserted && fresh.editor.innerText !== message.prompt)
+        return reject('Ввод не подтверждён. Проверьте черновик вручную; повтор не выполнялся.');
+      return { ok: true };
+    } catch {
+      return reject('Не удалось подтвердить подготовку. Проверьте поле ввода вручную.');
+    } finally {
+      if (draftLease === own) draftLease = null;
+      releaseLease(own);
+    }
+  }
   function releaseAttempt() {
     const owned = attempt;
     attempt = null;
@@ -176,7 +241,7 @@
     };
   }
   async function begin(s) {
-    if (mode !== 'stopped') return status();
+    if (mode !== 'stopped' || draftLease) return status();
     settings = { ...DEFAULTS, ...s };
     const err = validateSettings(settings);
     if (err) {
@@ -587,8 +652,21 @@
   }
   chrome.runtime.onMessage.addListener((m, _sender, respond) => {
     if (m?.type === 'LEASE_PING') {
-      respond({ alive: token === m.token && mode !== 'stopped' });
+      respond({
+        alive: (token === m.token && mode !== 'stopped') || draftLease === m.token,
+      });
       return;
+    }
+    if (m?.type === 'ORCHESTRATOR_PREPARE_DRAFT') {
+      if (
+        _sender.id !== chrome.runtime.id ||
+        _sender.url !== chrome.runtime.getURL('orchestrator.html')
+      ) {
+        respond({ ok: false, reason: 'Недопустимый источник команды.' });
+        return;
+      }
+      prepareDraft(m).then(respond);
+      return true;
     }
     if (m?.type === 'SESSION_STATUS') {
       report();
@@ -615,6 +693,7 @@
       return true;
     }
     if (m?.type === 'STOP') {
+      draftLease = null;
       stop();
       respond(status());
       return;

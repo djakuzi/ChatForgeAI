@@ -512,6 +512,40 @@
       await chrome.tabs.create({ url });
     }),
   );
+  $('#prepare-draft').addEventListener('click', () =>
+    run(async () => {
+      const task = await currentRunningTask();
+      const tab = orchestratorFindTab(task, await chrome.tabs.query({ url: 'https://chatgpt.com/*' }));
+      if (!tab)
+        throw Error('Откройте назначенный чат и разрешите доступ к нему в центре управления.');
+      const expectedRoute = new URL(orchestratorNode(task).chatUrl).pathname;
+      await chrome.tabs.update(tab.id, { active: true });
+      await chrome.windows.update(tab.windowId, { focused: true });
+      try {
+        await chrome.tabs.sendMessage(tab.id, { type: 'SESSION_STATUS' });
+      } catch (error) {
+        if (!/Receiving end does not exist/i.test(error.message)) throw error;
+        await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['content.js'] });
+      }
+      const current = await currentRunningTask();
+      if (
+        orchestratorNode(current).chatUrl !== orchestratorNode(task).chatUrl ||
+        !orchestratorFindTab(current, [await chrome.tabs.get(tab.id)])
+      )
+        throw Error('Назначенный чат изменился. Черновик не подготовлен.');
+      const result = await chrome.tabs.sendMessage(
+        tab.id,
+        {
+          type: 'ORCHESTRATOR_PREPARE_DRAFT',
+          expectedRoute,
+          prompt: orchestratorPrompt(current),
+        },
+        { frameId: 0 },
+      );
+      if (!result?.ok) throw Error(result?.reason || 'Проверьте поле ввода вручную.');
+      notice('Черновик подготовлен. Проверьте текст и отправьте его самостоятельно.');
+    }),
+  );
   $('#handoff-form').addEventListener('submit', (event) => {
     event.preventDefault();
     run(async () => {

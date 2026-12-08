@@ -122,6 +122,7 @@ function fixture() {
     observe() {}
     disconnect() {}
   }
+  let leaseHandler;
   const c = vm.createContext({
     console,
     document: doc,
@@ -150,9 +151,11 @@ function fixture() {
     },
     chrome: {
       runtime: {
+        id: 'fixture-extension',
+        getURL: (file) => 'chrome-extension://fixture-extension/' + file,
         getManifest: () => ({}),
         onMessage: { addListener: (fn) => (runtime.listener = fn) },
-        sendMessage: async () => ({ ok: true }),
+        sendMessage: async (message) => (leaseHandler ? leaseHandler(message) : { ok: true }),
       },
     },
   });
@@ -177,9 +180,9 @@ function fixture() {
     content.replace(fs.readFileSync('src/integrations/chatgpt/observer.js', 'utf8'), ''),
     c,
   );
-  async function message(type, settings, extra = {}) {
+  async function message(type, settings, extra = {}, sender = {}) {
     return new Promise((resolve) => {
-      runtime.listener({ type, settings, ...extra }, {}, resolve);
+      runtime.listener({ type, settings, ...extra }, sender, resolve);
     });
   }
   return {
@@ -207,6 +210,12 @@ function fixture() {
     },
     get clicks() {
       return clicks;
+    },
+    get value() {
+      return value;
+    },
+    setLeaseHandler(handler) {
+      leaseHandler = handler;
     },
     event: (n, e) => events[n]?.(e),
   };
@@ -395,4 +404,70 @@ test('popup log payload is bounded and unchanged polls are compact', async () =>
   );
   assert.ok(bytes(unchanged) < bytes(full) / 2);
   await f.message('STOP');
+});
+
+const draftSender = {
+  id: 'fixture-extension',
+  url: 'chrome-extension://fixture-extension/orchestrator.html',
+};
+const prepare = (f, extra = {}, sender = draftSender) =>
+  f.message(
+    'ORCHESTRATOR_PREPARE_DRAFT',
+    null,
+    { expectedRoute: '/c/abc', prompt: 'Task instructions', ...extra },
+    sender,
+  );
+
+test('orchestrator prepares a draft without sending or starting automation', async () => {
+  const f = fixture();
+  assert.equal((await prepare(f)).ok, true);
+  assert.equal(f.value, 'Task instructions');
+  assert.equal(f.clicks, 0);
+  assert.equal((await f.message('STATUS')).mode, 'stopped');
+  assert.equal((await prepare(f)).ok, false);
+  assert.equal(f.value, 'Task instructions');
+});
+
+test('orchestrator draft rejects foreign source, route, existing draft and active generation', async () => {
+  const f = fixture();
+  assert.equal((await prepare(f, {}, {})).ok, false);
+  assert.equal((await prepare(f, { expectedRoute: '/c/other' })).ok, false);
+  f.setValue('User draft');
+  assert.equal((await prepare(f)).ok, false);
+  assert.equal(f.value, 'User draft');
+  f.setValue('');
+  f.setState('in_progress');
+  assert.equal((await prepare(f)).ok, false);
+  f.setState('complete');
+  await f.message('START', {});
+  assert.equal((await prepare(f)).ok, false);
+  await f.message('STOP');
+  assert.equal(f.clicks, 0);
+});
+
+test('orchestrator draft rechecks the editor after acquiring the shared lease', async () => {
+  const f = fixture();
+  let release;
+  let entered;
+  const started = new Promise((resolve) => {
+    entered = resolve;
+  });
+  const gate = new Promise((resolve) => {
+    release = resolve;
+  });
+  f.setLeaseHandler(async (message) => {
+    if (message.type === 'LOCK_ACQUIRE') {
+      entered();
+      await gate;
+    }
+    return { ok: true };
+  });
+  const pending = prepare(f);
+  await started;
+  assert.equal((await prepare(f)).ok, false);
+  f.setValue('New user draft');
+  release();
+  assert.equal((await pending).ok, false);
+  assert.equal(f.value, 'New user draft');
+  assert.equal(f.clicks, 0);
 });
