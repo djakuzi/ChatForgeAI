@@ -42,7 +42,8 @@ function orchestratorDefaultWorkflow() {
       id: 'release',
       kind: 'release',
       name: 'Release',
-      prompt: 'Follow project release rules and report verified publication of the approved revision.',
+      prompt:
+        'Follow project release rules and report verified publication of the approved revision.',
       transitions: { RELEASED: null, CHANGES_REQUIRED: 'developer' },
     },
   ];
@@ -134,6 +135,13 @@ function orchestratorProject(input) {
     )
   )
     throw Error('Workflow must connect all agents and include development, review and release');
+  const canFinish = new Set(workflow.filter((node) => node.kind === 'release').map((node) => node.id));
+  for (let i = 0; i < workflow.length; i++) {
+    for (const node of workflow)
+      if (Object.values(node.transitions).some((target) => canFinish.has(target)))
+        canFinish.add(node.id);
+  }
+  if (canFinish.size !== workflow.length) throw Error('Every agent needs a path to release');
   return {
     id: orchestratorText(input.id, 'project id', 100),
     name: orchestratorText(input.name, 'project name', 200),
@@ -161,6 +169,7 @@ function orchestratorTask(project, id, prompt) {
     revision: null,
     approvedRevision: null,
     artifacts: [],
+    sessionHistory: [],
     reason: null,
   };
 }
@@ -251,6 +260,10 @@ function orchestratorApply(task, raw) {
   const targetNode = task.config.workflow.find((candidate) => candidate.id === target);
   if (targetNode.kind === 'release' && (!next.revision || next.approvedRevision !== next.revision))
     throw Error('Cannot enter release without review approval');
+  if (targetNode.kind === 'developer') {
+    next.revision = null;
+    next.approvedRevision = null;
+  }
   return { ...next, agentId: target, iterations: 0, retries: 0, reason: null };
 }
 
@@ -265,7 +278,7 @@ function orchestratorReplaceSession(task, chatUrl) {
   if (task.state !== 'awaiting_session') throw Error('Task is not awaiting a session');
   const chat = orchestratorChat(chatUrl, task.config.projectRoute);
   if (
-    task.config.workflow.some(
+    [...task.config.workflow, ...task.sessionHistory].some(
       (node) => orchestratorChat(node.chatUrl, task.config.projectRoute).key === chat.key,
     )
   )
@@ -273,7 +286,30 @@ function orchestratorReplaceSession(task, chatUrl) {
   const workflow = task.config.workflow.map((node) =>
     node.id === task.agentId ? { ...node, chatUrl: chat.url } : node,
   );
-  return { ...task, config: { ...task.config, workflow }, state: 'running', reason: null };
+  const previous = { agentId: task.agentId, chatUrl: orchestratorNode(task).chatUrl };
+  return {
+    ...task,
+    config: { ...task.config, workflow },
+    sessionHistory: [...task.sessionHistory, previous],
+    state: 'running',
+    reason: null,
+  };
+}
+
+function orchestratorContextArtifacts(task) {
+  const latest = new Map();
+  for (const artifact of task.artifacts) {
+    if (['COMPLETE', 'APPROVED', 'CHANGES_REQUIRED', 'RELEASED'].includes(artifact.status))
+      latest.set(artifact.agentId, artifact);
+  }
+  const combined = [...new Set([...latest.values(), ...task.artifacts.slice(-3)])];
+  return combined
+    .sort((a, b) => a.step - b.step)
+    .map((artifact) => ({
+      ...artifact,
+      output: artifact.output.slice(0, 8000),
+      truncated: artifact.output.length > 8000,
+    }));
 }
 
 function orchestratorPrompt(task) {
@@ -285,7 +321,7 @@ function orchestratorPrompt(task) {
     task: task.prompt,
     revision: task.revision,
     approvedRevision: task.approvedRevision,
-    artifacts: task.artifacts.slice(-10),
+    artifacts: orchestratorContextArtifacts(task),
   };
   const envelope = {
     version: 1,

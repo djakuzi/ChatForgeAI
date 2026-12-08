@@ -100,7 +100,10 @@ test('queue is sequential and does not advance after unresolved failure', () => 
   assert.equal(model.orchestratorNext([first, second], p.id).id, 'first');
   assert.equal(model.orchestratorNext([model.orchestratorStart(first), second], p.id), null);
   assert.equal(model.orchestratorNext([{ ...first, state: 'failed' }, second], p.id), null);
-  assert.equal(model.orchestratorNext([{ ...first, state: 'completed' }, second], p.id).id, 'second');
+  assert.equal(
+    model.orchestratorNext([{ ...first, state: 'completed' }, second], p.id).id,
+    'second',
+  );
 });
 
 test('validates conversation identity and snapshots task settings', () => {
@@ -110,4 +113,19 @@ test('validates conversation identity and snapshots task settings', () => {
   assert.equal(task.config.workflow[0].prompt === p.workflow[0].prompt, false);
   p.workflow[1].chatUrl = p.workflow[0].chatUrl;
   assert.throws(() => model.orchestratorProject(p), /two agents/);
+});
+
+test('keeps early handoffs and rejects a previously retired session', () => {
+  let task = advance(start(), 'COMPLETE', { output: 'Manager acceptance criteria' });
+  task = advance(task, 'COMPLETE', { output: 'Planner architecture decisions' });
+  for (let i = 0; i < 12; i++) task = advance(task, 'IN_PROGRESS');
+  assert.match(model.orchestratorPrompt(task), /Manager acceptance criteria/);
+  assert.match(model.orchestratorPrompt(task), /Planner architecture decisions/);
+  task = advance(task, 'CONTEXT_LIMIT');
+  task = model.orchestratorReplaceSession(task, 'https://chatgpt.com/g/project/c/new');
+  task = advance(task, 'CONTEXT_LIMIT');
+  assert.throws(
+    () => model.orchestratorReplaceSession(task, 'https://chatgpt.com/g/project/c/developer'),
+    /different conversation/,
+  );
 });
