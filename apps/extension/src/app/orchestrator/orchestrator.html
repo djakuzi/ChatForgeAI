@@ -156,6 +156,24 @@
               Отметить проверенным
             </button>
           </form>
+          <details id="recovery-panel" hidden>
+            <summary>Восстановление задачи</summary>
+            <form id="recovery-form">
+              <div class="field">
+                <label for="recovery-action">Действие</label>
+                <select id="recovery-action"></select>
+              </div>
+              <div class="field">
+                <label for="recovery-reason">Причина и подтверждённое состояние работы</label>
+                <textarea id="recovery-reason" rows="3" maxlength="2000" required></textarea>
+              </div>
+              <label class="check">
+                <input id="recovery-confirm" type="checkbox" required />
+                Проверены предыдущие внешние действия. Нет неподтверждённой операции.
+              </label>
+              <button class="button button-secondary" type="submit">Восстановить</button>
+            </form>
+          </details>
           <section id="artifacts" hidden>
             <h3>Артефакты и результат</h3>
             <div class="field">

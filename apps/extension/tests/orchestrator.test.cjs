@@ -7,7 +7,8 @@ const model = vm.runInNewContext(
   fs.readFileSync('src/core/orchestrator/model.js', 'utf8') +
     '\n({' +
     'orchestratorDefaultWorkflow, orchestratorProject, orchestratorTask, orchestratorNext, ' +
-    'orchestratorStart, orchestratorAccept, orchestratorReplaceSession, orchestratorPrompt' +
+    'orchestratorStart, orchestratorAccept, orchestratorReplaceSession, orchestratorPrompt, ' +
+    'orchestratorRecover' +
     '})',
 );
 
@@ -152,4 +153,62 @@ test('GitHub projects require a full revision and a published release tag in the
   task = advance(task, 'RELEASED', { revision, releaseTag: 'v1.0.0' });
   assert.equal(task.releaseTag, 'v1.0.0');
   assert.equal(task.artifacts.at(-1).releaseTag, 'v1.0.0');
+});
+
+test('blocked task can resume without resetting counters or accepting stale responses', () => {
+  let task = advance(start(), 'IN_PROGRESS');
+  task = advance(task, 'BLOCKED');
+  const step = task.step;
+  task = model.orchestratorRecover(task, 'resume', 'Access restored; previous action checked');
+  assert.equal(task.state, 'running');
+  assert.equal(task.step, step + 1);
+  assert.equal(task.iterations, 1);
+  assert.equal(task.retries, 1);
+  assert.equal(task.artifacts.at(-1).source, 'operator');
+  assert.throws(() => advance(task, 'COMPLETE', { step }), /Stale/);
+});
+
+test('operator can rotate an unavailable chat without inventing an agent response', () => {
+  let task = advance(start(), 'IN_PROGRESS');
+  task = model.orchestratorRecover(task, 'rotate', 'Conversation unavailable');
+  assert.equal(task.state, 'awaiting_session');
+  assert.equal(task.rotations, 1);
+  assert.equal(task.iterations, 1);
+  task = model.orchestratorReplaceSession(task, 'https://chatgpt.com/g/project/c/rotated');
+  assert.match(model.orchestratorPrompt(task), /Conversation unavailable/);
+  assert.equal(task.state, 'running');
+});
+
+test('rejected release returns to development and requires fresh review', () => {
+  let task = advance(advance(start(), 'COMPLETE'), 'COMPLETE');
+  task = advance(task, 'COMPLETE', { revision: 'abc' });
+  task = advance(task, 'APPROVED', { revision: 'abc' });
+  task = advance(task, 'RELEASED', { revision: 'abc' });
+  task = model.orchestratorRecover(
+    { ...task, state: 'awaiting_verification' },
+    'reject_release',
+    'Published artifact does not meet release rules',
+  );
+  assert.equal(task.state, 'running');
+  assert.equal(task.agentId, 'developer');
+  assert.equal(task.revision, null);
+  assert.equal(task.approvedRevision, null);
+  assert.equal(task.releaseTag, null);
+  assert.equal(task.reviews, 1);
+  assert.match(model.orchestratorPrompt(task), /Published artifact does not meet release rules/);
+  task = advance(task, 'COMPLETE', { revision: 'def' });
+  assert.throws(() => advance(task, 'APPROVED', { revision: 'abc' }), /revision/);
+});
+
+test('recovery cannot restart failed tasks or bypass execution budgets', () => {
+  const blocked = advance(start({ retries: 1 }), 'BLOCKED');
+  const failed = model.orchestratorRecover(blocked, 'resume', 'Access restored');
+  assert.equal(failed.state, 'failed');
+  assert.throws(() => model.orchestratorRecover(failed, 'resume', 'Retry'), /not applicable/);
+  const rotated = model.orchestratorRecover(start({ steps: 1 }), 'rotate', 'No response');
+  assert.equal(rotated.state, 'failed');
+  assert.throws(
+    () => model.orchestratorRecover(start(), 'reject_release', 'Not published'),
+    /not applicable/,
+  );
 });

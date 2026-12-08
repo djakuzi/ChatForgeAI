@@ -255,6 +255,14 @@
     $('#handoff-form').hidden = task.state !== 'running';
     $('#rotation-form').hidden = task.state !== 'awaiting_session';
     $('#verification-form').hidden = task.state !== 'awaiting_verification';
+    const recovery = $('#recovery-action');
+    recovery.replaceChildren();
+    if (task.state === 'blocked') recovery.append(selectOption('resume', 'Продолжить этап'));
+    if (['running', 'blocked'].includes(task.state))
+      recovery.append(selectOption('rotate', 'Запросить замену чата'));
+    if (task.state === 'awaiting_verification')
+      recovery.append(selectOption('reject_release', 'Вернуть на исправление'));
+    $('#recovery-panel').hidden = !recovery.options.length;
     $('#release-evidence-field').hidden = Boolean(task.config.githubRepo);
     $('#release-evidence').required = !task.config.githubRepo;
     $('#verify-release').textContent = task.config.githubRepo
@@ -266,6 +274,8 @@
       $('#replacement-chat').value = '';
       $('#rotation-membership').checked = false;
       $('#release-evidence').value = '';
+      $('#recovery-reason').value = '';
+      $('#recovery-confirm').checked = false;
     }
     $('#cancel-task').hidden = orchestratorTerminal(task.state);
     $('#delete-task').hidden = !orchestratorTerminal(task.state);
@@ -445,6 +455,19 @@
         await store.verifyGitHub(selectedTask.id, selectedTask.step);
       else await store.verify(selectedTask.id, selectedTask.step, $('#release-evidence').value);
       selectedTask = null;
+      await refresh();
+    });
+  });
+  $('#recovery-form').addEventListener('submit', (event) => {
+    event.preventDefault();
+    run(async () => {
+      if (!$('#recovery-confirm').checked) throw Error('Подтвердите проверку внешних действий.');
+      await store.recover(
+        selectedTask.id,
+        selectedTask.step,
+        $('#recovery-action').value,
+        $('#recovery-reason').value,
+      );
       await refresh();
     });
   });

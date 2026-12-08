@@ -223,6 +223,14 @@ function orchestratorStoreApi(db) {
       });
     },
 
+    recover(id, expectedStep, action, reason) {
+      return write(async (tx) => {
+        const task = await getTask(tx, id);
+        if (task.step !== expectedStep) throw Error('Stale recovery request');
+        return saveTask(tx, orchestratorRecover(task, action, reason));
+      });
+    },
+
     replaceSession(id, expectedStep, chatUrl, confirmedMembership) {
       return write(async (tx) => {
         if (confirmedMembership !== true) throw Error('Confirm project chat membership');

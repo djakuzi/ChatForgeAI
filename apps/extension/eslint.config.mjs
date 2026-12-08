@@ -42,6 +42,7 @@ export default [
         orchestratorNode: 'readonly',
         orchestratorAccept: 'readonly',
         orchestratorReplaceSession: 'readonly',
+        orchestratorRecover: 'readonly',
         orchestratorPrompt: 'readonly',
         openOrchestratorStore: 'readonly',
         orchestratorTerminal: 'readonly',

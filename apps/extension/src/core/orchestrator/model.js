@@ -322,6 +322,56 @@ function orchestratorAccept(task, raw) {
   return next;
 }
 
+function orchestratorRecover(task, action, reason) {
+  const output = orchestratorText(reason, 'recovery reason', 2000);
+  const node = orchestratorNode(task);
+  const allowed =
+    (action === 'resume' && task.state === 'blocked') ||
+    (action === 'rotate' && ['running', 'blocked'].includes(task.state)) ||
+    (action === 'reject_release' && task.state === 'awaiting_verification');
+  if (!allowed) throw Error('Recovery is not applicable');
+  const status =
+    action === 'resume' ? 'RECOVERY' : action === 'rotate' ? 'CONTEXT_LIMIT' : 'CHANGES_REQUIRED';
+  const next = {
+    ...task,
+    step: task.step + 1,
+    artifacts: [
+      ...task.artifacts,
+      { step: task.step, agentId: node.id, status, output, source: 'operator' },
+    ],
+    reason: null,
+  };
+  const limits = task.config.limits;
+  if (next.step > limits.steps) return orchestratorFail(next, 'Task step limit reached');
+  if (action === 'resume') {
+    next.retries++;
+    if (next.retries >= limits.retries) return orchestratorFail(next, 'Retry limit reached');
+    next.state = 'running';
+    return next;
+  }
+  if (action === 'rotate') {
+    next.rotations++;
+    if (next.rotations > limits.rotations)
+      return orchestratorFail(next, 'Context rotation limit reached');
+    next.state = 'awaiting_session';
+    next.reason = output;
+    return next;
+  }
+  if (node.kind !== 'release') throw Error('Release agent expected');
+  next.reviews++;
+  next.revision = null;
+  next.approvedRevision = null;
+  next.releaseTag = null;
+  if (next.reviews >= limits.reviews) return orchestratorFail(next, 'Review limit reached');
+  return {
+    ...next,
+    state: 'running',
+    agentId: node.transitions.CHANGES_REQUIRED,
+    iterations: 0,
+    retries: 0,
+  };
+}
+
 function orchestratorReplaceSession(task, chatUrl) {
   if (task.state !== 'awaiting_session') throw Error('Task is not awaiting a session');
   const chat = orchestratorChat(chatUrl, task.config.projectRoute);
