@@ -78,6 +78,7 @@
   }
   function controls() {
     const ids = data.tabs.filter((tab) => selected.has(tab.id));
+    $('#select-all').disabled = !data.tabs.length;
     $('#select-all').checked = Boolean(data.tabs.length && ids.length === data.tabs.length);
     $('#select-all').indeterminate = Boolean(ids.length && ids.length < data.tabs.length);
     $('#start-selected').disabled =
