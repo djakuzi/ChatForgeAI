@@ -307,7 +307,7 @@ async function capture(client, folder, prefix, page, state, theme, width, height
     );
     await evaluate(
       client,
-      "document.querySelector('.settings-nav a[href=\"#diagnostics-title\"]').click()",
+      'document.querySelector(\'.settings-nav a[href="#diagnostics-title"]\').click()',
     );
     await until(
       () =>
@@ -319,7 +319,7 @@ async function capture(client, folder, prefix, page, state, theme, width, height
     );
     await evaluate(
       client,
-      "document.querySelector('.settings-nav a[href=\"#appearance-title\"]').click()",
+      'document.querySelector(\'.settings-nav a[href="#appearance-title"]\').click()',
     );
     await verifyThemeControls(client, theme);
   }
