@@ -684,20 +684,22 @@ module.exports = async function checkOrchestrator(browser, origin, output) {
         await second.enqueue(project.id, 'pause-third', 'Another task');
         const held = await second.tasks(project.id);
         const paused = (await second.projects()).find((item) => item.id === project.id).queuePaused;
+        const staleStart = await second.startNext(project.id);
         const starts = await Promise.all([
-          first.startNext(project.id),
-          second.startNext(project.id),
+          first.startNext(project.id, true),
+          second.startNext(project.id, true),
         ]);
         const running = await second.task('pause-second');
         const waiting = await second.task('pause-third');
         await second.cancel(waiting.id, waiting.step, waiting.state);
         const stillRunning = await first.task(running.id);
         const resumed = (await first.projects()).find((item) => item.id === project.id).queuePaused;
+        await first.enqueue(project.id, 'pause-fourth', 'Task held across restart');
         await first.cancel(running.id, running.step, running.state);
-        await first.removeProject(project.id, project.version);
         return {
           held: held.map((item) => item.state),
           paused,
+          staleStart,
           started: starts.filter(Boolean).length,
           running: stillRunning.state,
           resumed,
@@ -709,6 +711,7 @@ module.exports = async function checkOrchestrator(browser, origin, output) {
     });
     assert.deepEqual(pause.held, ['queued', 'queued']);
     assert.equal(pause.paused, true);
+    assert.equal(pause.staleStart, null);
     assert.equal(pause.started, 1);
     assert.equal(pause.running, 'running');
     assert.equal(pause.resumed, false);

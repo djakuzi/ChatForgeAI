@@ -438,12 +438,10 @@
   });
   $('#start-next').addEventListener('click', () =>
     run(async () => {
-      if (
-        project().queuePaused &&
-        !confirm('Предыдущие внешние действия проверены? Возобновить очередь проекта?')
-      )
+      const resume = project().queuePaused === true;
+      if (resume && !confirm('Предыдущие внешние действия проверены? Возобновить очередь проекта?'))
         return;
-      const task = await store.startNext(selectedProjectId);
+      const task = await store.startNext(selectedProjectId, resume);
       await refresh();
       if (task) await selectTask(task.id);
     }),

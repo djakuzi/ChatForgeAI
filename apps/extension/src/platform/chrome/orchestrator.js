@@ -187,8 +187,8 @@ function orchestratorStoreApi(db) {
       });
     },
 
-    startNext(projectId) {
-      return write((tx) => startNext(tx, projectId, true));
+    startNext(projectId, resume = false) {
+      return write((tx) => startNext(tx, projectId, resume === true));
     },
 
     accept(id, raw) {

@@ -91,6 +91,8 @@ async function main() {
         const released = await store.task('github-first');
         const queued = await store.task('github-second');
         const recovered = await store.task('concurrency-task');
+        const paused = projects.find((project) => project.id === 'pause-fixture');
+        const held = await store.task('pause-fourth');
         return {
           projects: projects.length,
           released: released.state,
@@ -98,12 +100,16 @@ async function main() {
           next: queued.state,
           recovered: recovered.state,
           history: recovered.sessionHistory.length,
+          paused: paused.queuePaused,
+          held: held.state,
         };
       } finally {
         store.close();
       }
     });
-    assert.equal(persisted.projects, 3);
+    assert.equal(persisted.projects, 4);
+    assert.equal(persisted.paused, true);
+    assert.equal(persisted.held, 'queued');
     assert.equal(persisted.released, 'completed');
     assert.equal(persisted.verification, 'github');
     assert.equal(persisted.next, 'running');
