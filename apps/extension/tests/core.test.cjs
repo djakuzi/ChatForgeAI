@@ -42,7 +42,8 @@ function fixture() {
     key = 'one',
     clicks = 0,
     serial = 0,
-    confirmSend = true;
+    confirmSend = true,
+    sendEnabled = true;
   const sel = { removeAllRanges() {}, addRange() {} };
   const base = { isConnected: true, getClientRects: () => [1], closest: () => null };
   const editor = {
@@ -60,7 +61,7 @@ function fixture() {
   };
   const button = {
     ...base,
-    matches: (s) => s === ':enabled',
+    matches: (s) => s === ':enabled' && sendEnabled,
     closest: () => null,
     click() {
       sent.push(value);
@@ -211,6 +212,9 @@ function fixture() {
     },
     setConfirmSend(v) {
       confirmSend = v;
+    },
+    setSendEnabled(v) {
+      sendEnabled = v;
     },
     get clicks() {
       return clicks;
@@ -372,6 +376,22 @@ test('Smart Task startup preserves drafts and rechecks the context after acquiri
   assert.equal((await f.message('START', { automationMode: 'smart' })).mode, 'stopped');
   assert.equal(f.value, 'New draft');
   assert.equal(f.clicks, 0);
+});
+
+test('Smart Task pause removes only its own unsent instructions and resumes once', async () => {
+  const f = fixture();
+  f.setSendEnabled(false);
+  await f.message('START', { automationMode: 'smart', delay: 0 });
+  assert.match(f.value, /^Режим Smart Task v1\./);
+  assert.equal(f.clicks, 0);
+  assert.equal((await f.message('PAUSE')).mode, 'paused');
+  assert.equal(f.value, '');
+  f.setSendEnabled(true);
+  await f.message('RESUME');
+  await new Promise((r) => setImmediate(r));
+  f.tick();
+  assert.equal(f.clicks, 1);
+  await f.message('STOP');
 });
 
 test('Smart Task startup is not replayed after an uncertain submission', async () => {
