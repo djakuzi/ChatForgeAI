@@ -60,7 +60,9 @@ module.exports = async function checkOrchestrator(browser, origin, output) {
       'Заполните поле.',
     );
     assert.equal(
-      await page.evaluate(() => document.activeElement.matches('[data-agent-id="manager"] [data-chat-url]')),
+      await page.evaluate(() =>
+        document.activeElement.matches('[data-agent-id="manager"] [data-chat-url]'),
+      ),
       true,
     );
     assert.deepEqual(consoleErrors, [], 'Hidden required fields must not produce Chrome errors');
@@ -219,9 +221,7 @@ module.exports = async function checkOrchestrator(browser, origin, output) {
         'Результат агента (JSON) · Заполните поле.',
       ),
     );
-    assert.ok(
-      (await page.$eval('#task-state', (state) => state.textContent)).includes('Manager'),
-    );
+    assert.ok((await page.$eval('#task-state', (state) => state.textContent)).includes('Manager'));
     await page.click('.ui-notice-close');
     await page.type('#handoff-result', envelope);
     await page.click('#handoff-form button[type="submit"]');

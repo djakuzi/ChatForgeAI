@@ -24,6 +24,7 @@ export default [
         applyTheme: 'readonly',
         showUiNotice: 'readonly',
         uiFieldError: 'readonly',
+        showUiFieldError: 'readonly',
         chatRoute: 'readonly',
         sessionKey: 'readonly',
         activeMode: 'readonly',
