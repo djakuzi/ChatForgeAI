@@ -118,7 +118,9 @@ module.exports = async function checkDraftTransport(dist) {
       }
     });
     assert.deepEqual(state, { state: 'running', step: 1, artifacts: 0 });
-    const locks = await worker.evaluate(async () => (await chrome.storage.session.get('locks')).locks);
+    const locks = await worker.evaluate(
+      async () => (await chrome.storage.session.get('locks')).locks,
+    );
     assert.deepEqual(locks, {});
     console.log(
       'ORCHESTRATOR_DRAFT_TRANSPORT ' +
