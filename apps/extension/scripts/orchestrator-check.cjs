@@ -187,6 +187,105 @@ module.exports = async function checkOrchestrator(browser, origin, output) {
       assert.ok(geometry.scroll <= geometry.width + 1, 'Orchestrator horizontally overflows');
       await page.screenshot({ path: path.join(output, 'orchestrator-' + theme + '.png') });
     }
+    const github = await page.evaluate(async () => {
+      const store = await openOrchestratorStore();
+      const originalFetch = globalThis.fetch;
+      try {
+        const [template] = await store.projects();
+        const project = await store.saveProject({
+          ...template,
+          id: 'github-fixture',
+          name: 'GitHub fixture',
+          projectRoute: '/g/github-fixture',
+          githubRepo: 'owner/repo',
+          confirmedMembership: true,
+          workflow: template.workflow.map((node) => ({
+            ...node,
+            chatUrl: 'https://chatgpt.com/g/github-fixture/c/gh-' + node.id,
+          })),
+        });
+        await store.enqueue(project.id, 'github-first', 'First GitHub task');
+        await store.enqueue(project.id, 'github-second', 'Second GitHub task');
+        let task = await store.task('github-first');
+        const sha = 'a'.repeat(40);
+        async function advance(status, extra = {}) {
+          task = await store.accept(
+            task.id,
+            JSON.stringify({
+              version: 1,
+              taskId: task.id,
+              step: task.step,
+              agentId: task.agentId,
+              status,
+              output: 'Fixture evidence',
+              ...extra,
+            }),
+          );
+        }
+        await advance('COMPLETE');
+        await advance('COMPLETE');
+        await advance('COMPLETE', { revision: sha });
+        await advance('APPROVED', { revision: sha });
+        await advance('RELEASED', { revision: sha, releaseTag: 'v1.0.0' });
+        let manualRejected = false;
+        try {
+          await store.verify(task.id, task.step, 'Unverified evidence');
+        } catch {
+          manualRejected = true;
+        }
+        let matches = false;
+        globalThis.fetch = async (url) => {
+          if (url.endsWith('/releases/tags/v1.0.0'))
+            return {
+              ok: true,
+              json: async () => ({
+                tag_name: 'v1.0.0',
+                draft: false,
+                published_at: new Date().toISOString(),
+              }),
+            };
+          if (url.endsWith('/git/ref/tags/v1.0.0'))
+            return {
+              ok: true,
+              json: async () => ({
+                ref: 'refs/tags/v1.0.0',
+                object: { type: 'commit', sha: matches ? sha : 'b'.repeat(40) },
+              }),
+            };
+          throw Error('Unexpected request');
+        };
+        let wrongRejected = false;
+        try {
+          await store.verifyGitHub(task.id, task.step);
+        } catch {
+          wrongRejected = true;
+        }
+        const blocked = (await store.task(task.id)).state;
+        const queued = (await store.task('github-second')).state;
+        matches = true;
+        const verified = await store.verifyGitHub(task.id, task.step);
+        return {
+          manualRejected,
+          wrongRejected,
+          blocked,
+          queued,
+          final: verified.state,
+          method: verified.verification.method,
+          next: (await store.task('github-second')).state,
+        };
+      } finally {
+        globalThis.fetch = originalFetch;
+        store.close();
+      }
+    });
+    assert.equal(github.manualRejected, true);
+    assert.equal(github.wrongRejected, true);
+    assert.equal(github.blocked, 'awaiting_verification');
+    assert.equal(github.queued, 'queued');
+    assert.equal(github.final, 'completed');
+    assert.equal(github.method, 'github');
+    assert.equal(github.next, 'running');
+    console.log('ORCHESTRATOR_GITHUB ' + JSON.stringify(github));
     assert.deepEqual(errors, [], 'Orchestrator page errors');
     console.log('ORCHESTRATOR_BROWSER ' + JSON.stringify({ concurrency, recovered }));
   } finally {

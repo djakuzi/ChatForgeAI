@@ -76,6 +76,45 @@ function orchestratorReleaseTag(value) {
   return value;
 }
 
+function orchestratorValidateFlow(workflow, start) {
+  const nodes = new Map(workflow.map((node) => [node.id, node]));
+  const states = new Map();
+  const reached = new Set();
+  function visit(id, phase) {
+    const node = nodes.get(id);
+    if (node.kind === 'developer') phase = 0;
+    if (node.kind === 'reviewer' && phase === 0)
+      throw Error('Review must follow a development revision');
+    if (node.kind === 'release' && phase !== 2)
+      throw Error('Release must follow review approval');
+    const key = id + ':' + phase;
+    if (states.has(key)) return key;
+    reached.add(id);
+    const edges = [];
+    states.set(key, edges);
+    for (const [status, target] of Object.entries(node.transitions)) {
+      if (target === null) {
+        edges.push(null);
+        continue;
+      }
+      let nextPhase = phase;
+      if (node.kind === 'developer' && status === 'COMPLETE') nextPhase = 1;
+      if (status === 'APPROVED') nextPhase = 2;
+      if (status === 'CHANGES_REQUIRED') nextPhase = 0;
+      edges.push(visit(target, nextPhase));
+    }
+    return key;
+  }
+  visit(start, 0);
+  if (reached.size !== workflow.length) throw Error('Workflow must connect all agents');
+  const finish = new Set();
+  for (let i = 0; i < states.size; i++) {
+    for (const [key, edges] of states)
+      if (edges.some((edge) => edge === null || finish.has(edge))) finish.add(key);
+  }
+  if (finish.size !== states.size) throw Error('Every reachable state needs a path to release');
+}
+
 function orchestratorProject(input) {
   const route = orchestratorText(input.projectRoute, 'project route', 200);
   if (!/^\/g\/[a-zA-Z0-9_-]+$/.test(route)) throw Error('Invalid project route');
@@ -137,30 +176,13 @@ function orchestratorProject(input) {
   }
   const start = input.start || workflow[0].id;
   if (!ids.has(start)) throw Error('Invalid initial agent');
-  const reachable = new Set();
-  function visit(id) {
-    if (reachable.has(id)) return;
-    reachable.add(id);
-    const node = workflow.find((candidate) => candidate.id === id);
-    for (const target of Object.values(node.transitions)) if (target !== null) visit(target);
-  }
-  visit(start);
   if (
-    reachable.size !== workflow.length ||
     !['developer', 'reviewer', 'release'].every((kind) =>
       workflow.some((node) => node.kind === kind),
     )
   )
-    throw Error('Workflow must connect all agents and include development, review and release');
-  const canFinish = new Set(
-    workflow.filter((node) => node.kind === 'release').map((node) => node.id),
-  );
-  for (let i = 0; i < workflow.length; i++) {
-    for (const node of workflow)
-      if (Object.values(node.transitions).some((target) => canFinish.has(target)))
-        canFinish.add(node.id);
-  }
-  if (canFinish.size !== workflow.length) throw Error('Every agent needs a path to release');
+    throw Error('Workflow must include development, review and release');
+  orchestratorValidateFlow(workflow, start);
   return {
     id: orchestratorText(input.id, 'project id', 100),
     name: orchestratorText(input.name, 'project name', 200),

@@ -129,3 +129,27 @@ test('keeps early handoffs and rejects a previously retired session', () => {
     /different conversation/,
   );
 });
+
+test('validates review and release gates before starting a task', () => {
+  const p = project();
+  assert.throws(() => model.orchestratorProject({ ...p, start: 'release' }), /review approval/);
+  const reviewer = p.workflow.find((node) => node.id === 'reviewer');
+  const developer = p.workflow.find((node) => node.id === 'developer');
+  developer.transitions.COMPLETE = 'release';
+  reviewer.transitions.APPROVED = 'developer';
+  assert.throws(() => model.orchestratorProject(p), /review approval/);
+});
+
+test('GitHub projects require a full revision and a published release tag in the protocol', () => {
+  const p = model.orchestratorProject({ ...project(), githubRepo: 'owner/repo' });
+  let task = model.orchestratorStart(model.orchestratorTask(p, 'github', 'Task'));
+  task = advance(advance(task, 'COMPLETE'), 'COMPLETE');
+  assert.throws(() => advance(task, 'COMPLETE', { revision: 'abc' }), /full lowercase/);
+  const revision = 'a'.repeat(40);
+  task = advance(task, 'COMPLETE', { revision });
+  task = advance(task, 'APPROVED', { revision });
+  assert.throws(() => advance(task, 'RELEASED', { revision }), /release tag/);
+  task = advance(task, 'RELEASED', { revision, releaseTag: 'v1.0.0' });
+  assert.equal(task.releaseTag, 'v1.0.0');
+  assert.equal(task.artifacts.at(-1).releaseTag, 'v1.0.0');
+});

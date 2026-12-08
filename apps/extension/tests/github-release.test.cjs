@@ -93,5 +93,8 @@ test('old releases and unsafe repository or tag paths are rejected', async () =>
   });
   await assert.rejects(verify(task, request), /predates/);
   await assert.rejects(verify({ ...task, releaseTag: '../other' }, request), /tag/);
-  await assert.rejects(verify({ ...task, config: { githubRepo: 'owner/..' } }, request), /repository/);
+  await assert.rejects(
+    verify({ ...task, config: { githubRepo: 'owner/..' } }, request),
+    /repository/,
+  );
 });
