@@ -481,7 +481,7 @@
       setTimeout(() => (revealingInvalid = false), 0);
       const details = event.target.closest('details');
       if (details) details.open = true;
-      notice('Проверьте поле: ' + event.target.validationMessage, 'error');
+      notice(uiFieldError(event.target).summary, 'error');
     },
     true,
   );

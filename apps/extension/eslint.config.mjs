@@ -23,6 +23,7 @@ export default [
         createPopupView: 'readonly',
         applyTheme: 'readonly',
         showUiNotice: 'readonly',
+        uiFieldError: 'readonly',
         chatRoute: 'readonly',
         sessionKey: 'readonly',
         activeMode: 'readonly',

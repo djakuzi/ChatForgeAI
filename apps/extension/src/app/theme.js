@@ -86,6 +86,39 @@ const nativeFieldErrors = new WeakMap();
 const validatingForms = new WeakSet();
 let fieldErrorSequence = 0;
 
+function uiFieldError(control) {
+  const { validity } = control;
+  const label = control.labels?.[0];
+  const fieldLabel =
+    label?.querySelector(':scope > span:not(.field-error)')?.textContent ||
+    label?.textContent ||
+    control.getAttribute('aria-label') ||
+    'Поле';
+  const role = control.closest('[data-agent-id]')?.querySelector('.agent-name')?.textContent;
+  let message = 'Проверьте значение.';
+  if (validity.valueMissing) {
+    message = control.type === 'checkbox' ? 'Подтвердите условие.' : 'Заполните поле.';
+  } else if (validity.typeMismatch && control.type === 'url') {
+    message = 'Укажите корректный URL.';
+  } else if (validity.badInput) {
+    message = 'Введите число.';
+  } else if (validity.rangeUnderflow || validity.rangeOverflow) {
+    message = 'Допустимый диапазон: ' + control.min + '–' + control.max + '.';
+  } else if (validity.stepMismatch) {
+    message = 'Укажите значение с допустимым шагом.';
+  } else if (validity.tooLong) {
+    message = 'Не более ' + control.maxLength + ' символов.';
+  } else if (validity.tooShort) {
+    message = 'Не менее ' + control.minLength + ' символов.';
+  }
+  return {
+    message,
+    summary: [role, fieldLabel.trim().replace(/\s+/g, ' '), message]
+      .filter(Boolean)
+      .join(' · '),
+  };
+}
+
 // Present the first native validation error without altering validity or submission.
 document.addEventListener?.(
   'invalid',
@@ -108,7 +141,7 @@ document.addEventListener?.(
       else container.append(error);
       nativeFieldErrors.set(control, error);
     }
-    error.textContent = control.validationMessage;
+    error.textContent = uiFieldError(control).message;
     control.setAttribute('aria-invalid', 'true');
     const description = new Set((control.getAttribute('aria-describedby') || '').split(/\s+/));
     description.add(error.id);

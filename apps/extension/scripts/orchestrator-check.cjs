@@ -41,6 +41,14 @@ module.exports = async function checkOrchestrator(browser, origin, output) {
       };
     });
     assert.deepEqual(feedback, { visible: true, fixed: true, count: 1 });
+    assert.equal(
+      await page.$eval('#notice', (notice) => notice.textContent),
+      'Manager · Существующий чат · Заполните поле.',
+    );
+    assert.equal(
+      await page.$eval('[data-agent-id="manager"] .field-error', (error) => error.textContent),
+      'Заполните поле.',
+    );
     await page.screenshot({ path: path.join(output, 'orchestrator-agent-error.png') });
     await page.click('.ui-notice-close');
     assert.equal(await page.$eval('.ui-notice', (box) => box.hidden), true);

@@ -498,3 +498,9 @@
     justify-content: flex-end;
   }
 }
+
+.workspace-content .chat-count strong {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
