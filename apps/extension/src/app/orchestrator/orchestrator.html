@@ -68,10 +68,13 @@
               </button>
             </div>
           </div>
-          <div class="project-selection">
+          <p id="project-empty" class="manager-empty" hidden>
+            Пока нет проектов. Создайте проект и назначьте чаты ролям.
+          </p>
+          <div class="project-selection" hidden>
             <div class="field">
               <label for="project-select">Активный проект</label>
-              <select id="project-select"></select>
+              <select id="project-select" disabled></select>
             </div>
             <div class="manager-actions project-selection-actions">
               <button id="edit-project" class="button button-secondary" type="button" disabled>
@@ -94,6 +97,9 @@
               </details>
             </div>
           </div>
+          <p id="project-locked-hint" hidden>
+            Настройки и удаление проекта доступны после завершения или отмены его задач.
+          </p>
           <p id="notice" role="status" aria-live="polite"></p>
         </section>
         <section id="project-editor" class="manager-panel" hidden>
