@@ -66,21 +66,21 @@
           </div>
           <div class="manager-toolbar" role="group" aria-label="Действия с чатами">
             <label class="manager-selection"
-              ><input id="select-all" type="checkbox" /> Выбрать все</label
+              ><input id="select-all" type="checkbox" disabled /> Выбрать все</label
             >
             <div class="manager-actions" role="group" aria-label="Выбранные чаты">
-              <button id="start-selected" class="button button-primary" type="button">
+              <button id="start-selected" class="button button-primary" type="button" disabled>
                 Запустить
               </button>
-              <button id="pause-selected" class="button button-secondary" type="button">
+              <button id="pause-selected" class="button button-secondary" type="button" disabled>
                 Пауза
               </button>
-              <button id="resume-selected" class="button button-secondary" type="button">
+              <button id="resume-selected" class="button button-secondary" type="button" disabled>
                 Продолжить
               </button>
-              <button id="stop-selected" class="button button-secondary" type="button">Стоп</button>
+              <button id="stop-selected" class="button button-secondary" type="button" disabled>Стоп</button>
             </div>
-            <button id="stop-all" class="button button-quiet" type="button">Остановить все</button>
+            <button id="stop-all" class="button button-quiet" type="button" disabled>Остановить все</button>
           </div>
           <p id="manager-notice" role="status" aria-live="polite"></p>
           <div id="chat-list" class="chat-list"></div>
