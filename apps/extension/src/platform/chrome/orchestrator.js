@@ -232,7 +232,8 @@ function orchestratorStoreApi(db) {
         }
         const attempts = task.verificationAttempts || [];
         if (
-          attempts.filter((attempt) => attempt.step === task.step).length >= task.config.limits.retries
+          attempts.filter((attempt) => attempt.step === task.step).length >=
+          task.config.limits.retries
         ) {
           await saveTask(tx, {
             ...task,
@@ -347,9 +348,7 @@ function orchestratorStoreApi(db) {
         )
           throw Error('Task is no longer cancellable');
         return saveTask(tx, {
-          ...(task.verificationClaim
-            ? finishAttempt(task, 'interrupted', 'Task cancelled')
-            : task),
+          ...(task.verificationClaim ? finishAttempt(task, 'interrupted', 'Task cancelled') : task),
           state: 'cancelled',
           reason: 'Cancelled locally; external chat actions are not stopped',
         });
