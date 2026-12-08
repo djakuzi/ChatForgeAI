@@ -430,8 +430,7 @@
   }
   function smartWaiting() {
     const plan = pending?.smartPlan;
-    if (mode !== 'running' || phase !== 'Smart Task: ожидание события' || !plan)
-      return {};
+    if (mode !== 'running' || phase !== 'Smart Task: ожидание события' || !plan) return {};
     return {
       smartWaiting: {
         dueAt: plan.dueAt,
