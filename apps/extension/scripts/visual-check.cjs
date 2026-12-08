@@ -56,9 +56,10 @@ const dashboardFixture = [
   "const tabs = Array.from({length: 5}, (_, i) => ({id: i + 1, route: '/c/chat-' + i, title: ['Blind — Frontend', 'Blind — Backend', 'Документация', 'Code Review', 'Новый чат'][i]}));",
   "const sessions = {1:{mode:'running',phase:'Генерация',route:tabs[0].route,iterations:12,maxIterations:50},2:{mode:'running',phase:'Задержка',route:tabs[1].route,iterations:8,maxIterations:30},3:{mode:'paused',phase:'Пауза',route:tabs[2].route,iterations:4,maxIterations:20},4:{mode:'stopped',reason:'Найдено стоп-слово',route:tabs[3].route,iterations:16,maxIterations:20}};",
   'const fixture = {tabs,sessions,queue:[{id:5}],profiles:{},presets:{},history:[],settings:DEFAULTS,config:{limit:3,stagger:2000}};',
+  "const empty = new URLSearchParams(location.search).get('state') === 'empty'; if(empty) Object.assign(fixture,{tabs:[],sessions:{},queue:[]});",
   'const event = {addListener() {}};',
   "globalThis.managerCalls=[]; Object.assign(chrome,{runtime:{sendMessage:async m=>{managerCalls.push(m);return m.action==='LIST'?fixture:{ok:true}}},permissions:{contains:async()=>true,onAdded:event,onRemoved:event},storage:{onChanged:event},tabs:{onCreated:event,onRemoved:event,onUpdated:event}});",
-  "window.addEventListener('load', async()=>{while(!document.querySelector('.chat-card')) await new Promise(r=>setTimeout(r,10));document.documentElement.dataset.previewReady='true';});",
+  "window.addEventListener('load', async()=>{while(empty ? document.querySelector('#parallel-limit').value !== '3' : !document.querySelector('.chat-card')) await new Promise(r=>setTimeout(r,10));document.documentElement.dataset.previewReady='true';});",
 ].join('\n');
 
 function prepare(source, name) {
@@ -223,6 +224,14 @@ async function capture(client, folder, prefix, page, state, theme, width, height
           "document.querySelector('.popup-scroll').scrollTop = document.querySelector('.popup-scroll').scrollHeight",
         );
     }
+  } else if (page === 'dashboard' && state === 'empty') {
+    assert.equal(
+      await evaluate(
+        client,
+        "!document.querySelector('#empty').hidden && document.querySelector('#metric-total').textContent === '0' && document.querySelectorAll('.chat-card').length === 0 && [...document.querySelectorAll('.manager-toolbar button,.manager-toolbar input')].every(control=>control.disabled)",
+      ),
+      true,
+    );
   } else if (page === 'dashboard') {
     assert.equal(await evaluate(client, "document.querySelectorAll('.chat-card').length"), 5);
     assert.equal(
@@ -343,6 +352,24 @@ async function capture(client, folder, prefix, page, state, theme, width, height
       'document.querySelector(\'.settings-nav a[href="#appearance-title"]\').click()',
     );
     await verifyThemeControls(client, theme);
+  }
+  if (prefix === 'after' && page === 'dashboard' && state === 'empty') {
+    const message = 'Long error '.repeat(500);
+    await evaluate(
+      client,
+      "showUiNotice(document.querySelector('#manager-notice')," +
+        JSON.stringify(message) +
+        ",'error','Все чаты')",
+    );
+    assert.equal(
+      await evaluate(
+        client,
+        "(() => {const box=document.querySelector('.ui-notice'), text=box.querySelector('.ui-notice-message'), close=box.querySelector('.ui-notice-close'); const before=close.getBoundingClientRect().top; text.scrollTop=text.scrollHeight; const rect=box.getBoundingClientRect(); return text.scrollTop>0 && text.textContent.length===5500 && before===close.getBoundingClientRect().top && rect.right<=innerWidth && rect.bottom<=innerHeight;})()",
+      ),
+      true,
+    );
+    await evaluate(client, "document.querySelector('.ui-notice-close').click()");
+    assert.equal(await evaluate(client, "document.querySelector('.ui-notice').hidden"), true);
   }
   if (page === 'dashboard' && state === 'ready') {
     if (prefix === 'after' && width >= 1180) {
@@ -541,6 +568,16 @@ async function main() {
           await capture(client, build.folder, build.name, 'dashboard', 'ready', theme, 1200, 1000);
           await capture(client, build.folder, build.name, 'dashboard', 'narrow', theme, 375, 950);
           if (build.name === 'after') {
+            await capture(
+              client,
+              build.folder,
+              build.name,
+              'dashboard',
+              'empty',
+              theme,
+              320,
+              640,
+            );
             await capture(
               client,
               build.folder,
