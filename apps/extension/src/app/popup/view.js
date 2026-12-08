@@ -86,7 +86,9 @@ function createPopupView() {
     $('#progress').value = status.iterations;
     $('#start').hidden = active;
     $('#start').disabled =
-      busy || Boolean(problem) || Boolean(status.smartReview && settings.automationMode === 'smart');
+      busy ||
+      Boolean(problem) ||
+      Boolean(status.smartReview && settings.automationMode === 'smart');
     $('#run-mode').value =
       (active ? status.settings?.automationMode : settings.automationMode) || 'classic';
     $('#run-mode').disabled = busy || active;
