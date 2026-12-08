@@ -110,7 +110,10 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
   )
     return;
   serialized(() => smartAttempt(message, sender)).then(respond, () =>
-    respond({ ok: false, reason: 'Smart Task: не удалось сохранить или проверить журнал отправки.' }),
+    respond({
+      ok: false,
+      reason: 'Smart Task: не удалось сохранить или проверить журнал отправки.',
+    }),
   );
   return true;
 });
