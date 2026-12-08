@@ -34,7 +34,10 @@
   gap: 8px;
 }
 .orchestrator-history-heading {
-  margin: 20px 0 10px;
+  margin: var(--space-6) 0 var(--space-3);
+}
+.orchestrator-history-heading h3 {
+  margin: 0;
 }
 .orchestrator-task-list {
   display: grid;
@@ -110,7 +113,17 @@
 
 .orchestrator .manager-columns {
   grid-template-columns: minmax(245px, 0.7fr) minmax(0, 1.6fr);
-  gap: 28px;
+  gap: var(--space-6);
+}
+.orchestrator #project-view:has(> #task-detail[hidden]) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.orchestrator #project-view:has(> #task-detail[hidden]) > section:first-child {
+  padding-right: 0;
+  border-right: 0;
+}
+.orchestrator #project-view:has(> #task-detail[hidden]) #task-form {
+  max-width: 680px;
 }
 .orchestrator .manager-columns > section:first-child {
   padding-right: 20px;
@@ -390,6 +403,10 @@
 .project-selection .field {
   margin: 0;
 }
+.orchestrator .field > label {
+  font-size: 13px;
+  font-weight: 550;
+}
 .project-selection-actions {
   gap: var(--space-2);
 }
@@ -435,6 +452,16 @@
 }
 .orchestrator #task-detail {
   overflow-wrap: anywhere;
+}
+.orchestrator #task-list .manager-empty {
+  font-size: 13px;
+  color: var(--muted);
+  padding: var(--space-5) var(--space-3);
+}
+.orchestrator #project-view .manager-panel > .manager-actions:has(> #prev-page:disabled):has(
+    > #next-page:disabled
+  ) {
+  display: none;
 }
 @media (max-width: 650px) {
   .project-selection {

@@ -324,6 +324,15 @@ async function capture(client, folder, prefix, page, state, theme, width, height
     await verifyThemeControls(client, theme);
   }
   if (page === 'dashboard' && state === 'ready') {
+    if (prefix === 'after' && width >= 1180) {
+      assert.ok(
+        await evaluate(
+          client,
+          "[...document.querySelectorAll('.chat-footer')].every(footer => { const buttons = [...footer.querySelectorAll('button')]; const tops = buttons.map(button => button.getBoundingClientRect().top); return tops.length === 5 && tops[0] === tops[1] && tops[2] === tops[3] && tops[3] === tops[4] && tops[2] > tops[0]; })",
+        ),
+        'Dashboard action rows must align',
+      );
+    }
     await evaluate(client, "document.querySelector('#select-all').click()");
     await evaluate(client, "document.querySelector('#stop-selected').click()");
     await until(

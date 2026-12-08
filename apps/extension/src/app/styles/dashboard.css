@@ -513,7 +513,20 @@
   }
   .workspace-content .chat-footer {
     grid-area: actions;
-    justify-content: flex-end;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-1);
+  }
+  .workspace-content .chat-footer .button {
+    min-width: 0;
+    padding-inline: var(--space-1);
+    overflow-wrap: anywhere;
+  }
+  .workspace-content .chat-footer .button:first-child {
+    grid-column: span 2;
+  }
+  .workspace-content .chat-footer .button:nth-child(2):not(:disabled) {
+    color: var(--error);
   }
 }
 
