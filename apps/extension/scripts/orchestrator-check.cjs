@@ -8,7 +8,15 @@ module.exports = async function checkOrchestrator(browser, origin, output) {
   const page = await browser.newPage();
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
+  const validationErrors = [];
+  const recordValidationError = (text) => {
+    if (/invalid form control.*not focusable/i.test(text)) validationErrors.push(text);
+  };
+  page.on('console', (message) => recordValidationError(message.text()));
+  const client = await page.target().createCDPSession();
+  client.on('Log.entryAdded', ({ entry }) => recordValidationError(entry.text));
   try {
+    await client.send('Log.enable');
     await page.goto(origin + '/orchestrator.html');
     await page.waitForFunction(() => !document.querySelector('#new-project').disabled);
     await page.click('#new-project');
@@ -30,6 +38,15 @@ module.exports = async function checkOrchestrator(browser, origin, output) {
         document.querySelector('[data-agent-id="manager"]').open &&
         document.querySelector('#notice').getAttribute('role') === 'alert',
     );
+    await page.waitForFunction(
+      () =>
+        document.activeElement ===
+        document.querySelector('[data-agent-id="manager"] [data-chat-url]'),
+    );
+    const invalidRoles = await page.$eval('[data-chat-url]', (inputs) =>
+      inputs.filter((input) => !input.validity.valid).length,
+    );
+    assert.equal(invalidRoles, 5, 'Collapsed roles must retain native validation');
     const feedback = await page.evaluate(() => {
       const box = document.querySelector('.ui-notice');
       document.querySelector('#membership').scrollIntoView({ block: 'center' });
@@ -62,6 +79,19 @@ module.exports = async function checkOrchestrator(browser, origin, output) {
     await page.click('.notice-history .button');
     await page.waitForFunction(() => !document.querySelector('.notice-history'));
     assert.equal(await page.$eval('.notice-count', (count) => count.hidden), true);
+    await page.$eval('[data-agent-id="manager"] [data-chat-url]', (input) => {
+      input.value = 'https://chatgpt.com/g/fixture/c/0';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await page.click('#project-form button[type="submit"]');
+    await page.waitForFunction(
+      () =>
+        document.activeElement ===
+        document.querySelector('[data-agent-id="planner"] [data-chat-url]'),
+    );
+    assert.equal(await page.$eval('.orchestrator-agent[open]', (roles) => roles.length), 1);
+    assert.equal(await page.$eval('#project-editor', (editor) => editor.hidden), false);
+    await page.click('.ui-notice-close');
     await page.evaluate(() => {
       for (const [index, input] of document.querySelectorAll('[data-chat-url]').entries()) {
         input.value = 'https://chatgpt.com/g/fixture/c/' + index;
@@ -1159,6 +1189,7 @@ module.exports = async function checkOrchestrator(browser, origin, output) {
     assert.equal(baseline.waiting, 'queued');
     console.log('ORCHESTRATOR_BASELINE ' + JSON.stringify(baseline));
     assert.deepEqual(errors, [], 'Orchestrator page errors');
+    assert.deepEqual(validationErrors, [], 'Native form validation focus errors');
     console.log('ORCHESTRATOR_BROWSER ' + JSON.stringify({ concurrency, recovered }));
   } finally {
     await page.close();
