@@ -486,7 +486,12 @@
         : { logs: logs.slice(-Math.max(1, Math.min(1000, Number(options.logLimit) || 1000))) }),
       route: ctx?.route.path || location.pathname,
       checks: ctx ? checks(ctx) : [],
-      settings: { message: settings.message, delay: settings.delay, stopWord: settings.stopWord },
+      settings: {
+        automationMode: settings.automationMode,
+        message: settings.message,
+        delay: settings.delay,
+        stopWord: settings.stopWord,
+      },
       attemptUncertain: attemptUncertain || attempt?.phase === 'submitted',
       ...(smartHold ? { smartHold: true, canResume: Boolean(pending || generation) } : {}),
     };
@@ -971,7 +976,11 @@
       }
       setPhase('Подготовка стартовых инструкций');
       // Keep the existing single-line composer contract; multiline support is a separate step.
-      send(ctx, smartTaskStartPrompt(settings.smartGuidance).replace(/\s*\n\s*/g, ' '), 'smart-start');
+      send(
+        ctx,
+        smartTaskStartPrompt(settings.smartGuidance).replace(/\s*\n\s*/g, ' '),
+        'smart-start',
+      );
       return;
     }
     const stopReason = continuationStopReason(response, settings, iterations);
