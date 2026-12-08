@@ -202,9 +202,28 @@ function orchestratorStoreApi(db) {
       const baseline = checkBaseline
         ? await orchestratorVerifyBaseline(initial.config.githubRepo, candidate.releasePlan)
         : null;
+      const checkPreflight =
+        candidate.state === 'running' &&
+        candidate.agentId !== initial.agentId &&
+        orchestratorNode(candidate).kind === 'release' &&
+        candidate.config.githubWorkflows?.length;
+      const preflight = checkPreflight ? await orchestratorVerifyPreflight(candidate) : null;
       return write(async (tx) => {
         const current = await getTask(tx, id);
         const next = orchestratorAccept(current, raw);
+        if (preflight) {
+          if (
+            next.state !== 'running' ||
+            orchestratorNode(next).kind !== 'release' ||
+            next.approvedRevision !== preflight.revision ||
+            next.revision !== preflight.revision ||
+            next.config.githubRepo !== initial.config.githubRepo ||
+            JSON.stringify(next.config.githubWorkflows) !==
+              JSON.stringify(initial.config.githubWorkflows)
+          )
+            throw Error('Approved revision changed during CI preflight');
+          next.preflightVerification = preflight;
+        }
         if (baseline) {
           if (
             current.releasePlan ||

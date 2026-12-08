@@ -10,6 +10,7 @@ const source =
   '\n' +
   fs.readFileSync('src/integrations/github/release.js', 'utf8');
 const verify = vm.runInNewContext(source + '\norchestratorVerifyGitHub', { AbortSignal });
+const preflight = vm.runInNewContext(source + '\norchestratorVerifyPreflight', { AbortSignal });
 const verifyBaseline = vm.runInNewContext(source + '\norchestratorVerifyBaseline', {
   AbortSignal,
 });
@@ -190,4 +191,27 @@ test('SemVer baseline rejects stale releases, prereleases and existing target ta
     /already exists/,
   );
   await assert.rejects(verifyBaseline('owner/repo', baselinePlan, fixture().request), /404/);
+});
+
+test('preflight checks only approved revision workflows before a release exists', async () => {
+  const { request, calls } = fixture({
+    [workflowPath]: { total_count: 1, workflow_runs: [passedRun] },
+  });
+  const result = await preflight({ ...ciTask, releaseTag: null }, request);
+  assert.equal(result.revision, sha);
+  assert.equal(result.checks[0].runId, 123);
+  assert.deepEqual(calls, [workflowPath]);
+  await assert.rejects(preflight({ ...ciTask, approvedRevision: tagSha }, request), /approved/);
+  await assert.rejects(
+    preflight(
+      ciTask,
+      fixture({
+        [workflowPath]: {
+          total_count: 1,
+          workflow_runs: [{ ...passedRun, status: 'in_progress', conclusion: null }],
+        },
+      }).request,
+    ),
+    /CI/,
+  );
 });

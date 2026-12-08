@@ -385,6 +385,7 @@ function orchestratorApply(task, raw) {
     if (task.config.githubRepo && !/^[a-f0-9]{40}$/.test(next.revision))
       throw Error('GitHub verification requires a full lowercase commit SHA');
     next.approvedRevision = null;
+    next.preflightVerification = null;
     artifact.revision = next.revision;
   }
   if (status === 'APPROVED') {
@@ -396,6 +397,7 @@ function orchestratorApply(task, raw) {
   if (status === 'CHANGES_REQUIRED') {
     next.reviews++;
     next.approvedRevision = null;
+    next.preflightVerification = null;
     if (next.reviews >= limits.reviews) return orchestratorFail(next, 'Review limit reached');
   }
   if (status === 'RELEASED') {
@@ -421,6 +423,7 @@ function orchestratorApply(task, raw) {
   if (targetNode.kind === 'developer') {
     next.revision = null;
     next.approvedRevision = null;
+    next.preflightVerification = null;
   }
   return { ...next, agentId: target, iterations: 0, retries: 0, reason: null };
 }
@@ -472,6 +475,7 @@ function orchestratorRecover(task, action, reason) {
   next.revision = null;
   next.approvedRevision = null;
   next.releaseTag = null;
+  next.preflightVerification = null;
   if (next.reviews >= limits.reviews) return orchestratorFail(next, 'Review limit reached');
   return {
     ...next,
@@ -558,6 +562,7 @@ function orchestratorPrompt(task) {
     githubWorkflows: task.config.githubWorkflows || [],
     releasePlan: task.releasePlan || null,
     baselineVerification: task.baselineVerification || null,
+    preflightVerification: task.preflightVerification || null,
     progress: {
       iterations: task.iterations,
       retries: task.retries,

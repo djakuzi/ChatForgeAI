@@ -354,7 +354,39 @@ module.exports = async function checkOrchestrator(browser, origin, output) {
         await advance('COMPLETE');
         await advance('COMPLETE');
         await advance('COMPLETE', { revision: sha });
+        let preflightPassed = false;
+        globalThis.fetch = async (url) => {
+          if (!url.includes('/actions/workflows/verify.yml/runs?head_sha=' + sha))
+            throw Error('Unexpected preflight request');
+          return {
+            ok: true,
+            json: async () => ({
+              total_count: 1,
+              workflow_runs: [
+                {
+                  head_sha: sha,
+                  event: 'push',
+                  run_number: 1,
+                  id: 123,
+                  run_attempt: 1,
+                  status: preflightPassed ? 'completed' : 'in_progress',
+                  conclusion: preflightPassed ? 'success' : null,
+                },
+              ],
+            }),
+          };
+        };
+        let preflightRejected = false;
+        try {
+          await advance('APPROVED', { revision: sha });
+        } catch (error) {
+          preflightRejected = /CI/.test(error.message);
+        }
+        const heldReview = await store.task(task.id);
+        const heldQueue = await store.task('github-second');
+        preflightPassed = true;
         await advance('APPROVED', { revision: sha });
+        const preflightEvidence = task.preflightVerification;
         await advance('RELEASED', { revision: sha, releaseTag: 'v1.0.0' });
         let manualRejected = false;
         try {
@@ -446,6 +478,12 @@ module.exports = async function checkOrchestrator(browser, origin, output) {
         ciPassed = true;
         const verified = await store.verifyGitHub(task.id, task.step);
         return {
+          preflightRejected,
+          heldAgent: heldReview.agentId,
+          heldApproval: heldReview.approvedRevision,
+          heldQueue: heldQueue.state,
+          preflightRun: preflightEvidence.checks[0].runId,
+          preflightRevision: preflightEvidence.revision,
           manualRejected,
           wrongRejected,
           concurrentRejected,
@@ -466,6 +504,12 @@ module.exports = async function checkOrchestrator(browser, origin, output) {
         store.close();
       }
     });
+    assert.equal(github.preflightRejected, true);
+    assert.equal(github.heldAgent, 'reviewer');
+    assert.equal(github.heldApproval, null);
+    assert.equal(github.heldQueue, 'queued');
+    assert.equal(github.preflightRun, 123);
+    assert.equal(github.preflightRevision, 'a'.repeat(40));
     assert.equal(github.manualRejected, true);
     assert.equal(github.wrongRejected, true);
     assert.equal(github.concurrentRejected, true);

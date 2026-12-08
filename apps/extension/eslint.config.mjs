@@ -36,6 +36,7 @@ export default [
         orchestratorVerifyBaseline: 'readonly',
         orchestratorWorkflows: 'readonly',
         orchestratorVerifyGitHub: 'readonly',
+        orchestratorVerifyPreflight: 'readonly',
         orchestratorDefaultWorkflow: 'readonly',
         orchestratorChat: 'readonly',
         orchestratorFindTab: 'readonly',
