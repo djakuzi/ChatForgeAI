@@ -16,11 +16,11 @@ module.exports = async function checkOrchestrator(browser, origin, output) {
     await page.type('#project-name', 'Orchestrator fixture');
     await page.type('#project-route', 'https://chatgpt.com/g/fixture/project?source=sidebar');
     await page.type('#project-context', 'Fixture instructions and AGENTS.md');
-    assert.equal(await page.$eval('.orchestrator-agent', (roles) => roles.length), 5);
-    assert.equal(await page.$eval('.orchestrator-agent[open]', (roles) => roles.length), 0);
+    assert.equal(await page.$$eval('.orchestrator-agent', (roles) => roles.length), 5);
+    assert.equal(await page.$$eval('.orchestrator-agent[open]', (roles) => roles.length), 0);
     await page.click('[data-agent-id="manager"] > summary');
     await page.click('[data-agent-id="planner"] > summary');
-    assert.equal(await page.$eval('.orchestrator-agent[open]', (roles) => roles.length), 1);
+    assert.equal(await page.$$eval('.orchestrator-agent[open]', (roles) => roles.length), 1);
     await page.click('#membership');
     await page.click('#project-form button[type="submit"]');
     await page.waitForFunction(
@@ -41,6 +41,15 @@ module.exports = async function checkOrchestrator(browser, origin, output) {
     assert.deepEqual(feedback, { visible: true, fixed: true, count: 1 });
     await page.click('.ui-notice-close');
     assert.equal(await page.$eval('.ui-notice', (box) => box.hidden), true);
+    assert.equal(await page.$eval('.notice-count', (count) => count.textContent), '1');
+    await page.click('[data-notice-center]');
+    assert.equal(await page.$eval('.notice-history', (dialog) => dialog.open), true);
+    assert.equal(
+      await page.$$eval('.notice-history-list li[data-tone="error"]', (rows) => rows.length),
+      1,
+    );
+    await page.click('.notice-history .button');
+    assert.equal(await page.$eval('.notice-count', (count) => count.hidden), true);
     await page.screenshot({ path: path.join(output, 'orchestrator-agent-error.png') });
     await page.evaluate(() => {
       for (const [index, input] of document.querySelectorAll('[data-chat-url]').entries()) {
@@ -49,7 +58,7 @@ module.exports = async function checkOrchestrator(browser, origin, output) {
       }
     });
     assert.equal(
-      await page.$eval('.agent-chat-state[data-assigned="true"]', (roles) => roles.length),
+      await page.$$eval('.agent-chat-state[data-assigned="true"]', (roles) => roles.length),
       5,
     );
     await page.evaluate(() => {

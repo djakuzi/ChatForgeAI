@@ -188,3 +188,63 @@ details[open] > summary .chevron {
     background: ButtonText;
   }
 }
+
+.notice-center-button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  text-align: left;
+}
+.notice-center-button:hover {
+  background: var(--panel);
+  color: var(--text);
+}
+.notice-count {
+  margin-left: auto;
+  color: var(--error);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.notice-history > p {
+  margin: 8px 0 16px;
+  color: var(--muted);
+}
+.notice-history-list {
+  padding: 0;
+  margin: 16px 0;
+  list-style: none;
+}
+.notice-history-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.notice-history-list li:last-child {
+  border: 0;
+}
+.notice-history-list li[data-tone='error'] strong {
+  color: var(--error);
+}
+.notice-history-list li[data-tone='warning'] strong {
+  color: var(--warning);
+}
+.notice-history-list li[data-tone='success'] strong {
+  color: var(--success);
+}
+.notice-history-list li p {
+  grid-column: 1 / -1;
+}
+.notice-history-list time {
+  color: var(--muted);
+  font-size: 12px;
+}

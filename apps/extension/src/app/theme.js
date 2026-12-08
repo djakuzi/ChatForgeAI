@@ -8,6 +8,115 @@ function applyTheme(value) {
 }
 
 const uiNotices = new WeakMap();
+const uiNoticeHistory = [];
+let unseenNotices = 0;
+const noticeCenter = document.querySelector('[data-notice-center]');
+
+function renderNoticeCenter() {
+  if (!noticeCenter) return;
+  const count = noticeCenter.querySelector('.notice-count');
+  count.hidden = !unseenNotices;
+  count.textContent = String(unseenNotices);
+  noticeCenter.setAttribute(
+    'aria-label',
+    unseenNotices ? 'Уведомления: новых ' + unseenNotices : 'Уведомления',
+  );
+}
+
+function recordUiNotice(text, tone, context) {
+  if (!noticeCenter || !text || tone === 'info') return;
+  uiNoticeHistory.unshift({ text, tone, context, time: Date.now() });
+  if (uiNoticeHistory.length > 30) uiNoticeHistory.pop();
+  unseenNotices = Math.min(30, unseenNotices + 1);
+  renderNoticeCenter();
+}
+
+if (noticeCenter) {
+  noticeCenter.addEventListener('click', () => {
+    const dialog = document.createElement('dialog');
+    dialog.className = 'manager-dialog notice-history';
+    dialog.setAttribute('aria-labelledby', 'notice-history-title');
+    const heading = document.createElement('h2');
+    heading.id = 'notice-history-title';
+    heading.textContent = 'Уведомления';
+    const intro = document.createElement('p');
+    intro.textContent = 'Последние сообщения этой страницы.';
+    const list = document.createElement('ol');
+    list.className = 'notice-history-list';
+    for (const entry of uiNoticeHistory) {
+      const row = document.createElement('li');
+      row.dataset.tone = entry.tone;
+      const title = document.createElement('strong');
+      const labels = { error: 'Ошибка', warning: 'Внимание', success: 'Готово' };
+      title.textContent = [labels[entry.tone], entry.context].filter(Boolean).join(' · ');
+      const detail = document.createElement('p');
+      detail.textContent = entry.text;
+      const time = document.createElement('time');
+      time.dateTime = new Date(entry.time).toISOString();
+      time.textContent = new Date(entry.time).toLocaleTimeString('ru-RU');
+      row.append(title, time, detail);
+      list.append(row);
+    }
+    const empty = document.createElement('p');
+    empty.textContent = 'Пока нет уведомлений.';
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.className = 'button button-secondary';
+    close.textContent = 'Закрыть';
+    close.addEventListener('click', () => dialog.close());
+    dialog.append(heading, intro, uiNoticeHistory.length ? list : empty, close);
+    document.body.append(dialog);
+    dialog.addEventListener('close', () => dialog.remove(), { once: true });
+    unseenNotices = 0;
+    renderNoticeCenter();
+    dialog.showModal();
+  });
+}
+
+const nativeFieldErrors = new WeakMap();
+const validatingForms = new WeakSet();
+let fieldErrorSequence = 0;
+
+// Present the first native validation error without altering validity or submission.
+document.addEventListener(
+  'invalid',
+  (event) => {
+    const control = event.target;
+    const form = control.form;
+    if (!form || form.noValidate || validatingForms.has(form)) return;
+    validatingForms.add(form);
+    queueMicrotask(() => validatingForms.delete(form));
+    const details = control.closest('details');
+    if (details) details.open = true;
+    const container = control.closest('.field, .check');
+    if (!container) return;
+    let error = nativeFieldErrors.get(control);
+    if (!error) {
+      error = document.createElement('span');
+      error.className = 'field-error';
+      error.id = 'native-field-error-' + ++fieldErrorSequence;
+      if (container.classList.contains('check')) container.after(error);
+      else container.append(error);
+      nativeFieldErrors.set(control, error);
+    }
+    error.textContent = control.validationMessage;
+    control.setAttribute('aria-invalid', 'true');
+    const description = new Set((control.getAttribute('aria-describedby') || '').split(/\s+/));
+    description.add(error.id);
+    control.setAttribute('aria-describedby', [...description].filter(Boolean).join(' '));
+  },
+  true,
+);
+
+function clearNativeFieldError(event) {
+  const control = event.target;
+  const error = nativeFieldErrors.get(control);
+  if (!error || !control.validity.valid) return;
+  error.textContent = '';
+  control.removeAttribute('aria-invalid');
+}
+document.addEventListener('input', clearNativeFieldError);
+document.addEventListener('change', clearNativeFieldError);
 
 // Present existing UI messages without changing task state or retaining conversation content.
 function showUiNotice(message, text, tone = 'info', context = '', placement = 'floating') {
@@ -40,5 +149,6 @@ function showUiNotice(message, text, tone = 'info', context = '', placement = 'f
   message.setAttribute('aria-live', tone === 'error' ? 'assertive' : 'polite');
   state.box.hidden = !text;
   message.textContent = text;
+  recordUiNotice(text, tone, context);
   if (tone === 'success') state.timer = setTimeout(() => (state.box.hidden = true), 6000);
 }
