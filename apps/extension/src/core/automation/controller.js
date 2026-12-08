@@ -812,7 +812,7 @@
       const planned = attempt.waiting?.smartPlan?.decision;
       if (
         planned?.action === 'wait' &&
-        now - planned.nextState.waitingSince >= SMART_TASK_LIMITS.maxWaitMs
+        now - planned.nextState.waitingSince >= settings.smartWaitMinutes * 60000
       ) {
         releaseAttempt();
         holdSmart('Smart Task: достигнут лимит ожидания события.');
@@ -971,7 +971,7 @@
       }
       setPhase('Подготовка стартовых инструкций');
       // Keep the existing single-line composer contract; multiline support is a separate step.
-      send(ctx, smartTaskStartPrompt().replace(/\s*\n\s*/g, ' '), 'smart-start');
+      send(ctx, smartTaskStartPrompt(settings.smartGuidance).replace(/\s*\n\s*/g, ' '), 'smart-start');
       return;
     }
     const stopReason = continuationStopReason(response, settings, iterations);
@@ -1008,6 +1008,7 @@
         now,
         iterations,
         maxIterations: settings.maxIterations,
+        settings,
       });
       pending.smartPlan = { status, decision, dueAt: now + decision.delay };
       add('Smart Task: ' + (status || 'статус не распознан'), true);
@@ -1032,7 +1033,7 @@
       return;
     }
     if (decision.action === 'wait') {
-      if (now - decision.nextState.waitingSince >= SMART_TASK_LIMITS.maxWaitMs) {
+      if (now - decision.nextState.waitingSince >= settings.smartWaitMinutes * 60000) {
         holdSmart(reasons.wait_limit);
         return;
       }
