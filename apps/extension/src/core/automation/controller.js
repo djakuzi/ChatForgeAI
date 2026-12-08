@@ -653,7 +653,9 @@
   chrome.runtime.onMessage.addListener((m, _sender, respond) => {
     if (m?.type === 'LEASE_PING') {
       respond({
-        alive: (token === m.token && mode !== 'stopped') || draftLease === m.token,
+        alive:
+          (token === m.token && mode !== 'stopped') ||
+          (draftLease !== null && draftLease === m.token),
       });
       return;
     }
@@ -665,7 +667,9 @@
         respond({ ok: false, reason: 'Недопустимый источник команды.' });
         return;
       }
-      prepareDraft(m).then(respond);
+      prepareDraft(m).then(respond, () =>
+        respond({ ok: false, reason: 'Не удалось проверить чат. Проверьте поле ввода вручную.' }),
+      );
       return true;
     }
     if (m?.type === 'SESSION_STATUS') {

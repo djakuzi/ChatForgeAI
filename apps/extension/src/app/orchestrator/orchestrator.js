@@ -515,7 +515,10 @@
   $('#prepare-draft').addEventListener('click', () =>
     run(async () => {
       const task = await currentRunningTask();
-      const tab = orchestratorFindTab(task, await chrome.tabs.query({ url: 'https://chatgpt.com/*' }));
+      const tab = orchestratorFindTab(
+        task,
+        await chrome.tabs.query({ url: 'https://chatgpt.com/*' }),
+      );
       if (!tab)
         throw Error('Откройте назначенный чат и разрешите доступ к нему в центре управления.');
       const expectedRoute = new URL(orchestratorNode(task).chatUrl).pathname;

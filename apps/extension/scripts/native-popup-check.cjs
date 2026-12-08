@@ -7,6 +7,7 @@ const os = require('node:os');
 const path = require('node:path');
 const puppeteer = require('puppeteer');
 const checkOrchestrator = require('./orchestrator-check.cjs');
+const checkDraft = require('./orchestrator-draft-check.cjs');
 
 async function main() {
   const dist = path.resolve(__dirname, '../dist');
@@ -71,6 +72,7 @@ async function main() {
       await popup.close();
     }
     await checkOrchestrator(browser, origin, output);
+    await checkDraft(browser, origin, dist);
     await browser.close();
     browser = null;
     browser = await puppeteer.launch(options);
