@@ -683,6 +683,15 @@
         return false;
       }
     } else {
+      const planned = attempt.waiting?.smartPlan?.decision;
+      if (
+        planned?.action === 'wait' &&
+        now - planned.nextState.waitingSince >= SMART_TASK_LIMITS.maxWaitMs
+      ) {
+        releaseAttempt();
+        holdSmart('Smart Task: достигнут лимит ожидания события.');
+        return true;
+      }
       if (
         mode !== 'running' ||
         !sameTurn(attempt, ctx) ||
@@ -800,7 +809,6 @@
       else schedule(pending.expires);
       return;
     }
-    if (pending.text !== response) pending.smartPlan = null;
     if (pending.text !== response || pending.readyAt === null) {
       pending.text = response;
       pending.readyAt = now + settings.delay;
@@ -855,7 +863,12 @@
   function continueSmart(ctx, response, now) {
     const status = readSmartTaskStatus(ctx.turn, response);
     if (!pending.smartPlan || pending.smartPlan.status !== status) {
-      const decision = smartTaskDecision(status, smartState, {
+      const state =
+        status === 'TASK_WAITING' && pending.smartWaitingSince !== undefined
+          ? { ...smartState, waitingSince: smartState.waitingSince ?? pending.smartWaitingSince }
+          : smartState;
+      if (status === 'TASK_WAITING') pending.smartWaitingSince ??= now;
+      const decision = smartTaskDecision(status, state, {
         now,
         iterations,
         maxIterations: settings.maxIterations,
