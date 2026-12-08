@@ -9,6 +9,8 @@ test('settings validation and last non-empty line matching', () => {
   const c = vm.createContext({});
   vm.runInContext(shared, c);
   assert.equal(vm.runInContext('validateSettings(DEFAULTS)', c), null);
+  assert.equal(vm.runInContext('DEFAULTS.automationMode', c), 'classic');
+  assert.match(vm.runInContext("validateSettings({automationMode:'invalid'})", c), /режим/);
   assert.match(vm.runInContext('validateSettings({...DEFAULTS,maxIterations:0})', c), /Лимит/);
   assert.equal(vm.runInContext("matchesStop('TASK_COMPLETED\\nnot done',DEFAULTS)", c), false);
   assert.equal(
@@ -31,7 +33,8 @@ test('settings validation and last non-empty line matching', () => {
 
 function fixture() {
   const runtime = {},
-    events = {};
+    events = {},
+    sent = [];
   let tick,
     state = 'complete',
     body = 'Первый ответ',
@@ -60,6 +63,7 @@ function fixture() {
     matches: (s) => s === ':enabled',
     closest: () => null,
     click() {
+      sent.push(value);
       clicks++;
       if (confirmSend) {
         state = 'in_progress';
@@ -211,6 +215,7 @@ function fixture() {
     get clicks() {
       return clicks;
     },
+    sent,
     get value() {
       return value;
     },
@@ -315,6 +320,71 @@ test('does not send an old completed answer on start', async () => {
   await new Promise((r) => setImmediate(r));
   assert.equal(f.clicks, 0);
   await f.message('STOP');
+});
+
+test('Smart Task sends a single startup prompt through the existing composer', async () => {
+  const f = fixture();
+  f.setBody('Предыдущий ответ\nTASK_COMPLETED');
+  await f.message('START', { automationMode: 'smart', delay: 0 });
+  await new Promise((r) => setImmediate(r));
+  f.tick();
+  assert.equal(f.clicks, 1);
+  assert.match(f.sent[0], /^Режим Smart Task v1\./);
+  assert.match(f.sent[0], /TASK_COMPLETED/);
+  assert.match(f.sent[0], /TASK_CONFIRMATION/);
+  assert.equal((await f.message('STATUS')).iterations, 1);
+  await f.message('START', { automationMode: 'smart', delay: 0 });
+  f.tick();
+  assert.equal(f.clicks, 1);
+  f.setBody('Инструкции приняты\nTASK_CONTINUE');
+  f.setState('complete');
+  f.tick();
+  assert.equal((await f.message('STATUS')).mode, 'stopped');
+  assert.equal(f.clicks, 1, 'Unfinished protocol must not fall back to blind continuation');
+});
+
+test('Smart Task waits for an active generation before sending startup instructions', async () => {
+  const f = fixture();
+  f.setState('in_progress');
+  await f.message('START', { automationMode: 'smart', delay: 0 });
+  f.tick();
+  assert.equal(f.clicks, 0);
+  f.setState('complete');
+  f.tick();
+  await new Promise((r) => setImmediate(r));
+  f.tick();
+  assert.equal(f.clicks, 1);
+  assert.match(f.sent[0], /^Режим Smart Task v1\./);
+  await f.message('STOP');
+});
+
+test('Smart Task startup preserves drafts and rechecks the context after acquiring a lease', async () => {
+  const f = fixture();
+  f.setValue('User draft');
+  assert.equal((await f.message('START', { automationMode: 'smart' })).mode, 'stopped');
+  assert.equal(f.value, 'User draft');
+  assert.equal(f.clicks, 0);
+  f.setValue('');
+  f.setLeaseHandler(async (message) => {
+    if (message.type === 'LOCK_ACQUIRE') f.setValue('New draft');
+    return { ok: true };
+  });
+  assert.equal((await f.message('START', { automationMode: 'smart' })).mode, 'stopped');
+  assert.equal(f.value, 'New draft');
+  assert.equal(f.clicks, 0);
+});
+
+test('Smart Task startup is not replayed after an uncertain submission', async () => {
+  const f = fixture();
+  f.setConfirmSend(false);
+  await f.message('START', { automationMode: 'smart', delay: 0 });
+  await new Promise((r) => setImmediate(r));
+  assert.equal(f.clicks, 1);
+  assert.equal((await f.message('STOP')).attemptUncertain, true);
+  const restarted = await f.message('START', { automationMode: 'smart', delay: 0 });
+  assert.equal(restarted.mode, 'stopped');
+  assert.equal(restarted.attemptUncertain, true);
+  assert.equal(f.clicks, 1);
 });
 
 test('continuation policy gives completion priority over the limit', () => {
