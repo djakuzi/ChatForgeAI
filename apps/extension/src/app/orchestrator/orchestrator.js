@@ -287,8 +287,7 @@
     const needsPreflight = orchestratorNeedsPreflight(task);
     $('#preflight-panel').hidden = !needsPreflight;
     $('#auto-panel').hidden = task.state !== 'running' && !autoRunning;
-    $('#auto-run').disabled =
-      autoRunning || needsPreflight || task.autoTurn?.step === task.step;
+    $('#auto-run').disabled = autoRunning || needsPreflight || task.autoTurn?.step === task.step;
     $('#auto-stop').hidden = !autoRunning;
     $('#auto-recover').hidden = !task.autoTurn?.active || autoRunning;
     $('#auto-hint').textContent =
@@ -519,7 +518,10 @@
           await chrome.tabs.sendMessage(tab.id, { type: 'SESSION_STATUS' });
         } catch (error) {
           if (!/Receiving end does not exist/i.test(error.message)) throw error;
-          await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['content.js'] });
+          await chrome.scripting.executeScript({
+            target: { tabId: tab.id },
+            files: ['content.js'],
+          });
         }
         return tab.id;
       }

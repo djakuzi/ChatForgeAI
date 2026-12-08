@@ -344,7 +344,8 @@ module.exports = async function checkDraftTransport(dist) {
           return request.respond({
             status: 200,
             contentType: 'text/html',
-            body: '<!doctype html><section data-chatgpt-conversation-selection-target="' +
+            body:
+              '<!doctype html><section data-chatgpt-conversation-selection-target="' +
               id +
               '"><article data-turn-key="old" data-talvt-turn-state="complete">Old turn</article></section>' +
               '<div data-map-composer-conversation="' +
@@ -354,46 +355,50 @@ module.exports = async function checkDraftTransport(dist) {
         return request.abort();
       });
       await fixture.goto(url);
-      await fixture.evaluate((steps, role) => {
-        const form = document.querySelector('form');
-        const editor = document.querySelector('[data-composer-markdown]');
-        const thread = document.querySelector('[data-chatgpt-conversation-selection-target]');
-        document.body.dataset.submits = '0';
-        form.addEventListener('submit', (event) => {
-          event.preventDefault();
-          const prompt = editor.innerText;
-          const envelope = JSON.parse(
-            prompt.split('\n').find((line) => line.startsWith('{"version":1,')),
-          );
-          const expected = steps[envelope.step - 1];
-          if (expected?.[0] !== role) throw Error('Wrong agent dispatch');
-          if (envelope.step > 1 && !prompt.includes('Fixture output ' + (envelope.step - 1)))
-            throw Error('Missing handoff context');
-          document.body.dataset.submits = String(Number(document.body.dataset.submits) + 1);
-          editor.textContent = '';
-          const turn = document.createElement('article');
-          turn.dataset.turnKey = 'step-' + envelope.step;
-          turn.setAttribute('data-talvt-turn-state', 'in_progress');
-          thread.append(turn);
-          setTimeout(() => {
-            const body = document.createElement('div');
-            body.setAttribute('data-final-response', '');
-            body.setAttribute('data-response-body', '');
-            const pre = document.createElement('pre');
-            const code = document.createElement('code');
-            code.textContent = JSON.stringify({
-              ...envelope,
-              status: expected[1],
-              output: 'Fixture output ' + envelope.step,
-              ...(expected[2] ? { revision: expected[2] } : {}),
-            });
-            pre.append(code);
-            body.append(pre);
-            turn.append(body);
-            turn.setAttribute('data-talvt-turn-state', 'complete');
-          }, 200);
-        });
-      }, autoSteps, agent);
+      await fixture.evaluate(
+        (steps, role) => {
+          const form = document.querySelector('form');
+          const editor = document.querySelector('[data-composer-markdown]');
+          const thread = document.querySelector('[data-chatgpt-conversation-selection-target]');
+          document.body.dataset.submits = '0';
+          form.addEventListener('submit', (event) => {
+            event.preventDefault();
+            const prompt = editor.innerText;
+            const envelope = JSON.parse(
+              prompt.split('\n').find((line) => line.startsWith('{"version":1,')),
+            );
+            const expected = steps[envelope.step - 1];
+            if (expected?.[0] !== role) throw Error('Wrong agent dispatch');
+            if (envelope.step > 1 && !prompt.includes('Fixture output ' + (envelope.step - 1)))
+              throw Error('Missing handoff context');
+            document.body.dataset.submits = String(Number(document.body.dataset.submits) + 1);
+            editor.textContent = '';
+            const turn = document.createElement('article');
+            turn.dataset.turnKey = 'step-' + envelope.step;
+            turn.setAttribute('data-talvt-turn-state', 'in_progress');
+            thread.append(turn);
+            setTimeout(() => {
+              const body = document.createElement('div');
+              body.setAttribute('data-final-response', '');
+              body.setAttribute('data-response-body', '');
+              const pre = document.createElement('pre');
+              const code = document.createElement('code');
+              code.textContent = JSON.stringify({
+                ...envelope,
+                status: expected[1],
+                output: 'Fixture output ' + envelope.step,
+                ...(expected[2] ? { revision: expected[2] } : {}),
+              });
+              pre.append(code);
+              body.append(pre);
+              turn.append(body);
+              turn.setAttribute('data-talvt-turn-state', 'complete');
+            }, 200);
+          });
+        },
+        autoSteps,
+        agent,
+      );
       autoChats.push(fixture);
     }
     await ui.evaluate(async () => {
@@ -457,11 +462,12 @@ module.exports = async function checkDraftTransport(dist) {
     assert.equal(automatic.reviews, 1);
     assert.equal(automatic.revision, 'fixed-revision');
     assert.equal(automatic.active, false);
-    assert.deepEqual(automatic.statuses, autoSteps.map((step) => step[1]));
+    assert.deepEqual(
+      automatic.statuses,
+      autoSteps.map((step) => step[1]),
+    );
     const counts = await Promise.all(
-      autoChats.map((fixture) =>
-        fixture.evaluate(() => Number(document.body.dataset.submits)),
-      ),
+      autoChats.map((fixture) => fixture.evaluate(() => Number(document.body.dataset.submits))),
     );
     assert.deepEqual(counts, [1, 1, 3, 2, 1]);
     console.log('ORCHESTRATOR_AUTO_TRANSPORT ' + JSON.stringify({ automatic, counts }));

@@ -223,8 +223,7 @@
         document.addEventListener(
           'click',
           (event) => {
-            if (event.isTrusted && event.target.closest?.(S.send + ', ' + S.stop))
-              cancelled = true;
+            if (event.isTrusted && event.target.closest?.(S.send + ', ' + S.stop)) cancelled = true;
           },
           { capture: true, signal: events.signal },
         );
