@@ -10,7 +10,7 @@ function applyTheme(value) {
 const uiNotices = new WeakMap();
 const uiNoticeHistory = [];
 let unseenNotices = 0;
-const noticeCenter = document.querySelector('[data-notice-center]');
+const noticeCenter = document.querySelector?.('[data-notice-center]');
 
 function renderNoticeCenter() {
   if (!noticeCenter) return;
@@ -78,14 +78,14 @@ const validatingForms = new WeakSet();
 let fieldErrorSequence = 0;
 
 // Present the first native validation error without altering validity or submission.
-document.addEventListener(
+document.addEventListener?.(
   'invalid',
   (event) => {
     const control = event.target;
     const form = control.form;
     if (!form || form.noValidate || validatingForms.has(form)) return;
     validatingForms.add(form);
-    queueMicrotask(() => validatingForms.delete(form));
+    setTimeout(() => validatingForms.delete(form), 0);
     const details = control.closest('details');
     if (details) details.open = true;
     const container = control.closest('.field, .check');
@@ -115,8 +115,8 @@ function clearNativeFieldError(event) {
   error.textContent = '';
   control.removeAttribute('aria-invalid');
 }
-document.addEventListener('input', clearNativeFieldError);
-document.addEventListener('change', clearNativeFieldError);
+document.addEventListener?.('input', clearNativeFieldError);
+document.addEventListener?.('change', clearNativeFieldError);
 
 // Present existing UI messages without changing task state or retaining conversation content.
 function showUiNotice(message, text, tone = 'info', context = '', placement = 'floating') {

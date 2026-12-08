@@ -348,3 +348,8 @@
 .orchestrator #project-form select {
   scroll-margin-block: 72px;
 }
+
+.agent-body .field > .field-error {
+  color: var(--error);
+  margin: 0;
+}

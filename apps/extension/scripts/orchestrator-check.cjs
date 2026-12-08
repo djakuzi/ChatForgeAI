@@ -39,6 +39,7 @@ module.exports = async function checkOrchestrator(browser, origin, output) {
       };
     });
     assert.deepEqual(feedback, { visible: true, fixed: true, count: 1 });
+    await page.screenshot({ path: path.join(output, 'orchestrator-agent-error.png') });
     await page.click('.ui-notice-close');
     assert.equal(await page.$eval('.ui-notice', (box) => box.hidden), true);
     assert.equal(await page.$eval('.notice-count', (count) => count.textContent), '1');
@@ -50,7 +51,6 @@ module.exports = async function checkOrchestrator(browser, origin, output) {
     );
     await page.click('.notice-history .button');
     assert.equal(await page.$eval('.notice-count', (count) => count.hidden), true);
-    await page.screenshot({ path: path.join(output, 'orchestrator-agent-error.png') });
     await page.evaluate(() => {
       for (const [index, input] of document.querySelectorAll('[data-chat-url]').entries()) {
         input.value = 'https://chatgpt.com/g/fixture/c/' + index;
