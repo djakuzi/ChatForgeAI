@@ -215,8 +215,43 @@ function orchestratorStoreApi(db) {
       });
     },
 
-    async accept(id, raw) {
+    claimAutoTurn(id, expectedStep, token) {
+      return write(async (tx) => {
+        const task = await getTask(tx, id);
+        if (
+          task.state !== 'running' ||
+          task.step !== expectedStep ||
+          task.autoTurn?.step === task.step ||
+          orchestratorNeedsPreflight(task)
+        )
+          throw Error('Шаг уже запускался или недоступен. Проверьте чат вручную.');
+        return saveTask(tx, {
+          ...task,
+          autoTurn: { step: task.step, token, active: true, startedAt: Date.now() },
+        });
+      });
+    },
+
+    finishAutoTurn(id, token) {
+      return write(async (tx) => {
+        const task = await getTask(tx, id);
+        if (!task.autoTurn?.active || task.autoTurn.token !== token) return task;
+        return saveTask(tx, { ...task, autoTurn: { ...task.autoTurn, active: false } });
+      });
+    },
+
+    async accept(id, raw, autoToken = null) {
+      function checkClaim(task) {
+        const claim = task.autoTurn;
+        if (autoToken !== null) {
+          if (!claim?.active || claim.token !== autoToken || claim.step !== task.step)
+            throw Error('Автоматический запуск больше не актуален.');
+        } else if (claim?.active) {
+          throw Error('Сначала остановите автоматическую передачу.');
+        }
+      }
       const initial = await read((tx) => getTask(tx, id));
+      checkClaim(initial);
       if (orchestratorNeedsPreflight(initial)) throw Error('CI preflight required');
       const candidate = orchestratorAccept(initial, raw);
       const checkBaseline =
@@ -235,8 +270,10 @@ function orchestratorStoreApi(db) {
       const preflight = checkPreflight ? await orchestratorVerifyPreflight(candidate) : null;
       return write(async (tx) => {
         const current = await getTask(tx, id);
+        checkClaim(current);
         if (orchestratorNeedsPreflight(current)) throw Error('CI preflight required');
         const next = orchestratorAccept(current, raw);
+        if (autoToken !== null) next.autoTurn = { ...current.autoTurn, active: false };
         if (preflight) {
           if (
             next.state !== 'running' ||
@@ -383,6 +420,7 @@ function orchestratorStoreApi(db) {
     recover(id, expectedStep, action, reason) {
       return write(async (tx) => {
         const task = await getTask(tx, id);
+        if (task.autoTurn?.active) throw Error('Сначала остановите автоматическую передачу.');
         if (task.step !== expectedStep) throw Error('Stale recovery request');
         const current = task.verificationClaim
           ? finishAttempt(task, 'interrupted', 'Task recovery requested')
@@ -426,6 +464,7 @@ function orchestratorStoreApi(db) {
         const task = await getTask(tx, id);
         if (
           orchestratorTerminal(task.state) ||
+          task.autoTurn?.active ||
           task.step !== expectedStep ||
           task.state !== expectedState
         )

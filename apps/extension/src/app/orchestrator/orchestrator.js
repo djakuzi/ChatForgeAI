@@ -30,6 +30,10 @@
   let draftNodes = [];
   let page = 0;
   let busy = false;
+  let autoRunning = false;
+  let autoStop = false;
+  let autoPort = null;
+  const autoLock = 'auto-continue-orchestrator-run';
 
   function element(tag, text, className) {
     const node = document.createElement(tag);
@@ -281,7 +285,16 @@
     }
     const needsPreflight = orchestratorNeedsPreflight(task);
     $('#preflight-panel').hidden = !needsPreflight;
-    $('#handoff-form').hidden = task.state !== 'running' || needsPreflight;
+    $('#auto-panel').hidden = task.state !== 'running' && !autoRunning;
+    $('#auto-run').disabled =
+      autoRunning || needsPreflight || task.autoTurn?.step === task.step;
+    $('#auto-stop').hidden = !autoRunning;
+    $('#auto-recover').hidden = !task.autoTurn?.active || autoRunning;
+    $('#auto-hint').textContent =
+      task.autoTurn?.step === task.step
+        ? 'Шаг уже запускался. Повторная отправка запрещена; проверьте чат.'
+        : 'Один запуск передаёт результаты между назначенными чатами.';
+    $('#handoff-form').hidden = task.state !== 'running' || needsPreflight || autoRunning;
     $('#rotation-form').hidden = task.state !== 'awaiting_session';
     $('#verification-form').hidden = task.state !== 'awaiting_verification';
     const attempts = (task.verificationAttempts || []).filter(
@@ -478,12 +491,150 @@
       await refresh();
       throw Error('Состояние задачи изменилось. Проверьте текущий этап.');
     }
+    if (current.autoTurn?.active) throw Error('Сначала остановите автоматическую передачу.');
     if (orchestratorNeedsPreflight(current)) {
       await refresh();
       throw Error('Сначала проверьте CI одобренной ревизии.');
     }
     return current;
   }
+
+  function ensureAutoRunning() {
+    if (autoStop) throw Error('Автоматическая передача остановлена.');
+  }
+
+  async function autoChatTab(task) {
+    ensureAutoRunning();
+    let tab = orchestratorFindTab(task, await chrome.tabs.query({ url: 'https://chatgpt.com/*' }));
+    if (!tab) tab = await chrome.tabs.create({ url: orchestratorNode(task).chatUrl });
+    const deadline = Date.now() + 30000;
+    while (Date.now() < deadline) {
+      ensureAutoRunning();
+      const current = await chrome.tabs.get(tab.id);
+      if (current.status === 'complete' && orchestratorFindTab(task, [current])) {
+        await chrome.tabs.update(tab.id, { active: true });
+        await chrome.windows.update(tab.windowId, { focused: true });
+        try {
+          await chrome.tabs.sendMessage(tab.id, { type: 'SESSION_STATUS' });
+        } catch (error) {
+          if (!/Receiving end does not exist/i.test(error.message)) throw error;
+          await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['content.js'] });
+        }
+        return tab.id;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 300));
+    }
+    throw Error('Назначенный чат не загрузился.');
+  }
+
+  function autoResponse(tabId, task) {
+    ensureAutoRunning();
+    return new Promise((resolve, reject) => {
+      const port = chrome.tabs.connect(tabId, { name: 'orchestrator-turn', frameId: 0 });
+      autoPort = port;
+      let finished = false;
+      function finish(error, response) {
+        if (finished) return;
+        finished = true;
+        if (autoPort === port) autoPort = null;
+        try {
+          port.disconnect();
+        } catch {}
+        if (error) reject(error);
+        else resolve(response);
+      }
+      port.onDisconnect.addListener(() =>
+        finish(Error('Связь с чатом прервана. Проверьте отправку вручную.')),
+      );
+      port.onMessage.addListener((message) =>
+        message?.ok
+          ? finish(null, message.response)
+          : finish(Error(message?.reason || 'Не удалось получить ответ.')),
+      );
+      try {
+        port.postMessage({
+          expectedRoute: new URL(orchestratorNode(task).chatUrl).pathname,
+          prompt: orchestratorPrompt(task),
+        });
+      } catch (error) {
+        finish(error);
+      }
+    });
+  }
+
+  async function executeAutoTask(id) {
+    let raw = '';
+    autoRunning = true;
+    autoStop = false;
+    renderTask(selectedTask);
+    try {
+      while (!autoStop) {
+        const task = await store.task(id);
+        if (task.state !== 'running') break;
+        if (orchestratorNeedsPreflight(task)) await store.checkPreflight(id, task.step);
+        const current = await store.task(id);
+        const tabId = await autoChatTab(current);
+        ensureAutoRunning();
+        const token = crypto.randomUUID();
+        const claimed = await store.claimAutoTurn(id, current.step, token);
+        raw = '';
+        try {
+          ensureAutoRunning();
+          notice(orchestratorNode(claimed).name + ': ожидание ответа, шаг ' + claimed.step);
+          raw = await autoResponse(tabId, claimed);
+          ensureAutoRunning();
+          const next = await store.accept(id, raw, token);
+          raw = '';
+          if (next.state === 'awaiting_verification' && next.config.githubRepo)
+            await store.verifyGitHub(id, next.step);
+        } finally {
+          await store.finishAutoTurn(id, token);
+        }
+        await refresh();
+      }
+    } finally {
+      autoRunning = false;
+      autoPort?.disconnect();
+      autoPort = null;
+      await refresh();
+      if (raw && selectedTask?.id === id && selectedTask.state === 'running')
+        $('#handoff-result').value = raw;
+    }
+  }
+
+  $('#auto-run').addEventListener('click', () =>
+    run(async () => {
+      if (
+        !confirm(
+          'Запустить автоматическую передачу между чатами? Проверьте, что текущий промпт ещё не отправлен. Используйте только при наличии права на автоматизацию сервиса.',
+        )
+      )
+        return;
+      if (!(await chrome.permissions.contains({ origins: ['https://chatgpt.com/*'] })))
+        throw Error('Разрешите доступ к ChatGPT в центре управления.');
+      const id = selectedTask.id;
+      await navigator.locks.request(autoLock, { ifAvailable: true }, async (lock) => {
+        if (!lock) throw Error('Автоматическая цепочка уже запущена в другой вкладке.');
+        await executeAutoTask(id);
+      });
+    }),
+  );
+  $('#auto-stop').addEventListener('click', () => {
+    autoStop = true;
+    autoPort?.disconnect();
+    notice('Остановка цепочки. Уже отправленный запрос не отменяется.');
+  });
+  $('#auto-recover').addEventListener('click', () =>
+    run(async () => {
+      if (!confirm('Проверьте, что предыдущая отправка завершена. Продолжить вручную?')) return;
+      await navigator.locks.request(autoLock, { ifAvailable: true }, async (lock) => {
+        if (!lock) throw Error('Сначала остановите работающую цепочку.');
+        const task = await store.task(selectedTask.id);
+        await store.finishAutoTurn(task.id, task.autoTurn?.token);
+        await refresh();
+      });
+    }),
+  );
 
   $('#check-preflight').addEventListener('click', () =>
     run(async () => {

@@ -20,8 +20,8 @@
         <button id="dashboard" class="button button-secondary" type="button">Все чаты</button>
       </header>
       <p class="orchestrator-notice">
-        Экспериментальный режим: промпт можно подготовить в чате. Отправка и перенос результатов
-        выполняются вручную; оркестратор не считывает ответы ChatGPT.
+        Экспериментальный режим: ручная передача или явный автоматический запуск. Не закрывайте
+        эту страницу во время цепочки. Автоматизация допустима только при наличии разрешения сервиса.
       </p>
       <section class="manager-panel">
         <div class="manager-section-heading">
@@ -147,6 +147,20 @@
             <button id="check-preflight" class="button button-primary" type="button">
               Проверить CI
             </button>
+          </div>
+          <div id="auto-panel" hidden>
+            <p id="auto-hint" role="status"></p>
+            <div class="manager-actions">
+              <button id="auto-run" class="button button-primary" type="button">
+                Запустить автоматически
+              </button>
+              <button id="auto-stop" class="button button-secondary" type="button" hidden>
+                Остановить передачу
+              </button>
+              <button id="auto-recover" class="button button-secondary" type="button" hidden>
+                Проверить и продолжить вручную
+              </button>
+            </div>
           </div>
           <form id="handoff-form" hidden>
             <div class="field">

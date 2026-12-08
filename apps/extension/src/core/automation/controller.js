@@ -140,6 +140,183 @@
       releaseLease(own);
     }
   }
+  // One explicit orchestrator turn, sharing the normal controller's chat lease.
+  function connectOrchestrator(port) {
+    if (
+      port.name !== 'orchestrator-turn' ||
+      port.sender?.id !== chrome.runtime.id ||
+      port.sender?.url !== chrome.runtime.getURL('orchestrator.html')
+    )
+      return;
+    let cancelled = false;
+    let started = false;
+    port.onDisconnect.addListener(() => (cancelled = true));
+    port.onMessage.addListener(async (message) => {
+      if (started) return;
+      started = true;
+      let own = null;
+      let acquired = false;
+      const events = new AbortController();
+      const sleep = () => new Promise((resolve) => setTimeout(resolve, 300));
+      const check = () => {
+        if (cancelled) throw Error('Автоматическая передача остановлена.');
+        chrome.runtime.getManifest();
+        const ctx = context();
+        if (ctx.route.path !== message.expectedRoute || location.hostname !== 'chatgpt.com')
+          throw Error('Назначенный чат изменился.');
+        const barrier = blocked(ctx);
+        if (barrier) throw Error(barrier);
+        if (interrupted.has(ctx.state)) throw Error('Генерация прервана.');
+        return ctx;
+      };
+      try {
+        if (
+          mode !== 'stopped' ||
+          draftLease ||
+          attemptUncertain ||
+          typeof message.prompt !== 'string' ||
+          !message.prompt.trim() ||
+          message.prompt.length > 200000
+        )
+          throw Error('Чат занят, отправка неоднозначна или промпт некорректен.');
+        own = crypto.randomUUID();
+        draftLease = own;
+        const loadingDeadline = Date.now() + 30000;
+        let before;
+        while (Date.now() < loadingDeadline) {
+          before = check();
+          if (before.route.id && before.thread && before.editor && before.state === 'complete')
+            break;
+          if (before.busy || before.state === 'in_progress')
+            throw Error('В назначенном чате уже выполняется генерация.');
+          await sleep();
+        }
+        if (
+          !before?.route.id ||
+          !before.thread ||
+          !before.key ||
+          !before.editor ||
+          before.state !== 'complete' ||
+          before.busy ||
+          draft(before.editor)
+        )
+          throw Error('Чат не готов или содержит пользовательский черновик.');
+        const lease = await chrome.runtime.sendMessage({
+          type: 'LOCK_ACQUIRE',
+          key: keyFor(before.route),
+          token: own,
+        });
+        if (!lease?.ok) throw Error(lease?.reason || 'Не удалось заблокировать чат.');
+        acquired = true;
+        const onEdit = (event) => {
+          if (event.isTrusted && event.target.closest?.(S.editor)) cancelled = true;
+        };
+        document.addEventListener('beforeinput', onEdit, { capture: true, signal: events.signal });
+        document.addEventListener('compositionstart', onEdit, {
+          capture: true,
+          signal: events.signal,
+        });
+        document.addEventListener(
+          'click',
+          (event) => {
+            if (event.isTrusted && event.target.closest?.(S.send + ', ' + S.stop))
+              cancelled = true;
+          },
+          { capture: true, signal: events.signal },
+        );
+        window.addEventListener('pagehide', () => (cancelled = true), { signal: events.signal });
+        let ctx = check();
+        if (
+          draftLease !== own ||
+          mode !== 'stopped' ||
+          !sameTurn(before, ctx) ||
+          ctx.editor !== before.editor ||
+          ctx.state !== 'complete' ||
+          ctx.busy ||
+          draft(ctx.editor)
+        )
+          throw Error('Чат изменился перед подготовкой сообщения.');
+        ctx.editor.focus({ preventScroll: true });
+        ctx = check();
+        if (
+          !sameTurn(before, ctx) ||
+          ctx.editor !== before.editor ||
+          ctx.state !== 'complete' ||
+          ctx.busy ||
+          draft(ctx.editor)
+        )
+          throw Error('Поле ввода изменилось.');
+        const inserted = composer.insert(ctx.editor, message.prompt);
+        if (!inserted.inserted && ctx.editor.innerText !== message.prompt)
+          throw Error('Не удалось подтвердить черновик. Проверьте его вручную.');
+        const sendDeadline = Date.now() + 12000;
+        let sent = false;
+        while (Date.now() < sendDeadline) {
+          ctx = check();
+          if (
+            draftLease !== own ||
+            !sameTurn(before, ctx) ||
+            ctx.editor !== before.editor ||
+            ctx.state !== 'complete' ||
+            ctx.busy ||
+            (text(ctx.editor) !== message.prompt && ctx.editor.innerText !== message.prompt)
+          )
+            throw Error('Чат или черновик изменился перед отправкой.');
+          const buttons = all(ctx.form, S.send).filter(
+            (button) => button.matches(':enabled') && !button.closest('[aria-disabled="true"]'),
+          );
+          if (buttons.length === 1) {
+            sent = true;
+            buttons[0].click();
+            break;
+          }
+          await sleep();
+        }
+        if (!sent) throw Error('Кнопка отправки недоступна. Черновик сохранён.');
+        const confirmationDeadline = Date.now() + 30000;
+        const responseDeadline = Date.now() + 20 * 60 * 1000;
+        let turnKey = null;
+        let stable = '';
+        let stableAt = 0;
+        while (Date.now() < responseDeadline) {
+          ctx = check();
+          if (ctx.key && ctx.key !== before.key) {
+            if (turnKey && turnKey !== ctx.key) throw Error('Ход диалога изменился.');
+            turnKey = ctx.key;
+          }
+          if (!turnKey && Date.now() > confirmationDeadline)
+            throw Error('Отправка не подтверждена. Не повторяйте её без проверки.');
+          if (turnKey && ctx.key === turnKey && ctx.state === 'complete' && !ctx.busy) {
+            const code = all(ctx.turn, S.body).flatMap((body) => all(body, 'pre code'));
+            const response = code.length === 1 ? code[0].innerText.trim() : readFinalResponse(ctx.turn);
+            if (response !== stable) {
+              stable = response;
+              stableAt = Date.now();
+            } else if (stable && Date.now() - stableAt >= 1200) {
+              if (stable.length > 40000) throw Error('Ответ превышает лимит JSON.');
+              port.postMessage({ ok: true, response: stable });
+              return;
+            }
+          } else {
+            stable = '';
+          }
+          await sleep();
+        }
+        throw Error('Истёк лимит ожидания ответа. Проверьте чат вручную.');
+      } catch (error) {
+        if (!cancelled) {
+          try {
+            port.postMessage({ ok: false, reason: error.message });
+          } catch {}
+        }
+      } finally {
+        events.abort();
+        if (draftLease === own) draftLease = null;
+        if (acquired) releaseLease(own);
+      }
+    });
+  }
+
   function releaseAttempt() {
     const owned = attempt;
     attempt = null;
@@ -650,6 +827,7 @@
     refresh();
     return status();
   }
+  chrome.runtime.onConnect?.addListener(connectOrchestrator);
   chrome.runtime.onMessage.addListener((m, _sender, respond) => {
     if (m?.type === 'LEASE_PING') {
       respond({
@@ -697,7 +875,10 @@
       return true;
     }
     if (m?.type === 'STOP') {
-      draftLease = null;
+      if (draftLease) {
+        respond({ ...status(), rejected: true, reason: 'Остановите передачу в оркестраторе.' });
+        return;
+      }
       stop();
       respond(status());
       return;
