@@ -19,14 +19,17 @@ function createPopupView() {
     const active = status.mode !== 'stopped';
     const paused = status.mode === 'paused';
     const initial = !status.reason || status.reason === 'Запуск ещё не выполнялся';
-    const completed = status.reason?.startsWith('Найдено стоп-слово');
+    const smartCompleted = status.reason === 'Smart Task: задача завершена (TASK_COMPLETED).';
+    const completed = smartCompleted || status.reason?.startsWith('Найдено стоп-слово');
     let heading = status.phase;
     let description = status.reason || '';
     let tone = 'idle';
 
     if (paused) {
-      heading = 'Пауза';
-      description = 'Отправка приостановлена. Продолжите, когда будете готовы.';
+      heading = status.smartHold ? 'Требуется внимание' : 'Пауза';
+      description = status.smartHold
+        ? status.reason
+        : 'Отправка приостановлена. Продолжите, когда будете готовы.';
       tone = 'paused';
     } else if (active) {
       tone = 'active';
@@ -45,7 +48,9 @@ function createPopupView() {
       tone = 'warning';
     } else if (completed) {
       heading = 'Задача завершена';
-      description = 'В последней строке ответа найдено стоп-слово.';
+      description = smartCompleted
+        ? 'Получен итоговый статус TASK_COMPLETED.'
+        : 'В последней строке ответа найдено стоп-слово.';
       tone = 'success';
     } else if (initial) {
       heading = 'Готов к запуску';
@@ -69,7 +74,10 @@ function createPopupView() {
     $('#start').hidden = active;
     $('#start').disabled = busy || Boolean(problem);
     $('#pause').hidden = !active;
-    $('#pause').disabled = busy || !['running', 'paused'].includes(status.mode);
+    $('#pause').disabled =
+      busy ||
+      !['running', 'paused'].includes(status.mode) ||
+      Boolean(status.smartHold && !status.canResume);
     $('#pause').textContent = paused ? 'Продолжить' : 'Пауза';
     $('#stop').hidden = !active;
     $('#stop').disabled = busy;
