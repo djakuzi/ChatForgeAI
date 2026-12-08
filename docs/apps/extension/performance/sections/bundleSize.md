@@ -10,4 +10,6 @@ du -sh apps/extension/dist
 du -sh apps/extension/node_modules apps/documentation/node_modules .git
 ```
 
-Проверить путь установки в chrome://extensions. Загружать только dist или распакованный релизный ZIP. Визуальные артефакты находятся в apps/extension/artifacts/visual. CI проверяет 18 runtime-файлов (JS, CSS, HTML, manifest и четыре PNG); запрещены неожиданные файлы, каталоги и symlinks. Бюджет 500 КиБ распакованных логических байтов и 100 КиБ ZIP. Файловая система может показывать иной размер выделенных блоков. Это не бюджет RAM.
+Проверить путь установки в chrome://extensions. Загружать только dist или распакованный релизный ZIP. Визуальные артефакты находятся в apps/extension/artifacts/visual. CI проверяет allowlist runtime-файлов (JS, CSS, HTML, manifest и четыре PNG; в сборке с экспериментальным Orchestrator — 22 файла); запрещены неожиданные файлы, каталоги и symlinks. Бюджет 500 КиБ распакованных логических байтов и 100 КиБ ZIP. Файловая система может показывать иной размер выделенных блоков. Это не бюджет RAM.
+
+Extension / Verify измеряет ZIP текущей сборки в отдельном временном каталоге даже без выпуска новой версии. ZIP не включается в dist и не публикуется этим workflow.
