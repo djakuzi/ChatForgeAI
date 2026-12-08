@@ -854,6 +854,111 @@ module.exports = async function checkOrchestrator(browser, origin, output) {
     assert.equal(semver.tag, 'v3.2.0');
     assert.equal(semver.state, 'completed');
     console.log('ORCHESTRATOR_SEMVER ' + JSON.stringify(semver));
+    const baseline = await page.evaluate(async () => {
+      const first = await openOrchestratorStore();
+      const second = await openOrchestratorStore();
+      const originalFetch = globalThis.fetch;
+      try {
+        const [template] = await first.projects();
+        const project = await first.saveProject({
+          ...template,
+          id: 'baseline-fixture',
+          name: 'GitHub baseline fixture',
+          projectRoute: '/g/baseline-fixture',
+          githubRepo: 'owner/baseline',
+          githubWorkflows: [],
+          semver: true,
+          confirmedMembership: true,
+          workflow: template.workflow.map((node) => ({
+            ...node,
+            chatUrl: 'https://chatgpt.com/g/baseline-fixture/c/baseline-' + node.id,
+          })),
+        });
+        await first.enqueue(project.id, 'baseline-first', 'Compatible feature');
+        await first.enqueue(project.id, 'baseline-second', 'Queued feature');
+        const task = await first.task('baseline-first');
+        const raw = JSON.stringify({
+          version: 1,
+          taskId: task.id,
+          step: task.step,
+          agentId: task.agentId,
+          status: 'COMPLETE',
+          output: 'Manager release plan',
+          releasePlan: { baseTag: 'v3.1.1', bump: 'minor' },
+        });
+        let latest = 'v3.1.2';
+        let exists = false;
+        globalThis.fetch = async (url) => {
+          if (url.endsWith('/releases/latest'))
+            return {
+              ok: true,
+              json: async () => ({
+                tag_name: latest,
+                draft: false,
+                prerelease: false,
+                published_at: '2026-01-02T00:00:00Z',
+              }),
+            };
+          if (url.endsWith('/git/ref/tags/v3.2.0'))
+            return { ok: exists, status: exists ? 200 : 404 };
+          throw Error('Unexpected baseline request');
+        };
+        let staleRejected = false;
+        let collisionRejected = false;
+        try {
+          await first.accept(task.id, raw);
+        } catch (error) {
+          staleRejected = /baseline/.test(error.message);
+        }
+        latest = 'v3.1.1';
+        exists = true;
+        try {
+          await second.accept(task.id, raw);
+        } catch (error) {
+          collisionRejected = /already exists/.test(error.message);
+        }
+        const held = await first.task(task.id);
+        exists = false;
+        const outcomes = await Promise.allSettled([
+          first.accept(task.id, raw),
+          second.accept(task.id, raw),
+        ]);
+        const advanced = await second.task(task.id);
+        const waiting = await second.task('baseline-second');
+        await first.cancel(advanced.id, advanced.step, advanced.state);
+        await second.cancel(waiting.id, waiting.step, waiting.state);
+        await first.removeProject(project.id, project.version);
+        return {
+          staleRejected,
+          collisionRejected,
+          heldStep: held.step,
+          heldPlan: held.releasePlan,
+          heldArtifacts: held.artifacts.length,
+          accepted: outcomes.filter((outcome) => outcome.status === 'fulfilled').length,
+          agent: advanced.agentId,
+          artifacts: advanced.artifacts.length,
+          evidence: advanced.baselineVerification,
+          waiting: waiting.state,
+        };
+      } finally {
+        globalThis.fetch = originalFetch;
+        first.close();
+        second.close();
+      }
+    });
+    assert.equal(baseline.staleRejected, true);
+    assert.equal(baseline.collisionRejected, true);
+    assert.equal(baseline.heldStep, 1);
+    assert.equal(baseline.heldPlan, null);
+    assert.equal(baseline.heldArtifacts, 0);
+    assert.equal(baseline.accepted, 1);
+    assert.equal(baseline.agent, 'planner');
+    assert.equal(baseline.artifacts, 1);
+    assert.equal(baseline.evidence.method, 'github');
+    assert.equal(baseline.evidence.baseTag, 'v3.1.1');
+    assert.equal(baseline.evidence.targetTag, 'v3.2.0');
+    assert.equal(baseline.waiting, 'queued');
+    console.log('ORCHESTRATOR_BASELINE ' + JSON.stringify(baseline));
     assert.deepEqual(errors, [], 'Orchestrator page errors');
     console.log('ORCHESTRATOR_BROWSER ' + JSON.stringify({ concurrency, recovered }));
   } finally {
