@@ -515,6 +515,11 @@
     grid-area: actions;
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-areas:
+      'primary primary stop'
+      'settings log open';
+    align-items: stretch;
+    justify-items: stretch;
     gap: var(--space-1);
   }
   .workspace-content .chat-footer .button {
@@ -523,10 +528,22 @@
     overflow-wrap: anywhere;
   }
   .workspace-content .chat-footer .button:first-child {
-    grid-column: span 2;
+    grid-area: primary;
+  }
+  .workspace-content .chat-footer .button:nth-child(2) {
+    grid-area: stop;
   }
   .workspace-content .chat-footer .button:nth-child(2):not(:disabled) {
     color: var(--error);
+  }
+  .workspace-content .chat-footer .button:nth-child(3) {
+    grid-area: settings;
+  }
+  .workspace-content .chat-footer .button:nth-child(4) {
+    grid-area: log;
+  }
+  .workspace-content .chat-footer .button:nth-child(5) {
+    grid-area: open;
   }
 }
 

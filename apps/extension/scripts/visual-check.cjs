@@ -325,12 +325,21 @@ async function capture(client, folder, prefix, page, state, theme, width, height
   }
   if (page === 'dashboard' && state === 'ready') {
     if (prefix === 'after' && width >= 1180) {
+      const actionRows = await evaluate(
+        client,
+        "[...document.querySelectorAll('.chat-footer')].map(footer => [...footer.querySelectorAll('button')].map(button => button.getBoundingClientRect().top))",
+      );
       assert.ok(
-        await evaluate(
-          client,
-          "[...document.querySelectorAll('.chat-footer')].every(footer => { const buttons = [...footer.querySelectorAll('button')]; const tops = buttons.map(button => button.getBoundingClientRect().top); return tops.length === 5 && tops[0] === tops[1] && tops[2] === tops[3] && tops[3] === tops[4] && tops[2] > tops[0]; })",
-        ),
-        'Dashboard action rows must align',
+        actionRows.length > 0 &&
+          actionRows.every(
+            (tops) =>
+              tops.length === 5 &&
+              tops[0] === tops[1] &&
+              tops[2] === tops[3] &&
+              tops[3] === tops[4] &&
+              tops[2] > tops[0],
+          ),
+        'Dashboard action rows must align: ' + JSON.stringify(actionRows),
       );
     }
     await evaluate(client, "document.querySelector('#select-all').click()");
