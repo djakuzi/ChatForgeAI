@@ -10,10 +10,11 @@ var SMART_TASK_GUIDANCE = [
   'Не объявляй задачу завершённой, пока не выполнены требования и доступные проверки.',
 ].join('\n');
 
-function smartTaskStartPrompt(guidance = SMART_TASK_GUIDANCE) {
+function smartTaskStartPrompt(guidance = '') {
   return [
     'Режим Smart Task v1.',
-    guidance.trim(),
+    SMART_TASK_GUIDANCE,
+    ...(guidance.trim() ? ['Дополнительные инструкции:', guidance.trim()] : []),
     'В каждом ответе кратко сообщай результат, оставшиеся действия и причину ожидания.',
     'В последней непустой строке указывай ровно один статус без оформления и пояснений:',
     'TASK_CONTINUE — остаётся работа; продолжай самостоятельно, в том числе при обычном техническом выборе.',
