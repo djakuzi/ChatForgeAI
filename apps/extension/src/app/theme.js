@@ -117,6 +117,25 @@ function uiFieldError(control) {
   };
 }
 
+function showUiFieldError(control) {
+  const container = control.closest('.field, .check');
+  if (!container) return;
+  let error = nativeFieldErrors.get(control);
+  if (!error) {
+    error = document.createElement('span');
+    error.className = 'field-error';
+    error.id = 'native-field-error-' + ++fieldErrorSequence;
+    if (container.classList.contains('check')) container.after(error);
+    else container.append(error);
+    nativeFieldErrors.set(control, error);
+  }
+  error.textContent = uiFieldError(control).message;
+  control.setAttribute('aria-invalid', 'true');
+  const description = new Set((control.getAttribute('aria-describedby') || '').split(/\s+/));
+  description.add(error.id);
+  control.setAttribute('aria-describedby', [...description].filter(Boolean).join(' '));
+}
+
 // Present the first native validation error without altering validity or submission.
 document.addEventListener?.(
   'invalid',
@@ -128,22 +147,7 @@ document.addEventListener?.(
     setTimeout(() => validatingForms.delete(form), 0);
     const details = control.closest('details');
     if (details) details.open = true;
-    const container = control.closest('.field, .check');
-    if (!container) return;
-    let error = nativeFieldErrors.get(control);
-    if (!error) {
-      error = document.createElement('span');
-      error.className = 'field-error';
-      error.id = 'native-field-error-' + ++fieldErrorSequence;
-      if (container.classList.contains('check')) container.after(error);
-      else container.append(error);
-      nativeFieldErrors.set(control, error);
-    }
-    error.textContent = uiFieldError(control).message;
-    control.setAttribute('aria-invalid', 'true');
-    const description = new Set((control.getAttribute('aria-describedby') || '').split(/\s+/));
-    description.add(error.id);
-    control.setAttribute('aria-describedby', [...description].filter(Boolean).join(' '));
+    showUiFieldError(control);
   },
   true,
 );

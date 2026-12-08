@@ -98,7 +98,7 @@
         </section>
         <section id="project-editor" class="manager-panel" hidden>
           <h2 id="editor-title">Новый проект</h2>
-          <form id="project-form">
+          <form id="project-form" novalidate>
             <section class="project-group" aria-labelledby="project-general-title">
               <h3 id="project-general-title">Основное</h3>
               <div class="field-row">
@@ -178,7 +178,7 @@
           <section class="manager-panel">
             <h2 id="project-title">Задачи</h2>
             <p id="queue-summary"></p>
-            <form id="task-form">
+            <form id="task-form" novalidate>
               <div class="field">
                 <label for="task-prompt">Новая задача</label>
                 <textarea id="task-prompt" rows="4" maxlength="16000" required></textarea>
@@ -230,7 +230,7 @@
                 </button>
               </div>
             </div>
-            <form id="handoff-form" hidden>
+            <form id="handoff-form" hidden novalidate>
               <div class="field">
                 <label for="prepared-prompt">Инструкции текущего агента</label>
                 <textarea id="prepared-prompt" rows="8" readonly></textarea>
@@ -252,7 +252,7 @@
               </div>
               <button class="button button-primary" type="submit">Принять результат</button>
             </form>
-            <form id="rotation-form" hidden>
+            <form id="rotation-form" hidden novalidate>
               <p>Создайте новый чат в исходном проекте, затем назначьте его текущей роли.</p>
               <div class="manager-actions">
                 <button id="open-rotation-project" class="button button-secondary" type="button">
@@ -274,7 +274,7 @@
               </label>
               <button class="button button-primary" type="submit">Заменить сессию</button>
             </form>
-            <form id="verification-form" hidden>
+            <form id="verification-form" hidden novalidate>
               <p id="verification-attempts"></p>
               <p id="verification-last-error"></p>
               <div id="release-evidence-field" class="field">
@@ -287,7 +287,7 @@
             </form>
             <details id="recovery-panel" class="icon-chevron" hidden>
               <summary>Восстановление задачи</summary>
-              <form id="recovery-form">
+              <form id="recovery-form" novalidate>
                 <div class="field">
                   <label for="recovery-action">Действие</label>
                   <select id="recovery-action"></select>

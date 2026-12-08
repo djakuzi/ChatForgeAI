@@ -8,6 +8,16 @@ module.exports = async function checkOrchestrator(browser, origin, output) {
   const page = await browser.newPage();
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
+  const consoleErrors = [];
+  const validationWarning = /invalid form control.*not focusable/i;
+  page.on('console', (message) => {
+    if (validationWarning.test(message.text())) consoleErrors.push(message.text());
+  });
+  const session = await page.createCDPSession();
+  session.on('Log.entryAdded', ({ entry }) => {
+    if (validationWarning.test(entry.text)) consoleErrors.push(entry.text);
+  });
+  await session.send('Log.enable');
   try {
     await page.goto(origin + '/orchestrator.html');
     await page.waitForFunction(() => !document.querySelector('#new-project').disabled);
@@ -49,6 +59,11 @@ module.exports = async function checkOrchestrator(browser, origin, output) {
       await page.$eval('[data-agent-id="manager"] .field-error', (error) => error.textContent),
       'Заполните поле.',
     );
+    assert.equal(
+      await page.evaluate(() => document.activeElement.matches('[data-agent-id="manager"] [data-chat-url]')),
+      true,
+    );
+    assert.deepEqual(consoleErrors, [], 'Hidden required fields must not produce Chrome errors');
     await page.screenshot({ path: path.join(output, 'orchestrator-agent-error.png') });
     await page.click('.ui-notice-close');
     assert.equal(await page.$eval('.ui-notice', (box) => box.hidden), true);
@@ -62,6 +77,23 @@ module.exports = async function checkOrchestrator(browser, origin, output) {
     await page.click('.notice-history .button');
     await page.waitForFunction(() => !document.querySelector('.notice-history'));
     assert.equal(await page.$eval('.notice-count', (count) => count.hidden), true);
+    await page.$eval('[data-agent-id="manager"] [data-chat-url]', (input) => {
+      input.value = 'https://chatgpt.com/g/fixture/c/0';
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await page.click('#project-form button[type="submit"]');
+    await page.waitForFunction(
+      () =>
+        document.querySelector('[data-agent-id="planner"]').open &&
+        document.activeElement.matches('[data-agent-id="planner"] [data-chat-url]'),
+    );
+    assert.equal(await page.$eval('.orchestrator-agent[open]', (roles) => roles.length), 1);
+    assert.equal(
+      await page.$eval('#notice', (notice) => notice.textContent),
+      'Planner · Существующий чат · Заполните поле.',
+    );
+    assert.equal(await page.$eval('#project-editor', (editor) => editor.hidden), false);
+    await page.click('.ui-notice-close');
     await page.evaluate(() => {
       for (const [index, input] of document.querySelectorAll('[data-chat-url]').entries()) {
         input.value = 'https://chatgpt.com/g/fixture/c/' + index;
@@ -137,6 +169,13 @@ module.exports = async function checkOrchestrator(browser, origin, output) {
     assert.equal(await page.$eval('#delete-project', (button) => button.disabled), false);
     await page.keyboard.press('Escape');
     assert.equal(await page.$eval('.project-overflow', (menu) => menu.open), false);
+    await page.click('#task-form button[type="submit"]');
+    assert.equal(
+      await page.$eval('#notice', (notice) => notice.textContent),
+      'Новая задача · Заполните поле.',
+    );
+    assert.equal(await page.$eval('#task-list button', (buttons) => buttons.length), 0);
+    await page.click('.ui-notice-close');
     await page.type('#task-prompt', 'First task');
     await page.click('#task-form button[type="submit"]');
     await page.waitForFunction(() =>
@@ -174,6 +213,16 @@ module.exports = async function checkOrchestrator(browser, origin, output) {
         store.close();
       }
     });
+    await page.click('#handoff-form button[type="submit"]');
+    assert.ok(
+      (await page.$eval('#notice', (notice) => notice.textContent)).includes(
+        'Результат агента (JSON) · Заполните поле.',
+      ),
+    );
+    assert.ok(
+      (await page.$eval('#task-state', (state) => state.textContent)).includes('Manager'),
+    );
+    await page.click('.ui-notice-close');
     await page.type('#handoff-result', envelope);
     await page.click('#handoff-form button[type="submit"]');
     await page.waitForFunction(() =>
@@ -1159,6 +1208,7 @@ module.exports = async function checkOrchestrator(browser, origin, output) {
     assert.equal(baseline.waiting, 'queued');
     console.log('ORCHESTRATOR_BASELINE ' + JSON.stringify(baseline));
     assert.deepEqual(errors, [], 'Orchestrator page errors');
+    assert.deepEqual(consoleErrors, [], 'Orchestrator native validation warnings');
     console.log('ORCHESTRATOR_BROWSER ' + JSON.stringify({ concurrency, recovered }));
   } finally {
     await page.close();
