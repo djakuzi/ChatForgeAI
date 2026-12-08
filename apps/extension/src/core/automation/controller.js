@@ -325,6 +325,27 @@
     });
   }
 
+  function durableSmartRoute(ctx) {
+    return Boolean(
+      ctx.route.id &&
+      !ctx.route.id.startsWith('local-chatgpt:') &&
+      ctx.id === ctx.route.id &&
+      ctx.thread &&
+      ctx.key,
+    );
+  }
+  async function smartJournal(type, own, ctx, id) {
+    try {
+      return await chrome.runtime.sendMessage({
+        type,
+        token: own,
+        key: keyFor(ctx.route),
+        ...(id ? { attemptId: id, turnKey: ctx.key } : {}),
+      });
+    } catch {
+      return { ok: false, reason: 'Smart Task: журнал отправки недоступен.' };
+    }
+  }
   function releaseAttempt() {
     const owned = attempt;
     attempt = null;
@@ -348,7 +369,7 @@
     pending = generation = manual = creation = null;
     smartStartupPending = false;
     smartHold = false;
-    attemptUncertain = attempt?.phase === 'submitted';
+    attemptUncertain = Boolean(attempt?.phase === 'submitted' || attempt?.reservationStarted);
     releaseAttempt();
     add(
       why,
@@ -481,7 +502,20 @@
       stop(lease?.reason || 'Не удалось получить блокировку чата.');
       return status();
     }
-    // Re-check after the asynchronous lock acquisition.
+    if (
+      settings.automationMode === 'smart' &&
+      ctx.route.id &&
+      !ctx.route.id.startsWith('local-chatgpt:')
+    ) {
+      const journal = await smartJournal('SMART_ATTEMPT_CHECK', own, ctx);
+      if (token !== own || mode !== 'starting') return status();
+      if (!journal?.ok) {
+        stop(journal?.reason || 'Smart Task: не удалось проверить журнал отправки.');
+        attemptUncertain = Boolean(journal?.uncertain);
+        return status();
+      }
+    }
+    // Re-check after the asynchronous lock acquisition and journal check.
     const fresh = context();
     if (
       fresh.route.path !== route.path ||
@@ -593,6 +627,10 @@
       return;
     }
     moving = true;
+    if (attempt?.reservationStarted) {
+      stop('Smart Task: адрес изменился во время защищённой отправки. Проверьте чат.');
+      return;
+    }
     if (first) creation = { ...manual, path: next.path };
     else {
       creation = { ...creation, path: next.path };
@@ -632,6 +670,10 @@
       stop('В поле есть черновик или поле недоступно. Проверьте чат.');
       return;
     }
+    if (settings.automationMode === 'smart' && !durableSmartRoute(ctx)) {
+      stop('Smart Task: дождитесь постоянного адреса и идентификатора чата.');
+      return;
+    }
     const waiting = pending;
     pending = null;
     attempt = {
@@ -639,6 +681,7 @@
       waiting,
       message,
       kind,
+      id: crypto.randomUUID(),
       phase: 'editing',
       expires: Date.now() + settings.uiTimeout,
       inserted: false,
@@ -669,9 +712,45 @@
     }
     queueMicrotask(refresh);
   }
+  function reserveSmart(owned) {
+    const own = token;
+    owned.reservationStarted = true;
+    setPhase('Smart Task: запись попытки');
+    smartJournal('SMART_ATTEMPT_RESERVE', own, owned, owned.id).then((result) => {
+      if (token !== own || attempt !== owned || mode !== 'running') return;
+      if (!result?.ok) {
+        stop(result?.reason || 'Smart Task: запись отправки не подтверждена.');
+        return;
+      }
+      owned.reserved = true;
+      refresh();
+    });
+  }
+  function confirmSmart(owned) {
+    const own = token;
+    owned.confirming = true;
+    smartJournal('SMART_ATTEMPT_CONFIRM', own, owned, owned.id).then((result) => {
+      if (token !== own || attempt !== owned) return;
+      if (!result?.ok) {
+        stop(result?.reason || 'Smart Task: подтверждение не сохранено.');
+        return;
+      }
+      owned.confirmed = true;
+      refresh();
+    });
+  }
   function advance(ctx, now) {
     if (attempt.phase === 'submitted') {
-      if (ctx.state === 'in_progress' || (ctx.key && ctx.key !== attempt.key)) {
+      if (ctx.state === 'in_progress' || (ctx.key && ctx.key !== attempt.key) || attempt.confirming) {
+        if (attempt.reserved && !attempt.confirmed) {
+          if (now >= attempt.expires) {
+            stop('Smart Task: истёк срок сохранения подтверждения отправки.');
+            return true;
+          }
+          if (!attempt.confirming) confirmSmart(attempt);
+          schedule(attempt.expires);
+          return true;
+        }
         iterations++;
         verified = true;
         add(
@@ -714,6 +793,15 @@
         (b) => b.matches(':enabled') && !b.closest('[aria-disabled="true"]'),
       );
       if (buttons.length === 1) {
+        if (settings.automationMode === 'smart' && !attempt.reserved) {
+          if (now >= attempt.expires) {
+            stop('Smart Task: истёк срок записи попытки отправки.');
+            return true;
+          }
+          if (!attempt.reservationStarted) reserveSmart(attempt);
+          schedule(attempt.expires);
+          return true;
+        }
         attempt.phase = 'submitted';
         if (attempt.kind === 'smart-start') smartStartupPending = false;
         if (attempt.waiting?.smartPlan) smartState = attempt.waiting.smartPlan.decision.nextState;
@@ -945,6 +1033,10 @@
     if (mode !== 'running') return status();
     mode = 'paused';
     if (attempt?.phase === 'editing') {
+      if (attempt.reservationStarted) {
+        stop('Smart Task: пауза во время записи попытки. Проверьте отправку перед запуском.');
+        return status();
+      }
       pending = attempt.waiting;
       releaseAttempt();
     }
