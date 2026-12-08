@@ -136,8 +136,7 @@ function orchestratorReleasePlan(input) {
   if (!match || !['major', 'minor', 'patch'].includes(input.bump))
     throw Error('Expected stable SemVer baseTag and major, minor or patch bump');
   const parts = match.slice(2).map(Number);
-  if (parts.some((part) => !Number.isSafeInteger(part)))
-    throw Error('Invalid SemVer component');
+  if (parts.some((part) => !Number.isSafeInteger(part))) throw Error('Invalid SemVer component');
   const index = ['major', 'minor', 'patch'].indexOf(input.bump);
   parts[index]++;
   if (!Number.isSafeInteger(parts[index])) throw Error('SemVer component overflow');

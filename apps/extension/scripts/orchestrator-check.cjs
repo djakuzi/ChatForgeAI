@@ -784,6 +784,76 @@ module.exports = async function checkOrchestrator(browser, origin, output) {
     assert.equal(pause.running, 'running');
     assert.equal(pause.resumed, false);
     console.log('ORCHESTRATOR_QUEUE_PAUSE ' + JSON.stringify(pause));
+    const semver = await page.evaluate(async () => {
+      const store = await openOrchestratorStore();
+      try {
+        const [template] = await store.projects();
+        const project = await store.saveProject({
+          ...template,
+          id: 'semver-fixture',
+          name: 'SemVer fixture',
+          projectRoute: '/g/semver-fixture',
+          githubRepo: null,
+          githubWorkflows: [],
+          semver: true,
+          confirmedMembership: true,
+          workflow: template.workflow.map((node) => ({
+            ...node,
+            chatUrl: 'https://chatgpt.com/g/semver-fixture/c/semver-' + node.id,
+          })),
+        });
+        await store.enqueue(project.id, 'semver-first', 'Compatible feature');
+        let task = await store.task('semver-first');
+        async function advance(status, extra = {}) {
+          task = await store.accept(
+            task.id,
+            JSON.stringify({
+              version: 1,
+              taskId: task.id,
+              step: task.step,
+              agentId: task.agentId,
+              status,
+              output: 'Fixture evidence',
+              ...extra,
+            }),
+          );
+        }
+        let missingRejected = false;
+        try {
+          await advance('COMPLETE');
+        } catch {
+          missingRejected = true;
+        }
+        await advance('COMPLETE', { releasePlan: { baseTag: 'v3.1.1', bump: 'minor' } });
+        await advance('COMPLETE');
+        await advance('COMPLETE', { revision: 'abc' });
+        await advance('APPROVED', { revision: 'abc' });
+        let mismatchRejected = false;
+        try {
+          await advance('RELEASED', { revision: 'abc', releaseTag: 'v4.0.0' });
+        } catch {
+          mismatchRejected = true;
+        }
+        await advance('RELEASED', { revision: 'abc', releaseTag: 'v3.2.0' });
+        const complete = await store.verify(task.id, task.step, 'Checked fixture release');
+        await store.removeProject(project.id, project.version);
+        return {
+          missingRejected,
+          mismatchRejected,
+          target: complete.releasePlan.targetTag,
+          tag: complete.releaseTag,
+          state: complete.state,
+        };
+      } finally {
+        store.close();
+      }
+    });
+    assert.equal(semver.missingRejected, true);
+    assert.equal(semver.mismatchRejected, true);
+    assert.equal(semver.target, 'v3.2.0');
+    assert.equal(semver.tag, 'v3.2.0');
+    assert.equal(semver.state, 'completed');
+    console.log('ORCHESTRATOR_SEMVER ' + JSON.stringify(semver));
     assert.deepEqual(errors, [], 'Orchestrator page errors');
     console.log('ORCHESTRATOR_BROWSER ' + JSON.stringify({ concurrency, recovered }));
   } finally {
