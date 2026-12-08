@@ -43,7 +43,7 @@ module.exports = async function checkOrchestrator(browser, origin, output) {
         document.activeElement ===
         document.querySelector('[data-agent-id="manager"] [data-chat-url]'),
     );
-    const invalidRoles = await page.$eval(
+    const invalidRoles = await page.$$eval(
       '[data-chat-url]',
       (inputs) => inputs.filter((input) => !input.validity.valid).length,
     );
@@ -90,7 +90,7 @@ module.exports = async function checkOrchestrator(browser, origin, output) {
         document.activeElement ===
         document.querySelector('[data-agent-id="planner"] [data-chat-url]'),
     );
-    assert.equal(await page.$eval('.orchestrator-agent[open]', (roles) => roles.length), 1);
+    assert.equal(await page.$$eval('.orchestrator-agent[open]', (roles) => roles.length), 1);
     assert.equal(await page.$eval('#project-editor', (editor) => editor.hidden), false);
     await page.click('.ui-notice-close');
     await page.evaluate(() => {
