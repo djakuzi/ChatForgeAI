@@ -658,6 +658,61 @@ module.exports = async function checkOrchestrator(browser, origin, output) {
     assert.equal(stale.name, 'Updated fixture');
     assert.equal(stale.state, 'running');
     console.log('ORCHESTRATOR_STALE ' + JSON.stringify(stale));
+    const pause = await page.evaluate(async () => {
+      const first = await openOrchestratorStore();
+      const second = await openOrchestratorStore();
+      try {
+        const [template] = await first.projects();
+        const project = await first.saveProject({
+          ...template,
+          id: 'pause-fixture',
+          name: 'Pause fixture',
+          projectRoute: '/g/pause-fixture',
+          githubRepo: null,
+          githubWorkflows: [],
+          confirmedMembership: true,
+          workflow: template.workflow.map((node) => ({
+            ...node,
+            chatUrl: 'https://chatgpt.com/g/pause-fixture/c/pause-' + node.id,
+          })),
+        });
+        await first.enqueue(project.id, 'pause-first', 'Active task');
+        await first.enqueue(project.id, 'pause-second', 'Queued task');
+        const active = await first.task('pause-first');
+        await first.cancel(active.id, active.step, active.state);
+        await first.removeTask(active.id);
+        await second.enqueue(project.id, 'pause-third', 'Another task');
+        const held = await second.tasks(project.id);
+        const paused = (await second.projects()).find((item) => item.id === project.id).queuePaused;
+        const starts = await Promise.all([
+          first.startNext(project.id),
+          second.startNext(project.id),
+        ]);
+        const running = await second.task('pause-second');
+        const waiting = await second.task('pause-third');
+        await second.cancel(waiting.id, waiting.step, waiting.state);
+        const stillRunning = await first.task(running.id);
+        const resumed = (await first.projects()).find((item) => item.id === project.id).queuePaused;
+        await first.cancel(running.id, running.step, running.state);
+        await first.removeProject(project.id, project.version);
+        return {
+          held: held.map((item) => item.state),
+          paused,
+          started: starts.filter(Boolean).length,
+          running: stillRunning.state,
+          resumed,
+        };
+      } finally {
+        first.close();
+        second.close();
+      }
+    });
+    assert.deepEqual(pause.held, ['queued', 'queued']);
+    assert.equal(pause.paused, true);
+    assert.equal(pause.started, 1);
+    assert.equal(pause.running, 'running');
+    assert.equal(pause.resumed, false);
+    console.log('ORCHESTRATOR_QUEUE_PAUSE ' + JSON.stringify(pause));
     assert.deepEqual(errors, [], 'Orchestrator page errors');
     console.log('ORCHESTRATOR_BROWSER ' + JSON.stringify({ concurrency, recovered }));
   } finally {

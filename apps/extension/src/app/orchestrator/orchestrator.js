@@ -207,7 +207,9 @@
       'В очереди: ' +
       summaries.filter((item) => item.state === 'queued').length +
       ' · Всего задач: ' +
-      summaries.length;
+      summaries.length +
+      (current.queuePaused ? ' · Очередь приостановлена' : '');
+    $('#start-next').textContent = current.queuePaused ? 'Возобновить очередь' : 'Начать следующую';
     $('#start-next').disabled = !orchestratorNext(summaries, current.id);
     const ordered = [
       ...pending,
@@ -244,7 +246,8 @@
     $('#task-detail').hidden = !task;
     if (!task) return;
     const node = orchestratorNode(task);
-    const changed = previous?.id !== task.id || previous?.step !== task.step;
+    const changed =
+      previous?.id !== task.id || previous?.step !== task.step || previous?.state !== task.state;
     $('#task-heading').textContent = 'Задача ' + task.order;
     $('#task-state').textContent = statuses[task.state] + ' · ' + node.name + ' · Шаг ' + task.step;
     $('#task-reason').textContent = task.reason || '';
@@ -346,7 +349,8 @@
     summaries = selectedProjectId ? await store.tasks(selectedProjectId) : [];
     const current =
       summaries.find((item) => item.id === selectedTask?.id) ||
-      summaries.find((item) => !orchestratorTerminal(item.state)) ||
+      summaries.find((item) => item.state !== 'queued' && !orchestratorTerminal(item.state)) ||
+      summaries.find((item) => item.state === 'queued') ||
       summaries.at(-1);
     await selectTask(current?.id);
   }
@@ -434,6 +438,11 @@
   });
   $('#start-next').addEventListener('click', () =>
     run(async () => {
+      if (
+        project().queuePaused &&
+        !confirm('Предыдущие внешние действия проверены? Возобновить очередь проекта?')
+      )
+        return;
       const task = await store.startNext(selectedProjectId);
       await refresh();
       if (task) await selectTask(task.id);

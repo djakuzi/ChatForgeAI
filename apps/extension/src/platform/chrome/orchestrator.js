@@ -101,9 +101,14 @@ function orchestratorStoreApi(db) {
     return updated;
   }
 
-  async function startNext(tx, projectId) {
+  async function startNext(tx, projectId, resume = false) {
+    const project = await getProject(tx, projectId);
+    if (project.queuePaused && !resume) return null;
     const candidate = orchestratorNext(await listTasks(tx, projectId), projectId);
     if (!candidate) return null;
+    if (project.queuePaused) {
+      await orchestratorRequest(projects(tx).put({ ...project, queuePaused: false }));
+    }
     return saveTask(tx, orchestratorStart(await getTask(tx, candidate.id)));
   }
 
@@ -155,7 +160,11 @@ function orchestratorStoreApi(db) {
         if ((await listTasks(tx, project.id)).some((task) => !orchestratorTerminal(task.state)))
           throw Error('Finish or cancel outstanding tasks before editing the project');
         await ensureUniqueProject(tx, project);
-        const updated = { ...project, version: (version ?? 0) + 1 };
+        const updated = {
+          ...project,
+          version: (version ?? 0) + 1,
+          queuePaused: current?.queuePaused === true,
+        };
         await orchestratorRequest(projects(tx).put(updated));
         return updated;
       });
@@ -179,7 +188,7 @@ function orchestratorStoreApi(db) {
     },
 
     startNext(projectId) {
-      return write((tx) => startNext(tx, projectId));
+      return write((tx) => startNext(tx, projectId, true));
     },
 
     accept(id, raw) {
@@ -323,6 +332,7 @@ function orchestratorStoreApi(db) {
         const updated = {
           ...orchestratorProject({ ...project, workflow }),
           version: (project.version ?? 0) + 1,
+          queuePaused: project.queuePaused === true,
         };
         await ensureUniqueProject(tx, updated);
         await orchestratorRequest(projects(tx).put(updated));
@@ -347,6 +357,10 @@ function orchestratorStoreApi(db) {
           task.state !== expectedState
         )
           throw Error('Task is no longer cancellable');
+        if (task.state !== 'queued') {
+          const project = await getProject(tx, task.projectId);
+          await orchestratorRequest(projects(tx).put({ ...project, queuePaused: true }));
+        }
         return saveTask(tx, {
           ...(task.verificationClaim ? finishAttempt(task, 'interrupted', 'Task cancelled') : task),
           state: 'cancelled',
