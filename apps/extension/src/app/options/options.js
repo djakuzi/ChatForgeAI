@@ -36,6 +36,11 @@ function read() {
     theme: form.elements.theme.value,
   };
 }
+function fieldIsInvalid(field) {
+  return (
+    !field.validity.valid || (['message', 'stopWord'].includes(field.name) && !field.value.trim())
+  );
+}
 function clearErrors() {
   for (const field of form.querySelectorAll('[aria-invalid]'))
     field.removeAttribute('aria-invalid');
@@ -54,6 +59,12 @@ async function load() {
     );
   }
 }
+form.addEventListener('input', (event) => {
+  const field = event.target;
+  if (field.getAttribute('aria-invalid') !== 'true' || fieldIsInvalid(field)) return;
+  field.removeAttribute('aria-invalid');
+  document.getElementById(field.name + '-error').textContent = '';
+});
 form.addEventListener('change', (event) => {
   if (event.target.name === 'theme') applyTheme(form.elements.theme.value);
 });
@@ -62,12 +73,7 @@ form.addEventListener('submit', async (event) => {
   clearErrors();
   showUiNotice(notice, '', 'info', 'Настройки', 'inline');
   const settings = read();
-  const invalid = Object.entries(messages).find(([name]) => {
-    const field = form.elements[name];
-    return (
-      !field.checkValidity() || (['message', 'stopWord'].includes(name) && !field.value.trim())
-    );
-  });
+  const invalid = Object.entries(messages).find(([name]) => fieldIsInvalid(form.elements[name]));
   if (invalid) {
     const [name, message] = invalid;
     const field = form.elements[name];
