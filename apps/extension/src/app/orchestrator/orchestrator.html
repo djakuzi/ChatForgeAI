@@ -42,29 +42,59 @@
           Бета-версия: ручная передача или явный автоматический запуск. Не закрывайте эту страницу
           во время цепочки. Автоматизация допустима только при наличии разрешения сервиса.
         </p>
-        <section class="manager-panel">
+        <section class="manager-panel project-panel" aria-labelledby="projects-title">
           <div class="manager-section-heading">
-            <h2>Проекты</h2>
+            <div>
+              <h2 id="projects-title">Проекты</h2>
+              <p>Выберите рабочий проект или создайте новый.</p>
+            </div>
             <div class="manager-actions">
-              <button id="refresh" class="button button-secondary" type="button">Обновить</button>
-              <button id="new-project" class="button button-primary" type="button" disabled>
-                Новый проект
+              <button
+                id="refresh"
+                class="button button-secondary button-icon"
+                type="button"
+                aria-label="Обновить список проектов"
+                title="Обновить список проектов"
+              >
+                <span class="ui-icon icon-refresh" aria-hidden="true"></span>
+              </button>
+              <button
+                id="new-project"
+                class="button button-primary button-with-icon"
+                type="button"
+                disabled
+              >
+                <span class="ui-icon icon-plus" aria-hidden="true"></span> Новый проект
               </button>
             </div>
           </div>
-          <div class="field">
-            <label for="project-select">Активный проект</label>
-            <select id="project-select"></select>
+          <div class="project-selection">
+            <div class="field">
+              <label for="project-select">Активный проект</label>
+              <select id="project-select"></select>
+            </div>
+            <div class="manager-actions project-selection-actions">
+              <button id="edit-project" class="button button-secondary" type="button" disabled>
+                Настройки проекта
+              </button>
+              <details class="project-overflow">
+                <summary class="button button-secondary button-icon" aria-label="Действия проекта">
+                  <span class="ui-icon icon-more" aria-hidden="true"></span>
+                </summary>
+                <div class="project-overflow-content">
+                  <button
+                    id="delete-project"
+                    class="button button-quiet button-with-icon"
+                    type="button"
+                    disabled
+                  >
+                    <span class="ui-icon icon-trash" aria-hidden="true"></span> Удалить проект
+                  </button>
+                </div>
+              </details>
+            </div>
           </div>
           <p id="notice" role="status" aria-live="polite"></p>
-          <div class="manager-actions">
-            <button id="edit-project" class="button button-secondary" type="button" disabled>
-              Настройки проекта
-            </button>
-            <button id="delete-project" class="button button-quiet" type="button" disabled>
-              Удалить проект
-            </button>
-          </div>
         </section>
         <section id="project-editor" class="manager-panel" hidden>
           <h2 id="editor-title">Новый проект</h2>

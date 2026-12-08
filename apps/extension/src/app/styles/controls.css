@@ -117,11 +117,11 @@ details[open] > summary .chevron {
   z-index: 20;
   display: grid;
   grid-template-columns: minmax(0, 1fr) 28px;
-  gap: 4px 12px;
+  gap: var(--space-1) var(--space-3);
   width: min(420px, calc(100% - 32px));
   max-height: 40vh;
   overflow: auto;
-  padding: 12px 14px;
+  padding: var(--space-3) var(--space-4);
   border: 1px solid var(--line);
   border-left: 3px solid var(--accent);
   border-radius: var(--radius-control);
@@ -139,9 +139,9 @@ details[open] > summary .chevron {
   border-left-color: var(--success);
 }
 .ui-notice-title {
-  color: var(--muted);
-  font-weight: 600;
-  font-size: 12px;
+  color: var(--text);
+  font-weight: 650;
+  font-size: 13px;
   overflow-wrap: anywhere;
 }
 .ui-notice[data-tone='error'] .ui-notice-title {
@@ -224,8 +224,8 @@ details[open] > summary .chevron {
 .notice-history-list li {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: 6px 12px;
-  padding: 12px 0;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-3) 0;
   border-bottom: 1px solid var(--line);
   overflow-wrap: anywhere;
 }
@@ -271,4 +271,32 @@ details[open] > summary .chevron {
 }
 .feature-heading .feature-beta {
   font-size: 12px;
+}
+
+.button-with-icon,
+.button-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+}
+.button-icon {
+  width: 36px;
+  min-width: 36px;
+  padding: 0;
+}
+.button-icon .ui-icon,
+.button-with-icon .ui-icon {
+  width: 16px;
+  height: 16px;
+  flex-basis: 16px;
+}
+.icon-refresh {
+  --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 11a8 8 0 1 0-2 6M20 4v7h-7'/%3E%3C/svg%3E");
+}
+.icon-plus {
+  --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E");
+}
+.icon-more {
+  --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='black'%3E%3Ccircle cx='5' cy='12' r='1.7'/%3E%3Ccircle cx='12' cy='12' r='1.7'/%3E%3Ccircle cx='19' cy='12' r='1.7'/%3E%3C/svg%3E");
 }

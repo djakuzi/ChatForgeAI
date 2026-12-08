@@ -298,9 +298,57 @@ async function capture(client, folder, prefix, page, state, theme, width, height
     );
   }
   if (prefix === 'after' && page === 'options' && state === 'ready') {
+    assert.equal(
+      await evaluate(
+        client,
+        "document.querySelector('.workspace-nav [aria-current=page]').textContent.trim()",
+      ),
+      'Настройки',
+    );
+    await evaluate(
+      client,
+      'document.querySelector(\'.settings-nav a[href="#diagnostics-title"]\').click()',
+    );
+    await until(
+      () =>
+        evaluate(
+          client,
+          "document.querySelector('.advanced').open && document.querySelector('.settings-nav [aria-current=location]').hash === '#diagnostics-title'",
+        ),
+      'settings subsection navigation',
+    );
+    await evaluate(
+      client,
+      'document.querySelector(\'.settings-nav a[href="#appearance-title"]\').click()',
+    );
     await verifyThemeControls(client, theme);
   }
   if (page === 'dashboard' && state === 'ready') {
+    if (prefix === 'after' && width >= 1180) {
+      const actionRows = await evaluate(
+        client,
+        "[...document.querySelectorAll('.chat-footer')].map(footer => [...footer.querySelectorAll('button')].map(button => button.getBoundingClientRect().top))",
+      );
+      assert.ok(
+        actionRows.length > 0 &&
+          actionRows.every(
+            (tops) =>
+              tops.length === 5 &&
+              tops[0] === tops[1] &&
+              tops[2] === tops[3] &&
+              tops[3] === tops[4] &&
+              tops[2] > tops[0],
+          ),
+        'Dashboard action rows must align: ' + JSON.stringify(actionRows),
+      );
+      assert.ok(
+        await evaluate(
+          client,
+          "[...document.querySelectorAll('.chat-footer button')].every(button => { const range = document.createRange(); range.selectNodeContents(button); const text = range.getBoundingClientRect(); const box = button.getBoundingClientRect(); return range.getClientRects().length === 1 && text.left >= box.left && text.right <= box.right; })",
+        ),
+        'Dashboard action labels must fit on one line',
+      );
+    }
     await evaluate(client, "document.querySelector('#select-all').click()");
     await evaluate(client, "document.querySelector('#stop-selected').click()");
     await until(

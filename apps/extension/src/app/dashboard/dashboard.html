@@ -64,9 +64,11 @@
               </button>
             </div>
           </div>
-          <div class="manager-toolbar">
-            <label><input id="select-all" type="checkbox" /> Выбрать все</label>
-            <div class="manager-actions">
+          <div class="manager-toolbar" role="group" aria-label="Действия с чатами">
+            <label class="manager-selection"
+              ><input id="select-all" type="checkbox" /> Выбрать все</label
+            >
+            <div class="manager-actions" role="group" aria-label="Выбранные чаты">
               <button id="start-selected" class="button button-primary" type="button">
                 Запустить
               </button>

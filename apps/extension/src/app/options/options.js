@@ -81,6 +81,9 @@ form.addEventListener('submit', async (event) => {
         .join(' '),
     );
     field.closest('details')?.setAttribute('open', '');
+    const heading = field.closest('section, details')?.querySelector('[id$="-title"]');
+    if (heading)
+      setActiveSettingsLink(settingsLinks.find((link) => link.hash === '#' + heading.id));
     field.focus();
     return;
   }
@@ -119,4 +122,27 @@ document.querySelector('#reset').addEventListener('click', () => {
     'inline',
   );
 });
+const settingsLinks = [...document.querySelectorAll('.settings-nav a')];
+function setActiveSettingsLink(active) {
+  if (!active) return;
+  for (const link of settingsLinks) {
+    if (link === active) link.setAttribute('aria-current', 'location');
+    else link.removeAttribute('aria-current');
+  }
+}
+function syncSettingsNavigation() {
+  const active = settingsLinks.find((link) => link.hash === location.hash) || settingsLinks[0];
+  setActiveSettingsLink(active);
+  if (active.hash === '#diagnostics-title') {
+    document.querySelector('.advanced').open = true;
+  }
+}
+for (const link of settingsLinks) {
+  link.addEventListener('click', () => {
+    setActiveSettingsLink(link);
+    if (link.hash === '#diagnostics-title') document.querySelector('.advanced').open = true;
+  });
+}
+window.addEventListener('hashchange', syncSettingsNavigation);
+syncSettingsNavigation();
 load();

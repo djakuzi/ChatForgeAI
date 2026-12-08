@@ -34,7 +34,10 @@
   gap: 8px;
 }
 .orchestrator-history-heading {
-  margin: 20px 0 10px;
+  margin: var(--space-6) 0 var(--space-3);
+}
+.orchestrator-history-heading h3 {
+  margin: 0;
 }
 .orchestrator-task-list {
   display: grid;
@@ -110,7 +113,17 @@
 
 .orchestrator .manager-columns {
   grid-template-columns: minmax(245px, 0.7fr) minmax(0, 1.6fr);
-  gap: 28px;
+  gap: var(--space-6);
+}
+.orchestrator #project-view:has(> #task-detail[hidden]) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.orchestrator #project-view:has(> #task-detail[hidden]) > section:first-child {
+  padding-right: 0;
+  border-right: 0;
+}
+.orchestrator #project-view:has(> #task-detail[hidden]) #task-form {
+  max-width: 680px;
 }
 .orchestrator .manager-columns > section:first-child {
   padding-right: 20px;
@@ -366,5 +379,97 @@
 @media (max-width: 760px), (max-height: 480px) {
   .project-save {
     position: static;
+  }
+}
+
+/* Project controls share one alignment and spacing context. */
+.project-panel {
+  display: grid;
+  gap: var(--space-4);
+}
+.project-panel .manager-section-heading p {
+  margin-top: var(--space-1);
+}
+.project-selection {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+}
+.project-selection .field {
+  margin: 0;
+}
+.orchestrator .field > label {
+  font-size: 13px;
+  font-weight: 550;
+}
+.project-selection-actions {
+  gap: var(--space-2);
+}
+.project-overflow {
+  position: relative;
+}
+.project-overflow-content {
+  position: absolute;
+  top: calc(100% + var(--space-1));
+  right: 0;
+  z-index: 3;
+  min-width: 180px;
+  padding: var(--space-1);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  box-shadow: 0 8px 24px #0002;
+}
+.project-overflow-content .button {
+  width: 100%;
+  color: var(--error);
+  text-align: left;
+  white-space: nowrap;
+}
+.project-overflow-content .button:disabled {
+  color: var(--muted);
+}
+.project-overflow[open] > summary {
+  background: var(--panel);
+}
+.orchestrator #project-form {
+  margin-top: var(--space-4);
+}
+.orchestrator #task-form {
+  display: grid;
+  gap: var(--space-3);
+}
+.orchestrator #task-form > .button {
+  justify-self: start;
+}
+.orchestrator #task-form .field {
+  margin: 0;
+}
+.orchestrator #task-detail {
+  overflow-wrap: anywhere;
+}
+.orchestrator #task-list .manager-empty {
+  font-size: 13px;
+  color: var(--muted);
+  padding: var(--space-5) var(--space-3);
+}
+.orchestrator
+  #project-view
+  .manager-panel
+  > .manager-actions:has(> #prev-page:disabled):has(> #next-page:disabled) {
+  display: none;
+}
+@media (max-width: 650px) {
+  .project-selection {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+  }
+  .project-selection-actions {
+    justify-content: flex-end;
   }
 }

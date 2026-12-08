@@ -112,6 +112,31 @@ module.exports = async function checkOrchestrator(browser, origin, output) {
       );
       throw error;
     }
+    await page.waitForFunction(() => !document.querySelector('#edit-project').disabled);
+    await page.evaluate(() => document.documentElement.scrollTo(0, 0));
+    const projectSpacing = await page.evaluate(() => {
+      const header = document.querySelector('.project-panel .manager-section-heading');
+      const selection = document.querySelector('.project-selection');
+      return selection.getBoundingClientRect().top - header.getBoundingClientRect().bottom;
+    });
+    assert.ok(projectSpacing >= 12, 'Project header and selection are too close');
+    const emptyQueueLayout = await page.evaluate(() => {
+      const view = document.querySelector('#project-view');
+      const queue = view.querySelector('section');
+      return {
+        fullWidth:
+          Math.abs(view.getBoundingClientRect().width - queue.getBoundingClientRect().width) <= 1,
+        paginationHidden:
+          getComputedStyle(document.querySelector('#prev-page').parentElement).display === 'none',
+      };
+    });
+    assert.deepEqual(emptyQueueLayout, { fullWidth: true, paginationHidden: true });
+    await page.screenshot({ path: path.join(output, 'orchestrator-projects.png') });
+    await page.click('.project-overflow > summary');
+    assert.equal(await page.$eval('.project-overflow', (menu) => menu.open), true);
+    assert.equal(await page.$eval('#delete-project', (button) => button.disabled), false);
+    await page.keyboard.press('Escape');
+    assert.equal(await page.$eval('.project-overflow', (menu) => menu.open), false);
     await page.type('#task-prompt', 'First task');
     await page.click('#task-form button[type="submit"]');
     await page.waitForFunction(() =>

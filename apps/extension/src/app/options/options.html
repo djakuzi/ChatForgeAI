@@ -7,31 +7,45 @@
     <link rel="stylesheet" href="ui.css" />
   </head>
   <body class="options">
-    <main class="settings-shell">
-      <header class="settings-header">
+    <main class="manager-shell">
+      <aside class="workspace-sidebar">
         <div class="settings-brand">
-          <img src="icons/icon-48.png" alt="" width="40" height="40" />
-          <div>
-            <h1>Auto Continue</h1>
-            <p class="version-label">Настройки расширения · 4.0.0</p>
-          </div>
+          <img src="icons/icon-32.png" width="24" height="24" alt="" />
+          <span>Auto Continue</span>
         </div>
-        <p>Управляйте продолжением диалога, условиями остановки и оформлением.</p>
-      </header>
-      <div class="settings-layout">
-        <nav class="settings-nav" aria-label="Разделы настроек">
-          <a href="dashboard.html">Все чаты</a>
-          <a href="orchestrator.html">AI Orchestrator <span class="feature-beta">Beta</span></a>
-          <a href="#appearance-title">Внешний вид</a>
-          <a href="#continuation-title">Продолжение</a>
-          <a href="#stop-title">Завершение</a>
-          <a href="#diagnostics-title">Диагностика</a>
+        <nav class="workspace-nav" aria-label="Основная навигация">
+          <a href="dashboard.html"
+            ><span class="ui-icon icon-dashboard" aria-hidden="true"></span> Все чаты</a
+          >
+          <a href="orchestrator.html"
+            ><span class="ui-icon icon-activity" aria-hidden="true"></span> AI Orchestrator
+            <span class="feature-beta">Beta</span></a
+          >
+          <div class="workspace-nav-group">
+            <a href="options.html" aria-current="page"
+              ><span class="ui-icon icon-settings" aria-hidden="true"></span> Настройки</a
+            >
+            <div class="settings-nav" role="group" aria-label="Подразделы настроек">
+              <a href="#appearance-title" aria-current="location">Внешний вид</a>
+              <a href="#continuation-title">Продолжение</a>
+              <a href="#stop-title">Завершение</a>
+              <a href="#diagnostics-title">Диагностика</a>
+            </div>
+          </div>
           <button class="notice-center-button" data-notice-center type="button">
             <span class="ui-icon icon-alert" aria-hidden="true"></span>
             Уведомления
             <span class="notice-count" hidden></span>
           </button>
         </nav>
+      </aside>
+      <div class="workspace-content settings-content">
+        <header class="manager-header">
+          <div>
+            <h1>Настройки</h1>
+            <p>Оформление и параметры автоматизации · 4.0.1</p>
+          </div>
+        </header>
         <form id="settings" novalidate>
           <section class="settings-section" aria-labelledby="appearance-title">
             <div class="section-intro">
