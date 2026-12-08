@@ -19,6 +19,9 @@ module.exports = async function checkOrchestrator(browser, origin, output) {
     await client.send('Log.enable');
     await page.goto(origin + '/orchestrator.html');
     await page.waitForFunction(() => !document.querySelector('#new-project').disabled);
+    assert.equal(await page.$eval('#project-empty', (hint) => hint.hidden), false);
+    assert.equal(await page.$eval('.project-selection', (selection) => selection.hidden), true);
+    assert.equal(await page.$eval('#project-view', (view) => view.hidden), true);
     await page.click('#new-project');
     await page.waitForFunction(() => !document.querySelector('#project-editor').hidden);
     await page.type('#project-name', 'Orchestrator fixture');
@@ -173,6 +176,9 @@ module.exports = async function checkOrchestrator(browser, origin, output) {
       throw error;
     }
     await page.waitForFunction(() => !document.querySelector('#edit-project').disabled);
+    assert.equal(await page.$eval('#project-empty', (hint) => hint.hidden), true);
+    assert.equal(await page.$eval('#project-locked-hint', (hint) => hint.hidden), true);
+    assert.equal(await page.$eval('#start-next', (button) => button.disabled), true);
     await page.click('#edit-project');
     await page.waitForFunction(() => !document.querySelector('#project-editor').hidden);
     await page.$eval('#project-name', (input) => (input.value = ''));
@@ -238,6 +244,9 @@ module.exports = async function checkOrchestrator(browser, origin, output) {
     await page.type('#task-prompt', 'Second task');
     await page.click('#task-form button[type="submit"]');
     await page.waitForFunction(() => document.querySelectorAll('#task-list button').length === 2);
+    assert.equal(await page.$eval('#project-locked-hint', (hint) => hint.hidden), false);
+    assert.equal(await page.$eval('#edit-project', (button) => button.disabled), true);
+    assert.equal(await page.$eval('#delete-project', (button) => button.disabled), true);
     await page.waitForFunction(
       () => document.querySelector('main').getAttribute('aria-busy') === 'false',
     );
