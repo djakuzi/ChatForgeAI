@@ -610,7 +610,10 @@ test('Smart Task checks durable uncertainty after controller recreation', async 
   assert.equal(f.clicks, 0);
   const extra = { expectedRoute: '/c/abc', acknowledged: true };
   assert.equal((await f.message('SMART_REVIEW_ATTEMPT', null, extra)).ok, false);
-  const sender = { id: 'fixture-extension', url: 'chrome-extension://fixture-extension/popup.html' };
+  const sender = {
+    id: 'fixture-extension',
+    url: 'chrome-extension://fixture-extension/popup.html',
+  };
   const reviewed = await f.message('SMART_REVIEW_ATTEMPT', null, extra, sender);
   assert.equal(reviewed.ok, true);
   assert.equal((await f.message('STATUS')).attemptUncertain, false);
