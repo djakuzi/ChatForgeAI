@@ -43,7 +43,7 @@ module.exports = async function checkOrchestrator(browser, origin, output) {
         document.activeElement ===
         document.querySelector('[data-agent-id="manager"] [data-chat-url]'),
     );
-    const invalidRoles = await page.$eval('[data-chat-url]', (inputs) =>
+    const invalidRoles = await page.$$eval('[data-chat-url]', (inputs) =>
       inputs.filter((input) => !input.validity.valid).length,
     );
     assert.equal(invalidRoles, 5, 'Collapsed roles must retain native validation');
