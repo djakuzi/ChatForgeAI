@@ -247,9 +247,12 @@
     $('#task-reason').textContent = task.reason || '';
     $('#original-task').textContent = task.prompt;
     $('#task-metrics').textContent =
-      'Артефактов: ' + task.artifacts.length +
-      ' · Исправлений: ' + task.reviews +
-      ' · Ротаций: ' + task.rotations;
+      'Артефактов: ' +
+      task.artifacts.length +
+      ' · Исправлений: ' +
+      task.reviews +
+      ' · Ротаций: ' +
+      task.rotations;
     $('#task-revision').textContent = task.revision ? 'Ревизия: ' + task.revision : '';
     const workflow = $('#task-workflow');
     workflow.replaceChildren();
@@ -298,7 +301,11 @@
       select.append(
         selectOption(
           index,
-          artifact.step + ' · ' + artifact.agentId + ' · ' + artifact.status +
+          artifact.step +
+            ' · ' +
+            artifact.agentId +
+            ' · ' +
+            artifact.status +
             (artifact.source === 'operator' ? ' · оператор' : ''),
         ),
       );

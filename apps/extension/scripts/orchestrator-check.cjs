@@ -1,4 +1,4 @@
-/* global document, chrome, openOrchestratorStore, innerWidth */
+/* global document, chrome, openOrchestratorStore, innerWidth, HTMLAnchorElement */
 'use strict';
 
 const assert = require('node:assert/strict');
@@ -187,6 +187,109 @@ module.exports = async function checkOrchestrator(browser, origin, output) {
       assert.ok(geometry.scroll <= geometry.width + 1, 'Orchestrator horizontally overflows');
       await page.screenshot({ path: path.join(output, 'orchestrator-' + theme + '.png') });
     }
+    await page.evaluate(async () => {
+      const store = await openOrchestratorStore();
+      try {
+        const [project] = await store.projects();
+        const [, second] = await store.tasks(project.id);
+        const task = await store.task(second.id);
+        await store.accept(
+          task.id,
+          JSON.stringify({
+            version: 1,
+            taskId: task.id,
+            step: task.step,
+            agentId: task.agentId,
+            status: 'BLOCKED',
+            output: 'Access missing',
+          }),
+        );
+      } finally {
+        store.close();
+      }
+    });
+    await page.click('#refresh');
+    await page.waitForFunction(() =>
+      document.querySelector('#task-state').textContent.includes('Заблокирована'),
+    );
+    await page.waitForFunction(
+      () => document.querySelector('main').getAttribute('aria-busy') === 'false',
+    );
+    await page.click('#recovery-panel summary');
+    await page.select('#recovery-action', 'resume');
+    await page.type('#recovery-reason', 'Access restored; previous action checked');
+    await page.click('#recovery-confirm');
+    await page.click('#recovery-form button[type="submit"]');
+    await page.waitForFunction(() =>
+      document.querySelector('#task-state').textContent.includes('Ожидает результат агента'),
+    );
+    await page.waitForFunction(
+      () => document.querySelector('main').getAttribute('aria-busy') === 'false',
+    );
+    const localRecovery = await page.evaluate(async () => {
+      const store = await openOrchestratorStore();
+      try {
+        const [project] = await store.projects();
+        const [, second] = await store.tasks(project.id);
+        const task = await store.task(second.id);
+        return {
+          state: task.state,
+          retries: task.retries,
+          source: task.artifacts.at(-1).source,
+          original: document.querySelector('#original-task').textContent,
+          output: document.querySelector('#artifact-output').textContent,
+        };
+      } finally {
+        store.close();
+      }
+    });
+    assert.equal(localRecovery.state, 'running');
+    assert.equal(localRecovery.retries, 1);
+    assert.equal(localRecovery.source, 'operator');
+    assert.equal(localRecovery.original, 'Second task');
+    assert.equal(localRecovery.output, 'Access restored; previous action checked');
+
+    const exported = await page.evaluate(async () => {
+      const originalCreate = URL.createObjectURL;
+      const originalClick = HTMLAnchorElement.prototype.click;
+      let report;
+      let filename;
+      const captured = new Promise((resolve) => {
+        URL.createObjectURL = (blob) => {
+          report = blob.text();
+          return originalCreate.call(URL, blob);
+        };
+        HTMLAnchorElement.prototype.click = function () {
+          filename = this.download;
+          resolve();
+        };
+      });
+      try {
+        document.querySelector('#export-report').click();
+        await Promise.race([
+          captured,
+          new Promise((_, reject) => {
+            setTimeout(() => reject(Error('Report export timeout')), 3000);
+          }),
+        ]);
+        const parsed = JSON.parse(await report);
+        return {
+          filename,
+          schema: parsed.schema,
+          prompt: parsed.task.prompt,
+          source: parsed.task.artifacts.at(-1).source,
+        };
+      } finally {
+        URL.createObjectURL = originalCreate;
+        HTMLAnchorElement.prototype.click = originalClick;
+      }
+    });
+    assert.equal(exported.filename, 'orchestrator-task-2.json');
+    assert.equal(exported.schema, 'auto-continue.task-report');
+    assert.equal(exported.prompt, 'Second task');
+    assert.equal(exported.source, 'operator');
+    console.log('ORCHESTRATOR_RECOVERY ' + JSON.stringify({ localRecovery, exported }));
+
     const github = await page.evaluate(async () => {
       const store = await openOrchestratorStore();
       const originalFetch = globalThis.fetch;
