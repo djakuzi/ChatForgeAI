@@ -541,8 +541,26 @@ async function main() {
           await capture(client, build.folder, build.name, 'dashboard', 'ready', theme, 1200, 1000);
           await capture(client, build.folder, build.name, 'dashboard', 'narrow', theme, 375, 950);
           if (build.name === 'after') {
-            await capture(client, build.folder, build.name, 'dashboard', 'compact', theme, 320, 640);
-            await capture(client, build.folder, build.name, 'dashboard', 'sidebar', theme, 901, 800);
+            await capture(
+              client,
+              build.folder,
+              build.name,
+              'dashboard',
+              'compact',
+              theme,
+              320,
+              640,
+            );
+            await capture(
+              client,
+              build.folder,
+              build.name,
+              'dashboard',
+              'sidebar',
+              theme,
+              901,
+              800,
+            );
           }
         }
       }
