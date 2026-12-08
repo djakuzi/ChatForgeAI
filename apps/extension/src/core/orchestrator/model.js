@@ -59,6 +59,23 @@ function orchestratorChat(value, projectRoute) {
   return { url: value.replace(/\/$/, ''), key: match[2] };
 }
 
+function orchestratorGitHubRepo(value) {
+  if (value === undefined || value === null || value === '') return null;
+  if (typeof value !== 'string' || !/^[a-zA-Z0-9-]+\/[a-zA-Z0-9_.-]+$/.test(value))
+    throw Error('Expected public GitHub repository owner/name');
+  if (value.split('/')[1] === '.' || value.split('/')[1] === '..' || value.length > 200)
+    throw Error('Invalid GitHub repository');
+  return value;
+}
+
+function orchestratorReleaseTag(value) {
+  if (typeof value !== 'string' || !/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,99}$/.test(value))
+    throw Error('Expected a simple GitHub release tag');
+  if (value.includes('..') || value.endsWith('.') || value.endsWith('.lock'))
+    throw Error('Invalid GitHub release tag');
+  return value;
+}
+
 function orchestratorProject(input) {
   const route = orchestratorText(input.projectRoute, 'project route', 200);
   if (!/^\/g\/[a-zA-Z0-9_-]+$/.test(route)) throw Error('Invalid project route');
@@ -149,6 +166,7 @@ function orchestratorProject(input) {
     name: orchestratorText(input.name, 'project name', 200),
     projectRoute: route,
     context: orchestratorText(input.context, 'project context', 16000),
+    githubRepo: orchestratorGitHubRepo(input.githubRepo),
     limits,
     start,
     workflow,
@@ -170,6 +188,7 @@ function orchestratorTask(project, id, prompt) {
     rotations: 0,
     revision: null,
     approvedRevision: null,
+    releaseTag: null,
     artifacts: [],
     sessionHistory: [],
     reason: null,
@@ -234,6 +253,8 @@ function orchestratorApply(task, raw) {
     throw Error('Transition not allowed');
   if (node.kind === 'developer' && status === 'COMPLETE') {
     next.revision = orchestratorText(result.revision, 'revision', 128);
+    if (task.config.githubRepo && !/^[a-f0-9]{40}$/.test(next.revision))
+      throw Error('GitHub verification requires a full lowercase commit SHA');
     next.approvedRevision = null;
     artifact.revision = next.revision;
   }
@@ -256,6 +277,10 @@ function orchestratorApply(task, raw) {
     )
       throw Error('Release requires approval of the exact revision');
     artifact.revision = task.revision;
+    if (task.config.githubRepo) {
+      next.releaseTag = orchestratorReleaseTag(result.releaseTag);
+      artifact.releaseTag = next.releaseTag;
+    }
     return { ...next, state: 'completed', reason: null };
   }
   const target = node.transitions[status];
@@ -323,6 +348,7 @@ function orchestratorPrompt(task) {
     task: task.prompt,
     revision: task.revision,
     approvedRevision: task.approvedRevision,
+    githubRepo: task.config.githubRepo || null,
     artifacts: orchestratorContextArtifacts(task),
   };
   const envelope = {
@@ -344,6 +370,12 @@ function orchestratorPrompt(task) {
         ', ',
       ),
     'For developer COMPLETE, reviewer APPROVED and release RELEASED add the exact revision field.',
+    ...(task.config.githubRepo
+      ? [
+          'Use the full lowercase Git commit SHA for revision.',
+          'For RELEASED include releaseTag for the published GitHub Release.',
+        ]
+      : []),
     'Context (JSON):',
     JSON.stringify(context),
   ].join('\n');

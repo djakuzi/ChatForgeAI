@@ -42,7 +42,12 @@ for (const view of ['popup', 'options', 'dashboard', 'orchestrator']) {
 }
 write('session-model.js', read('src/core/sessions/model.js'));
 write('orchestrator-model.js', read('src/core/orchestrator/model.js'));
-write('orchestrator-store.js', read('src/platform/chrome/orchestrator.js'));
+write(
+  'orchestrator-store.js',
+  ['src/integrations/github/release.js', 'src/platform/chrome/orchestrator.js']
+    .map(read)
+    .join('\n'),
+);
 write('theme.js', read('src/app/theme.js'));
 write('view.js', read('src/app/popup/view.js'));
 write('settings.js', read('src/core/settings/settings.js'));

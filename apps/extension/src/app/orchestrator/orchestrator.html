@@ -64,6 +64,11 @@
             <label for="project-context">Контекст проекта, документация, skills и правила</label>
             <textarea id="project-context" rows="5" maxlength="16000" required></textarea>
           </div>
+          <div class="field">
+            <label for="github-repo">Публичный GitHub-репозиторий (необязательно)</label>
+            <input id="github-repo" placeholder="owner/repository" maxlength="200" />
+            <p>Если указан, релиз проверяется по GitHub API без токена.</p>
+          </div>
           <h3>Команда и переходы</h3>
           <p>Первый агент — начальный этап. Переходы задаются явно для каждого результата.</p>
           <datalist id="open-chats"></datalist>
@@ -143,11 +148,13 @@
             <button class="button button-primary" type="submit">Заменить сессию</button>
           </form>
           <form id="verification-form" hidden>
-            <div class="field">
+            <div id="release-evidence-field" class="field">
               <label for="release-evidence">Проверенное свидетельство релиза</label>
               <textarea id="release-evidence" rows="3" maxlength="2000" required></textarea>
             </div>
-            <button class="button button-primary" type="submit">Отметить проверенным</button>
+            <button id="verify-release" class="button button-primary" type="submit">
+              Отметить проверенным
+            </button>
           </form>
           <section id="artifacts" hidden>
             <h3>Артефакты и результат</h3>

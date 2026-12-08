@@ -167,6 +167,7 @@
     $('#project-name').value = existing?.name || '';
     $('#project-route').value = existing?.projectRoute || '';
     $('#project-context').value = existing?.context || '';
+    $('#github-repo').value = existing?.githubRepo || '';
     $('#membership').checked = false;
     draftNodes = structuredClone(existing?.workflow || orchestratorDefaultWorkflow());
     if (existing && existing.start !== draftNodes[0].id) {
@@ -254,6 +255,11 @@
     $('#handoff-form').hidden = task.state !== 'running';
     $('#rotation-form').hidden = task.state !== 'awaiting_session';
     $('#verification-form').hidden = task.state !== 'awaiting_verification';
+    $('#release-evidence-field').hidden = Boolean(task.config.githubRepo);
+    $('#release-evidence').required = !task.config.githubRepo;
+    $('#verify-release').textContent = task.config.githubRepo
+      ? 'Проверить GitHub Release'
+      : 'Отметить проверенным';
     if (task.state === 'running') $('#prepared-prompt').value = orchestratorPrompt(task);
     if (changed) {
       $('#handoff-result').value = '';
@@ -265,7 +271,8 @@
     $('#delete-task').hidden = !orchestratorTerminal(task.state);
     $('#verification-report').hidden = !task.verification;
     $('#verification-report').textContent = task.verification
-      ? 'Ручная проверка: ' + task.verification.evidence
+      ? (task.verification.method === 'github' ? 'GitHub: ' : 'Ручная проверка: ') +
+        task.verification.evidence
       : '';
     $('#artifacts').hidden = !task.artifacts.length;
     const select = $('#artifact-select');
@@ -343,6 +350,7 @@
         name: $('#project-name').value,
         projectRoute: $('#project-route').value,
         context: $('#project-context').value,
+        githubRepo: $('#github-repo').value.trim(),
         confirmedMembership: $('#membership').checked,
         workflow: draftNodes,
         limits,
@@ -409,8 +417,13 @@
   $('#handoff-form').addEventListener('submit', (event) => {
     event.preventDefault();
     run(async () => {
-      await store.accept(selectedTask.id, $('#handoff-result').value);
+      const task = await store.accept(selectedTask.id, $('#handoff-result').value);
       await refresh();
+      if (task.state === 'awaiting_verification' && task.config.githubRepo) {
+        await store.verifyGitHub(task.id, task.step);
+        selectedTask = null;
+        await refresh();
+      }
     });
   });
   $('#rotation-form').addEventListener('submit', (event) => {
@@ -428,7 +441,9 @@
   $('#verification-form').addEventListener('submit', (event) => {
     event.preventDefault();
     run(async () => {
-      await store.verify(selectedTask.id, selectedTask.step, $('#release-evidence').value);
+      if (selectedTask.config.githubRepo)
+        await store.verifyGitHub(selectedTask.id, selectedTask.step);
+      else await store.verify(selectedTask.id, selectedTask.step, $('#release-evidence').value);
       selectedTask = null;
       await refresh();
     });

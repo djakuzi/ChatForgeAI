@@ -181,6 +181,7 @@ function orchestratorStoreApi(db) {
         const task = await getTask(tx, id);
         if (task.state !== 'awaiting_verification' || task.step !== expectedStep)
           throw Error('Release verification is no longer applicable');
+        if (task.config.githubRepo) throw Error('GitHub verification cannot be bypassed');
         const verification = {
           evidence: orchestratorText(evidence, 'verification evidence', 2000),
           method: 'manual',
@@ -193,6 +194,31 @@ function orchestratorStoreApi(db) {
           reason: null,
         });
         await startNext(tx, task.projectId);
+        return next;
+      });
+    },
+
+    async verifyGitHub(id, expectedStep) {
+      const task = await read((tx) => getTask(tx, id));
+      if (task.state !== 'awaiting_verification' || task.step !== expectedStep)
+        throw Error('Release verification is no longer applicable');
+      const verification = await orchestratorVerifyGitHub(task);
+      return write(async (tx) => {
+        const current = await getTask(tx, id);
+        if (
+          current.state !== 'awaiting_verification' ||
+          current.step !== expectedStep ||
+          current.revision !== verification.revision ||
+          current.releaseTag !== verification.tag
+        )
+          throw Error('Release verification is no longer applicable');
+        const next = await saveTask(tx, {
+          ...current,
+          state: 'completed',
+          verification,
+          reason: null,
+        });
+        await startNext(tx, current.projectId);
         return next;
       });
     },
