@@ -490,3 +490,27 @@ body.popup {
 .popup .run-panel:has(.status-icon[data-tone='warning']) .status-copy {
   color: var(--error);
 }
+
+.popup-mode {
+  margin-top: 12px;
+}
+.popup-mode label {
+  font-size: 12px;
+  color: var(--muted);
+}
+.attempt-review {
+  margin-top: 12px;
+  display: grid;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.review-check {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+.review-check input {
+  flex: 0 0 auto;
+  accent-color: var(--accent);
+}
