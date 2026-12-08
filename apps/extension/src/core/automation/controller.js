@@ -8,6 +8,7 @@
     iterations = 0,
     settings = { ...DEFAULTS };
   let scheduledAt = null;
+  let smartStartupPending = false;
   let moving = false,
     token = null,
     route = null,
@@ -324,7 +325,7 @@
   function releaseAttempt() {
     const owned = attempt;
     attempt = null;
-    composer.release(owned, settings.message);
+    composer.release(owned, owned?.message);
   }
   function releaseLease(old) {
     try {
@@ -342,6 +343,7 @@
     unsubscribe = null;
     clock();
     pending = generation = manual = creation = null;
+    smartStartupPending = false;
     attemptUncertain = attempt?.phase === 'submitted';
     releaseAttempt();
     add(
@@ -429,6 +431,10 @@
       reason = err;
       return status();
     }
+    if (settings.automationMode === 'smart' && attemptUncertain) {
+      reason = 'Проверьте неподтверждённую отправку вручную перед новым запуском.';
+      return status();
+    }
     const ctx = context();
     if (location.hostname !== 'chatgpt.com' || !allowed(ctx.route.path)) {
       reason = 'Откройте поддерживаемый чат на chatgpt.com.';
@@ -482,6 +488,7 @@
       return status();
     }
     mode = 'running';
+    smartStartupPending = settings.automationMode === 'smart';
     phase = 'Ожидание генерации';
     unsubscribe = observeChatGptPage({
       selectors: S,
@@ -495,7 +502,11 @@
       },
       pageHide: () => stop('Страница закрыта или перезагружена.'),
     });
-    add('Запуск. Ожидание генерации.');
+    add(
+      smartStartupPending
+        ? 'Запуск Smart Task. Подготовка инструкций.'
+        : 'Запуск. Ожидание генерации.',
+    );
     refresh();
     return status();
   }
@@ -608,7 +619,7 @@
     add('Адрес нового чата обновлён.', true);
     refresh();
   }
-  function send(ctx) {
+  function send(ctx, message = settings.message, kind = 'continuation') {
     if (!ctx.editor || draft(ctx.editor)) {
       stop('В поле есть черновик или поле недоступно. Проверьте чат.');
       return;
@@ -618,6 +629,8 @@
     attempt = {
       ...ctx,
       waiting,
+      message,
+      kind,
       phase: 'editing',
       expires: Date.now() + settings.uiTimeout,
       inserted: false,
@@ -636,7 +649,7 @@
       stop('Форма или диалог изменились перед вводом.');
       return;
     }
-    const result = composer.insert(ctx.editor, settings.message);
+    const result = composer.insert(ctx.editor, attempt.message);
     attempt.inserted = result.inserted;
     if (!result.inserted) {
       stop(
@@ -671,7 +684,7 @@
         ctx.state !== 'complete' ||
         ctx.busy ||
         attempt.userEdited ||
-        text(ctx.editor) !== settings.message
+        text(ctx.editor) !== attempt.message
       ) {
         stop('Поле ввода или состояние диалога изменилось перед отправкой.');
         return true;
@@ -681,6 +694,7 @@
       );
       if (buttons.length === 1) {
         attempt.phase = 'submitted';
+        if (attempt.kind === 'smart-start') smartStartupPending = false;
         attempt.expires = now + settings.uiTimeout;
         setPhase('Подтверждение отправки');
         add('Сообщение передано интерфейсу; ожидаем подтверждение.', true);
@@ -746,6 +760,18 @@
       pending = { ...ctx, text: '', readyAt: null, expires: now + settings.uiTimeout };
       add('Генерация завершена.', true);
     }
+    if (
+      smartStartupPending &&
+      !pending &&
+      !manual &&
+      !generation &&
+      ctx.route.id &&
+      ctx.key &&
+      ctx.state === 'complete' &&
+      !ctx.busy
+    ) {
+      pending = { ...ctx, text: '', readyAt: null, expires: now + settings.uiTimeout };
+    }
     if (!pending) {
       if (mode === 'running') setPhase('Ожидание генерации');
       return;
@@ -776,6 +802,22 @@
     if (now < pending.readyAt) {
       setPhase('Задержка перед продолжением');
       schedule(pending.readyAt);
+      return;
+    }
+    if (settings.automationMode === 'smart') {
+      // Until the complete protocol is integrated, never fall back to blind continuation.
+      if (!smartStartupPending) {
+        stop('Стартовые инструкции отправлены. Обработка статусов Smart Task ещё не подключена.');
+        return;
+      }
+      if (!ctx.editor) {
+        if (now >= pending.expires) stop('Поле ввода не появилось после ответа.');
+        else schedule(pending.expires);
+        return;
+      }
+      setPhase('Подготовка стартовых инструкций');
+      // Keep the existing single-line composer contract; multiline support is a separate step.
+      send(ctx, smartTaskStartPrompt().replace(/\s*\n\s*/g, ' '), 'smart-start');
       return;
     }
     const stopReason = continuationStopReason(response, settings, iterations);
