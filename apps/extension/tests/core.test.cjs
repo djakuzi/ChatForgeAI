@@ -31,7 +31,15 @@ test('settings validation and last non-empty line matching', () => {
   assert.doesNotThrow(() => vm.runInContext(shared, c)); // repeated injection
 });
 
-function fixture() {
+function fixture(fakeClock = false) {
+  let now = 1000;
+  let timerId = 0;
+  const timers = new Map();
+  class FixtureDate extends Date {
+    static now() {
+      return now;
+    }
+  }
   const runtime = {},
     events = {},
     sent = [];
@@ -148,7 +156,7 @@ function fixture() {
     AbortController,
     Set,
     Map,
-    Date,
+    Date: fakeClock ? FixtureDate : Date,
     Number,
     Object,
     Array,
@@ -157,8 +165,14 @@ function fixture() {
     RegExp,
     Promise,
     crypto: { randomUUID: () => `token-${++serial}` },
-    setTimeout,
-    clearTimeout,
+    setTimeout: fakeClock
+      ? (fn, delay) => {
+          const id = ++timerId;
+          timers.set(id, { fn, at: now + delay });
+          return id;
+        }
+      : setTimeout,
+    clearTimeout: fakeClock ? (id) => timers.delete(id) : clearTimeout,
     queueMicrotask,
     window: {
       getSelection: () => sel,
@@ -203,6 +217,12 @@ function fixture() {
   }
   return {
     message,
+    advanceTime(ms) {
+      now += ms;
+      for (const [id, timer] of [...timers]) {
+        if (timer.at <= now && timers.delete(id)) timer.fn();
+      }
+    },
     tick: () => {
       const flush = observerTimer;
       observerTimer = null;
@@ -499,6 +519,51 @@ test('Smart Task recovers only twice and never sends after a blocked status', as
   const s = await smartResponse(g, 'TASK_BLOCKED');
   assert.equal(s.mode, 'stopped');
   assert.equal(g.clicks, 1);
+});
+
+test('Smart Task waits with backoff and does not spend checks on repeated DOM events', async () => {
+  const f = fixture(true);
+  await f.message('START', { automationMode: 'smart', delay: 0 });
+  await new Promise((r) => setImmediate(r));
+  f.tick();
+  for (const [index, delay] of [15000, 30000, 60000, 120000, 120000].entries()) {
+    const s = await smartResponse(f, 'CI выполняется\nTASK_WAITING');
+    assert.match(s.phase, /ожидание события/);
+    assert.equal(f.clicks, index + 1);
+    f.tick();
+    f.tick();
+    f.advanceTime(delay - 1);
+    f.tick();
+    assert.equal(f.clicks, index + 1);
+    f.advanceTime(1);
+    await new Promise((r) => setImmediate(r));
+    f.tick();
+    assert.equal(f.clicks, index + 2);
+    assert.match(f.sent.at(-1), /Проверь доступным способом/);
+  }
+  const s = await smartResponse(f, 'TASK_WAITING');
+  assert.equal(s.mode, 'paused');
+  assert.match(s.reason, /лимит ожидания/);
+  assert.equal(f.clicks, 6);
+  await f.message('STOP');
+});
+
+test('Smart Task stops waiting after a late timer and respects pause and stop', async () => {
+  const f = fixture(true);
+  await f.message('START', { automationMode: 'smart', delay: 0 });
+  await new Promise((r) => setImmediate(r));
+  f.tick();
+  await smartResponse(f, 'TASK_WAITING');
+  await f.message('PAUSE');
+  f.advanceTime(600000);
+  f.tick();
+  assert.equal(f.clicks, 1);
+  const resumed = await f.message('RESUME');
+  assert.equal(resumed.mode, 'paused');
+  assert.match(resumed.reason, /лимит ожидания/);
+  await f.message('STOP');
+  f.advanceTime(600000);
+  assert.equal(f.clicks, 1);
 });
 
 test('continuation policy gives completion priority over the limit', () => {
