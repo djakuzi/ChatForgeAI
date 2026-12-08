@@ -1,5 +1,6 @@
 'use strict';
 var DEFAULTS = Object.freeze({
+  automationMode: 'classic',
   message: 'Дальше',
   delay: 3000,
   stopWord: 'TASK_COMPLETED',
@@ -13,6 +14,7 @@ var DEFAULTS = Object.freeze({
 });
 function validateSettings(input) {
   const s = { ...DEFAULTS, ...input };
+  if (!['classic', 'smart'].includes(s.automationMode)) return 'Некорректный режим автоматизации';
   if (
     typeof s.message !== 'string' ||
     !s.message.trim() ||
