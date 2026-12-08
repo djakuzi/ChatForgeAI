@@ -554,8 +554,41 @@ module.exports = async function checkOrchestrator(browser, origin, output) {
           'reject_release',
           'Recheck release before proceeding',
         );
-        await store.cancel(repaired.id, repaired.step, repaired.state);
-        await store.cancel(queued.id, queued.step, queued.state);
+        task = repaired;
+        await advance('COMPLETE', { revision: sha });
+        await advance('APPROVED', { revision: sha });
+        await advance('RELEASED', { revision: sha, releaseTag: 'v1.0.1' });
+        globalThis.fetch = async (url) => {
+          if (url.endsWith('/releases/tags/v1.0.1'))
+            return {
+              ok: true,
+              json: async () => ({
+                tag_name: 'v1.0.1',
+                draft: false,
+                published_at: new Date().toISOString(),
+              }),
+            };
+          Date.now = () => originalNow() + 31000;
+          return {
+            ok: true,
+            json: async () => ({
+              ref: 'refs/tags/v1.0.1',
+              object: { type: 'commit', sha },
+            }),
+          };
+        };
+        let lateRejected = false;
+        try {
+          await store.verifyGitHub(task.id, task.step);
+        } catch (error) {
+          lateRejected = /expired/.test(error.message);
+        } finally {
+          Date.now = originalNow;
+        }
+        const late = await store.task(task.id);
+        const stillQueued = await store.task(queued.id);
+        await store.cancel(late.id, late.step, late.state);
+        await store.cancel(stillQueued.id, stillQueued.step, stillQueued.state);
         await store.removeProject(project.id, project.version);
         return {
           limitRejected,
@@ -567,6 +600,11 @@ module.exports = async function checkOrchestrator(browser, origin, output) {
           queued: queued.state,
           repair: repaired.agentId,
           revision: repaired.approvedRevision,
+          lateRejected,
+          lateState: late.state,
+          lateClaim: late.verificationClaim,
+          lateAttempt: late.verificationAttempts.at(-1).status,
+          lateQueued: stillQueued.state,
         };
       } finally {
         Date.now = originalNow;
@@ -584,6 +622,11 @@ module.exports = async function checkOrchestrator(browser, origin, output) {
     assert.equal(expired.queued, 'queued');
     assert.equal(expired.repair, 'developer');
     assert.equal(expired.revision, null);
+    assert.equal(expired.lateRejected, true);
+    assert.equal(expired.lateState, 'awaiting_verification');
+    assert.equal(expired.lateClaim, null);
+    assert.equal(expired.lateAttempt, 'interrupted');
+    assert.equal(expired.lateQueued, 'queued');
     console.log('ORCHESTRATOR_EXPIRED_VERIFICATION ' + JSON.stringify(expired));
 
     const stale = await page.evaluate(async () => {

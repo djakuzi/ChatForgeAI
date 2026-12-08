@@ -278,6 +278,13 @@ function orchestratorStoreApi(db) {
           current.releaseTag !== claimed.releaseTag
         )
           throw Error('Release verification is no longer applicable');
+        if (current.verificationClaim.expiresAt <= Date.now()) {
+          const message = 'Release verification expired';
+          return saveTask(tx, {
+            ...finishAttempt(current, 'interrupted', message),
+            reason: message,
+          });
+        }
         if (error) {
           const message = String(error.message || error).slice(0, 1000);
           const updated = finishAttempt(current, 'failed', message);
@@ -303,7 +310,7 @@ function orchestratorStoreApi(db) {
         await startNext(tx, current.projectId);
         return next;
       });
-      if (error) throw Error(result.reason);
+      if (result.state !== 'completed') throw Error(result.reason);
       return result;
     },
 
