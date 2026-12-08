@@ -1,7 +1,7 @@
 'use strict';
 
 // Smart Task v1 is deliberately independent of the legacy stop-word policy.
-const SMART_TASK_MARKERS = Object.freeze([
+var SMART_TASK_MARKERS = Object.freeze([
   'TASK_CONTINUE',
   'TASK_COMPLETED',
   'TASK_WAITING',
@@ -25,8 +25,7 @@ function parseSmartTaskStatus(response) {
     if (delimiter) {
       const [, run, suffix] = delimiter;
       if (!fence) fence = run;
-      else if (run[0] === fence[0] && run.length >= fence.length && !suffix.trim())
-        fence = null;
+      else if (run[0] === fence[0] && run.length >= fence.length && !suffix.trim()) fence = null;
       continue;
     }
     if (!fence && SMART_TASK_MARKERS.includes(line.trim())) count++;
