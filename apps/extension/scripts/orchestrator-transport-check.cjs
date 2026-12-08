@@ -257,11 +257,7 @@ module.exports = async function checkDraftTransport(dist) {
         output,
         ...extra,
       });
-      await ui.$eval(
-        '#handoff-result',
-        (field, value) => (field.value = value),
-        envelope,
-      );
+      await ui.$eval('#handoff-result', (field, value) => (field.value = value), envelope);
       await ui.click('#handoff-form button[type="submit"]');
       step++;
       await ui.waitForFunction(
