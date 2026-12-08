@@ -240,3 +240,38 @@ test('prompt bounds artifact context and retains full results in the report', ()
   assert.equal(report.task.artifacts[0].output.length, 16000);
   assert.equal(report.task.prompt, 'Original request');
 });
+
+test('retains the active role checkpoint after retries, recovery and chat rotation', () => {
+  let task = advance(start(), 'COMPLETE', { output: 'Manager criteria' });
+  task = advance(task, 'COMPLETE', { output: 'Planner decisions' });
+  task = advance(task, 'IN_PROGRESS', { output: 'Developer checkpoint: completed migration' });
+  task = advance(task, 'RETRY', { output: 'Temporary tool error' });
+  task = advance(task, 'BLOCKED', { output: 'Access missing' });
+  task = model.orchestratorRecover(task, 'resume', 'Access restored');
+  task = model.orchestratorRecover(task, 'rotate', 'Chat unavailable');
+  task = model.orchestratorReplaceSession(task, 'https://chatgpt.com/g/project/c/new-developer');
+  const prompt = model.orchestratorPrompt(task);
+  assert.match(prompt, /Manager criteria/);
+  assert.match(prompt, /Planner decisions/);
+  assert.match(prompt, /Developer checkpoint: completed migration/);
+  assert.match(prompt, /Chat unavailable/);
+  task = advance(task, 'IN_PROGRESS', { output: 'Developer checkpoint: migration and tests' });
+  const updated = model.orchestratorPrompt(task);
+  assert.match(updated, /Developer checkpoint: migration and tests/);
+  assert.equal(updated.includes('Developer checkpoint: completed migration'), false);
+});
+
+test('keeps an agent rotation checkpoint independently of later progress', () => {
+  let task = advance(start(), 'IN_PROGRESS', { output: 'Previous work summary' });
+  task = advance(task, 'CONTEXT_LIMIT', { output: 'Rotation checkpoint: verify pending tests' });
+  task = model.orchestratorReplaceSession(task, 'https://chatgpt.com/g/project/c/new-manager');
+  for (let i = 0; i < 5; i++) task = advance(task, 'IN_PROGRESS');
+  assert.match(model.orchestratorPrompt(task), /Rotation checkpoint: verify pending tests/);
+  task = advance(task, 'COMPLETE', { output: 'Final specification' });
+  task = advance(task, 'IN_PROGRESS');
+  task = advance(task, 'IN_PROGRESS');
+  task = advance(task, 'IN_PROGRESS');
+  const prompt = model.orchestratorPrompt(task);
+  assert.match(prompt, /Final specification/);
+  assert.equal(prompt.includes('Rotation checkpoint: verify pending tests'), false);
+});
