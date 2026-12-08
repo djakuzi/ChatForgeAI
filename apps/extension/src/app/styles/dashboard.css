@@ -252,3 +252,214 @@
     padding: 14px;
   }
 }
+
+/* Workspace: one document scroll, compact navigation and flat content. */
+.manager-shell {
+  width: min(100% - 48px, 1440px);
+  margin: 24px auto 40px;
+  display: grid;
+  grid-template-columns: 196px minmax(0, 1fr);
+  gap: 32px;
+  align-items: start;
+}
+.workspace-sidebar {
+  position: sticky;
+  top: 24px;
+  min-width: 0;
+  display: grid;
+  gap: 24px;
+  padding-right: 16px;
+  border-right: 1px solid var(--line);
+}
+.workspace-sidebar .settings-brand {
+  gap: 8px;
+  font-weight: 650;
+}
+.workspace-sidebar .settings-brand img {
+  flex: 0 0 24px;
+}
+.workspace-nav {
+  display: grid;
+  gap: 4px;
+}
+.workspace-nav a,
+.workspace-nav .button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  text-decoration: none;
+}
+.workspace-nav a:hover,
+.workspace-nav .button:hover {
+  background: var(--panel);
+  color: var(--text);
+}
+.workspace-nav [aria-current='page'] {
+  background: var(--panel);
+  color: var(--text);
+  font-weight: 650;
+}
+.workspace-content {
+  min-width: 0;
+}
+.workspace-content .manager-header {
+  margin-bottom: 20px;
+}
+.workspace-content .manager-header h1 {
+  font-size: 24px;
+  letter-spacing: -0.025em;
+}
+.workspace-content .manager-panel {
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  padding: 20px 0;
+  margin: 0;
+}
+.workspace-content .manager-panel h2 {
+  font-size: 17px;
+}
+.workspace-content .manager-metrics {
+  gap: 0;
+  margin-bottom: 20px;
+  padding: 12px 0;
+  border-block: 1px solid var(--line);
+}
+.workspace-content .manager-metrics > div {
+  padding: 4px 16px;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  border-right: 1px solid var(--line);
+}
+.workspace-content .manager-metrics > div:first-child {
+  padding-left: 0;
+}
+.workspace-content .manager-metrics > div:last-child {
+  border: 0;
+}
+.workspace-content .manager-metrics strong {
+  font-size: 24px;
+}
+.workspace-content .manager-toolbar {
+  padding: 8px 0;
+  margin: 12px 0;
+  background: transparent;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+}
+.workspace-content .chat-list {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+}
+.workspace-content .chat-card {
+  display: grid;
+  grid-template-columns: minmax(160px, 1fr) minmax(140px, 0.65fr);
+  gap: 4px 24px;
+  align-items: center;
+  padding: 16px 8px;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+}
+.workspace-content .chat-card:has(input:checked) {
+  background: var(--accent-soft);
+}
+.workspace-content .chat-heading,
+.workspace-content .chat-detail,
+.workspace-content .chat-parameters,
+.workspace-content .chat-footer {
+  grid-column: 1 / -1;
+}
+.workspace-content .chat-detail {
+  min-height: 0;
+  margin: 0;
+}
+.workspace-content .chat-count {
+  grid-column: 1;
+  font-size: 12px;
+}
+.workspace-content .chat-card progress {
+  grid-column: 2;
+  height: 5px;
+}
+.workspace-content .chat-parameters {
+  margin: 4px 0;
+  font-size: 12px;
+}
+.workspace-content .chat-footer {
+  gap: 6px;
+}
+.workspace-content .chat-footer .button {
+  min-height: 32px;
+  padding: 5px 10px;
+}
+.workspace-content .chat-footer .button-secondary {
+  border-color: transparent;
+  background: transparent;
+}
+.workspace-content .chat-footer .button-secondary:hover {
+  background: var(--panel);
+}
+.manager-dialog {
+  box-shadow: 0 12px 36px #0003;
+}
+#profile-error {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  padding: 8px 12px;
+  background: var(--error-bg, var(--warning-bg));
+  color: var(--error, var(--warning));
+  border-left: 3px solid var(--error, var(--warning));
+}
+@media (max-width: 900px) {
+  .manager-shell {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+    width: calc(100% - 32px);
+  }
+  .workspace-sidebar {
+    position: static;
+    padding: 0 0 12px;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+    gap: 12px;
+  }
+  .workspace-nav {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .workspace-nav a,
+  .workspace-nav .button {
+    width: auto;
+  }
+}
+@media (max-width: 520px) {
+  .workspace-content .chat-card {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+  .workspace-content .chat-card progress {
+    grid-column: 1;
+  }
+  .workspace-content .manager-metrics > div {
+    padding: 8px;
+    border: 0;
+  }
+  .workspace-content .manager-toolbar {
+    gap: 8px;
+  }
+}

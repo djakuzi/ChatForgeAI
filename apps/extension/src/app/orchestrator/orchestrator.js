@@ -105,29 +105,58 @@
     const container = $('#agent-editor');
     container.replaceChildren();
     for (const [index, agent] of draftNodes.entries()) {
-      const card = element('fieldset', undefined, 'orchestrator-agent');
+      const card = element('details', undefined, 'orchestrator-agent');
       card.dataset.agentId = agent.id;
-      card.append(element('legend', index + 1 + '. ' + agent.id + ' · ' + agent.kind));
+      card.name = 'project-agent';
+      const summary = element('summary', undefined, 'agent-summary');
+      const roleName = element('span', agent.name, 'agent-name');
+      const chatState = element('span', undefined, 'agent-chat-state');
+      const transition = element('span', undefined, 'agent-transition');
+      const chevron = element('span', undefined, 'ui-icon icon-chevron chevron');
+      chevron.setAttribute('aria-hidden', 'true');
+      function updateSummary() {
+        roleName.textContent = agent.name || 'Без названия';
+        chatState.textContent = agent.chatUrl ? 'Чат назначен' : 'Нужен чат';
+        chatState.dataset.assigned = String(Boolean(agent.chatUrl));
+        transition.textContent = Object.entries(agent.transitions)
+          .map(([status, target]) => {
+            if (status === 'RELEASED') return 'Завершение';
+            const next = draftNodes.find((node) => node.id === target);
+            return (status === 'CHANGES_REQUIRED' ? 'Исправления: ' : 'Далее: ') +
+              (next?.name || 'Не задано');
+          })
+          .join(' · ');
+      }
+      updateSummary();
+      summary.append(element('span', String(index + 1), 'agent-order'), roleName, chatState, transition, chevron);
+      card.append(summary);
+      const body = element('div', undefined, 'agent-body');
       const name = element('input');
       name.value = agent.name;
       name.maxLength = 100;
       name.required = true;
-      name.addEventListener('input', () => (agent.name = name.value));
+      name.addEventListener('input', () => {
+        agent.name = name.value;
+        updateSummary();
+      });
       const chat = element('input');
       chat.value = agent.chatUrl || '';
       chat.type = 'url';
       chat.required = true;
       chat.dataset.chatUrl = '';
       chat.setAttribute('list', 'open-chats');
-      chat.addEventListener('input', () => (agent.chatUrl = chat.value));
+      chat.addEventListener('input', () => {
+        agent.chatUrl = chat.value;
+        updateSummary();
+      });
       const prompt = element('textarea');
       prompt.value = agent.prompt;
       prompt.rows = 3;
       prompt.maxLength = 8000;
       prompt.required = true;
       prompt.addEventListener('input', () => (agent.prompt = prompt.value));
-      card.append(field('Название роли', name), field('Существующий чат', chat));
-      card.append(field('Инструкции', prompt));
+      body.append(field('Название роли', name), field('Существующий чат', chat));
+      body.append(field('Инструкции', prompt));
       const transitions = element('div', undefined, 'orchestrator-limits');
       for (const [status, target] of Object.entries(agent.transitions)) {
         const select = element('select');
@@ -142,11 +171,14 @@
             select.append(selectOption(other.id, other.name || other.id));
           }
           select.value = target || '';
-          select.addEventListener('change', () => (agent.transitions[status] = select.value));
+          select.addEventListener('change', () => {
+            agent.transitions[status] = select.value;
+            updateSummary();
+          });
         }
-        transitions.append(field(status, select));
+        transitions.append(field(({ COMPLETE: 'После завершения', APPROVED: 'При одобрении', CHANGES_REQUIRED: 'При замечаниях', RELEASED: 'После релиза' })[status] || status, select));
       }
-      card.append(transitions);
+      body.append(transitions);
       const actions = element('div', undefined, 'manager-actions');
       function move(delta) {
         const next = index + delta;
@@ -161,7 +193,8 @@
           renderRoles();
         }),
       );
-      card.append(actions);
+      body.append(actions);
+      card.append(body);
       container.append(card);
     }
     $('#add-agent').disabled = draftNodes.length >= 30;
@@ -410,6 +443,16 @@
     });
     renderRoles();
   });
+  // Reveal the first invalid control before native form validation focuses it.
+  let revealingInvalid = false;
+  $('#project-form').addEventListener('invalid', (event) => {
+    if (revealingInvalid) return;
+    revealingInvalid = true;
+    queueMicrotask(() => (revealingInvalid = false));
+    const details = event.target.closest('details');
+    if (details) details.open = true;
+    notice('Ошибка: ' + event.target.validationMessage);
+  }, true);
   $('#project-form').addEventListener('submit', (event) => {
     event.preventDefault();
     run(async () => {

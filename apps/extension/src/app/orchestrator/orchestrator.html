@@ -8,17 +8,24 @@
   </head>
   <body class="dashboard orchestrator">
     <main class="manager-shell">
-      <header class="manager-header">
+      <aside class="workspace-sidebar">
         <div class="settings-brand">
-          <img src="icons/icon-48.png" width="48" height="48" alt="" />
-          <div>
-            <p class="eyebrow">AUTO CONTINUE</p>
-            <h1>AI Orchestrator</h1>
-            <p>Проекты, роли и последовательность выполнения задач</p>
-          </div>
+          <img src="icons/icon-32.png" width="24" height="24" alt="" />
+          <span>Auto Continue</span>
         </div>
-        <button id="dashboard" class="button button-secondary" type="button">Все чаты</button>
-      </header>
+        <nav class="workspace-nav" aria-label="Основная навигация">
+          <button id="dashboard" class="button" type="button"><span class="ui-icon icon-dashboard" aria-hidden="true"></span> Все чаты</button>
+          <a href="orchestrator.html" aria-current="page"><span class="ui-icon icon-activity" aria-hidden="true"></span> AI Orchestrator</a>
+          <a href="options.html"><span class="ui-icon icon-settings" aria-hidden="true"></span> Настройки</a>
+        </nav>
+      </aside>
+      <div class="workspace-content">
+        <header class="manager-header">
+          <div>
+            <h1>AI Orchestrator</h1>
+            <p>Проекты, задачи и выполнение</p>
+          </div>
+        </header>
       <p class="orchestrator-notice">
         Экспериментальный режим: ручная передача или явный автоматический запуск. Не закрывайте эту
         страницу во время цепочки. Автоматизация допустима только при наличии разрешения сервиса.
@@ -50,6 +57,8 @@
       <section id="project-editor" class="manager-panel" hidden>
         <h2 id="editor-title">Новый проект</h2>
         <form id="project-form">
+          <section class="project-group" aria-labelledby="project-general-title">
+            <h3 id="project-general-title">Основное</h3>
           <div class="field-row">
             <div class="field">
               <label for="project-name">Название</label>
@@ -69,6 +78,9 @@
             <label for="project-context">Контекст проекта, документация, skills и правила</label>
             <textarea id="project-context" rows="5" maxlength="16000" required></textarea>
           </div>
+          </section>
+          <section class="project-group" aria-labelledby="project-release-title">
+            <h3 id="project-release-title">Репозиторий и релизы</h3>
           <div class="field">
             <label for="github-repo">Публичный GitHub-репозиторий (необязательно)</label>
             <input id="github-repo" placeholder="owner/repository" maxlength="200" />
@@ -87,20 +99,25 @@
             Строгое планирование SemVer (major / minor / patch)
           </label>
           <p>Manager выбирает базовый тег и тип релиза; целевой тег вычисляется до разработки.</p>
-          <h3>Команда и переходы</h3>
-          <p>Первый агент — начальный этап. Переходы задаются явно для каждого результата.</p>
+          </section>
+          <section class="project-group" aria-labelledby="project-agents-title">
+          <h3 id="project-agents-title">Команда и переходы</h3>
+          <p>Выберите роль, чтобы изменить чат, инструкции и переходы. Первый агент — начальный этап.</p>
           <datalist id="open-chats"></datalist>
           <div id="agent-editor"></div>
           <button id="add-agent" class="button button-secondary" type="button">
             Добавить роль
           </button>
-          <h3>Лимиты выполнения</h3>
+          </section>
+          <section class="project-group" aria-labelledby="project-limits-title">
+          <h3 id="project-limits-title">Лимиты выполнения</h3>
           <div id="limit-fields" class="orchestrator-limits"></div>
           <label class="check">
             <input id="membership" type="checkbox" required />
             Все назначенные чаты принадлежат указанному ChatGPT Project.
           </label>
-          <div class="manager-actions">
+          </section>
+          <div class="manager-actions project-save">
             <button class="button button-primary" type="submit">Сохранить проект</button>
             <button id="cancel-editor" class="button button-secondary" type="button">Отмена</button>
           </div>
@@ -137,7 +154,7 @@
           <p id="task-metrics"></p>
           <p id="task-revision" class="orchestrator-revision"></p>
           <p id="task-release-plan" hidden></p>
-          <details class="orchestrator-original">
+          <details class="orchestrator-original icon-chevron">
             <summary>Исходная задача</summary>
             <pre id="original-task"></pre>
           </details>
@@ -217,7 +234,7 @@
               Отметить проверенным
             </button>
           </form>
-          <details id="recovery-panel" hidden>
+          <details id="recovery-panel" class="icon-chevron" hidden>
             <summary>Восстановление задачи</summary>
             <form id="recovery-form">
               <div class="field">
@@ -268,6 +285,7 @@
             </button>
           </div>
         </section>
+      </div>
       </div>
     </main>
     <script src="theme.js"></script>

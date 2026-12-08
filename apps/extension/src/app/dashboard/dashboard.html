@@ -8,24 +8,24 @@
   </head>
   <body class="dashboard">
     <main class="manager-shell">
-      <header class="manager-header">
+      <aside class="workspace-sidebar">
         <div class="settings-brand">
-          <img src="icons/icon-48.png" width="48" height="48" alt="" />
+          <img src="icons/icon-32.png" width="24" height="24" alt="" />
+          <span>Auto Continue</span>
+        </div>
+        <nav class="workspace-nav" aria-label="Основная навигация">
+          <a href="dashboard.html" aria-current="page"><span class="ui-icon icon-dashboard" aria-hidden="true"></span> Все чаты</a>
+          <button id="orchestrator" class="button" type="button"><span class="ui-icon icon-activity" aria-hidden="true"></span> AI Orchestrator</button>
+          <button id="global-settings" class="button" type="button"><span class="ui-icon icon-settings" aria-hidden="true"></span> Настройки</button>
+        </nav>
+      </aside>
+      <div class="workspace-content">
+        <header class="manager-header">
           <div>
-            <p class="eyebrow">AUTO CONTINUE</p>
-            <h1>Центр управления</h1>
+            <h1>Все чаты</h1>
             <p>Параллельная автоматизация ChatGPT</p>
           </div>
-        </div>
-        <div class="manager-actions">
-          <button id="orchestrator" class="button button-secondary" type="button">
-            AI Orchestrator
-          </button>
-          <button id="global-settings" class="button button-secondary" type="button">
-            Настройки
-          </button>
-        </div>
-      </header>
+        </header>
       <section id="permission-panel" class="manager-panel" hidden>
         <h2>Подключите ChatGPT</h2>
         <p>Разрешите доступ только к chatgpt.com для поиска и запуска открытых чатов.</p>
@@ -100,6 +100,7 @@
         <p>Откройте ранее настроенный чат. Запуск всегда выполняется вручную.</p>
         <div id="saved-chats" class="manager-history"></div>
       </section>
+      </div>
     </main>
     <dialog id="profile-dialog" class="manager-dialog">
       <form id="profile-form">
