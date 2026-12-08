@@ -69,7 +69,10 @@
     const session = data.sessions[tab.id];
     if (!session) return 'ready';
     if (session.route !== tab.route && !activeMode(session.mode)) return 'ready';
-    if (session.mode === 'stopped' && /стоп-слово|лимит отправок/i.test(session.reason || ''))
+    if (
+      session.mode === 'stopped' &&
+      /стоп-слово|лимит отправок|TASK_COMPLETED/i.test(session.reason || '')
+    )
       return 'complete';
     return session.mode;
   }
@@ -86,7 +89,13 @@
       !permission ||
       !ids.some((tab) => ['ready', 'stopped', 'complete'].includes(mode(tab)));
     $('#pause-selected').disabled = busy || !ids.some((tab) => mode(tab) === 'running');
-    $('#resume-selected').disabled = busy || !ids.some((tab) => mode(tab) === 'paused');
+    $('#resume-selected').disabled =
+      busy ||
+      !ids.some(
+        (tab) =>
+          mode(tab) === 'paused' &&
+          (!data.sessions[tab.id]?.smartHold || data.sessions[tab.id]?.canResume),
+      );
     $('#stop-selected').disabled =
       busy || !ids.some((tab) => activeMode(mode(tab)) || mode(tab) === 'queued');
     $('#stop-all').disabled =
@@ -174,7 +183,11 @@
       true,
     );
     primary.disabled =
-      busy || state === 'queued' || state === 'starting' || (!permission && !activeMode(state));
+      busy ||
+      state === 'queued' ||
+      state === 'starting' ||
+      (!permission && !activeMode(state)) ||
+      Boolean(state === 'paused' && session?.smartHold && !session.canResume);
     const stop = button('Стоп', () => action('STOP', [tab.id]));
     stop.disabled = busy || (!activeMode(state) && state !== 'queued');
     footer.append(
