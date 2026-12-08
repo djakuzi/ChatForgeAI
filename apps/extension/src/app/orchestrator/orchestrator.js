@@ -447,6 +447,19 @@
   }
 
   $('#dashboard').addEventListener('click', () => (location.href = 'dashboard.html'));
+  const projectOverflow = document.querySelector('.project-overflow');
+  projectOverflow.addEventListener('click', (event) => {
+    if (event.target.closest('#delete-project')) projectOverflow.open = false;
+  });
+  document.addEventListener('click', (event) => {
+    if (!projectOverflow.contains(event.target)) projectOverflow.open = false;
+  });
+  projectOverflow.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && projectOverflow.open) {
+      projectOverflow.open = false;
+      projectOverflow.querySelector('summary').focus();
+    }
+  });
   $('#refresh').addEventListener('click', () => run(refresh));
   $('#new-project').addEventListener('click', () => run(() => openEditor()));
   $('#edit-project').addEventListener('click', () => run(() => openEditor(project())));

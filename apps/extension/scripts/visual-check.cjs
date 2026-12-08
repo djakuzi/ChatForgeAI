@@ -298,6 +298,16 @@ async function capture(client, folder, prefix, page, state, theme, width, height
     );
   }
   if (prefix === 'after' && page === 'options' && state === 'ready') {
+    assert.equal(
+      await evaluate(client, "document.querySelector('.workspace-nav [aria-current=page]').textContent.trim()"),
+      'Настройки',
+    );
+    await evaluate(client, "document.querySelector('.settings-nav a[href=\"#diagnostics-title\"]').click()");
+    await until(
+      () => evaluate(client, "document.querySelector('.advanced').open && document.querySelector('.settings-nav [aria-current=location]').hash === '#diagnostics-title'"),
+      'settings subsection navigation',
+    );
+    await evaluate(client, "document.querySelector('.settings-nav a[href=\"#appearance-title\"]').click()");
     await verifyThemeControls(client, theme);
   }
   if (page === 'dashboard' && state === 'ready') {

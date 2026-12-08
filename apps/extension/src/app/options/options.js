@@ -119,4 +119,22 @@ document.querySelector('#reset').addEventListener('click', () => {
     'inline',
   );
 });
+const settingsLinks = [...document.querySelectorAll('.settings-nav a')];
+function syncSettingsNavigation() {
+  const active = settingsLinks.find((link) => link.hash === location.hash) || settingsLinks[0];
+  for (const link of settingsLinks) {
+    if (link === active) link.setAttribute('aria-current', 'location');
+    else link.removeAttribute('aria-current');
+  }
+  if (active.hash === '#diagnostics-title') {
+    document.querySelector('.advanced').open = true;
+  }
+}
+for (const link of settingsLinks) {
+  link.addEventListener('click', () => {
+    if (link.hash === '#diagnostics-title') document.querySelector('.advanced').open = true;
+  });
+}
+window.addEventListener('hashchange', syncSettingsNavigation);
+syncSettingsNavigation();
 load();

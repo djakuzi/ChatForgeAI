@@ -237,9 +237,9 @@ body.popup {
 .disclosures summary {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: var(--space-2);
   min-height: 38px;
-  padding: 7px 4px;
+  padding: var(--space-2) var(--space-1);
   border-radius: 4px;
   font-weight: 500;
   font-size: 13px;
@@ -271,7 +271,7 @@ body.popup {
   list-style: none;
 }
 .checks li {
-  padding: 6px 4px;
+  padding: var(--space-2) var(--space-1);
 }
 .check-row {
   display: flex;
@@ -314,9 +314,9 @@ body.popup {
 }
 .log-toolbar {
   display: flex;
-  gap: 6px;
+  gap: var(--space-2);
   align-items: center;
-  padding: 4px 0 8px;
+  padding: var(--space-2) 0 var(--space-3);
 }
 .log-toolbar select {
   min-width: 0;
@@ -341,8 +341,8 @@ body.popup {
   display: grid;
   grid-template-columns: 56px 14px minmax(0, 1fr);
   align-items: baseline;
-  gap: 6px;
-  padding: 6px 2px;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-1);
   border-bottom: 1px solid var(--line);
   font-size: 13px;
   overflow-wrap: anywhere;
@@ -437,7 +437,7 @@ body.popup {
 }
 .popup-scroll::-webkit-scrollbar-thumb {
   border: 2px solid transparent;
-  border-radius: 12px;
+  border-radius: 6px;
   background: var(--subtle);
   background-clip: padding-box;
 }

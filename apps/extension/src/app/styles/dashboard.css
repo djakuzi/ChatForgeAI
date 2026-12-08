@@ -258,8 +258,8 @@
   width: min(100% - 48px, 1440px);
   margin: 24px auto 40px;
   display: grid;
-  grid-template-columns: 196px minmax(0, 1fr);
-  gap: 32px;
+  grid-template-columns: 224px minmax(0, 1fr);
+  gap: var(--space-6);
   align-items: start;
 }
 .workspace-sidebar {
@@ -269,8 +269,8 @@
   min-height: calc(100dvh - 48px);
   display: grid;
   align-content: start;
-  gap: 24px;
-  padding-right: 16px;
+  gap: var(--space-5);
+  padding-right: var(--space-4);
   border-right: 1px solid var(--line);
 }
 .workspace-sidebar .settings-brand {
@@ -282,7 +282,7 @@
 }
 .workspace-nav {
   display: grid;
-  gap: 4px;
+  gap: var(--space-1);
 }
 .workspace-nav a,
 .workspace-nav .button,
@@ -308,7 +308,7 @@
   color: var(--text);
 }
 .workspace-nav [aria-current='page'] {
-  background: var(--panel);
+  background: var(--accent-soft);
   color: var(--text);
   font-weight: 650;
 }
@@ -327,7 +327,7 @@
   border: 0;
   border-top: 1px solid var(--line);
   border-radius: 0;
-  padding: 20px 0;
+  padding: var(--space-5) 0;
   margin: 0;
 }
 .workspace-content .manager-panel h2 {
@@ -356,8 +356,8 @@
   font-size: 24px;
 }
 .workspace-content .manager-toolbar {
-  padding: 8px 0;
-  margin: 12px 0;
+  padding: var(--space-3) 0;
+  margin: var(--space-4) 0;
   background: transparent;
   border-bottom: 1px solid var(--line);
   border-radius: 0;
@@ -369,9 +369,9 @@
 .workspace-content .chat-card {
   display: grid;
   grid-template-columns: minmax(160px, 1fr) minmax(140px, 0.65fr);
-  gap: 4px 24px;
+  gap: var(--space-2) var(--space-5);
   align-items: center;
-  padding: 16px 8px;
+  padding: var(--space-4) var(--space-2);
   background: transparent;
   border: 0;
   border-bottom: 1px solid var(--line);
@@ -472,7 +472,7 @@
 @media (min-width: 1180px) {
   .workspace-content .chat-card {
     grid-template-columns: minmax(0, 1.2fr) minmax(130px, 0.8fr) minmax(0, 1.1fr);
-    gap: 4px 20px;
+    gap: var(--space-2) var(--space-5);
     grid-template-areas:
       'heading heading actions'
       'detail count actions'

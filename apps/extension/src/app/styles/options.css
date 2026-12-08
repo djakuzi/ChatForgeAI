@@ -1,14 +1,7 @@
 :root {
-  scroll-padding: 20px 0 100px;
+  scroll-padding: 24px 0 112px;
 }
 
-.settings-shell {
-  width: min(100% - 48px, 1060px);
-  margin: 24px auto 24px;
-}
-.settings-header {
-  margin-bottom: 20px;
-}
 .settings-brand {
   display: flex;
   align-items: center;
@@ -17,58 +10,47 @@
 .settings-brand img {
   border-radius: var(--radius-icon);
 }
-.settings-header h1 {
-  font-size: 24px;
-  line-height: 1.2;
-  letter-spacing: -0.035em;
+.settings-content {
+  max-width: 860px;
 }
-.version-label {
-  color: var(--muted);
-  font-size: 14px;
+.settings-content .manager-header {
+  margin-bottom: var(--space-5);
 }
-.settings-header > p:last-child {
-  margin-top: 14px;
-  color: var(--muted);
-}
-.settings-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 20px;
+.workspace-nav-group {
+  min-width: 0;
 }
 .settings-nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  align-self: start;
+  display: grid;
+  gap: var(--space-1);
+  margin: var(--space-2) 0 var(--space-3) var(--space-4);
+  padding-left: var(--space-2);
+  border-left: 1px solid var(--line);
 }
-.settings-nav a {
-  display: block;
-  padding: 8px 11px;
-  border-radius: var(--radius-control);
-  color: var(--muted);
-  text-decoration: none;
-  font-size: 14px;
-  font-weight: 600;
+.workspace-nav .settings-nav a {
+  min-height: 32px;
+  font-size: 13px;
+  font-weight: 400;
+  padding: var(--space-1) var(--space-2);
 }
-.settings-nav a:hover,
-.settings-nav a:focus-visible {
-  color: var(--accent);
+.workspace-nav .settings-nav [aria-current='location'] {
   background: var(--accent-soft);
+  color: var(--text);
+  font-weight: 600;
 }
 #settings {
   min-width: 0;
 }
 .settings-section,
 .advanced {
-  margin-bottom: 16px;
-  padding: 20px 0;
+  margin-bottom: var(--space-4);
+  padding: var(--space-5) 0;
   border: 0;
   border-top: 1px solid var(--line);
   border-radius: 0;
   background: transparent;
 }
 .section-intro {
-  margin-bottom: 20px;
+  margin-bottom: var(--space-5);
 }
 .section-intro h2 {
   font-size: 17px;
@@ -87,7 +69,7 @@
 }
 .field {
   min-width: 0;
-  margin-top: 16px;
+  margin-top: var(--space-4);
 }
 .field label,
 .theme-picker legend {
@@ -141,7 +123,7 @@
 .field-row {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
+  gap: var(--space-4);
 }
 .check {
   display: flex;
@@ -289,7 +271,7 @@
   position: sticky;
   bottom: 0;
   z-index: 1;
-  padding: 14px 0;
+  padding: var(--space-4) 0;
   border-top: 1px solid var(--line);
   background: var(--page);
 }
@@ -301,22 +283,25 @@
 #notice:empty {
   display: none;
 }
-@media (min-width: 900px) {
-  .settings-layout {
-    grid-template-columns: 190px minmax(0, 1fr);
-    gap: 24px;
+@media (max-width: 900px) {
+  .workspace-nav-group {
+    display: contents;
   }
   .settings-nav {
-    display: grid;
-    position: sticky;
-    top: 24px;
+    flex-basis: 100%;
+    order: 1;
+    display: flex;
+    flex-wrap: wrap;
+    margin: var(--space-1) 0 0;
+    padding: var(--space-2) 0 0;
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
+  .workspace-nav .settings-nav a {
+    width: auto;
   }
 }
 @media (max-width: 480px) {
-  .settings-shell {
-    width: calc(100% - 24px);
-    margin-top: 24px;
-  }
   .settings-section {
     padding: 16px 0;
   }
@@ -335,15 +320,6 @@
   }
 }
 
-.settings-nav {
-  padding-right: 12px;
-}
-.settings-nav a {
-  font-weight: 500;
-}
-.settings-footer {
-  padding: 12px 0;
-}
 .field > span {
   display: block;
   margin-bottom: 6px;
