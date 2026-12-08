@@ -85,8 +85,7 @@ function orchestratorValidateFlow(workflow, start) {
     if (node.kind === 'developer') phase = 0;
     if (node.kind === 'reviewer' && phase === 0)
       throw Error('Review must follow a development revision');
-    if (node.kind === 'release' && phase !== 2)
-      throw Error('Release must follow review approval');
+    if (node.kind === 'release' && phase !== 2) throw Error('Release must follow review approval');
     const key = id + ':' + phase;
     if (states.has(key)) return key;
     reached.add(id);
