@@ -248,6 +248,31 @@ module.exports = async function checkOrchestrator(browser, origin, output) {
     assert.equal(localRecovery.source, 'operator');
     assert.equal(localRecovery.original, 'Second task');
     assert.equal(localRecovery.output, 'Access restored; previous action checked');
+    const copied = await page.evaluate(async () => {
+      const nav = globalThis.navigator;
+      const descriptor = Object.getOwnPropertyDescriptor(nav, 'clipboard');
+      let captured;
+      Object.defineProperty(nav, 'clipboard', {
+        configurable: true,
+        value: { writeText: async (value) => (captured = value) },
+      });
+      try {
+        document.querySelector('#copy-artifact').click();
+        for (let i = 0; i < 50 && captured === undefined; i++) {
+          await new Promise((resolve) => setTimeout(resolve, 10));
+        }
+        return {
+          captured,
+          readOnly: document.querySelector('#artifact-output').readOnly,
+        };
+      } finally {
+        if (descriptor) Object.defineProperty(nav, 'clipboard', descriptor);
+        else delete nav.clipboard;
+      }
+    });
+    assert.equal(copied.captured, localRecovery.output);
+    assert.equal(copied.readOnly, true);
+    console.log('ORCHESTRATOR_ARTIFACT_COPY ' + JSON.stringify(copied));
 
     const exported = await page.evaluate(async () => {
       const originalCreate = URL.createObjectURL;
