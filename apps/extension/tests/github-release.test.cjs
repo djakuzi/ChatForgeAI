@@ -99,7 +99,8 @@ test('old releases and unsafe repository or tag paths are rejected', async () =>
   );
 });
 
-const workflowPath = '/actions/workflows/verify.yml/runs?head_sha=' + sha + '&event=push&per_page=100';
+const workflowPath =
+  '/actions/workflows/verify.yml/runs?head_sha=' + sha + '&event=push&per_page=100';
 const ciTask = { ...task, config: { ...task.config, githubWorkflows: ['verify.yml'] } };
 const passedRun = {
   head_sha: sha,

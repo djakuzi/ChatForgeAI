@@ -301,6 +301,7 @@ module.exports = async function checkOrchestrator(browser, origin, output) {
           name: 'GitHub fixture',
           projectRoute: '/g/github-fixture',
           githubRepo: 'owner/repo',
+          githubWorkflows: ['verify.yml'],
           confirmedMembership: true,
           workflow: template.workflow.map((node) => ({
             ...node,
@@ -337,6 +338,7 @@ module.exports = async function checkOrchestrator(browser, origin, output) {
           manualRejected = true;
         }
         let matches = false;
+        let ciPassed = false;
         globalThis.fetch = async (url) => {
           if (url.endsWith('/releases/tags/v1.0.0'))
             return {
@@ -355,6 +357,24 @@ module.exports = async function checkOrchestrator(browser, origin, output) {
                 object: { type: 'commit', sha: matches ? sha : 'b'.repeat(40) },
               }),
             };
+          if (url.includes('/actions/workflows/verify.yml/runs?head_sha=' + sha))
+            return {
+              ok: true,
+              json: async () => ({
+                total_count: 1,
+                workflow_runs: [
+                  {
+                    head_sha: sha,
+                    event: 'push',
+                    run_number: 1,
+                    id: 123,
+                    run_attempt: 1,
+                    status: 'completed',
+                    conclusion: ciPassed ? 'success' : 'failure',
+                  },
+                ],
+              }),
+            };
           throw Error('Unexpected request');
         };
         let wrongRejected = false;
@@ -366,10 +386,23 @@ module.exports = async function checkOrchestrator(browser, origin, output) {
         const blocked = (await store.task(task.id)).state;
         const queued = (await store.task('github-second')).state;
         matches = true;
+        let ciRejected = false;
+        try {
+          await store.verifyGitHub(task.id, task.step);
+        } catch {
+          ciRejected = true;
+        }
+        const ciBlocked = (await store.task(task.id)).state;
+        const ciQueued = (await store.task('github-second')).state;
+        ciPassed = true;
         const verified = await store.verifyGitHub(task.id, task.step);
         return {
           manualRejected,
           wrongRejected,
+          ciRejected,
+          ciBlocked,
+          ciQueued,
+          ciRun: verified.verification.checks[0].runId,
           blocked,
           queued,
           final: verified.state,
@@ -383,6 +416,10 @@ module.exports = async function checkOrchestrator(browser, origin, output) {
     });
     assert.equal(github.manualRejected, true);
     assert.equal(github.wrongRejected, true);
+    assert.equal(github.ciRejected, true);
+    assert.equal(github.ciBlocked, 'awaiting_verification');
+    assert.equal(github.ciQueued, 'queued');
+    assert.equal(github.ciRun, 123);
     assert.equal(github.blocked, 'awaiting_verification');
     assert.equal(github.queued, 'queued');
     assert.equal(github.final, 'completed');
