@@ -33,6 +33,7 @@
   let autoRunning = false;
   let autoStop = false;
   let autoPort = null;
+  let abortAutoResponse = null;
   const autoLock = 'auto-continue-orchestrator-run';
 
   function element(tag, text, className) {
@@ -536,13 +537,18 @@
       function finish(error, response) {
         if (finished) return;
         finished = true;
-        if (autoPort === port) autoPort = null;
+        if (autoPort === port) {
+          autoPort = null;
+          abortAutoResponse = null;
+        }
         try {
           port.disconnect();
         } catch {}
         if (error) reject(error);
         else resolve(response);
       }
+      abortAutoResponse = () =>
+        finish(Error('Передача остановлена. Проверьте уже отправленный запрос в чате.'));
       port.onDisconnect.addListener(() =>
         finish(Error('Связь с чатом прервана. Проверьте отправку вручную.')),
       );
@@ -585,13 +591,14 @@
           ensureAutoRunning();
           const next = await store.accept(id, raw, token);
           raw = '';
-          if (next.state === 'awaiting_verification' && next.config.githubRepo)
+          if (!autoStop && next.state === 'awaiting_verification' && next.config.githubRepo)
             await store.verifyGitHub(id, next.step);
         } finally {
           await store.finishAutoTurn(id, token);
         }
         await refresh();
       }
+      if (!autoStop) notice('Автоматическая цепочка завершила доступные шаги.');
     } finally {
       autoRunning = false;
       autoPort?.disconnect();
@@ -621,7 +628,7 @@
   );
   $('#auto-stop').addEventListener('click', () => {
     autoStop = true;
-    autoPort?.disconnect();
+    abortAutoResponse?.();
     notice('Остановка цепочки. Уже отправленный запрос не отменяется.');
   });
   $('#auto-recover').addEventListener('click', () =>

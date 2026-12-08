@@ -321,6 +321,150 @@ module.exports = async function checkDraftTransport(dist) {
     assert.equal(lifecycle.nextAgent, 'manager');
     assert.equal(lifecycle.nextArtifacts, 0);
     console.log('ORCHESTRATOR_LIFECYCLE_UI ' + JSON.stringify(lifecycle));
+
+    // Run the automatic handoff against isolated browser fixtures, not a live service.
+    const autoSteps = [
+      ['manager', 'COMPLETE'],
+      ['planner', 'COMPLETE'],
+      ['developer', 'IN_PROGRESS'],
+      ['developer', 'COMPLETE', 'first-revision'],
+      ['reviewer', 'CHANGES_REQUIRED'],
+      ['developer', 'COMPLETE', 'fixed-revision'],
+      ['reviewer', 'APPROVED', 'fixed-revision'],
+      ['release', 'RELEASED', 'fixed-revision'],
+    ];
+    const autoChats = [];
+    for (const agent of ['manager', 'planner', 'developer', 'reviewer', 'release']) {
+      const fixture = await browser.newPage();
+      const id = 'auto-e2e-' + agent;
+      const url = 'https://chatgpt.com/c/' + id;
+      await fixture.setRequestInterception(true);
+      fixture.on('request', (request) => {
+        if (request.url() === url && request.isNavigationRequest())
+          return request.respond({
+            status: 200,
+            contentType: 'text/html',
+            body: '<!doctype html><section data-chatgpt-conversation-selection-target="' +
+              id +
+              '"><article data-turn-key="old" data-talvt-turn-state="complete">Old turn</article></section>' +
+              '<div data-map-composer-conversation="' +
+              id +
+              '"><form data-chatgpt-composer><div data-composer-markdown contenteditable="true" style="min-height:80px"></div><button type="submit">Send</button></form></div>',
+          });
+        return request.abort();
+      });
+      await fixture.goto(url);
+      await fixture.evaluate((steps, role) => {
+        const form = document.querySelector('form');
+        const editor = document.querySelector('[data-composer-markdown]');
+        const thread = document.querySelector('[data-chatgpt-conversation-selection-target]');
+        document.body.dataset.submits = '0';
+        form.addEventListener('submit', (event) => {
+          event.preventDefault();
+          const prompt = editor.innerText;
+          const envelope = JSON.parse(
+            prompt.split('\n').find((line) => line.startsWith('{"version":1,')),
+          );
+          const expected = steps[envelope.step - 1];
+          if (expected?.[0] !== role) throw Error('Wrong agent dispatch');
+          if (envelope.step > 1 && !prompt.includes('Fixture output ' + (envelope.step - 1)))
+            throw Error('Missing handoff context');
+          document.body.dataset.submits = String(Number(document.body.dataset.submits) + 1);
+          editor.textContent = '';
+          const turn = document.createElement('article');
+          turn.dataset.turnKey = 'step-' + envelope.step;
+          turn.setAttribute('data-talvt-turn-state', 'in_progress');
+          thread.append(turn);
+          setTimeout(() => {
+            const body = document.createElement('div');
+            body.setAttribute('data-final-response', '');
+            body.setAttribute('data-response-body', '');
+            const pre = document.createElement('pre');
+            const code = document.createElement('code');
+            code.textContent = JSON.stringify({
+              ...envelope,
+              status: expected[1],
+              output: 'Fixture output ' + envelope.step,
+              ...(expected[2] ? { revision: expected[2] } : {}),
+            });
+            pre.append(code);
+            body.append(pre);
+            turn.append(body);
+            turn.setAttribute('data-talvt-turn-state', 'complete');
+          }, 200);
+        });
+      }, autoSteps, agent);
+      autoChats.push(fixture);
+    }
+    await ui.evaluate(async () => {
+      const store = await openOrchestratorStore();
+      try {
+        const project = await store.saveProject({
+          id: 'auto-e2e',
+          name: 'Automatic transport fixture',
+          projectRoute: '/g/auto-e2e',
+          context: 'Fixture only',
+          confirmedMembership: true,
+          workflow: orchestratorDefaultWorkflow().map((node) => ({
+            ...node,
+            chatUrl: 'https://chatgpt.com/c/auto-e2e-' + node.id,
+          })),
+        });
+        await store.enqueue(project.id, 'auto-e2e-task', 'Run the automatic chain');
+      } finally {
+        store.close();
+      }
+    });
+    await ui.bringToFront();
+    await ui.click('#refresh');
+    await ui.waitForFunction(() =>
+      Array.from(document.querySelectorAll('#project-select option')).some(
+        (option) => option.value === 'auto-e2e',
+      ),
+    );
+    await ui.select('#project-select', 'auto-e2e');
+    await ui.waitForFunction(
+      () =>
+        document.querySelector('#original-task').textContent === 'Run the automatic chain' &&
+        document.querySelector('main').getAttribute('aria-busy') === 'false',
+    );
+    ui.on('dialog', (dialog) => dialog.accept());
+    await ui.click('#auto-run');
+    await ui.waitForFunction(
+      () =>
+        !document.querySelector('#verification-form').hidden &&
+        document.querySelector('main').getAttribute('aria-busy') === 'false',
+      { timeout: 90000, polling: 300 },
+    );
+    const automatic = await ui.evaluate(async () => {
+      const store = await openOrchestratorStore();
+      try {
+        const task = await store.task('auto-e2e-task');
+        return {
+          state: task.state,
+          step: task.step,
+          reviews: task.reviews,
+          revision: task.approvedRevision,
+          statuses: task.artifacts.map((artifact) => artifact.status),
+          active: task.autoTurn.active,
+        };
+      } finally {
+        store.close();
+      }
+    });
+    assert.equal(automatic.state, 'awaiting_verification');
+    assert.equal(automatic.step, 9);
+    assert.equal(automatic.reviews, 1);
+    assert.equal(automatic.revision, 'fixed-revision');
+    assert.equal(automatic.active, false);
+    assert.deepEqual(automatic.statuses, autoSteps.map((step) => step[1]));
+    const counts = await Promise.all(
+      autoChats.map((fixture) =>
+        fixture.evaluate(() => Number(document.body.dataset.submits)),
+      ),
+    );
+    assert.deepEqual(counts, [1, 1, 3, 2, 1]);
+    console.log('ORCHESTRATOR_AUTO_TRANSPORT ' + JSON.stringify({ automatic, counts }));
   } finally {
     if (browser) await browser.close();
     fs.rmSync(temp, { recursive: true, force: true });

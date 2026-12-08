@@ -149,8 +149,12 @@
     )
       return;
     let cancelled = false;
+    let disconnected = false;
     let started = false;
-    port.onDisconnect.addListener(() => (cancelled = true));
+    port.onDisconnect.addListener(() => {
+      cancelled = true;
+      disconnected = true;
+    });
     port.onMessage.addListener(async (message) => {
       if (started) return;
       started = true;
@@ -288,7 +292,8 @@
             throw Error('Отправка не подтверждена. Не повторяйте её без проверки.');
           if (turnKey && ctx.key === turnKey && ctx.state === 'complete' && !ctx.busy) {
             const code = all(ctx.turn, S.body).flatMap((body) => all(body, 'pre code'));
-            const response = code.length === 1 ? code[0].innerText.trim() : readFinalResponse(ctx.turn);
+            const response =
+              code.length === 1 ? code[0].innerText.trim() : readFinalResponse(ctx.turn);
             if (response !== stable) {
               stable = response;
               stableAt = Date.now();
@@ -304,7 +309,7 @@
         }
         throw Error('Истёк лимит ожидания ответа. Проверьте чат вручную.');
       } catch (error) {
-        if (!cancelled) {
+        if (!disconnected) {
           try {
             port.postMessage({ ok: false, reason: error.message });
           } catch {}
