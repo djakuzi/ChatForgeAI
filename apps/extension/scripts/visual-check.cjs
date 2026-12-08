@@ -308,7 +308,10 @@ async function capture(client, folder, prefix, page, state, theme, width, height
       true,
     );
     await evaluate(client, "document.querySelector('#review-ack').click()");
-    assert.equal(await evaluate(client, "document.querySelector('#review-confirm').disabled"), false);
+    assert.equal(
+      await evaluate(client, "document.querySelector('#review-confirm').disabled"),
+      false,
+    );
     await evaluate(client, "document.querySelector('#review-confirm').click()");
     await until(
       () =>
