@@ -334,16 +334,57 @@
       ctx.key,
     );
   }
-  async function smartJournal(type, own, ctx, id) {
+  async function smartJournal(type, own, ctx, id, extra = {}) {
     try {
       return await chrome.runtime.sendMessage({
         type,
         token: own,
         key: keyFor(ctx.route),
         ...(id ? { attemptId: id, turnKey: ctx.key } : {}),
+        ...extra,
       });
     } catch {
       return { ok: false, reason: 'Smart Task: журнал отправки недоступен.' };
+    }
+  }
+  async function reviewSmartAttempt(message) {
+    if (mode !== 'stopped' || draftLease || message.acknowledged !== true)
+      return { ok: false, reason: 'Smart Task: остановите запуск и подтвердите ручную проверку.' };
+    const before = context();
+    if (!durableSmartRoute(before) || before.route.path !== message.expectedRoute)
+      return { ok: false, reason: 'Smart Task: не удалось подтвердить текущий чат.' };
+    const own = crypto.randomUUID();
+    draftLease = own;
+    try {
+      const lease = await chrome.runtime.sendMessage({
+        type: 'LOCK_ACQUIRE',
+        key: keyFor(before.route),
+        token: own,
+      });
+      if (!lease?.ok) return { ok: false, reason: lease?.reason };
+      const fresh = context();
+      if (
+        !durableSmartRoute(fresh) ||
+        !sameTurn(before, fresh) ||
+        fresh.state !== 'complete' ||
+        blocked(fresh) ||
+        fresh.busy
+      )
+        return { ok: false, reason: 'Smart Task: чат изменился или требует внимания.' };
+      const result = await smartJournal('SMART_ATTEMPT_REVIEW', own, fresh, null, {
+        acknowledged: true,
+      });
+      if (result?.ok && sameTurn(fresh, context())) {
+        attemptUncertain = false;
+        reason = 'Smart Task: попытка проверена вручную. Повтор того же хода запрещён.';
+        report();
+      }
+      return result;
+    } catch {
+      return { ok: false, reason: 'Smart Task: не удалось завершить ручную проверку.' };
+    } finally {
+      if (draftLease === own) draftLease = null;
+      releaseLease(own);
     }
   }
   function releaseAttempt() {
@@ -1078,6 +1119,14 @@
       prepareDraft(m).then(respond, () =>
         respond({ ok: false, reason: 'Не удалось проверить чат. Проверьте поле ввода вручную.' }),
       );
+      return true;
+    }
+    if (m?.type === 'SMART_REVIEW_ATTEMPT') {
+      if (_sender.id !== chrome.runtime.id || _sender.url !== chrome.runtime.getURL('popup.html')) {
+        respond({ ok: false, reason: 'Недопустимый источник команды.' });
+        return;
+      }
+      reviewSmartAttempt(m).then(respond);
       return true;
     }
     if (m?.type === 'SESSION_STATUS') {
