@@ -40,6 +40,13 @@ const popupFixture = [
   "document.documentElement.dataset.previewReady = 'true';",
 ].join('\n');
 
+const smartPopupFixture = [
+  "globalThis.smartPopup = { calls: [], stored: { settings: DEFAULTS, chatProfiles: {}, smartAttempts: {'chat:test':{state:'reserved',attemptId:'review-1'}} }, status: {mode:'stopped',phase:'Остановлено',reason:'Запуск ещё не выполнялся',route:'/c/test',iterations:0,maxIterations:20,checks:[],logs:[],settings:DEFAULTS} };",
+  'const mock = globalThis.smartPopup;',
+  "Object.assign(chrome, {storage:{local:{get:async()=>mock.stored},session:{get:async()=>({})},onChanged:{addListener(){}}},scripting:{executeScript:async()=>{}},tabs:{query:async()=>[{id:1,url:'https://chatgpt.com/c/test'}],sendMessage:async(id,message)=>{mock.calls.push(message);if(message.type==='SMART_REVIEW_ATTEMPT'){if(message.expectedRoute!=='/c/test'||message.expectedAttemptId!=='review-1'||message.acknowledged!==true)throw Error('Incorrect review');mock.stored.smartAttempts['chat:test'].state='reviewed';mock.status.reason='Smart Task: попытка проверена вручную.';return {ok:true};}if(message.type==='START'){mock.status={...mock.status,mode:'running',reason:null,phase:'Smart Task: ожидание события',settings:message.settings,smartWaiting:{dueAt:Date.now()+120000,check:1,limit:5}};}return mock.status;}}});",
+  "window.addEventListener('load',async()=>{while(document.querySelector('#run-mode').disabled)await new Promise(r=>setTimeout(r,10));document.documentElement.dataset.previewReady='true';});",
+].join('\n');
+
 const optionsFixture = [
   'chrome.storage = { local: { get: async () => ({ settings: DEFAULTS }), set: async (value) => { globalThis.previewSaved = value.settings; } } };',
   "window.addEventListener('load', () => {",
@@ -67,7 +74,18 @@ function prepare(source, name) {
   fs.cpSync(source, target, { recursive: true });
   const popup = path.join(target, 'popup.html');
   const options = path.join(target, 'options.html');
-  fs.writeFileSync(popup, fs.readFileSync(popup, 'utf8').replace('popup.js', 'fixture-popup.js'));
+  const popupHtml = fs.readFileSync(popup, 'utf8');
+  fs.writeFileSync(popup, popupHtml.replace('popup.js', 'fixture-popup.js'));
+  if (name === 'after') {
+    fs.writeFileSync(
+      path.join(target, 'smart-popup.html'),
+      popupHtml.replace(
+        '<script src="popup.js"></script>',
+        '<script src="fixture-smart-popup.js"></script><script src="popup.js"></script>',
+      ),
+    );
+    fs.writeFileSync(path.join(target, 'fixture-smart-popup.js'), smartPopupFixture);
+  }
   fs.writeFileSync(
     options,
     fs
@@ -152,7 +170,9 @@ async function capture(client, folder, prefix, page, state, theme, width, height
   await client.send('Emulation.setEmulatedMedia', {
     features: [{ name: 'prefers-color-scheme', value: theme }],
   });
-  const url = pathToFileURL(path.join(folder, page + '.html'));
+  const url = pathToFileURL(
+    path.join(folder, state === 'smart-controls' ? 'smart-popup.html' : page + '.html'),
+  );
   url.searchParams.set('state', state);
   await client.send('Page.navigate', { url: url.href });
   await until(
@@ -275,6 +295,53 @@ async function capture(client, folder, prefix, page, state, theme, width, height
   const name = [prefix, page, state, theme, ...suffix].join('-') + '.png';
   fs.writeFileSync(path.join(output, name), Buffer.from(screenshot.data, 'base64'));
   console.log(name);
+  if (page === 'popup' && state === 'smart-controls') {
+    await evaluate(
+      client,
+      "document.querySelector('#run-mode').value='smart';document.querySelector('#run-mode').dispatchEvent(new Event('change'))",
+    );
+    assert.equal(
+      await evaluate(
+        client,
+        "!document.querySelector('#review-attempt').hidden && document.querySelector('#start').disabled && document.querySelector('#review-confirm').disabled",
+      ),
+      true,
+    );
+    await evaluate(client, "document.querySelector('#review-ack').click()");
+    assert.equal(await evaluate(client, "document.querySelector('#review-confirm').disabled"), false);
+    await evaluate(client, "document.querySelector('#review-confirm').click()");
+    await until(
+      () =>
+        evaluate(
+          client,
+          "document.querySelector('#review-attempt').hidden && !document.querySelector('#start').disabled",
+        ),
+      'manual review complete',
+    );
+    assert.equal(await evaluate(client, "smartPopup.calls.filter(m=>m.type==='START').length"), 0);
+    await evaluate(client, "document.querySelector('#start').click()");
+    await until(
+      () => evaluate(client, "document.querySelector('#phase').textContent==='Ожидание события'"),
+      'Smart Task waiting state',
+    );
+    assert.equal(
+      await evaluate(
+        client,
+        "document.querySelector('#run-mode').disabled && document.querySelector('#run-mode').value==='smart' && document.querySelector('#reason').textContent.includes('1 из 5') && smartPopup.calls.some(m=>m.type==='START'&&m.settings.automationMode==='smart'&&m.expectedRoute==='/c/test') && smartPopup.stored.settings.automationMode==='classic'",
+      ),
+      true,
+    );
+    const waitImage = await client.send('Page.captureScreenshot', { format: 'png' });
+    fs.writeFileSync(
+      path.join(output, [prefix, page, 'smart-waiting', theme].join('-') + '.png'),
+      Buffer.from(waitImage.data, 'base64'),
+    );
+    await evaluate(
+      client,
+      "smartPopup.status={...smartPopup.status,route:'/c/another',mode:'stopped',smartWaiting:null,settings:DEFAULTS};update()",
+    );
+    assert.equal(await evaluate(client, "document.querySelector('#run-mode').value"), 'classic');
+  }
   if (
     page === 'popup' &&
     prefix === 'after' &&
@@ -597,6 +664,18 @@ async function main() {
       for (const theme of ['light', 'dark']) {
         for (const state of ['ready', 'running', 'paused', 'error', 'complete', 'details']) {
           await capture(client, build.folder, build.name, 'popup', state, theme, build.width, 600);
+        }
+        if (build.name === 'after') {
+          await capture(
+            client,
+            build.folder,
+            build.name,
+            'popup',
+            'smart-controls',
+            theme,
+            build.width,
+            600,
+          );
         }
         if (build.name === 'after')
           await capture(
