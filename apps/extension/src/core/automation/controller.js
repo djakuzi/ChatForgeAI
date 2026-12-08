@@ -782,7 +782,11 @@
   }
   function advance(ctx, now) {
     if (attempt.phase === 'submitted') {
-      if (ctx.state === 'in_progress' || (ctx.key && ctx.key !== attempt.key) || attempt.confirming) {
+      if (
+        ctx.state === 'in_progress' ||
+        (ctx.key && ctx.key !== attempt.key) ||
+        attempt.confirming
+      ) {
         if (attempt.reserved && !attempt.confirmed) {
           if (now >= attempt.expires) {
             stop('Smart Task: истёк срок сохранения подтверждения отправки.');
