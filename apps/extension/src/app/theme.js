@@ -25,7 +25,16 @@ function renderNoticeCenter() {
 
 function recordUiNotice(text, tone, context) {
   if (!noticeCenter || !text || tone === 'info') return;
-  uiNoticeHistory.unshift({ text, tone, context, time: Date.now() });
+  const time = Date.now();
+  const previous = uiNoticeHistory[0];
+  if (
+    previous?.text === text &&
+    previous.tone === tone &&
+    previous.context === context &&
+    time - previous.time < 2000
+  )
+    return;
+  uiNoticeHistory.unshift({ text, tone, context, time });
   if (uiNoticeHistory.length > 30) uiNoticeHistory.pop();
   unseenNotices = Math.min(30, unseenNotices + 1);
   renderNoticeCenter();
