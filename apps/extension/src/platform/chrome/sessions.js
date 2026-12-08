@@ -75,6 +75,15 @@
       iterations: Number(status.iterations) || 0,
       maxIterations: Number(status.maxIterations) || 0,
       attemptUncertain: Boolean(status.attemptUncertain),
+      ...(status.mode === 'running' && status.smartWaiting
+        ? {
+            smartWaiting: {
+              dueAt: Number(status.smartWaiting.dueAt) || 0,
+              check: Number(status.smartWaiting.check) || 0,
+              limit: Number(status.smartWaiting.limit) || 0,
+            },
+          }
+        : {}),
       ...(status.mode === 'paused' && status.smartHold
         ? { smartHold: true, canResume: Boolean(status.canResume) }
         : {}),
