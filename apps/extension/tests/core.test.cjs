@@ -9,6 +9,8 @@ test('settings validation and last non-empty line matching', () => {
   const c = vm.createContext({});
   vm.runInContext(shared, c);
   assert.equal(vm.runInContext('validateSettings(DEFAULTS)', c), null);
+  assert.equal(vm.runInContext('DEFAULTS.automationMode', c), 'classic');
+  assert.match(vm.runInContext("validateSettings({automationMode:'invalid'})", c), /режим/);
   assert.match(vm.runInContext('validateSettings({...DEFAULTS,maxIterations:0})', c), /Лимит/);
   assert.equal(vm.runInContext("matchesStop('TASK_COMPLETED\\nnot done',DEFAULTS)", c), false);
   assert.equal(
@@ -29,9 +31,18 @@ test('settings validation and last non-empty line matching', () => {
   assert.doesNotThrow(() => vm.runInContext(shared, c)); // repeated injection
 });
 
-function fixture() {
+function fixture(fakeClock = false) {
+  let now = 1000;
+  let timerId = 0;
+  const timers = new Map();
+  class FixtureDate extends Date {
+    static now() {
+      return now;
+    }
+  }
   const runtime = {},
-    events = {};
+    events = {},
+    sent = [];
   let tick,
     state = 'complete',
     body = 'Первый ответ',
@@ -39,7 +50,9 @@ function fixture() {
     key = 'one',
     clicks = 0,
     serial = 0,
-    confirmSend = true;
+    confirmSend = true,
+    sendEnabled = true,
+    markerFormatted = false;
   const sel = { removeAllRanges() {}, addRange() {} };
   const base = { isConnected: true, getClientRects: () => [1], closest: () => null };
   const editor = {
@@ -57,13 +70,14 @@ function fixture() {
   };
   const button = {
     ...base,
-    matches: (s) => s === ':enabled',
+    matches: (s) => s === ':enabled' && sendEnabled,
     closest: () => null,
     click() {
+      sent.push(value);
       clicks++;
       if (confirmSend) {
         state = 'in_progress';
-        key = 'two';
+        key = 'send-' + clicks;
       }
       value = '';
     },
@@ -76,8 +90,18 @@ function fixture() {
     querySelectorAll: (s) =>
       s.includes('data-talvt') ? [] : s.includes('data-final-response') ? [response] : [],
   };
+  const paragraph = {
+    ...base,
+    children: [],
+    closest: () => (markerFormatted ? paragraph : null),
+    get innerText() {
+      return body.trimEnd().split('\n').at(-1);
+    },
+  };
   const response = {
     ...base,
+    matches: () => false,
+    querySelectorAll: (s) => (s === 'p' ? [paragraph] : []),
     get innerText() {
       return body;
     },
@@ -132,7 +156,7 @@ function fixture() {
     AbortController,
     Set,
     Map,
-    Date,
+    Date: fakeClock ? FixtureDate : Date,
     Number,
     Object,
     Array,
@@ -141,8 +165,14 @@ function fixture() {
     RegExp,
     Promise,
     crypto: { randomUUID: () => `token-${++serial}` },
-    setTimeout,
-    clearTimeout,
+    setTimeout: fakeClock
+      ? (fn, delay) => {
+          const id = ++timerId;
+          timers.set(id, { fn, at: now + delay });
+          return id;
+        }
+      : setTimeout,
+    clearTimeout: fakeClock ? (id) => timers.delete(id) : clearTimeout,
     queueMicrotask,
     window: {
       getSelection: () => sel,
@@ -187,6 +217,12 @@ function fixture() {
   }
   return {
     message,
+    advanceTime(ms) {
+      now += ms;
+      for (const [id, timer] of [...timers]) {
+        if (timer.at <= now && timers.delete(id)) timer.fn();
+      }
+    },
     tick: () => {
       const flush = observerTimer;
       observerTimer = null;
@@ -196,8 +232,14 @@ function fixture() {
     setState(v) {
       state = v;
     },
+    setKey(v) {
+      key = v;
+    },
     setBody(v) {
       body = v;
+    },
+    setMarkerFormatted(v) {
+      markerFormatted = v;
     },
     setPath(v) {
       c.location.pathname = v;
@@ -208,9 +250,13 @@ function fixture() {
     setConfirmSend(v) {
       confirmSend = v;
     },
+    setSendEnabled(v) {
+      sendEnabled = v;
+    },
     get clicks() {
       return clicks;
     },
+    sent,
     get value() {
       return value;
     },
@@ -315,6 +361,263 @@ test('does not send an old completed answer on start', async () => {
   await new Promise((r) => setImmediate(r));
   assert.equal(f.clicks, 0);
   await f.message('STOP');
+});
+
+async function settleSmart(f) {
+  // Durable reservation and confirmation each cross a runtime message boundary.
+  for (let i = 0; i < 3; i++) {
+    await new Promise((r) => setImmediate(r));
+    f.tick();
+  }
+}
+
+test('Smart Task sends a single startup prompt through the existing composer', async () => {
+  const f = fixture();
+  f.setBody('Предыдущий ответ\nTASK_COMPLETED');
+  await f.message('START', { automationMode: 'smart', delay: 0 });
+  await settleSmart(f);
+  assert.equal(f.clicks, 1);
+  assert.match(f.sent[0], /^Режим Smart Task v1\./);
+  assert.match(f.sent[0], /TASK_COMPLETED/);
+  assert.match(f.sent[0], /TASK_CONFIRMATION/);
+  assert.equal((await f.message('STATUS')).iterations, 1);
+  await f.message('START', { automationMode: 'smart', delay: 0 });
+  f.tick();
+  assert.equal(f.clicks, 1);
+  f.setBody('Инструкции приняты\nTASK_CONTINUE');
+  f.setState('complete');
+  f.tick();
+  await settleSmart(f);
+  assert.equal(f.clicks, 2);
+  assert.match(f.sent[1], /Продолжай выполнение задачи/);
+  f.setBody('Готово\nTASK_COMPLETED');
+  f.setState('complete');
+  await settleSmart(f);
+  assert.equal((await f.message('STATUS')).mode, 'stopped');
+  assert.equal(f.clicks, 2);
+});
+
+test('Smart Task waits for an active generation before sending startup instructions', async () => {
+  const f = fixture();
+  f.setState('in_progress');
+  await f.message('START', { automationMode: 'smart', delay: 0 });
+  f.tick();
+  assert.equal(f.clicks, 0);
+  f.setState('complete');
+  f.tick();
+  await settleSmart(f);
+  assert.equal(f.clicks, 1);
+  assert.match(f.sent[0], /^Режим Smart Task v1\./);
+  await f.message('STOP');
+});
+
+test('Smart Task startup preserves drafts and rechecks the context after acquiring a lease', async () => {
+  const f = fixture();
+  f.setValue('User draft');
+  assert.equal((await f.message('START', { automationMode: 'smart' })).mode, 'stopped');
+  assert.equal(f.value, 'User draft');
+  assert.equal(f.clicks, 0);
+  f.setValue('');
+  f.setLeaseHandler(async (message) => {
+    if (message.type === 'LOCK_ACQUIRE') f.setValue('New draft');
+    return { ok: true };
+  });
+  assert.equal((await f.message('START', { automationMode: 'smart' })).mode, 'stopped');
+  assert.equal(f.value, 'New draft');
+  assert.equal(f.clicks, 0);
+});
+
+test('Smart Task pause removes only its own unsent instructions and resumes once', async () => {
+  const f = fixture();
+  f.setSendEnabled(false);
+  await f.message('START', { automationMode: 'smart', delay: 0 });
+  assert.match(f.value, /^Режим Smart Task v1\./);
+  assert.equal(f.clicks, 0);
+  assert.equal((await f.message('PAUSE')).mode, 'paused');
+  assert.equal(f.value, '');
+  f.setSendEnabled(true);
+  await f.message('RESUME');
+  await settleSmart(f);
+  assert.equal(f.clicks, 1);
+  await f.message('STOP');
+});
+
+test('Smart Task startup is not replayed after an uncertain submission', async () => {
+  const f = fixture();
+  f.setConfirmSend(false);
+  await f.message('START', { automationMode: 'smart', delay: 0 });
+  await new Promise((r) => setImmediate(r));
+  assert.equal(f.clicks, 1);
+  assert.equal((await f.message('STOP')).attemptUncertain, true);
+  const restarted = await f.message('START', { automationMode: 'smart', delay: 0 });
+  assert.equal(restarted.mode, 'stopped');
+  assert.equal(restarted.attemptUncertain, true);
+  assert.equal(f.clicks, 1);
+});
+
+async function smartResponse(f, body) {
+  f.setBody(body);
+  f.setState('complete');
+  f.tick();
+  await settleSmart(f);
+  return f.message('STATUS');
+}
+
+test('Smart Task requires explicit input and does not approve by resuming', async () => {
+  const f = fixture();
+  await f.message('START', { automationMode: 'smart', delay: 0 });
+  await settleSmart(f);
+  let s = await smartResponse(f, 'Нужно подтверждение\nTASK_CONFIRMATION');
+  assert.equal(s.mode, 'paused');
+  assert.match(s.reason, /подтверждение/);
+  assert.equal((await f.message('RESUME')).mode, 'paused');
+  assert.equal(f.clicks, 1);
+  f.setKey('manual-turn');
+  f.setState('in_progress');
+  f.tick();
+  s = await smartResponse(f, 'Решение принято\nTASK_CONTINUE');
+  assert.equal(s.mode, 'paused');
+  assert.equal(f.clicks, 1);
+  await f.message('RESUME');
+  await settleSmart(f);
+  assert.equal(f.clicks, 2);
+  await f.message('STOP');
+});
+
+test('Smart Task clarifies formatted markers once, then pauses', async () => {
+  const f = fixture();
+  await f.message('START', { automationMode: 'smart', delay: 0 });
+  await settleSmart(f);
+  f.setMarkerFormatted(true);
+  await smartResponse(f, 'TASK_COMPLETED');
+  assert.equal(f.clicks, 2);
+  assert.match(f.sent[1], /Уточни фактическое состояние/);
+  const s = await smartResponse(f, 'TASK_COMPLETED');
+  assert.equal(s.mode, 'paused');
+  assert.match(s.reason, /уточнить статус/);
+  assert.equal(f.clicks, 2);
+  await f.message('STOP');
+});
+
+test('Smart Task recovers only twice and never sends after a blocked status', async () => {
+  const f = fixture();
+  await f.message('START', { automationMode: 'smart', delay: 0 });
+  await settleSmart(f);
+  for (let i = 0; i < 2; i++) {
+    await smartResponse(f, 'Ошибка\nTASK_ERROR');
+    assert.match(f.sent.at(-1), /Разбери причину ошибки/);
+  }
+  assert.equal(f.clicks, 3);
+  assert.equal((await smartResponse(f, 'TASK_ERROR')).mode, 'paused');
+  assert.equal(f.clicks, 3);
+  await f.message('STOP');
+  const g = fixture();
+  await g.message('START', { automationMode: 'smart', delay: 0 });
+  await settleSmart(g);
+  const s = await smartResponse(g, 'TASK_BLOCKED');
+  assert.equal(s.mode, 'stopped');
+  assert.equal(g.clicks, 1);
+});
+
+test('Smart Task waits with backoff and does not spend checks on repeated DOM events', async () => {
+  const f = fixture(true);
+  await f.message('START', { automationMode: 'smart', delay: 0 });
+  await settleSmart(f);
+  for (const [index, delay] of [15000, 30000, 60000, 120000, 120000].entries()) {
+    const s = await smartResponse(f, 'CI выполняется\nTASK_WAITING');
+    assert.match(s.phase, /ожидание события/);
+    assert.equal(f.clicks, index + 1);
+    f.tick();
+    f.tick();
+    f.advanceTime(delay - 1);
+    f.tick();
+    assert.equal(f.clicks, index + 1);
+    f.advanceTime(1);
+    await settleSmart(f);
+    assert.equal(f.clicks, index + 2);
+    assert.match(f.sent.at(-1), /Проверь доступным способом/);
+  }
+  const s = await smartResponse(f, 'TASK_WAITING');
+  assert.equal(s.mode, 'paused');
+  assert.match(s.reason, /лимит ожидания/);
+  assert.equal(f.clicks, 6);
+  await f.message('STOP');
+});
+
+test('Smart Task stops waiting after a late timer and respects pause and stop', async () => {
+  const f = fixture(true);
+  await f.message('START', { automationMode: 'smart', delay: 0 });
+  await settleSmart(f);
+  await smartResponse(f, 'TASK_WAITING');
+  await f.message('PAUSE');
+  f.advanceTime(600000);
+  f.tick();
+  assert.equal(f.clicks, 1);
+  const resumed = await f.message('RESUME');
+  assert.equal(resumed.mode, 'paused');
+  assert.match(resumed.reason, /лимит ожидания/);
+  await f.message('STOP');
+  f.advanceTime(600000);
+  assert.equal(f.clicks, 1);
+});
+
+test('Smart Task never clicks while a durable reservation is pending or rejected', async () => {
+  const f = fixture();
+  let resolveReservation;
+  let entered;
+  const started = new Promise((resolve) => {
+    entered = resolve;
+  });
+  const gate = new Promise((resolve) => {
+    resolveReservation = resolve;
+  });
+  f.setLeaseHandler(async (message) => {
+    if (message.type === 'SMART_ATTEMPT_RESERVE') {
+      entered();
+      return gate;
+    }
+    return { ok: true };
+  });
+  await f.message('START', { automationMode: 'smart', delay: 0 });
+  await started;
+  assert.equal(f.clicks, 0);
+  assert.equal((await f.message('STOP')).attemptUncertain, true);
+  resolveReservation({ ok: true });
+  await new Promise((r) => setImmediate(r));
+  assert.equal(f.clicks, 0);
+  const g = fixture();
+  g.setLeaseHandler(async (message) =>
+    message.type === 'SMART_ATTEMPT_RESERVE' ? { ok: false } : { ok: true },
+  );
+  await g.message('START', { automationMode: 'smart', delay: 0 });
+  await new Promise((r) => setImmediate(r));
+  assert.equal((await g.message('STATUS')).mode, 'stopped');
+  assert.equal(g.clicks, 0);
+});
+
+test('Smart Task checks durable uncertainty after controller recreation', async () => {
+  const f = fixture();
+  let uncertain = true;
+  f.setLeaseHandler(async (message) => {
+    if (message.type === 'SMART_ATTEMPT_CHECK' && uncertain)
+      return { ok: false, uncertain: true, reason: 'Unconfirmed' };
+    if (message.type === 'SMART_ATTEMPT_REVIEW') uncertain = false;
+    return { ok: true };
+  });
+  const stopped = await f.message('START', { automationMode: 'smart', delay: 0 });
+  assert.equal(stopped.mode, 'stopped');
+  assert.equal(stopped.attemptUncertain, true);
+  assert.equal(f.clicks, 0);
+  const extra = { expectedRoute: '/c/abc', acknowledged: true };
+  assert.equal((await f.message('SMART_REVIEW_ATTEMPT', null, extra)).ok, false);
+  const sender = {
+    id: 'fixture-extension',
+    url: 'chrome-extension://fixture-extension/popup.html',
+  };
+  const reviewed = await f.message('SMART_REVIEW_ATTEMPT', null, extra, sender);
+  assert.equal(reviewed.ok, true);
+  assert.equal((await f.message('STATUS')).attemptUncertain, false);
+  assert.equal(f.clicks, 0);
 });
 
 test('continuation policy gives completion priority over the limit', () => {

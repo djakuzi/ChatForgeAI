@@ -24,6 +24,103 @@ async function isAlive(tabId, token) {
     }
   }
 }
+// Durable metadata only. Unconfirmed records must never be silently evicted.
+async function smartAttempt(message, sender) {
+  const route = chatRoute(sender.url || sender.tab.url);
+  const key = sessionKey(route, sender.tab.id);
+  if (!route || !key.startsWith('chat:') || key.length > 500 || message.key !== key)
+    return { ok: false, reason: 'Smart Task: дождитесь постоянного адреса чата.' };
+  const lease = (await locks())[key];
+  if (lease?.tabId !== sender.tab.id || lease.token !== message.token)
+    return { ok: false, reason: 'Smart Task: блокировка чата потеряна.' };
+  const stored = (await chrome.storage.local.get('smartAttempts')).smartAttempts || {};
+  const record = Object.hasOwn(stored, key) ? stored[key] : null;
+  if (record && !['reserved', 'confirmed', 'reviewed'].includes(record.state))
+    return { ok: false, reason: 'Smart Task: неизвестное состояние журнала отправки.' };
+  if (message.type === 'SMART_ATTEMPT_CHECK') {
+    if (record?.state === 'reserved')
+      return {
+        ok: false,
+        uncertain: true,
+        reason: 'Smart Task: предыдущая отправка не подтверждена. Проверьте чат вручную.',
+      };
+    return { ok: true };
+  }
+  if (message.type === 'SMART_ATTEMPT_REVIEW') {
+    if (message.acknowledged !== true) return { ok: false };
+    const expected = record?.state === 'reserved' ? record.attemptId : null;
+    if (message.expectedAttemptId !== expected)
+      return { ok: false, reason: 'Smart Task: попытка изменилась. Проверьте чат заново.' };
+    if (record?.state === 'reserved') {
+      stored[key] = { ...record, state: 'reviewed' };
+      await chrome.storage.local.set({ smartAttempts: stored });
+    }
+    return { ok: true };
+  }
+  if (
+    typeof message.attemptId !== 'string' ||
+    !message.attemptId ||
+    message.attemptId.length > 100 ||
+    typeof message.turnKey !== 'string' ||
+    !message.turnKey ||
+    message.turnKey.length > 500
+  )
+    return { ok: false, reason: 'Smart Task: не удалось определить попытку отправки.' };
+  if (message.type === 'SMART_ATTEMPT_CONFIRM') {
+    if (
+      record?.state !== 'reserved' ||
+      record.attemptId !== message.attemptId ||
+      record.turnKey !== message.turnKey
+    )
+      return { ok: false, reason: 'Smart Task: запись отправки изменилась.' };
+    stored[key] = { ...record, state: 'confirmed' };
+  } else {
+    if (record?.state === 'reserved' || record?.turnKey === message.turnKey)
+      return {
+        ok: false,
+        uncertain: record.state === 'reserved',
+        reason: 'Smart Task: повторная отправка заблокирована.',
+      };
+    if (!record && Object.keys(stored).length >= 200) {
+      const oldest = Object.entries(stored)
+        .filter(([, item]) => ['confirmed', 'reviewed'].includes(item.state))
+        .sort((a, b) => a[1].at - b[1].at)[0];
+      if (!oldest)
+        return { ok: false, reason: 'Smart Task: журнал неподтверждённых отправок заполнен.' };
+      delete stored[oldest[0]];
+    }
+    stored[key] = {
+      attemptId: message.attemptId,
+      turnKey: message.turnKey,
+      state: 'reserved',
+      at: Date.now(),
+    };
+  }
+  await chrome.storage.local.set({ smartAttempts: stored });
+  return { ok: true };
+}
+
+chrome.runtime.onMessage.addListener((message, sender, respond) => {
+  if (
+    ![
+      'SMART_ATTEMPT_CHECK',
+      'SMART_ATTEMPT_RESERVE',
+      'SMART_ATTEMPT_CONFIRM',
+      'SMART_ATTEMPT_REVIEW',
+    ].includes(message?.type) ||
+    !sender.tab?.id ||
+    sender.frameId !== 0
+  )
+    return;
+  serialized(() => smartAttempt(message, sender)).then(respond, () =>
+    respond({
+      ok: false,
+      reason: 'Smart Task: не удалось сохранить или проверить журнал отправки.',
+    }),
+  );
+  return true;
+});
+
 chrome.runtime.onMessage.addListener((message, sender, respond) => {
   if (
     !['LOCK_ACQUIRE', 'LOCK_MOVE', 'LOCK_RELEASE'].includes(message?.type) ||

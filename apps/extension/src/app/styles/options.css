@@ -81,7 +81,8 @@
   font-weight: 550;
 }
 .field input,
-.field select {
+.field select,
+.field textarea {
   width: 100%;
   min-width: 0;
   min-height: 36px;
@@ -94,8 +95,14 @@
   transition: border-color var(--motion);
 }
 .field input:hover,
-.field select:hover {
+.field select:hover,
+.field textarea:hover {
   border-color: var(--accent);
+}
+.field textarea {
+  resize: vertical;
+  font: inherit;
+  line-height: 1.5;
 }
 .field select {
   appearance: none;

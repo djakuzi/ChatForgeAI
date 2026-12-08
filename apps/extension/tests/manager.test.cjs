@@ -319,3 +319,31 @@ test('identical session reports do not rewrite storage or wake an empty queue', 
   await f.report(1, snapshot);
   assert.equal(f.session.manager.revision, revision);
 });
+
+test('Smart Task profile and preset preserve individual policy snapshots', async () => {
+  const f = fixture(2, 1);
+  const route = new URL(f.records.get(2).url).pathname;
+  const settings = {
+    automationMode: 'smart',
+    smartGuidance: 'Проверяй тесты.',
+    smartWaitInitial: 8,
+    smartWaitMax: 45,
+    smartWaitChecks: 4,
+    smartWaitMinutes: 3,
+    smartErrorRetries: 0,
+    smartClarifications: 2,
+  };
+  await f.call('PRESET', { name: 'Smart', settings });
+  await f.call('PROFILE', { id: 2, route, settings, name: 'Smart chat' });
+  await f.call('START', { ids: [1, 2] });
+  await f.flush();
+  assert.equal(f.starts[0].settings.automationMode, 'classic');
+  await f.call('PROFILE', { id: 2, route, settings: { ...settings, smartWaitInitial: 10 } });
+  await f.call('STOP', { ids: [1] });
+  await f.flush();
+  for (const [key, value] of Object.entries(settings)) {
+    assert.equal(f.starts[1].settings[key], value);
+    assert.equal(f.local.savedProfiles.Smart[key], value);
+  }
+  await f.call('STOP', { ids: [2] });
+});

@@ -490,3 +490,36 @@ body.popup {
 .popup .run-panel:has(.status-icon[data-tone='warning']) .status-copy {
   color: var(--error);
 }
+
+.popup-mode {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+.popup-mode label {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+.popup-mode select {
+  min-height: 34px;
+  font-size: 12px;
+}
+.attempt-review {
+  margin-top: 12px;
+  display: grid;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.review-check {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+.review-check input {
+  flex: 0 0 auto;
+  accent-color: var(--accent);
+}

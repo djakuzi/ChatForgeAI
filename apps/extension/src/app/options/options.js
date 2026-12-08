@@ -2,6 +2,13 @@
 const form = document.querySelector('#settings');
 const notice = document.querySelector('#notice');
 const messages = {
+  smartGuidance: 'Не более 4000 символов.',
+  smartWaitInitial: 'Укажите целое число от 5 до 600 секунд.',
+  smartWaitMax: 'Укажите целое число от 5 до 600 секунд.',
+  smartWaitChecks: 'Укажите целое число от 1 до 20.',
+  smartWaitMinutes: 'Укажите целое число от 1 до 60 минут.',
+  smartErrorRetries: 'Укажите целое число от 0 до 5.',
+  smartClarifications: 'Укажите целое число от 0 до 3.',
   message: 'Введите сообщение в одной строке.',
   delay: 'Укажите число от 0 до 3600 секунд.',
   maxIterations: 'Укажите целое число от 1 до 10000.',
@@ -24,6 +31,14 @@ function fill(settings) {
 }
 function read() {
   return {
+    automationMode: form.elements.automationMode.value,
+    smartGuidance: form.elements.smartGuidance.value,
+    smartWaitInitial: Number(form.elements.smartWaitInitial.value),
+    smartWaitMax: Number(form.elements.smartWaitMax.value),
+    smartWaitChecks: Number(form.elements.smartWaitChecks.value),
+    smartWaitMinutes: Number(form.elements.smartWaitMinutes.value),
+    smartErrorRetries: Number(form.elements.smartErrorRetries.value),
+    smartClarifications: Number(form.elements.smartClarifications.value),
     message: form.elements.message.value,
     delay: Math.round(Number(form.elements.delay.value) * 1000),
     stopWord: form.elements.stopWord.value,

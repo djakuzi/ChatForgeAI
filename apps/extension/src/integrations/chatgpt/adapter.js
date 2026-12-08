@@ -120,6 +120,25 @@ function createChatGptAdapter({ localThreads, getCreation }) {
       .filter(Boolean)
       .join('\n');
   }
+  function readSmartTaskStatus(turn, response) {
+    const marker = parseSmartTaskStatus(response);
+    if (!marker) return null;
+    const body = all(turn, S.body)
+      .filter((node) => node.innerText.trim())
+      .at(-1);
+    if (!body) return null;
+    const paragraph = body.matches('p') ? body : lastVisible(body, 'p');
+    // innerText flattens Markdown. Accept only an unformatted standalone paragraph,
+    // never a status from a code block, quote, list or table.
+    if (
+      !paragraph ||
+      paragraph.innerText.trim() !== marker ||
+      paragraph.children.length ||
+      paragraph.closest('pre, code, blockquote, li, ul, ol, table, [role="listitem"]')
+    )
+      return null;
+    return marker;
+  }
   function text(editor) {
     return (editor?.textContent || '').replace(/[\u200B\uFEFF]/g, '');
   }
@@ -210,6 +229,7 @@ function createChatGptAdapter({ localThreads, getCreation }) {
     blocked,
     checks,
     readFinalResponse,
+    readSmartTaskStatus,
     rememberLocal,
   };
 }
