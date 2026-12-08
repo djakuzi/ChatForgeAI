@@ -1,0 +1,95 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const test = require('node:test');
+
+const source = path.join(__dirname, '../src/core/automation/smart');
+const context = vm.createContext({});
+for (const name of ['protocol', 'prompts', 'state-machine']) {
+  vm.runInContext(fs.readFileSync(path.join(source, name + '.js'), 'utf8'), context);
+}
+const { markers, parse, startPrompt, continuation, initial, decide } = vm.runInContext(
+  '({markers: SMART_TASK_MARKERS, parse: parseSmartTaskStatus, startPrompt: smartTaskStartPrompt, continuation: smartTaskContinuationPrompt, initial: smartTaskInitialState, decide: smartTaskDecision})',
+  context,
+);
+const decision = (status, state = initial(), now = 0, iterations = 0) =>
+  decide(status, state, { now, iterations, maxIterations: 20 });
+
+test('Smart Task accepts only a standalone final status', () => {
+  for (const marker of markers) {
+    assert.equal(parse('Результат\r\n' + marker + '\r\n  \n'), marker);
+  }
+  for (const response of [
+    '',
+    null,
+    'TASK_COMPLETED — готово',
+    'TASK_COMPLETED\nПродолжаю работу',
+    'task_completed',
+    '> TASK_COMPLETED',
+    '- TASK_COMPLETED',
+    '**TASK_COMPLETED**',
+    '`TASK_COMPLETED`',
+    '```text\nTASK_COMPLETED',
+    '```text\nTASK_COMPLETED\n```',
+    '~~~\nTASK_COMPLETED',
+    'TASK_CONTINUE\nTASK_COMPLETED',
+  ]) {
+    assert.equal(parse(response), null, String(response));
+  }
+  assert.equal(parse('Пример: TASK_COMPLETED\nTASK_CONTINUE'), 'TASK_CONTINUE');
+  assert.equal(parse('```\nTASK_COMPLETED\n```\nTASK_CONTINUE'), 'TASK_CONTINUE');
+});
+
+test('Smart Task prompts preserve protocol and never automatically authorize actions', () => {
+  const prompt = startPrompt('Дополнительные инструкции.');
+  for (const marker of markers) assert.ok(prompt.includes(marker));
+  assert.ok(prompt.includes('Дополнительные инструкции.'));
+  for (const marker of ['TASK_COMPLETED', 'TASK_CONFIRMATION', 'TASK_NEEDS_INPUT', 'TASK_BLOCKED'])
+    assert.equal(continuation(marker), null);
+  for (const marker of ['TASK_CONTINUE', 'TASK_WAITING', 'TASK_ERROR', null])
+    assert.equal(typeof continuation(marker), 'string');
+});
+
+test('Smart Task terminal and human-input statuses have priority over the limit', () => {
+  assert.equal(decision('TASK_COMPLETED', initial(), 0, 20).reason, 'completed');
+  assert.equal(decision('TASK_BLOCKED', initial(), 0, 20).reason, 'blocked');
+  assert.equal(decision('TASK_CONFIRMATION', initial(), 0, 20).action, 'pause');
+  assert.equal(decision('TASK_NEEDS_INPUT', initial(), 0, 20).action, 'pause');
+  assert.equal(decision('TASK_CONTINUE', initial(), 0, 20).reason, 'iteration_limit');
+  assert.equal(decision('TASK_CONTINUE').action, 'send');
+});
+
+test('Smart Task waiting uses bounded backoff and an independent time limit', () => {
+  let state = initial();
+  let now = 0;
+  for (const delay of [15000, 30000, 60000, 120000, 120000]) {
+    const next = decision('TASK_WAITING', state, now);
+    assert.equal(next.action, 'wait');
+    assert.equal(next.delay, delay);
+    assert.equal(next.nextState.waitChecks, state.waitChecks + 1);
+    state = next.nextState;
+    now += delay;
+  }
+  assert.equal(decision('TASK_WAITING', state, now).reason, 'wait_limit');
+  const first = decision('TASK_WAITING');
+  assert.equal(decision('TASK_WAITING', first.nextState, 590000).reason, 'wait_limit');
+  const resumed = decision('TASK_CONTINUE', first.nextState, 15000);
+  assert.equal(resumed.nextState.waitingSince, null);
+  assert.equal(resumed.nextState.waitChecks, 0);
+});
+
+test('Smart Task retry and clarification budgets cannot be reset by alternating statuses', () => {
+  const original = initial();
+  const first = decision('TASK_ERROR', original);
+  assert.equal(original.errorRetries, 0);
+  assert.equal(first.reason, 'recover');
+  const second = decision('TASK_ERROR', decision('TASK_CONTINUE', first.nextState).nextState);
+  assert.equal(second.reason, 'recover');
+  assert.equal(decision('TASK_ERROR', second.nextState).reason, 'retry_limit');
+  const unknown = decision(null);
+  assert.equal(unknown.reason, 'clarify');
+  assert.equal(decision(null, decision('TASK_CONTINUE', unknown.nextState).nextState).action, 'pause');
+});
