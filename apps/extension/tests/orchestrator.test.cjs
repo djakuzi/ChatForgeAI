@@ -291,3 +291,68 @@ test('chat navigation reuses only the exact assigned stable conversation', () =>
   assert.equal(model.orchestratorFindTab(task, tabs.slice(0, 3)), null);
   assert.equal(model.orchestratorFindTab(task, [{ id: 6 }]), null);
 });
+
+function semverTask() {
+  const p = model.orchestratorProject({ ...project(), semver: true });
+  return model.orchestratorStart(model.orchestratorTask(p, 'semver', 'Task'));
+}
+
+test('SemVer manager plan computes major, minor and patch targets before development', () => {
+  for (const [bump, target] of [
+    ['major', 'v3.0.0'],
+    ['minor', 'v2.8.0'],
+    ['patch', 'v2.7.10'],
+  ]) {
+    const task = advance(semverTask(), 'COMPLETE', { releasePlan: { baseTag: 'v2.7.9', bump } });
+    assert.equal(task.releasePlan.targetTag, target);
+    assert.equal(task.artifacts[0].releasePlan.targetTag, target);
+    assert.match(model.orchestratorPrompt(task), new RegExp(target.replaceAll('.', '\\.')));
+  }
+  assert.equal(
+    advance(semverTask(), 'COMPLETE', {
+      releasePlan: { baseTag: '2.7.9', bump: 'patch', targetTag: '9.9.9' },
+    }).releasePlan.targetTag,
+    '2.7.10',
+  );
+});
+
+test('strict SemVer rejects missing or invalid plans and non-manager start', () => {
+  assert.throws(() => advance(semverTask(), 'COMPLETE'), /SemVer/);
+  for (const baseTag of ['v01.2.3', '1.2.3-beta', '1.2', '9007199254740991.0.0']) {
+    assert.throws(
+      () => advance(semverTask(), 'COMPLETE', { releasePlan: { baseTag, bump: 'major' } }),
+      /SemVer/,
+    );
+  }
+  assert.throws(
+    () => model.orchestratorProject({ ...project(), semver: true, start: 'planner' }),
+    /manager|connect/,
+  );
+});
+
+test('planned release tag is required and cannot change during review or recovery', () => {
+  let task = advance(semverTask(), 'COMPLETE', {
+    releasePlan: { baseTag: '3.1.1', bump: 'minor' },
+  });
+  task = advance(task, 'COMPLETE');
+  task = advance(task, 'COMPLETE', { revision: 'abc' });
+  task = advance(task, 'CHANGES_REQUIRED');
+  assert.equal(task.releasePlan.targetTag, '3.2.0');
+  task = advance(task, 'COMPLETE', { revision: 'def' });
+  task = advance(task, 'APPROVED', { revision: 'def' });
+  assert.throws(() => advance(task, 'RELEASED', { revision: 'def' }), /release tag/);
+  assert.throws(
+    () => advance(task, 'RELEASED', { revision: 'def', releaseTag: '4.0.0' }),
+    /planned SemVer/,
+  );
+  task = advance(task, 'RELEASED', { revision: 'def', releaseTag: '3.2.0' });
+  assert.equal(task.state, 'completed');
+  assert.equal(task.releaseTag, '3.2.0');
+  task = model.orchestratorRecover(
+    { ...task, state: 'awaiting_verification' },
+    'reject_release',
+    'Published artifact rejected',
+  );
+  assert.equal(task.releaseTag, null);
+  assert.equal(task.releasePlan.targetTag, '3.2.0');
+});

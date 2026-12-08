@@ -77,6 +77,11 @@
               push-запуски для одобренного SHA. До 10 файлов.
             </p>
           </div>
+          <label class="check">
+            <input id="semver-policy" type="checkbox" />
+            Строгое планирование SemVer (major / minor / patch)
+          </label>
+          <p>Manager выбирает базовый тег и тип релиза; целевой тег вычисляется до разработки.</p>
           <h3>Команда и переходы</h3>
           <p>Первый агент — начальный этап. Переходы задаются явно для каждого результата.</p>
           <datalist id="open-chats"></datalist>
@@ -126,6 +131,7 @@
           <p id="task-reason"></p>
           <p id="task-metrics"></p>
           <p id="task-revision" class="orchestrator-revision"></p>
+          <p id="task-release-plan" hidden></p>
           <details class="orchestrator-original">
             <summary>Исходная задача</summary>
             <pre id="original-task"></pre>

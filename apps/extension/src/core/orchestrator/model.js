@@ -129,6 +129,26 @@ function orchestratorReleaseTag(value) {
   return value;
 }
 
+function orchestratorReleasePlan(input) {
+  const match =
+    typeof input?.baseTag === 'string' &&
+    input.baseTag.match(/^(v?)(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/);
+  if (!match || !['major', 'minor', 'patch'].includes(input.bump))
+    throw Error('Expected stable SemVer baseTag and major, minor or patch bump');
+  const parts = match.slice(2).map(Number);
+  if (parts.some((part) => !Number.isSafeInteger(part)))
+    throw Error('Invalid SemVer component');
+  const index = ['major', 'minor', 'patch'].indexOf(input.bump);
+  parts[index]++;
+  if (!Number.isSafeInteger(parts[index])) throw Error('SemVer component overflow');
+  parts.fill(0, index + 1);
+  return {
+    baseTag: input.baseTag,
+    bump: input.bump,
+    targetTag: match[1] + parts.join('.'),
+  };
+}
+
 function orchestratorValidateFlow(workflow, start) {
   const nodes = new Map(workflow.map((node) => [node.id, node]));
   const states = new Map();
@@ -235,6 +255,8 @@ function orchestratorProject(input) {
   )
     throw Error('Workflow must include development, review and release');
   orchestratorValidateFlow(workflow, start);
+  if (input.semver === true && workflow.find((node) => node.id === start).kind !== 'manager')
+    throw Error('SemVer workflow must start with a manager');
   return {
     id: orchestratorText(input.id, 'project id', 100),
     name: orchestratorText(input.name, 'project name', 200),
@@ -242,6 +264,7 @@ function orchestratorProject(input) {
     context: orchestratorText(input.context, 'project context', 16000),
     githubRepo: orchestratorGitHubRepo(input.githubRepo),
     githubWorkflows: orchestratorWorkflows(input.githubWorkflows, input.githubRepo),
+    semver: input.semver === true,
     limits,
     start,
     workflow,
@@ -264,6 +287,7 @@ function orchestratorTask(project, id, prompt) {
     revision: null,
     approvedRevision: null,
     releaseTag: null,
+    releasePlan: null,
     artifacts: [],
     sessionHistory: [],
     reason: null,
@@ -326,6 +350,10 @@ function orchestratorApply(task, raw) {
   }
   if (typeof status !== 'string' || !Object.hasOwn(node.transitions, status))
     throw Error('Transition not allowed');
+  if (task.config.semver && !task.releasePlan && node.kind === 'manager' && status === 'COMPLETE') {
+    next.releasePlan = orchestratorReleasePlan(result.releasePlan);
+    artifact.releasePlan = next.releasePlan;
+  }
   if (node.kind === 'developer' && status === 'COMPLETE') {
     next.revision = orchestratorText(result.revision, 'revision', 128);
     if (task.config.githubRepo && !/^[a-f0-9]{40}$/.test(next.revision))
@@ -352,8 +380,10 @@ function orchestratorApply(task, raw) {
     )
       throw Error('Release requires approval of the exact revision');
     artifact.revision = task.revision;
-    if (task.config.githubRepo) {
+    if (task.config.githubRepo || task.config.semver) {
       next.releaseTag = orchestratorReleaseTag(result.releaseTag);
+      if (task.config.semver && next.releaseTag !== task.releasePlan?.targetTag)
+        throw Error('Release tag differs from the planned SemVer target');
       artifact.releaseTag = next.releaseTag;
     }
     return { ...next, state: 'completed', reason: null };
@@ -500,6 +530,7 @@ function orchestratorPrompt(task) {
     approvedRevision: task.approvedRevision,
     githubRepo: task.config.githubRepo || null,
     githubWorkflows: task.config.githubWorkflows || [],
+    releasePlan: task.releasePlan || null,
     progress: {
       iterations: task.iterations,
       retries: task.retries,
@@ -532,6 +563,18 @@ function orchestratorPrompt(task) {
         ', ',
       ),
     'For developer COMPLETE, reviewer APPROVED and release RELEASED add the exact revision field.',
+    ...(task.config.semver
+      ? [
+          'Use the planned stable SemVer version and preserve the existing tag prefix.',
+          'Manager: on first COMPLETE include releasePlan with verified baseTag and bump (major, minor, patch).',
+          'Classify breaking changes as major, compatible features as minor, fixes as patch.',
+          'For a first release, follow the project rules for the initial version and baseline.',
+          'Developer: include planned version and changelog changes before submitting the revision.',
+          'Reviewer: check the planned version against the actual changes before approving.',
+          'Release: report releaseTag equal to the planned target; do not change it after review.',
+          'If the plan is no longer valid, report BLOCKED and explain why.',
+        ]
+      : []),
     ...(task.config.githubRepo
       ? [
           'Use the full lowercase Git commit SHA for revision.',

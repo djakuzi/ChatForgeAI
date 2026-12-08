@@ -170,6 +170,7 @@
     $('#project-route').value = existing?.projectRoute || '';
     $('#project-context').value = existing?.context || '';
     $('#github-repo').value = existing?.githubRepo || '';
+    $('#semver-policy').checked = existing?.semver === true;
     $('#github-workflows').value = (existing?.githubWorkflows || []).join('\n');
     $('#membership').checked = false;
     draftNodes = structuredClone(existing?.workflow || orchestratorDefaultWorkflow());
@@ -261,6 +262,16 @@
       ' · Ротаций: ' +
       task.rotations;
     $('#task-revision').textContent = task.revision ? 'Ревизия: ' + task.revision : '';
+    $('#task-release-plan').hidden = !task.config.semver;
+    $('#task-release-plan').textContent = task.releasePlan
+      ? 'Релиз: ' +
+        task.releasePlan.baseTag +
+        ' → ' +
+        task.releasePlan.targetTag +
+        ' (' +
+        task.releasePlan.bump +
+        ')'
+      : 'План релиза ожидает решения Manager.';
     const workflow = $('#task-workflow');
     workflow.replaceChildren();
     for (const agent of task.config.workflow) {
@@ -397,6 +408,7 @@
           projectRoute: $('#project-route').value,
           context: $('#project-context').value,
           githubRepo: $('#github-repo').value.trim(),
+          semver: $('#semver-policy').checked,
           githubWorkflows: $('#github-workflows')
             .value.split(/\r?\n/)
             .map((file) => file.trim())
