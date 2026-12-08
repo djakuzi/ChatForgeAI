@@ -373,6 +373,7 @@
         return { ok: false, reason: 'Smart Task: чат изменился или требует внимания.' };
       const result = await smartJournal('SMART_ATTEMPT_REVIEW', own, fresh, null, {
         acknowledged: true,
+        expectedAttemptId: message.expectedAttemptId,
       });
       if (result?.ok && sameTurn(fresh, context())) {
         attemptUncertain = false;
