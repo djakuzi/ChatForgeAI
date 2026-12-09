@@ -28,6 +28,7 @@
             <div class="settings-nav" role="group" aria-label="Подразделы настроек">
               <a href="#appearance-title" aria-current="location">Внешний вид</a>
               <a href="#smart-title">Автономная работа</a>
+              <a href="#recovery-title">Восстановление</a>
               <a href="#markers-title">Маркеры Smart Task</a>
               <a href="#prompts-title">Промпты</a>
               <a href="#continuation-title">Продолжение</a>
@@ -175,7 +176,7 @@
               </div>
               <div class="field-row">
                 <div class="field">
-                  <label for="smartErrorRetries">Попыток восстановления</label>
+                  <label for="smartErrorRetries">Попыток исправления ошибки модели</label>
                   <input
                     id="smartErrorRetries"
                     name="smartErrorRetries"
@@ -203,6 +204,53 @@
                   <p class="field-error" id="smartClarifications-error"></p>
                 </div>
               </div>
+            </div>
+          </section>
+          <section class="settings-section" aria-labelledby="recovery-title">
+            <div class="section-intro">
+              <h2 id="recovery-title">Восстановление</h2>
+              <p>Технические сбои в активном Smart Task, отдельно от ошибок модели.</p>
+            </div>
+            <div class="section-fields">
+              <label class="check">
+                <input id="smartRecoveryEnabled" name="smartRecoveryEnabled" type="checkbox" />
+                Автоматически восстанавливаться
+              </label>
+              <div class="field-row">
+                <div class="field">
+                  <label for="smartRecoveryChecks">Проверок за запуск</label>
+                  <input
+                    id="smartRecoveryChecks"
+                    name="smartRecoveryChecks"
+                    type="number"
+                    min="1"
+                    max="10"
+                    step="1"
+                    required
+                  />
+                </div>
+                <div class="field">
+                  <label for="smartRecoveryDelay">Первый интервал, сек.</label>
+                  <input
+                    id="smartRecoveryDelay"
+                    name="smartRecoveryDelay"
+                    type="number"
+                    min="5"
+                    max="600"
+                    step="1"
+                    required
+                  />
+                </div>
+              </div>
+              <label class="check">
+                <input id="smartRecoveryBackoff" name="smartRecoveryBackoff" type="checkbox" />
+                Удваивать интервал до 600 секунд
+              </label>
+              <p class="field-help">
+                Проверяет соединение и редактор, повторяет однозначно прерванную генерацию.
+                Неподтверждённые отправки, запросы разрешения и лимиты сервиса требуют проверки
+                пользователем.
+              </p>
             </div>
           </section>
           <section class="settings-section" aria-labelledby="markers-title">
