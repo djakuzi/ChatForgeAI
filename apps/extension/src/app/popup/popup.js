@@ -55,8 +55,23 @@ function render(status) {
     profileKey?.startsWith('chat:') &&
     (reserved || (latest.attemptUncertain && latest.settings?.automationMode === 'smart')),
   );
+  const checkpoint = record?.checkpoint;
+  const canRestore = Boolean(
+    latest.mode === 'stopped' &&
+    !review &&
+    record?.state === 'confirmed' &&
+    validSmartCheckpoint(checkpoint) &&
+    checkpoint.route === currentRoute &&
+    checkpoint.turnKey === latest.currentTurnKey &&
+    (checkpoint.deadlineAt === null || checkpoint.deadlineAt > Date.now()),
+  );
   view.render(
-    { ...latest, smartReview: review, attemptUncertain: latest.attemptUncertain || reserved },
+    {
+      ...latest,
+      canRestore,
+      smartReview: review,
+      attemptUncertain: latest.attemptUncertain || reserved,
+    },
     busy,
     settings,
   );
@@ -162,6 +177,11 @@ $('#review-confirm').addEventListener('click', async () => {
     if (latest) render(latest);
     $('#review-result').textContent = error.message || 'Не удалось проверить отправку.';
   }
+});
+$('#restore').addEventListener('click', () => {
+  const record = smartAttempts[profileKey];
+  if (busy || latest?.mode !== 'stopped' || record?.state !== 'confirmed') return;
+  command('SMART_RESTORE', { expectedRoute: currentRoute, expectedAttemptId: record.attemptId });
 });
 $('#start').addEventListener('click', () =>
   command('START', { settings, expectedRoute: currentRoute }),
