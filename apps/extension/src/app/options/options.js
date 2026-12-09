@@ -105,7 +105,8 @@ form.addEventListener('input', (event) => {
   const field = event.target;
   if (field.getAttribute('aria-invalid') !== 'true' || fieldIsInvalid(field)) return;
   field.removeAttribute('aria-invalid');
-  document.getElementById(field.name + '-error').textContent = '';
+  const error = document.getElementById(field.name + '-error');
+  if (error) error.textContent = '';
 });
 form.addEventListener('change', (event) => {
   if (event.target.name === 'theme') applyTheme(form.elements.theme.value);
@@ -116,28 +117,43 @@ form.addEventListener('submit', async (event) => {
   clearErrors();
   showUiNotice(notice, '', 'info', 'Настройки', 'inline');
   const settings = read();
-  const invalid = Object.entries(messages).find(([name]) => fieldIsInvalid(form.elements[name]));
+  const invalid = [...form.elements].find(
+    (field) => field.name && !field.disabled && field.willValidate && fieldIsInvalid(field),
+  );
   if (invalid) {
-    const [name, message] = invalid;
-    const field = form.elements[name];
+    const field = invalid;
+    const name = field.name;
+    const message = messages[name] || field.validationMessage || 'Проверьте значение.';
     field.setAttribute('aria-invalid', 'true');
     const error = document.getElementById(`${name}-error`);
-    error.textContent = message;
-    field.setAttribute(
-      'aria-describedby',
-      [...new Set([...(field.getAttribute('aria-describedby') || '').split(/\s+/), error.id])]
-        .filter(Boolean)
-        .join(' '),
-    );
+    if (error) {
+      error.textContent = message;
+      field.setAttribute(
+        'aria-describedby',
+        [...new Set([...(field.getAttribute('aria-describedby') || '').split(/\s+/), error.id])]
+          .filter(Boolean)
+          .join(' '),
+      );
+    } else showUiNotice(notice, message, 'error', 'Настройки', 'inline');
     field.closest('details')?.setAttribute('open', '');
     const heading = field.closest('section, details')?.querySelector('[id$="-title"]');
     if (heading)
-      setActiveSettingsLink(settingsLinks.find((link) => link.hash === '#' + heading.id));
+      activateSection('#' + heading.id);
     field.focus();
     return;
   }
   const error = validateSettings(settings);
   if (error) {
+    const section = /маркер/i.test(error)
+      ? '#markers-title'
+      : /шаблон|переменн|стратеги/i.test(error)
+        ? '#prompts-title'
+        : /интервал|лимиты Smart Task/i.test(error)
+          ? '#smart-title'
+          : /лимит времени|лимит отправок/i.test(error)
+            ? '#limits-title'
+            : null;
+    if (section) activateSection(section);
     showUiNotice(notice, error, 'error', 'Настройки', 'inline');
     return;
   }
@@ -178,26 +194,26 @@ document.querySelector('#reset').addEventListener('click', () => {
   );
 });
 const settingsLinks = [...document.querySelectorAll('.settings-nav a')];
-function setActiveSettingsLink(active) {
-  if (!active) return;
+const settingsSections = [...form.querySelectorAll('.settings-section, .advanced')];
+function activateSection(hash, updateHash = true) {
+  const active = settingsLinks.find((link) => link.hash === hash) || settingsLinks[0];
+  const heading = document.getElementById(active.hash.slice(1));
+  const section = heading.closest('.settings-section, .advanced');
   for (const link of settingsLinks) {
     if (link === active) link.setAttribute('aria-current', 'location');
     else link.removeAttribute('aria-current');
   }
-}
-function syncSettingsNavigation() {
-  const active = settingsLinks.find((link) => link.hash === location.hash) || settingsLinks[0];
-  setActiveSettingsLink(active);
-  if (active.hash === '#diagnostics-title') {
-    document.querySelector('.advanced').open = true;
-  }
+  for (const item of settingsSections) item.hidden = item !== section;
+  if (section.matches('details')) section.open = true;
+  if (updateHash && location.hash !== active.hash) history.replaceState(null, '', active.hash);
 }
 for (const link of settingsLinks) {
-  link.addEventListener('click', () => {
-    setActiveSettingsLink(link);
-    if (link.hash === '#diagnostics-title') document.querySelector('.advanced').open = true;
+  link.addEventListener('click', (event) => {
+    event.preventDefault();
+    activateSection(link.hash);
+    window.scrollTo(0, 0);
   });
 }
-window.addEventListener('hashchange', syncSettingsNavigation);
-syncSettingsNavigation();
+window.addEventListener('hashchange', () => activateSection(location.hash, false));
+activateSection(location.hash, false);
 load();
