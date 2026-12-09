@@ -33,7 +33,7 @@ function createPopupView() {
       tone = 'warning';
     } else if (paused) {
       heading = status.smartHold ? 'Требуется внимание' : 'Пауза';
-      description = status.smartHold
+      description = status.smartHold || status.restored
         ? status.reason
         : 'Отправка приостановлена. Продолжите, когда будете готовы.';
       tone = 'paused';
@@ -74,6 +74,9 @@ function createPopupView() {
         ? status.reason
         : 'В последней строке ответа найдено стоп-слово.';
       tone = 'success';
+    } else if (status.canRestore) {
+      heading = 'Есть сохранённая сессия';
+      description = 'Восстановите параметры и счётчики или запустите новую задачу.';
     } else if (initial) {
       heading = 'Готов к запуску';
       description =
@@ -112,6 +115,8 @@ function createPopupView() {
     $('#progress').max = status.maxIterations;
     $('#progress').value = status.iterations;
     $('#start').hidden = active;
+    $('#restore').hidden = active || !status.canRestore;
+    $('#restore').disabled = busy || Boolean(problem);
     $('#start').disabled =
       busy ||
       Boolean(problem) ||
@@ -305,6 +310,7 @@ function createPopupView() {
     $('#reason').textContent = message;
     $('#status-icon').dataset.tone = 'warning';
     $('#start').hidden = false;
+    $('#restore').hidden = true;
     $('#start').disabled = true;
     $('#run-mode').disabled = true;
     $('#review-attempt').hidden = true;
