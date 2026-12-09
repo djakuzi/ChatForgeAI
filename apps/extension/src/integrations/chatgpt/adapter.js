@@ -122,7 +122,7 @@ function createChatGptAdapter({ localThreads, getCreation }) {
   }
   function readSmartTaskStatus(turn, response, settings) {
     const marker = parseSmartTaskStatus(response, settings);
-    if (!marker) return null;
+    if (!marker) return smartTaskHasMarker(response, settings) ? null : 'NO_STATUS';
     const body = all(turn, S.body)
       .filter((node) => node.innerText.trim())
       .at(-1);
