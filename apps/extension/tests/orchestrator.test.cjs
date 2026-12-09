@@ -231,7 +231,10 @@ test('prompt bounds artifact context and retains full results in the report', ()
     64000,
   );
   assert.equal(context.artifacts.at(-1).truncated, false);
-  assert.equal(context.artifacts.slice(0, -1).every((item) => item.truncated), true);
+  assert.equal(
+    context.artifacts.slice(0, -1).every((item) => item.truncated),
+    true,
+  );
   assert.equal(context.task, 'Original request');
   const report = JSON.parse(model.orchestratorReport(task, 123));
   assert.equal(report.version, 1);
