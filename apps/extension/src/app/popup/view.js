@@ -117,14 +117,19 @@ function createPopupView() {
     $('#progress').value = status.iterations;
     $('#start').hidden = active;
     $('#restore').hidden = active || !status.canRestore;
-    $('#restore').disabled = busy || Boolean(problem);
+    $('#restore').disabled = busy || Boolean(problem) || Boolean(status.editing);
     $('#start').disabled =
       busy ||
+      Boolean(status.editing) ||
+      Boolean(validateSettings(settings)) ||
       Boolean(problem) ||
       Boolean(status.smartReview && settings.automationMode === 'smart');
     $('#run-mode').value =
       (active ? status.settings?.automationMode : settings.automationMode) || 'classic';
-    $('#run-mode').disabled = busy || active;
+    $('#run-mode').disabled = busy || active || Boolean(status.editing);
+    $('#edit-settings').disabled = busy || active;
+    setText('#edit-settings', status.editing ? 'Закрыть' : 'Изменить');
+    setText('#settings-source', status.settingsSource || (active ? 'Активный запуск' : 'Общие'));
     $('#review-attempt').hidden = !status.smartReview;
     $('#review-ack').disabled = busy;
     $('#review-confirm').disabled = busy || !$('#review-ack').checked;
@@ -314,6 +319,7 @@ function createPopupView() {
     $('#restore').hidden = true;
     $('#start').disabled = true;
     $('#run-mode').disabled = true;
+    $('#edit-settings').disabled = true;
     $('#review-attempt').hidden = true;
     $('#review-ack').checked = false;
     $('#pause').hidden = true;
