@@ -62,7 +62,7 @@
     return chrome.tabs.sendMessage(id, { type, ...extra });
   }
   async function connect(id) {
-    await chrome.scripting.executeScript({ target: { tabId: id }, files: ['content.js'] });
+    await chrome.scripting.executeScript({ target: { tabId: id }, files: ['settings.js', 'content.js'] });
   }
   function summary(status) {
     return {
