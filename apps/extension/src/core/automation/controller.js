@@ -1370,9 +1370,11 @@
         'Smart Task: ' +
           (status === 'NO_STATUS'
             ? 'ответ без маркера'
-            : status
-              ? smartMarker(status, settings)
-              : 'статус не распознан'),
+            : status === 'DISABLED_SAFETY'
+              ? 'отключённый защитный статус'
+              : status
+                ? smartMarker(status, settings)
+                : 'статус не распознан'),
         true,
       );
     }
@@ -1387,6 +1389,7 @@
       retry_limit: 'Smart Task: исчерпаны попытки восстановления.',
       unknown_status: 'Smart Task: не удалось уточнить статус задачи.',
       response_loop: 'Smart Task: обнаружены повторяющиеся ответы. Проверьте прогресс задачи.',
+      disabled_safety: 'Smart Task: ответ требует вмешательства пользователя. Проверьте чат.',
     };
     if (decision.action === 'stop') {
       stop(reasons[decision.reason], decision.reason);

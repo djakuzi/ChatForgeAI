@@ -383,3 +383,30 @@ test('history statistics distinguish limits, uncertain stops and legacy outcomes
     recoveryChecks: 3,
   });
 });
+
+test('preset creation and rename preserve marker settings and reject collisions', async () => {
+  const f = fixture(1);
+  const settings = { automationMode: 'smart', smartDisabledMarkers: ['TASK_WAITING'] };
+  assert.ok((await f.call('PRESET', { name: 'First', settings, createOnly: true })).ok);
+  assert.ok((await f.call('PRESET', { name: 'First', createOnly: true })).error);
+  assert.ok((await f.call('PRESET', { name: 'Second', settings: { message: 'Other' } })).ok);
+  assert.ok((await f.call('PRESET', { name: 'Second', previousName: 'First' })).error);
+  assert.ok((await f.call('PRESET', { name: 'Renamed', previousName: 'First' })).ok);
+  assert.equal(f.local.savedProfiles.First, undefined);
+  assert.deepEqual(f.local.savedProfiles.Renamed.smartDisabledMarkers, ['TASK_WAITING']);
+  assert.equal(f.local.savedProfiles.Renamed.automationMode, 'smart');
+  assert.equal(f.local.savedProfiles.Second.message, 'Other');
+  assert.ok((await f.call('PRESET', { name: 'Renamed', remove: true })).ok);
+  assert.equal(f.local.savedProfiles.Renamed, undefined);
+});
+
+test('chat profile persistence retains disabled markers and rejects a stale route', async () => {
+  const f = fixture(1);
+  const settings = { automationMode: 'smart', smartDisabledMarkers: ['TASK_COMPLETED'] };
+  assert.ok((await f.call('PROFILE', { id: 1, route: '/c/chat-0', settings })).ok);
+  assert.deepEqual(f.local.chatProfiles['chat:chat-0'].settings.smartDisabledMarkers, [
+    'TASK_COMPLETED',
+  ]);
+  assert.ok((await f.call('PROFILE', { id: 1, route: '/c/other', settings })).error);
+  assert.equal(f.local.chatProfiles['chat:other'], undefined);
+});

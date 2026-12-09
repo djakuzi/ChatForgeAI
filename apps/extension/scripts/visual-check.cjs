@@ -42,8 +42,9 @@ const popupFixture = [
 
 const smartPopupFixture = [
   "globalThis.smartPopup = { calls: [], stored: { settings: DEFAULTS, chatProfiles: {}, smartAttempts: {'chat:test':{state:'reserved',attemptId:'review-1'}} }, status: {mode:'stopped',phase:'Остановлено',reason:'Запуск ещё не выполнялся',route:'/c/test',iterations:0,maxIterations:20,checks:[],logs:[],settings:DEFAULTS} };",
-  'const mock = globalThis.smartPopup;',
+  'const mock = globalThis.smartPopup; mock.stored.savedProfiles = {};',
   "Object.assign(chrome, {storage:{local:{get:async()=>mock.stored},session:{get:async()=>({})},onChanged:{addListener(){}}},scripting:{executeScript:async()=>{}},tabs:{query:async()=>[{id:1,url:'https://chatgpt.com/c/test'}],sendMessage:async(id,message)=>{mock.calls.push(message);if(message.type==='SMART_REVIEW_ATTEMPT'){if(message.expectedRoute!=='/c/test'||message.expectedAttemptId!=='review-1'||message.acknowledged!==true)throw Error('Incorrect review');mock.stored.smartAttempts['chat:test'].state='reviewed';mock.status.reason='Smart Task: попытка проверена вручную.';return {ok:true};}if(message.type==='START'){mock.status={...mock.status,mode:'running',reason:null,phase:'Smart Task: ожидание события',settings:message.settings,smartWaiting:{dueAt:Date.now()+120000,check:1,limit:5}};}return mock.status;}}});",
+  "chrome.runtime={sendMessage:async m=>{mock.calls.push(m);if(m.action==='PROFILE'){if(m.route!==mock.status.route)return {error:'Чат изменился'};mock.stored.chatProfiles[sessionKey(m.route,m.id)]={route:m.route,name:m.name,settings:m.settings};}else if(m.action==='PRESET'){const p=mock.stored.savedProfiles;if(m.remove)delete p[m.name];else if(m.previousName){p[m.name]=p[m.previousName];delete p[m.previousName];}else if(m.createOnly&&Object.hasOwn(p,m.name))return {error:'Профиль уже существует'};else p[m.name]=m.settings;}return {ok:true};}};",
   "window.addEventListener('load',async()=>{while(document.querySelector('#run-mode').disabled)await new Promise(r=>setTimeout(r,10));document.documentElement.dataset.previewReady='true';});",
 ].join('\n');
 
@@ -330,17 +331,152 @@ async function capture(client, folder, prefix, page, state, theme, width, height
       ),
       true,
     );
+    for (const section of ['main', 'markers', 'prompts', 'limits', 'protection', 'profiles']) {
+      const layout = await evaluate(
+        client,
+        `(() => {
+          document.querySelector('#quick-tab-${section}').click();
+          const form = document.querySelector('#quick-settings');
+          const scroll = document.querySelector('.quick-scroll');
+          const footer = document.querySelector('.quick-footer');
+          const before = footer.getBoundingClientRect();
+          scroll.scrollTop = scroll.scrollHeight;
+          const after = footer.getBoundingClientRect();
+          scroll.scrollTop = 0;
+          const visible = [...form.querySelectorAll('.quick-section')].filter(s => !s.hidden);
+          const controls = [...visible[0].querySelectorAll('input:not([type=checkbox]), select, textarea, button')].filter(el => el.getClientRects().length);
+          const result = {
+            single: visible.length === 1,
+            active: form.querySelectorAll('.quick-nav [aria-pressed=true]').length === 1,
+            noOverflow: scroll.scrollWidth <= scroll.clientWidth + 1,
+            footerFixed: before.top === after.top && after.bottom <= innerHeight + 1,
+            contentHeight: scroll.clientHeight,
+            markersVisible: [...form.querySelectorAll('.quick-marker > input')].filter(el => {
+              const rect = el.getBoundingClientRect();
+              return rect.height > 0 && rect.top >= scroll.getBoundingClientRect().top && rect.bottom <= scroll.getBoundingClientRect().bottom;
+            }).length,
+            controlsSized: controls.every(el => el.getBoundingClientRect().height >= 35),
+            horizontal: controls.every(el => el.getBoundingClientRect().left >= 0 && el.getBoundingClientRect().right <= innerWidth + 1),
+          };
+          scroll.scrollTop = 0;
+          return result;
+        })()`,
+      );
+      assert.ok(
+        layout.single &&
+          layout.active &&
+          layout.noOverflow &&
+          layout.footerFixed &&
+          layout.contentHeight >= 310 &&
+          (section !== 'markers' || layout.markersVisible >= 3) &&
+          layout.controlsSized &&
+          layout.horizontal,
+        section + ': ' + JSON.stringify(layout),
+      );
+      const image = await client.send('Page.captureScreenshot', { format: 'png' });
+      fs.writeFileSync(
+        path.join(output, [prefix, page, 'editor', section, theme].join('-') + '.png'),
+        Buffer.from(image.data, 'base64'),
+      );
+      console.log('POPUP_EDITOR ' + JSON.stringify({ section, theme, ...layout }));
+    }
+    await evaluate(client, "document.querySelector('#quick-tab-main').click()");
     await evaluate(
       client,
-      "document.querySelector('#quick-stop').value='TASK_BLOCKED'; document.querySelector('#quick-settings').requestSubmit()",
+      "document.querySelector('#quick-message').value='Черновик'; document.querySelector('#quick-tab-limits').click(); document.querySelector('#quick-limit').value='40'; document.querySelector('#quick-tab-main').click()",
     );
     assert.equal(
-      await evaluate(client, "document.querySelector('#quick-error').textContent.length > 0"),
+      await evaluate(
+        client,
+        "document.querySelector('#quick-message').value==='Черновик' && document.querySelector('#quick-limit').value==='40' && document.querySelector('#quick-limits').hidden && getComputedStyle(document.querySelector('.run-panel')).display==='none' && document.querySelector('.quick-footer').getBoundingClientRect().bottom<=innerHeight",
+      ),
       true,
     );
     await evaluate(
       client,
-      "document.querySelector('#quick-stop').value='DONE'; document.querySelector('#quick-message').value='Ещё'; document.querySelector('#quick-delay').value='2.5'; document.querySelector('#quick-limit').value='40'; document.querySelector('#quick-time').value='90'; document.querySelector('#quick-recovery').checked=false; document.querySelector('#quick-startup').checked=false; document.querySelector('#quick-settings').requestSubmit()",
+      "document.querySelector('#quick-tab-prompts').click(); document.querySelector('#quick-prompt-select').value='smartContinuePrompt'; document.querySelector('#quick-prompt-select').dispatchEvent(new Event('change')); document.querySelector('#quick-prompt-text').value='Контекстный шаг'; document.querySelector('#quick-tab-main').click(); document.querySelector('#quick-strategy').value='contextual'; document.querySelector('#quick-missing').value='pause'; document.querySelector('#quick-tab-prompts').click()",
+    );
+    assert.equal(
+      await evaluate(
+        client,
+        "document.querySelector('#quick-preview').textContent==='Контекстный шаг'",
+      ),
+      true,
+    );
+    assert.equal(
+      await evaluate(
+        client,
+        "(()=>{const select=document.querySelector('#quick-prompt-select'),field=document.querySelector('#quick-prompt-text');for(const key of ['smartWaitPrompt','smartErrorPrompt','smartClarifyPrompt']){select.value=key;select.dispatchEvent(new Event('change'));if(field.value!==DEFAULTS[key])return false;field.value=key;field.dispatchEvent(new Event('input',{bubbles:true}));}for(const key of ['smartWaitPrompt','smartErrorPrompt','smartClarifyPrompt']){select.value=key;select.dispatchEvent(new Event('change'));if(field.value!==key)return false;document.querySelector('#quick-prompt-reset').click();if(field.value!==DEFAULTS[key])return false;}select.value='smartErrorPrompt';select.dispatchEvent(new Event('change'));field.value='Ошибка: ';field.setSelectionRange(field.value.length,field.value.length);const variable=document.querySelector('#quick-variable');variable.value='completed';variable.dispatchEvent(new Event('change'));return field.value==='Ошибка: {{completed}}'&&document.querySelector('#quick-preview').textContent==='Ошибка: TASK_COMPLETED'&&document.querySelector('#quick-prompt-count').textContent.startsWith(String(field.value.length));})()",
+      ),
+      true,
+    );
+    await evaluate(
+      client,
+      "document.querySelector('#quick-prompt-reset').click(); document.querySelector('#quick-prompt-select').value='smartStartTemplate'; document.querySelector('#quick-prompt-select').dispatchEvent(new Event('change')); document.querySelector('#quick-guidance').value='Проверяй тесты'; document.querySelector('#quick-tab-markers').click(); document.querySelector('#quick-enabled-TASK_WAITING').checked=false; document.querySelector('#quick-tab-prompts').click()",
+    );
+    assert.equal(
+      await evaluate(
+        client,
+        "document.querySelector('#quick-preview').textContent.includes('Проверяй тесты') && !document.querySelector('#quick-preview').textContent.includes('TASK_WAITING')",
+      ),
+      true,
+    );
+    const promptImage = await client.send('Page.captureScreenshot', { format: 'png' });
+    fs.writeFileSync(
+      path.join(output, [prefix, page, 'smart-prompts', theme].join('-') + '.png'),
+      Buffer.from(promptImage.data, 'base64'),
+    );
+    await evaluate(
+      client,
+      "document.querySelector('#quick-tab-protection').click(); document.querySelector('#quick-startup').checked=false; document.querySelector('#quick-tab-prompts').click()",
+    );
+    assert.equal(
+      await evaluate(
+        client,
+        "document.querySelector('#quick-preview').textContent==='Стартовые инструкции отключены.'",
+      ),
+      true,
+    );
+    await evaluate(
+      client,
+      "document.querySelector('#quick-prompt-select').value='smartErrorPrompt'; document.querySelector('#quick-prompt-select').dispatchEvent(new Event('change')); document.querySelector('#quick-prompt-text').value='{{unknown}}'; document.querySelector('#quick-prompt-select').value='smartStartTemplate'; document.querySelector('#quick-prompt-select').dispatchEvent(new Event('change')); document.querySelector('#quick-tab-main').click(); document.querySelector('#quick-settings').requestSubmit()",
+    );
+    assert.equal(
+      await evaluate(
+        client,
+        "!document.querySelector('#quick-prompts').hidden && document.querySelector('#quick-prompt-select').value==='smartErrorPrompt' && document.activeElement.id==='quick-prompt-text' && document.querySelector('#quick-prompt-text').getAttribute('aria-invalid')==='true'",
+      ),
+      true,
+    );
+    await evaluate(
+      client,
+      "document.querySelector('#quick-prompt-reset').click(); document.querySelector('#quick-limit').value='0'; document.querySelector('#quick-tab-main').click(); document.querySelector('#quick-settings').requestSubmit()",
+    );
+    assert.equal(
+      await evaluate(
+        client,
+        "!document.querySelector('#quick-limits').hidden && document.activeElement.id==='quick-limit' && document.querySelector('#quick-limit').getAttribute('aria-invalid')==='true'",
+      ),
+      true,
+    );
+    await evaluate(
+      client,
+      "document.querySelector('#quick-limit').value='40'; document.querySelector('#quick-limit').dispatchEvent(new Event('input',{bubbles:true})); document.querySelector('#quick-tab-prompts').click()",
+    );
+    await evaluate(
+      client,
+      "document.querySelector('#quick-prompt-select').value='smartContinuePrompt'; document.querySelector('#quick-prompt-select').dispatchEvent(new Event('change')); document.querySelector('#quick-tab-main').click(); document.querySelector('#quick-strategy').value='minimal'; document.querySelector('#quick-tab-markers').click(); document.querySelector('#quick-marker-TASK_COMPLETED').value='TASK_BLOCKED'; document.querySelector('#quick-settings').requestSubmit()",
+    );
+    assert.equal(
+      await evaluate(
+        client,
+        "document.querySelector('#quick-error').textContent.length > 0 && document.querySelector('#quick-marker-TASK_COMPLETED').getAttribute('aria-invalid')==='true' && document.activeElement.id==='quick-marker-TASK_COMPLETED' && !document.querySelector('#quick-markers').hidden",
+      ),
+      true,
+    );
+    await evaluate(
+      client,
+      "document.querySelector('#quick-marker-TASK_COMPLETED').value='DONE'; document.querySelector('#quick-enabled-TASK_WAITING').checked=false; document.querySelector('#quick-message').value='Ещё'; document.querySelector('#quick-delay').value='2.5'; document.querySelector('#quick-limit').value='40'; document.querySelector('#quick-time').value='90'; document.querySelector('#quick-recovery').checked=false; document.querySelector('#quick-startup').checked=false; document.querySelector('#quick-settings').requestSubmit()",
     );
     assert.equal(
       await evaluate(
@@ -357,7 +493,7 @@ async function capture(client, folder, prefix, page, state, theme, width, height
     assert.equal(
       await evaluate(
         client,
-        "document.querySelector('#run-mode').disabled && document.querySelector('#run-mode').value==='smart' && document.querySelector('#reason').textContent.includes('1 из 5') && smartPopup.calls.some(m=>m.type==='START'&&m.settings.automationMode==='smart'&&m.settings.message==='Ещё'&&m.settings.smartCompletedMarker==='DONE'&&m.settings.delay===2500&&m.settings.maxIterations===40&&m.settings.maxRunMinutes===90&&!m.settings.smartRecoveryEnabled&&!m.settings.smartStartEnabled&&m.expectedRoute==='/c/test') && smartPopup.stored.settings.automationMode==='classic' && smartPopup.stored.settings.message==='Дальше' && document.querySelector('#edit-settings').disabled",
+        "document.querySelector('#run-mode').disabled && document.querySelector('#run-mode').value==='smart' && document.querySelector('#reason').textContent.includes('1 из 5') && smartPopup.calls.some(m=>m.type==='START'&&m.settings.automationMode==='smart'&&m.settings.message==='Ещё'&&m.settings.smartCompletedMarker==='DONE'&&m.settings.smartDisabledMarkers.includes('TASK_WAITING')&&m.settings.smartContinuePrompt==='Контекстный шаг'&&m.settings.smartGuidance==='Проверяй тесты'&&m.settings.smartMissingStatus==='pause'&&m.settings.smartStrategy==='minimal'&&m.settings.delay===2500&&m.settings.maxIterations===40&&m.settings.maxRunMinutes===90&&!m.settings.smartRecoveryEnabled&&!m.settings.smartStartEnabled&&m.expectedRoute==='/c/test') && smartPopup.stored.settings.automationMode==='classic' && smartPopup.stored.settings.message==='Дальше' && document.querySelector('#edit-settings').disabled",
       ),
       true,
     );
@@ -375,6 +511,112 @@ async function capture(client, folder, prefix, page, state, theme, width, height
       await evaluate(
         client,
         "document.querySelector('#param-message').textContent==='Дальше' && document.querySelector('#settings-source').textContent==='Общие'",
+      ),
+      true,
+    );
+    await evaluate(
+      client,
+      "document.querySelector('#edit-settings').click(); document.querySelector('#quick-mode').value='smart'; document.querySelector('#quick-mode').dispatchEvent(new Event('change')); document.querySelector('#quick-message').value='Профильное продолжение'; document.querySelector('#quick-enabled-TASK_COMPLETED').checked=false; document.querySelector('#quick-tab-profiles').click(); document.querySelector('#quick-preset-name').value='Работа'; document.querySelector('#quick-preset-save').click()",
+    );
+    await until(
+      () =>
+        evaluate(
+          client,
+          "document.querySelector('#quick-preset').value==='Работа' && !document.querySelector('#quick-settings').inert",
+        ),
+      'preset creation',
+    );
+    await evaluate(
+      client,
+      "document.querySelector('#quick-rename').value='Новая работа'; document.querySelector('#quick-preset-rename').click()",
+    );
+    await until(
+      () => evaluate(client, "document.querySelector('#quick-preset').value==='Новая работа'"),
+      'preset rename',
+    );
+    await evaluate(
+      client,
+      "document.querySelector('#quick-message').value='Локальный черновик'; document.querySelector('#quick-preset-load').click()",
+    );
+    assert.equal(
+      await evaluate(
+        client,
+        "!document.querySelector('#quick-discard').hidden && document.querySelector('#quick-message').value==='Локальный черновик'",
+      ),
+      true,
+    );
+    await evaluate(
+      client,
+      "document.querySelector('#quick-discard-no').click(); document.querySelector('#quick-preset-load').click(); document.querySelector('#quick-discard-yes').click()",
+    );
+    assert.equal(
+      await evaluate(
+        client,
+        "document.querySelector('#quick-message').value==='Профильное продолжение' && !document.querySelector('#quick-enabled-TASK_COMPLETED').checked",
+      ),
+      true,
+    );
+    await evaluate(
+      client,
+      "document.querySelector('#quick-scope').value='chat'; document.querySelector('#quick-settings').requestSubmit()",
+    );
+    await until(
+      () =>
+        evaluate(
+          client,
+          "document.querySelector('#quick-settings').hidden && document.querySelector('#settings-source').textContent==='Профиль чата'",
+        ),
+      'persistent chat settings',
+    );
+    assert.equal(
+      await evaluate(
+        client,
+        "smartPopup.stored.chatProfiles['chat:another'].settings.smartDisabledMarkers.includes('TASK_COMPLETED') && smartPopup.stored.settings.automationMode==='classic'",
+      ),
+      true,
+    );
+    await evaluate(
+      client,
+      "document.querySelector('#edit-settings').click(); document.querySelector('#quick-tab-profiles').click(); document.querySelector('#quick-preset').value='Новая работа'; document.querySelector('#quick-preset').dispatchEvent(new Event('change')); document.querySelector('#quick-preset-manage').open=true",
+    );
+    const profileImage = await client.send('Page.captureScreenshot', { format: 'png' });
+    fs.writeFileSync(
+      path.join(output, [prefix, page, 'smart-profiles', theme].join('-') + '.png'),
+      Buffer.from(profileImage.data, 'base64'),
+    );
+    await evaluate(client, "document.querySelector('#quick-preset-delete').click()");
+    assert.equal(
+      await evaluate(
+        client,
+        "Object.hasOwn(smartPopup.stored.savedProfiles,'Новая работа') && document.querySelector('#quick-preset-delete').textContent==='Подтвердить удаление'",
+      ),
+      true,
+    );
+    await evaluate(client, "document.querySelector('#quick-preset-delete').click()");
+    await until(
+      () =>
+        evaluate(
+          client,
+          "!Object.hasOwn(smartPopup.stored.savedProfiles,'Новая работа') && !document.querySelector('#quick-settings').inert",
+        ),
+      'preset deletion',
+    );
+    await evaluate(
+      client,
+      "document.querySelector('#quick-message').value='Не сохранять'; document.querySelector('#quick-cancel').click()",
+    );
+    assert.equal(
+      await evaluate(
+        client,
+        "!document.querySelector('#quick-discard').hidden && !document.querySelector('#quick-settings').hidden",
+      ),
+      true,
+    );
+    await evaluate(client, "document.querySelector('#quick-discard-yes').click()");
+    assert.equal(
+      await evaluate(
+        client,
+        "document.querySelector('#quick-settings').hidden && document.querySelector('#param-message').textContent==='Профильное продолжение'",
       ),
       true,
     );

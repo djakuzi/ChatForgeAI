@@ -17,7 +17,9 @@ const messages = {
   uiTimeout: 'Укажите целое число от 3 до 120 секунд.',
   logLimit: 'Укажите целое число от 20 до 1000.',
 };
+let preservedDisabledMarkers = [];
 function fill(settings) {
+  preservedDisabledMarkers = settings.smartDisabledMarkers || [];
   for (const [key, value] of Object.entries(settings)) {
     const field = form.elements[key];
     if (!field) continue;
@@ -33,6 +35,7 @@ function fill(settings) {
 }
 function read() {
   return {
+    smartDisabledMarkers: preservedDisabledMarkers,
     automationMode: form.elements.automationMode.value,
     smartGuidance: form.elements.smartGuidance.value,
     smartStartEnabled: form.elements.smartStartEnabled.checked,

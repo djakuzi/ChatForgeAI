@@ -106,50 +106,6 @@
               <dd id="param-time-limit"></dd>
             </div>
           </dl>
-          <form id="quick-settings" hidden novalidate>
-            <div class="field">
-              <label for="quick-message">Сообщение продолжения</label>
-              <textarea id="quick-message" rows="2" maxlength="2000" required></textarea>
-            </div>
-            <div class="field">
-              <label id="quick-stop-label" for="quick-stop">Стоп-слово</label>
-              <input id="quick-stop" maxlength="200" required />
-            </div>
-            <div class="quick-grid">
-              <div class="field">
-                <label for="quick-delay">Задержка, сек.</label>
-                <input id="quick-delay" type="number" min="0" max="3600" step="0.001" required />
-              </div>
-              <div class="field">
-                <label for="quick-limit">Лимит отправок</label>
-                <input id="quick-limit" type="number" min="1" max="10000" required />
-              </div>
-              <div class="field">
-                <label for="quick-time">Время, мин.</label>
-                <input id="quick-time" type="number" min="0" max="10080" required />
-                <p class="field-help">0 — без ограничения</p>
-              </div>
-            </div>
-            <div id="quick-smart" hidden>
-              <label class="review-check">
-                <input id="quick-recovery" type="checkbox" />
-                Восстанавливать технические сбои
-              </label>
-              <label class="review-check">
-                <input id="quick-startup" type="checkbox" />
-                Отправлять стартовые инструкции
-              </label>
-            </div>
-            <p id="quick-error" class="quick-error" role="alert"></p>
-            <p class="field-help">Изменения действуют только для следующего запуска в этом окне.</p>
-            <div class="quick-actions">
-              <button class="button button-primary" type="submit">Применить</button>
-              <button id="quick-cancel" class="button button-secondary" type="button">
-                Отмена
-              </button>
-              <button id="quick-reset" class="text-button" type="button">Сбросить</button>
-            </div>
-          </form>
         </section>
 
         <div class="disclosures">
@@ -212,6 +168,273 @@
           <span class="ui-icon icon-arrow" aria-hidden="true"></span>
         </button>
       </footer>
+      <form id="quick-settings" hidden novalidate aria-labelledby="quick-title">
+        <header class="quick-header">
+          <button
+            id="quick-back"
+            class="button button-quiet"
+            type="button"
+            aria-label="Отменить и вернуться"
+          >
+            Назад
+          </button>
+          <h2 id="quick-title">Параметры чата</h2>
+          <button
+            id="quick-reset"
+            class="text-button"
+            type="button"
+            aria-label="Вернуть исходные параметры"
+            title="Вернуть исходные параметры"
+          >
+            Сброс
+          </button>
+        </header>
+        <p id="quick-source" class="field-help"></p>
+        <nav class="quick-nav" aria-label="Разделы параметров">
+          <button id="quick-tab-main" type="button" aria-pressed="true" aria-controls="quick-main">
+            Основные
+          </button>
+          <button
+            id="quick-tab-markers"
+            type="button"
+            aria-pressed="false"
+            aria-controls="quick-markers"
+          >
+            Маркеры
+          </button>
+          <button
+            id="quick-tab-prompts"
+            type="button"
+            aria-pressed="false"
+            aria-controls="quick-prompts"
+          >
+            Промпты
+          </button>
+          <button
+            id="quick-tab-limits"
+            type="button"
+            aria-pressed="false"
+            aria-controls="quick-limits"
+          >
+            Лимиты
+          </button>
+          <button
+            id="quick-tab-protection"
+            type="button"
+            aria-pressed="false"
+            aria-controls="quick-protection"
+          >
+            Защита
+          </button>
+          <button
+            id="quick-tab-profiles"
+            type="button"
+            aria-pressed="false"
+            aria-controls="quick-profiles"
+          >
+            Профили
+          </button>
+        </nav>
+        <div
+          class="popup-scroll quick-scroll"
+          tabindex="0"
+          role="region"
+          aria-label="Параметры чата"
+        >
+          <section id="quick-main" class="quick-section">
+            <div class="field">
+              <label for="quick-mode">Режим</label>
+              <select id="quick-mode">
+                <option value="classic">Классический</option>
+                <option value="smart">Smart Task</option>
+              </select>
+            </div>
+            <h3>Продолжение</h3>
+            <div id="quick-strategy-fields" class="quick-stack" hidden>
+              <div class="field">
+                <label for="quick-strategy">Стратегия</label>
+                <select id="quick-strategy">
+                  <option value="minimal">Минимальная · короткое сообщение</option>
+                  <option value="contextual">Контекстная · шаблон продолжения</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="quick-missing">Ответ без активного маркера</label>
+                <select id="quick-missing">
+                  <option value="auto">По стратегии</option>
+                  <option value="continue">Продолжить</option>
+                  <option value="clarify">Уточнить статус</option>
+                  <option value="pause">Приостановить</option>
+                </select>
+                <p id="quick-policy-help" class="field-help"></p>
+              </div>
+            </div>
+            <div class="field">
+              <label for="quick-message">Короткое сообщение</label>
+              <textarea id="quick-message" rows="2" maxlength="2000" required></textarea>
+            </div>
+            <div class="field" id="quick-classic-stop">
+              <label id="quick-stop-label" for="quick-stop">Стоп-слово</label>
+              <input id="quick-stop" maxlength="200" required />
+            </div>
+          </section>
+          <section id="quick-markers" class="quick-section" hidden>
+            <p id="quick-marker-warning" class="field-help" role="status"></p>
+            <div class="quick-actions">
+              <button id="quick-markers-all" class="button button-secondary" type="button">
+                Включить все
+              </button>
+              <button id="quick-markers-none" class="button button-quiet" type="button">
+                Отключить все
+              </button>
+            </div>
+            <div id="quick-marker-list"></div>
+            <p class="field-help">
+              Отключённые обычные статусы обрабатываются как ответ без метки.
+            </p>
+          </section>
+          <section id="quick-prompts" class="quick-section" hidden>
+            <div class="field">
+              <label for="quick-prompt-select">Шаблон</label>
+              <select id="quick-prompt-select">
+                <option value="smartStartTemplate">Стартовые инструкции</option>
+                <option value="smartContinuePrompt">Контекстное продолжение</option>
+                <option value="smartWaitPrompt">Проверка события</option>
+                <option value="smartErrorPrompt">Восстановление после ошибки</option>
+                <option value="smartClarifyPrompt">Уточнение статуса</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="quick-prompt-text">Текст шаблона</label>
+              <textarea id="quick-prompt-text" rows="6" required></textarea>
+              <p id="quick-prompt-count" class="field-help"></p>
+            </div>
+            <div class="field">
+              <label for="quick-variable">Вставить переменную</label>
+              <select id="quick-variable">
+                <option value="">Выберите переменную</option>
+                <option value="statusRule">Правило статусов</option>
+                <option value="continue">Продолжение</option>
+                <option value="completed">Завершение</option>
+                <option value="waiting">Ожидание</option>
+                <option value="confirmation">Подтверждение</option>
+                <option value="input">Нужны данные</option>
+                <option value="error">Ошибка</option>
+                <option value="blocked">Блокировка</option>
+              </select>
+              <p class="field-help">Строки с переменными отключённых маркеров исключаются.</p>
+            </div>
+            <button id="quick-prompt-reset" class="button button-secondary" type="button">
+              Восстановить стандартный шаблон
+            </button>
+            <div class="field" id="quick-guidance-field">
+              <label for="quick-guidance">Дополнительные инструкции</label>
+              <textarea id="quick-guidance" rows="3" maxlength="4000"></textarea>
+            </div>
+            <div class="quick-stack">
+              <h3>Предпросмотр отправки</h3>
+              <p id="quick-preview" class="quick-preview"></p>
+            </div>
+          </section>
+          <section id="quick-limits" class="quick-section" hidden>
+            <h3>Ограничения запуска</h3>
+            <div class="quick-grid">
+              <div class="field">
+                <label for="quick-delay">Задержка, сек.</label>
+                <input id="quick-delay" type="number" min="0" max="3600" step="0.001" required />
+              </div>
+              <div class="field">
+                <label for="quick-limit">Лимит отправок</label>
+                <input id="quick-limit" type="number" min="1" max="10000" required />
+              </div>
+              <div class="field">
+                <label for="quick-time">Время, мин.</label>
+                <input id="quick-time" type="number" min="0" max="10080" required />
+                <p class="field-help">0 — без ограничения</p>
+              </div>
+            </div>
+          </section>
+          <section id="quick-protection" class="quick-section" hidden>
+            <h3>Автономная работа</h3>
+            <div id="quick-smart" hidden>
+              <label class="review-check">
+                <input id="quick-recovery" type="checkbox" />
+                Восстанавливать технические сбои
+              </label>
+              <label class="review-check">
+                <input id="quick-startup" type="checkbox" />
+                Отправлять стартовые инструкции
+              </label>
+            </div>
+          </section>
+          <section id="quick-profiles" class="quick-section" hidden>
+            <div class="field">
+              <label for="quick-preset">Сохранённые профили</label>
+              <select id="quick-preset"></select>
+            </div>
+            <button id="quick-preset-load" class="button button-secondary" type="button">
+              Загрузить в редактор
+            </button>
+            <p class="field-help">Загрузка заменяет черновик. Для запуска нажмите «Применить».</p>
+            <details id="quick-preset-manage">
+              <summary>
+                Управление выбранным профилем
+                <span class="ui-icon icon-chevron chevron" aria-hidden="true"></span>
+              </summary>
+              <div class="quick-stack">
+                <div class="field">
+                  <label for="quick-rename">Новое название</label>
+                  <input id="quick-rename" maxlength="80" />
+                </div>
+                <div class="quick-actions">
+                  <button id="quick-preset-rename" class="button button-secondary" type="button">
+                    Переименовать
+                  </button>
+                  <button id="quick-preset-delete" class="button button-quiet" type="button">
+                    Удалить
+                  </button>
+                </div>
+              </div>
+            </details>
+            <div class="quick-stack quick-profile-create">
+              <h3>Новый профиль</h3>
+              <div class="field">
+                <label for="quick-preset-name">Название</label>
+                <input id="quick-preset-name" maxlength="80" />
+              </div>
+              <button id="quick-preset-save" class="button button-secondary" type="button">
+                Сохранить параметры как профиль
+              </button>
+            </div>
+            <p id="quick-profile-notice" class="field-help" role="status"></p>
+          </section>
+        </div>
+        <footer class="quick-footer">
+          <p id="quick-error" class="quick-error" role="alert"></p>
+          <div id="quick-discard" class="quick-stack" hidden>
+            <p role="status">Несохранённые изменения будут потеряны.</p>
+            <div class="quick-actions">
+              <button id="quick-discard-yes" class="button button-secondary" type="button">
+                Отбросить
+              </button>
+              <button id="quick-discard-no" class="button button-quiet" type="button">
+                Продолжить редактирование
+              </button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="quick-scope">Применить для</label>
+            <select id="quick-scope">
+              <option value="once">Следующий запуск</option>
+              <option value="chat">Текущий чат · сохранить</option>
+            </select>
+          </div>
+          <div class="quick-actions">
+            <button class="button button-primary" type="submit">Применить</button>
+            <button id="quick-cancel" class="button button-secondary" type="button">Отмена</button>
+          </div>
+        </footer>
+      </form>
     </main>
     <script src="shared.js"></script>
     <script src="session-model.js"></script>
