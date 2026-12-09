@@ -128,7 +128,7 @@
       return false;
     if (previous && activeMode(previous.mode) && next.mode === 'stopped') {
       const { history } = await preferences();
-      history.unshift({ ...next, route: previous.route, endedAt: Date.now() });
+      history.unshift({ ...next, route: previous.route, endedAt: next.endedAt ?? Date.now() });
       await chrome.storage.local.set({ chatHistory: history.slice(0, 50) });
     }
     const previousKey = sessionKey(previous?.route, id);
@@ -208,6 +208,9 @@
         route: item.route,
         reason: error.message,
         phase: 'Проверьте чат',
+        stateCode: 'attention',
+        stopCode: 'start_unconfirmed',
+        endedAt: Date.now(),
         attemptUncertain: true,
       });
     }
@@ -254,6 +257,10 @@
           await record(state, id, {
             ...state.sessions[id],
             mode: 'stopped',
+            stateCode: 'attention',
+            stopCode: 'controller_lost',
+            endedAt: Date.now(),
+            nextActionAt: null,
             reason: 'Контроллер больше недоступен. Запустите вручную.',
           });
         } else {
@@ -440,6 +447,10 @@
         await record(state, id, {
           ...state.sessions[id],
           mode: 'stopped',
+          stateCode: 'stopped',
+          stopCode: 'page_closed',
+          endedAt: Date.now(),
+          nextActionAt: null,
           reason: 'Вкладка закрыта или перезагружена.',
         });
       }
