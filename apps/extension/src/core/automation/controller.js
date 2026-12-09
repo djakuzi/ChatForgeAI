@@ -456,7 +456,7 @@
     if (mode === 'stopped') return;
     const old = token;
     // Keep an eligible checkpoint on pagehide only; all intentional stops invalidate it.
-    if (code !== 'page_closed') clearCheckpoint();
+    const clearing = code !== 'page_closed' ? clearCheckpoint() : checkpointClearing;
     checkpointId = checkpointClearing = restoredTurn = null;
     moving = false;
     mode = 'stopped';
@@ -491,7 +491,10 @@
       false,
       code === 'completed' ? 'success' : stateCode === 'stopped' ? 'info' : 'warning',
     );
-    if (old) releaseLease(old);
+    if (old) {
+      if (clearing) clearing.finally(() => releaseLease(old));
+      else releaseLease(old);
+    }
     token = null;
     route = null;
     boundPath = null;
@@ -584,6 +587,7 @@
     return {
       ...snapshot(),
       currentTurnKey: ctx?.key || null,
+      canRestoreTurn: Boolean(ctx?.state === 'complete' && !ctx.busy),
       instanceId,
       reportSequence,
       verified,
@@ -778,7 +782,11 @@
       stop('Ручная отправка изменила восстановленный ход.', 'manual_stop');
       return;
     }
-    clearCheckpoint();
+    const own = token;
+    clearCheckpoint().then((ok) => {
+      if (!ok && token === own && mode !== 'stopped')
+        stop('Не удалось аннулировать сохранённую сессию.', 'blocked');
+    });
     if (recovery) {
       stop('Обнаружена ручная отправка во время восстановления.');
       return;
