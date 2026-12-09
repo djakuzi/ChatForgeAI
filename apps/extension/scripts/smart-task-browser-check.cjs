@@ -55,36 +55,39 @@ module.exports = async function checkSmartTask(dist) {
     });
     async function prepare(uncertain = false, initialKey = 'initial') {
       await chat.goto(chatUrl);
-      await chat.evaluate(({ uncertain, initialKey }) => {
-        const thread = document.querySelector('section');
-        const editor = document.querySelector('[data-composer-markdown]');
-        thread.querySelector('article').dataset.turnKey = initialKey;
-        document.body.dataset.submits = '0';
-        document.querySelector('form').addEventListener('submit', (event) => {
-          event.preventDefault();
-          const count = Number(document.body.dataset.submits) + 1;
-          document.body.dataset.submits = String(count);
-          document.body.dataset.lastPrompt = editor.textContent;
-          if (count === 2) document.body.dataset.secondPrompt = editor.textContent;
-          editor.textContent = '';
-          if (uncertain) return;
-          const turn = document.createElement('article');
-          turn.dataset.turnKey = 'turn-' + count;
-          turn.dataset.talvtTurnState = 'in_progress';
-          turn.innerHTML = '<div data-final-response><div data-response-body></div></div>';
-          thread.append(turn);
-          setTimeout(() => {
-            const response = turn.querySelector('[data-response-body]');
-            response.innerHTML =
-              count === 1
-                ? '<p>Working on changes</p>'
-                : count === 2
-                  ? '<blockquote><p>DONE</p></blockquote>'
-                  : '<p>Finished</p><p>DONE</p>';
-            turn.dataset.talvtTurnState = 'complete';
-          }, 100);
-        });
-      }, { uncertain, initialKey });
+      await chat.evaluate(
+        ({ uncertain, initialKey }) => {
+          const thread = document.querySelector('section');
+          const editor = document.querySelector('[data-composer-markdown]');
+          thread.querySelector('article').dataset.turnKey = initialKey;
+          document.body.dataset.submits = '0';
+          document.querySelector('form').addEventListener('submit', (event) => {
+            event.preventDefault();
+            const count = Number(document.body.dataset.submits) + 1;
+            document.body.dataset.submits = String(count);
+            document.body.dataset.lastPrompt = editor.textContent;
+            if (count === 2) document.body.dataset.secondPrompt = editor.textContent;
+            editor.textContent = '';
+            if (uncertain) return;
+            const turn = document.createElement('article');
+            turn.dataset.turnKey = 'turn-' + count;
+            turn.dataset.talvtTurnState = 'in_progress';
+            turn.innerHTML = '<div data-final-response><div data-response-body></div></div>';
+            thread.append(turn);
+            setTimeout(() => {
+              const response = turn.querySelector('[data-response-body]');
+              response.innerHTML =
+                count === 1
+                  ? '<p>Working on changes</p>'
+                  : count === 2
+                    ? '<blockquote><p>DONE</p></blockquote>'
+                    : '<p>Finished</p><p>DONE</p>';
+              turn.dataset.talvtTurnState = 'complete';
+            }, 100);
+          });
+        },
+        { uncertain, initialKey },
+      );
       await chat.bringToFront();
       return worker.evaluate(async (url) => {
         const [tab] = await chrome.tabs.query({ url });
@@ -181,7 +184,8 @@ module.exports = async function checkSmartTask(dist) {
       return record?.checkpoint?.turnKey === 'turn-1' ? record : null;
     });
     await chat.waitForFunction(
-      () => document.querySelector('[data-turn-key="turn-1"]')?.dataset.talvtTurnState === 'complete',
+      () =>
+        document.querySelector('[data-turn-key="turn-1"]')?.dataset.talvtTurnState === 'complete',
     );
     await worker.evaluate((tabId) => chrome.tabs.sendMessage(tabId, { type: 'PAUSE' }), id);
     id = await prepare(true, saved.checkpoint.turnKey);
