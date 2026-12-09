@@ -65,7 +65,7 @@ const dashboardFixture = [
   'const fixture = {tabs,sessions,queue:[{id:5}],profiles:{},presets:{},history:[],settings:DEFAULTS,config:{limit:3,stagger:2000}};',
   "const empty = new URLSearchParams(location.search).get('state') === 'empty'; if(empty) Object.assign(fixture,{tabs:[],sessions:{},queue:[]});",
   'const event = {addListener() {}};',
-  "globalThis.managerCalls=[]; Object.assign(chrome,{runtime:{sendMessage:async m=>{managerCalls.push(m);return m.action==='LIST'?fixture:{ok:true}}},permissions:{contains:async()=>true,onAdded:event,onRemoved:event},storage:{onChanged:event},tabs:{onCreated:event,onRemoved:event,onUpdated:event}});",
+  "globalThis.managerCalls=[]; Object.assign(chrome,{runtime:{sendMessage:async m=>{managerCalls.push(m);return m.action==='LIST'?fixture:{ok:true}}},permissions:{contains:async()=>true,onAdded:event,onRemoved:event},storage:{onChanged:{addListener(fn){globalThis.managerStorageChanged=fn;}}},tabs:{onCreated:event,onRemoved:event,onUpdated:event}});",
   "window.addEventListener('load', async()=>{while(empty ? document.querySelector('#parallel-limit').value !== '3' : !document.querySelector('.chat-card')) await new Promise(r=>setTimeout(r,10));document.documentElement.dataset.previewReady='true';});",
 ].join('\n');
 
@@ -492,6 +492,39 @@ async function capture(client, folder, prefix, page, state, theme, width, height
     assert.equal(await evaluate(client, "document.querySelector('.ui-notice').hidden"), true);
   }
   if (page === 'dashboard' && state === 'ready') {
+    if (prefix === 'after') {
+      assert.equal(
+        await evaluate(client, "document.querySelector('#history-total').textContent"),
+        '0',
+      );
+      await evaluate(
+        client,
+        "globalThis.historyFixture=[{route:'/c/chat-0',stopCode:'completed',stateCode:'completed',reason:'Задача завершена',iterations:3,startedAt:1000,endedAt:4000},{route:'/c/chat-1',stopCode:'time_limit',iterations:2,endedAt:5000}]; managerStorageChanged({chatHistory:{oldValue:[],newValue:historyFixture}},'local')",
+      );
+      assert.equal(
+        await evaluate(
+          client,
+          "document.querySelector('#history-total').textContent==='2' && document.querySelector('#history-completed').textContent==='1' && document.querySelector('#history-limit').textContent==='1' && document.querySelector('#history-summary').textContent.includes('Подтверждённых отправок: 5') && document.querySelector('#run-notice').textContent==='Задача завершена' && document.querySelector('.notice-count').textContent==='1'",
+        ),
+        true,
+      );
+      await evaluate(
+        client,
+        "managerStorageChanged({chatHistory:{oldValue:historyFixture,newValue:historyFixture}},'local')",
+      );
+      assert.equal(
+        await evaluate(client, "document.querySelector('.notice-count').textContent"),
+        '1',
+      );
+      await evaluate(
+        client,
+        "managerStorageChanged({chatHistory:{oldValue:historyFixture,newValue:[]}},'local'); document.querySelector('#run-notice').closest('.ui-notice').querySelector('button').click()",
+      );
+      assert.equal(
+        await evaluate(client, "document.querySelector('#history-total').textContent"),
+        '0',
+      );
+    }
     if (prefix === 'after' && width >= 1180) {
       const actionRows = await evaluate(
         client,
