@@ -60,6 +60,9 @@ function fixture(fakeClock = false) {
     get textContent() {
       return value;
     },
+    get innerText() {
+      return value;
+    },
     querySelector: () => null,
     focus() {
       doc.activeElement = editor;
