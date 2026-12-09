@@ -20,6 +20,7 @@ export default [
         RUN_STATE_LABELS: 'readonly',
         runStateLabel: 'readonly',
         runDuration: 'readonly',
+        validSmartCheckpoint: 'readonly',
         renderSmartTemplate: 'readonly',
         smartTaskHasMarker: 'readonly',
         validateSettings: 'readonly',
