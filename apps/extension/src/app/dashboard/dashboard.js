@@ -379,8 +379,10 @@
     for (const field of $('#chat-smart-fields').querySelectorAll('input, textarea, select'))
       field.disabled = hidden;
   }
+  let preservedDisabledMarkers = [];
   function fillFields(settings) {
     settings = automationSettings(data.settings, settings);
+    preservedDisabledMarkers = settings.smartDisabledMarkers;
     $('#chat-mode').value = settings.automationMode;
     $('#chat-guidance').value = settings.smartGuidance;
     for (const key of [
@@ -415,6 +417,7 @@
   }
   function readFields() {
     return automationSettings(data.settings, {
+      smartDisabledMarkers: preservedDisabledMarkers,
       automationMode: $('#chat-mode').value,
       smartGuidance: $('#chat-guidance').value,
       smartStartEnabled: $('#smartStartEnabled').checked,

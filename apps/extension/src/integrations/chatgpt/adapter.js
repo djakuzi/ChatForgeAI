@@ -137,6 +137,11 @@ function createChatGptAdapter({ localThreads, getCreation }) {
       paragraph.closest('pre, code, blockquote, li, ul, ol, table, [role="listitem"]')
     )
       return null;
+    if (settings?.smartDisabledMarkers?.includes(marker)) {
+      return ['TASK_CONFIRMATION', 'TASK_NEEDS_INPUT', 'TASK_BLOCKED'].includes(marker)
+        ? 'DISABLED_SAFETY'
+        : 'NO_STATUS';
+    }
     return marker;
   }
   function text(editor) {
