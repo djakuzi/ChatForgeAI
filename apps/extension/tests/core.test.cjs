@@ -239,15 +239,12 @@ function fixture(fakeClock = false) {
   c.observerClear = () => {
     observerTimer = null;
   };
+  vm.runInContext(content, c);
   vm.runInContext(
     fs
       .readFileSync('src/integrations/chatgpt/observer.js', 'utf8')
       .replaceAll('setTimeout(', 'observerTimeout(')
       .replaceAll('clearTimeout(', 'observerClear('),
-    c,
-  );
-  vm.runInContext(
-    content.replace(fs.readFileSync('src/integrations/chatgpt/observer.js', 'utf8'), ''),
     c,
   );
   async function message(type, settings, extra = {}, sender = {}) {
