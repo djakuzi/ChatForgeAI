@@ -188,3 +188,18 @@ test('shows limit termination rather than completed work and freezes elapsed tim
   assert.equal(f.get('param-time-limit').textContent, '1 мин.');
   assert.equal(f.get('status-icon').dataset.tone, 'warning');
 });
+
+test('offers saved session separately and displays restored pause instructions', () => {
+  const f = setup();
+  f.view.render(status({ canRestore: true }), false, settings);
+  assert.equal(f.get('restore').hidden, false);
+  assert.equal(f.get('phase').textContent, 'Есть сохранённая сессия');
+  f.view.render(
+    status({ mode: 'paused', restored: true, reason: 'Проверьте ответ.' }),
+    false,
+    settings,
+  );
+  assert.equal(f.get('restore').hidden, true);
+  assert.equal(f.get('reason').textContent, 'Проверьте ответ.');
+  assert.equal(f.get('pause').textContent, 'Продолжить');
+});
