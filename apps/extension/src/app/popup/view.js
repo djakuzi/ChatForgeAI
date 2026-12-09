@@ -84,7 +84,8 @@ function createPopupView() {
           : 'Запустите расширение — оно продолжит диалог после следующего ответа.';
     } else {
       heading = status.stateCode ? runStateLabel(status) : 'Остановлено';
-      tone = problem || ['error', 'attention', 'limit'].includes(status.stateCode) ? 'warning' : 'idle';
+      tone =
+        problem || ['error', 'attention', 'limit'].includes(status.stateCode) ? 'warning' : 'idle';
     }
 
     const duration = runDuration(status);
@@ -93,10 +94,10 @@ function createPopupView() {
       '#run-time',
       duration
         ? 'Время: ' +
-          duration +
-          (active && status.deadlineAt
-            ? ' · осталось ' + runDuration({ startedAt: Date.now(), endedAt: status.deadlineAt })
-            : '')
+            duration +
+            (active && status.deadlineAt
+              ? ' · осталось ' + runDuration({ startedAt: Date.now(), endedAt: status.deadlineAt })
+              : '')
         : '',
     );
     setText('#phase', heading);
@@ -162,7 +163,10 @@ function createPopupView() {
     $('#param-stop').textContent = stop;
     $('#param-stop').title = stop;
     $('#param-limit').textContent = `${shown.maxIterations} отправок`;
-    setText('#param-time-limit', shown.maxRunMinutes ? shown.maxRunMinutes + ' мин.' : 'Без ограничения');
+    setText(
+      '#param-time-limit',
+      shown.maxRunMinutes ? shown.maxRunMinutes + ' мин.' : 'Без ограничения',
+    );
   }
 
   function renderChecks(checks) {
