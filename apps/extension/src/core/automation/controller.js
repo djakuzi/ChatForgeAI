@@ -695,8 +695,11 @@
       }
       if (restoreId) {
         checkpoint = journal.checkpoint;
-        if (!validSmartCheckpoint(checkpoint) || checkpoint.route !== ctx.route.path ||
-            checkpoint.turnKey !== ctx.key) {
+        if (
+          !validSmartCheckpoint(checkpoint) ||
+          checkpoint.route !== ctx.route.path ||
+          checkpoint.turnKey !== ctx.key
+        ) {
           stop('Сохранённая сессия недействительна.', 'blocked');
           return status();
         }
@@ -722,7 +725,8 @@
       return status();
     }
     mode = checkpoint ? 'paused' : 'running';
-    smartStartupPending = !checkpoint && settings.automationMode === 'smart' && settings.smartStartEnabled;
+    smartStartupPending =
+      !checkpoint && settings.automationMode === 'smart' && settings.smartStartEnabled;
     // With pre-existing instructions, explicitly START from the current completed turn.
     // Classic still waits for a new generation.
     if (
@@ -762,7 +766,7 @@
         ? reason
         : smartStartupPending
           ? 'Запуск Smart Task. Подготовка инструкций.'
-        : 'Запуск. Ожидание генерации.',
+          : 'Запуск. Ожидание генерации.',
     );
     refresh();
     return status();
@@ -960,7 +964,9 @@
     const own = token;
     owned.confirming = true;
     const checkpoint =
-      durableSmartRoute(ctx) && ctx.key !== owned.key && ['complete', 'in_progress'].includes(ctx.state)
+      durableSmartRoute(ctx) &&
+      ctx.key !== owned.key &&
+      ['complete', 'in_progress'].includes(ctx.state)
         ? {
             version: 1,
             route: ctx.route.path,
@@ -974,15 +980,17 @@
           }
         : null;
     checkpointId = checkpoint ? owned.attemptId : null;
-    smartJournal('SMART_ATTEMPT_CONFIRM', own, owned, owned.attemptId, { checkpoint }).then((result) => {
-      if (token !== own || attempt !== owned) return;
-      if (!result?.ok) {
-        stop(result?.reason || 'Smart Task: подтверждение не сохранено.');
-        return;
-      }
-      owned.confirmed = true;
-      refresh();
-    });
+    smartJournal('SMART_ATTEMPT_CONFIRM', own, owned, owned.attemptId, { checkpoint }).then(
+      (result) => {
+        if (token !== own || attempt !== owned) return;
+        if (!result?.ok) {
+          stop(result?.reason || 'Smart Task: подтверждение не сохранено.');
+          return;
+        }
+        owned.confirmed = true;
+        refresh();
+      },
+    );
   }
   function advance(ctx, now) {
     if (attempt.phase === 'submitted') {
@@ -1197,8 +1205,14 @@
       now = Date.now();
     const barrier = blocked(ctx);
     if (restoredTurn) {
-      if (!sameTurn(restoredTurn, ctx) || barrier || ctx.state !== 'complete' || ctx.busy ||
-          !ctx.editor || draft(ctx.editor)) {
+      if (
+        !sameTurn(restoredTurn, ctx) ||
+        barrier ||
+        ctx.state !== 'complete' ||
+        ctx.busy ||
+        !ctx.editor ||
+        draft(ctx.editor)
+      ) {
         stop('Восстановленный ход изменился. Проверьте чат.', 'blocked');
       }
       return;
@@ -1434,8 +1448,14 @@
     if (smartHold && !pending && !generation) return status();
     if (restoredTurn) {
       const ctx = context();
-      if (!sameTurn(restoredTurn, ctx) || ctx.state !== 'complete' || ctx.busy ||
-          blocked(ctx) || !ctx.editor || draft(ctx.editor)) {
+      if (
+        !sameTurn(restoredTurn, ctx) ||
+        ctx.state !== 'complete' ||
+        ctx.busy ||
+        blocked(ctx) ||
+        !ctx.editor ||
+        draft(ctx.editor)
+      ) {
         stop('Восстановленный ход изменился. Проверьте чат.', 'blocked');
         return status();
       }
@@ -1502,9 +1522,14 @@
       return;
     }
     if (m?.type === 'SMART_RESTORE') {
-      if (_sender.id !== chrome.runtime.id || _sender.url !== chrome.runtime.getURL('popup.html') ||
-          typeof m.expectedAttemptId !== 'string' || !m.expectedAttemptId ||
-          m.expectedAttemptId.length > 100 || m.expectedRoute !== path().path) {
+      if (
+        _sender.id !== chrome.runtime.id ||
+        _sender.url !== chrome.runtime.getURL('popup.html') ||
+        typeof m.expectedAttemptId !== 'string' ||
+        !m.expectedAttemptId ||
+        m.expectedAttemptId.length > 100 ||
+        m.expectedRoute !== path().path
+      ) {
         respond({ ...status(), rejected: true, reason: 'Недопустимый запрос восстановления.' });
         return;
       }
