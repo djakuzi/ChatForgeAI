@@ -28,6 +28,7 @@
             <div class="settings-nav" role="group" aria-label="Подразделы настроек">
               <a href="#appearance-title" aria-current="location">Внешний вид</a>
               <a href="#smart-title">Автономная работа</a>
+              <a href="#markers-title">Маркеры Smart Task</a>
               <a href="#continuation-title">Продолжение</a>
               <a href="#stop-title">Завершение</a>
               <a href="#diagnostics-title">Диагностика</a>
@@ -200,6 +201,42 @@
                   />
                   <p class="field-error" id="smartClarifications-error"></p>
                 </div>
+              </div>
+            </div>
+          </section>
+          <section class="settings-section" aria-labelledby="markers-title">
+            <div class="section-intro">
+              <h2 id="markers-title">Маркеры Smart Task</h2>
+              <p>Уникальные значения статусов. Применяются при следующем запуске.</p>
+            </div>
+            <div class="section-fields">
+              <div class="field">
+                <label for="smartContinueMarker">Продолжение</label>
+                <input id="smartContinueMarker" name="smartContinueMarker" maxlength="64" required />
+              </div>
+              <div class="field">
+                <label for="smartCompletedMarker">Завершение</label>
+                <input id="smartCompletedMarker" name="smartCompletedMarker" maxlength="64" required />
+              </div>
+              <div class="field">
+                <label for="smartWaitingMarker">Ожидание</label>
+                <input id="smartWaitingMarker" name="smartWaitingMarker" maxlength="64" required />
+              </div>
+              <div class="field">
+                <label for="smartConfirmationMarker">Подтверждение</label>
+                <input id="smartConfirmationMarker" name="smartConfirmationMarker" maxlength="64" required />
+              </div>
+              <div class="field">
+                <label for="smartInputMarker">Необходима информация</label>
+                <input id="smartInputMarker" name="smartInputMarker" maxlength="64" required />
+              </div>
+              <div class="field">
+                <label for="smartErrorMarker">Ошибка</label>
+                <input id="smartErrorMarker" name="smartErrorMarker" maxlength="64" required />
+              </div>
+              <div class="field">
+                <label for="smartBlockedMarker">Блокировка</label>
+                <input id="smartBlockedMarker" name="smartBlockedMarker" maxlength="64" required />
               </div>
             </div>
           </section>
