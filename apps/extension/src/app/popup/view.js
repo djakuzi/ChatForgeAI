@@ -19,7 +19,7 @@ function createPopupView() {
     const active = status.mode !== 'stopped';
     const paused = status.mode === 'paused';
     const initial = !status.reason || status.reason === 'Запуск ещё не выполнялся';
-    const smartCompleted = status.reason === 'Smart Task: задача завершена (TASK_COMPLETED).';
+    const smartCompleted = status.reason?.startsWith('Smart Task: задача завершена (');
     const completed = smartCompleted || status.reason?.startsWith('Найдено стоп-слово');
     let heading = status.phase;
     let description = status.reason || '';
@@ -59,7 +59,7 @@ function createPopupView() {
     } else if (completed) {
       heading = 'Задача завершена';
       description = smartCompleted
-        ? 'Получен итоговый статус TASK_COMPLETED.'
+        ? status.reason
         : 'В последней строке ответа найдено стоп-слово.';
       tone = 'success';
     } else if (initial) {
@@ -124,7 +124,7 @@ function createPopupView() {
       : settings;
     const smart = shown.automationMode === 'smart';
     const message = smart ? 'Smart Task v1' : shown.message;
-    const stop = smart ? 'TASK_COMPLETED' : shown.stopWord;
+    const stop = smart ? shown.smartCompletedMarker : shown.stopWord;
     setText('#param-message-label', smart ? 'Протокол' : 'Сообщение');
     $('#param-message').textContent = message;
     $('#param-message').title = message;
