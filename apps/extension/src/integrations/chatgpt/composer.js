@@ -24,12 +24,17 @@ function createChatGptComposer({ visible, text }) {
   function matchesMultiline(editor, message) {
     if (
       !editor ||
-      editor.querySelector('[contenteditable="false"], img, video, audio, [data-type="mention"]')
+      editor.querySelector(
+        '[contenteditable="false"], img, video, audio, [data-type="mention"], [hidden], [inert]',
+      )
     )
       return false;
     if (editor.innerText === message) return true;
     const blocks = Array.from(editor.childNodes);
-    if (!blocks.length || !blocks.every((node) => ['P', 'DIV'].includes(node.nodeName)))
+    if (
+      !blocks.length ||
+      !blocks.every((node) => ['P', 'DIV'].includes(node.nodeName) && visible(node))
+    )
       return false;
     const lines = [];
     for (const block of blocks) {
