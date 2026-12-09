@@ -463,6 +463,7 @@
       ...names.map((name) => new Option(name, name)),
     ];
     $('#preset').replaceChildren(...options);
+    $('#delete-preset').disabled = true;
   }
   function edit(tab) {
     editing = tab;
@@ -587,6 +588,7 @@
   });
   $('#preset').addEventListener('change', () => {
     const key = $('#preset').value;
+    $('#delete-preset').disabled = !Object.hasOwn(data.presets, key);
     if (Object.hasOwn(data.presets, key)) fillFields(data.presets[key]);
   });
   $('#save-preset').addEventListener('click', () => presetAction(false));

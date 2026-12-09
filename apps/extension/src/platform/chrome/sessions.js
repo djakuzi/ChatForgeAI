@@ -318,7 +318,20 @@
         .slice(0, 80);
       if (!name) throw Error('Введите название профиля.');
       if (message.remove) delete prefs.presets[name];
-      else {
+      else if (message.previousName !== undefined) {
+        const previous = message.previousName;
+        if (!Object.hasOwn(prefs.presets, previous)) throw Error('Профиль больше не существует.');
+        if (previous !== name && Object.hasOwn(prefs.presets, name))
+          throw Error('Профиль с таким названием уже существует.');
+        prefs.presets = Object.fromEntries(
+          Object.entries(prefs.presets).map(([key, value]) => [key === previous ? name : key, value]),
+        );
+      } else {
+        if (message.createOnly) {
+          if (Object.hasOwn(prefs.presets, name))
+            throw Error('Профиль с таким названием уже существует.');
+          if (Object.keys(prefs.presets).length >= 30) throw Error('Достигнут лимит профилей.');
+        }
         const settings = automationSettings(prefs.settings, message.settings);
         const error = validateSettings(settings);
         if (error) throw Error(error);

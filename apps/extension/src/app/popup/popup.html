@@ -180,7 +180,7 @@
           </button>
           <h2 id="quick-title">Параметры чата</h2>
         </header>
-        <p class="field-help">Изменения действуют только для следующего запуска в этом окне.</p>
+        <p id="quick-source" class="field-help"></p>
         <nav class="quick-nav" aria-label="Разделы параметров">
           <button id="quick-tab-main" type="button" aria-pressed="true" aria-controls="quick-main">
             Основные
@@ -217,6 +217,14 @@
           >
             Защита
           </button>
+          <button
+            id="quick-tab-profiles"
+            type="button"
+            aria-pressed="false"
+            aria-controls="quick-profiles"
+          >
+            Профили
+          </button>
         </nav>
         <div
           class="popup-scroll quick-scroll"
@@ -225,6 +233,13 @@
           aria-label="Параметры чата"
         >
           <section id="quick-main" class="quick-section">
+            <div class="field">
+              <label for="quick-mode">Режим</label>
+              <select id="quick-mode">
+                <option value="classic">Классический</option>
+                <option value="smart">Smart Task</option>
+              </select>
+            </div>
             <h3>Продолжение</h3>
             <div id="quick-strategy-fields" class="quick-stack" hidden>
               <div class="field">
@@ -342,9 +357,54 @@
               </label>
             </div>
           </section>
+          <section id="quick-profiles" class="quick-section" hidden>
+            <div class="field">
+              <label for="quick-preset">Сохранённые профили</label>
+              <select id="quick-preset"></select>
+            </div>
+            <button id="quick-preset-load" class="button button-secondary" type="button">
+              Загрузить в редактор
+            </button>
+            <p class="field-help">Загрузка заменяет черновик. Для запуска нажмите «Применить».</p>
+            <details id="quick-preset-manage">
+              <summary>Управление выбранным профилем</summary>
+              <div class="quick-stack">
+                <div class="field">
+                  <label for="quick-rename">Новое название</label>
+                  <input id="quick-rename" maxlength="80" />
+                </div>
+                <div class="quick-actions">
+                  <button id="quick-preset-rename" class="button button-secondary" type="button">
+                    Переименовать
+                  </button>
+                  <button id="quick-preset-delete" class="button button-quiet" type="button">
+                    Удалить
+                  </button>
+                </div>
+              </div>
+            </details>
+            <div class="quick-stack quick-profile-create">
+              <h3>Новый профиль</h3>
+              <div class="field">
+                <label for="quick-preset-name">Название</label>
+                <input id="quick-preset-name" maxlength="80" />
+              </div>
+              <button id="quick-preset-save" class="button button-secondary" type="button">
+                Сохранить параметры как профиль
+              </button>
+            </div>
+            <p id="quick-profile-notice" class="field-help" role="status"></p>
+          </section>
         </div>
         <footer class="quick-footer">
           <p id="quick-error" class="quick-error" role="alert"></p>
+          <div class="field">
+            <label for="quick-scope">Область применения</label>
+            <select id="quick-scope">
+              <option value="once">Следующий запуск в этом окне</option>
+              <option value="chat">Сохранить для текущего чата</option>
+            </select>
+          </div>
           <div class="quick-actions">
             <button class="button button-primary" type="submit">Применить</button>
             <button id="quick-cancel" class="button button-secondary" type="button">Отмена</button>

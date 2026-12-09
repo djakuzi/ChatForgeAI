@@ -700,3 +700,14 @@ body.popup {
   width: 100%;
   min-width: 0;
 }
+
+#quick-preset-manage {
+  border-block: 1px solid var(--line);
+  padding: var(--space-3) 0;
+}
+#quick-preset-manage[open] > .quick-stack {
+  margin-top: var(--space-4);
+}
+.quick-profile-create {
+  padding-top: var(--space-2);
+}
