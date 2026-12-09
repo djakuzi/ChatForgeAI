@@ -59,6 +59,7 @@ function render(status) {
   const canRestore = Boolean(
     latest.mode === 'stopped' &&
     !review &&
+    latest.canRestoreTurn &&
     record?.state === 'confirmed' &&
     validSmartCheckpoint(checkpoint) &&
     checkpoint.route === currentRoute &&
