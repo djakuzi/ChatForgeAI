@@ -369,4 +369,17 @@
   .settings-nav-label {
     flex-basis: 100%;
   }
+  #settings {
+    padding-bottom: 140px;
+  }
+  #settings:has(#notice:not(:empty)) {
+    padding-bottom: max(140px, 40dvh);
+  }
+  .settings-footer {
+    position: fixed;
+    inset-inline: 0;
+    max-height: 40dvh;
+    overflow-y: auto;
+    padding-inline: 16px;
+  }
 }
