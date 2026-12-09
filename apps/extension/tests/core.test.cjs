@@ -893,6 +893,7 @@ test('Smart Task waits offline and resumes without another startup', async () =>
   assert.equal(f.clicks, 1);
   f.setOnline(false);
   f.tick();
+  await settleSmart(f);
   let status = await f.message('STATUS');
   assert.equal(status.technicalRecovery.reason, 'Нет соединения');
   assert.equal(status.technicalRecovery.check, 1);
@@ -919,6 +920,7 @@ test('Smart Task resumes when the editor returns on the same completed turn', as
   f.setBody('Работа продолжается');
   f.setState('complete');
   f.tick();
+  await settleSmart(f);
   assert.equal(
     (await f.message('STATUS')).technicalRecovery.reason,
     'Редактор временно недоступен',
@@ -941,6 +943,7 @@ test('Smart Task retries one identified failed generation only after its recover
   f.setNotice('Network error. Please try again.');
   f.setState('error');
   f.tick();
+  await settleSmart(f);
   assert.equal((await f.message('STATUS')).technicalRecovery.reason, 'Ошибка генерации');
   assert.equal(f.retryClicks, 0);
   f.advanceTime(9999);
@@ -966,6 +969,7 @@ test('Smart Task never repeats an unconfirmed retry or bypasses a service limit'
   f.setRetryPresent(true, false);
   f.setState('error');
   f.tick();
+  await settleSmart(f);
   f.advanceTime(10000);
   assert.equal(f.retryClicks, 1);
   f.advanceTime(3000);
@@ -995,6 +999,7 @@ test('Smart Task recovery has a fixed budget and respects explicit stop', async 
   await settleSmart(f);
   f.setOnline(false);
   f.tick();
+  await settleSmart(f);
   f.advanceTime(5000);
   assert.match((await f.message('STATUS')).reason, /Исчерпаны проверки восстановления/);
   assert.equal(f.clicks, 1);
@@ -1164,4 +1169,30 @@ test('Smart Task refuses a checkpoint for a different turn', async () => {
   );
   assert.equal(result.mode, 'stopped');
   assert.equal(f.clicks, 0);
+});
+
+test('Smart Task waits for checkpoint invalidation before retrying a failed turn', async () => {
+  const f = fixture(true);
+  let invalidate;
+  f.setLeaseHandler(async (message) =>
+    message.type === 'SMART_CHECKPOINT_CLEAR'
+      ? new Promise((resolve) => (invalidate = resolve))
+      : { ok: true },
+  );
+  await f.message('START', { automationMode: 'smart', delay: 0 });
+  await settleSmart(f);
+  f.setBody('');
+  f.setRetryPresent(true);
+  f.setState('error');
+  f.tick();
+  await settleSmart(f);
+  assert.equal(typeof invalidate, 'function');
+  f.advanceTime(60000);
+  assert.equal(f.retryClicks, 0);
+  invalidate({ ok: true });
+  await settleSmart(f);
+  assert.equal((await f.message('STATUS')).technicalRecovery.reason, 'Ошибка генерации');
+  f.advanceTime(10000);
+  assert.equal(f.retryClicks, 1);
+  await f.message('STOP');
 });
