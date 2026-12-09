@@ -499,7 +499,14 @@
     return {
       mode,
       phase,
-      stateCode: mode === 'stopped' && attemptUncertain ? 'attention' : stateCode,
+      stateCode:
+        mode === 'paused'
+          ? smartHold
+            ? 'attention'
+            : 'paused'
+          : mode === 'stopped' && attemptUncertain
+            ? 'attention'
+            : stateCode,
       stopCode,
       startedAt,
       endedAt,
@@ -542,6 +549,7 @@
     }
   }
   function status(options = {}) {
+    if (mode !== 'stopped') timeExpired();
     report();
     let ctx;
     try {
@@ -576,6 +584,8 @@
   }
   async function begin(s) {
     if (mode !== 'stopped' || draftLease) return status();
+    startedAt = endedAt = deadlineAt = null;
+    recoveryChecks = 0;
     settings = { ...DEFAULTS, ...s };
     stateCode = 'attention';
     stopCode = null;
@@ -687,7 +697,7 @@
       formSubmit: (form) => {
         if (attempt?.phase !== 'submitted') manualSubmit(form);
       },
-      pageHide: () => stop('Страница закрыта или перезагружена.'),
+      pageHide: () => stop('Страница закрыта или перезагружена.', 'page_closed'),
     });
     add(
       smartStartupPending
@@ -1362,6 +1372,7 @@
       return true;
     }
     if (m?.type === 'SESSION_STATUS') {
+      if (mode !== 'stopped') timeExpired();
       report();
       respond({ ...snapshot(), instanceId, reportSequence });
       return;
