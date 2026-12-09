@@ -254,7 +254,16 @@
               </div>
               <div class="field">
                 <label for="handoff-result">Результат агента (JSON)</label>
-                <textarea id="handoff-result" rows="6" maxlength="40000" required></textarea>
+                <textarea
+                  id="handoff-result"
+                  rows="6"
+                  maxlength="200000"
+                  aria-describedby="handoff-result-help"
+                  required
+                ></textarea>
+                <p class="field-help" id="handoff-result-help">
+                  До 32 000 символов в output и до 200 000 символов во всём JSON.
+                </p>
               </div>
               <button class="button button-primary" type="submit">Принять результат</button>
             </form>

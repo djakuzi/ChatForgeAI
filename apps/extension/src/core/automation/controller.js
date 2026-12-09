@@ -134,7 +134,7 @@
       )
         return reject('Поле ввода изменилось до подготовки черновика.');
       const result = composer.insert(fresh.editor, message.prompt);
-      if (!result.inserted && fresh.editor.innerText !== message.prompt)
+      if (result.reason === 'focus' || !composer.matchesMultiline(fresh.editor, message.prompt))
         return reject('Ввод не подтверждён. Проверьте черновик вручную; повтор не выполнялся.');
       return { ok: true };
     } catch {
@@ -254,9 +254,10 @@
         )
           throw Error('Поле ввода изменилось.');
         const inserted = composer.insert(ctx.editor, message.prompt);
-        if (!inserted.inserted && ctx.editor.innerText !== message.prompt)
-          throw Error('Не удалось подтвердить черновик. Проверьте его вручную.');
+        if (inserted.reason === 'focus') throw Error('Не удалось установить фокус редактора.');
+        const draftDeadline = Date.now() + 1500;
         const sendDeadline = Date.now() + 12000;
+        let confirmed = false;
         let sent = false;
         while (Date.now() < sendDeadline) {
           ctx = check();
@@ -265,10 +266,18 @@
             !sameTurn(before, ctx) ||
             ctx.editor !== before.editor ||
             ctx.state !== 'complete' ||
-            ctx.busy ||
-            (text(ctx.editor) !== message.prompt && ctx.editor.innerText !== message.prompt)
+            ctx.busy
           )
-            throw Error('Чат или черновик изменился перед отправкой.');
+            throw Error('Чат изменился перед отправкой.');
+          if (!composer.matchesMultiline(ctx.editor, message.prompt)) {
+            if (confirmed || Date.now() >= draftDeadline)
+              throw Error(
+                `Черновик не совпадает с промптом (ожидалось ${message.prompt.length}, отображается ${ctx.editor.innerText.length} символов). Проверьте его вручную; повторного ввода не было.`,
+              );
+            await sleep();
+            continue;
+          }
+          confirmed = true;
           const buttons = all(ctx.form, S.send).filter(
             (button) => button.matches(':enabled') && !button.closest('[aria-disabled="true"]'),
           );
@@ -301,7 +310,8 @@
               stable = response;
               stableAt = Date.now();
             } else if (stable && Date.now() - stableAt >= 1200) {
-              if (stable.length > 40000) throw Error('Ответ превышает лимит JSON.');
+              if (stable.length > 200000)
+                throw Error('Ответ превышает лимит JSON: 200000 символов.');
               port.postMessage({ ok: true, response: stable });
               return;
             }
