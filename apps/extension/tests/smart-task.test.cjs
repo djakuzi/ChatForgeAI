@@ -8,10 +8,7 @@ const test = require('node:test');
 
 const source = path.join(__dirname, '../src/core/automation/smart');
 const context = vm.createContext({});
-vm.runInContext(
-  fs.readFileSync(path.join(source, '../../settings/settings.js'), 'utf8'),
-  context,
-);
+vm.runInContext(fs.readFileSync(path.join(source, '../../settings/settings.js'), 'utf8'), context);
 for (const name of ['protocol', 'prompts', 'state-machine']) {
   vm.runInContext(fs.readFileSync(path.join(source, name + '.js'), 'utf8'), context);
 }
