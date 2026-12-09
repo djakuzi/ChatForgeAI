@@ -538,8 +538,66 @@ body.popup {
   font-size: 11px;
 }
 #quick-settings {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  gap: var(--space-3);
+}
+.popup-shell:has(#quick-settings:not([hidden])) > :not(#quick-settings) {
+  display: none;
+}
+.quick-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.quick-header h2 {
+  font-size: 17px;
+  font-weight: 600;
+}
+.quick-nav {
+  display: flex;
+  gap: var(--space-1);
+  border-bottom: 1px solid var(--line);
+}
+.quick-nav button {
+  flex: 1;
+  min-height: 36px;
+  padding: 6px 4px;
+  color: var(--muted);
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  font-size: 13px;
+}
+.quick-nav button[aria-pressed='true'] {
+  color: var(--text);
+  border-color: var(--accent);
+  font-weight: 600;
+}
+.quick-section {
   display: grid;
-  gap: 10px;
+  gap: var(--space-4);
+  padding: var(--space-2) 0 var(--space-4);
+}
+.quick-section h3 {
+  margin: 0;
+  font-size: 14px;
+}
+.quick-footer {
+  display: grid;
+  gap: var(--space-2);
+  flex: 0 0 auto;
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--line);
+}
+.quick-footer .text-button {
+  justify-self: start;
+}
+.quick-footer .quick-error {
+  max-height: 72px;
+  overflow-wrap: anywhere;
 }
 #quick-settings[hidden],
 #quick-smart[hidden] {
@@ -550,7 +608,11 @@ body.popup {
   margin: 0;
 }
 #quick-settings label {
-  font-size: 12px;
+  font-size: 13px;
+}
+#quick-settings .field {
+  display: grid;
+  gap: 6px;
 }
 #quick-message {
   width: 100%;
@@ -566,11 +628,11 @@ body.popup {
 .quick-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+  gap: var(--space-4);
 }
 #quick-smart {
   display: grid;
-  gap: 6px;
+  gap: var(--space-4);
 }
 .quick-actions {
   display: flex;
@@ -600,12 +662,6 @@ body.popup {
 }
 .popup .run-progress {
   height: 3px;
-}
-.quick-actions {
-  position: sticky;
-  bottom: 0;
-  padding: 8px 0;
-  background: var(--page);
 }
 #quick-settings .field-help {
   font-size: 12px;

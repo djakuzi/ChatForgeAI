@@ -106,50 +106,6 @@
               <dd id="param-time-limit"></dd>
             </div>
           </dl>
-          <form id="quick-settings" hidden novalidate>
-            <div class="field">
-              <label for="quick-message">Сообщение продолжения</label>
-              <textarea id="quick-message" rows="2" maxlength="2000" required></textarea>
-            </div>
-            <div class="field">
-              <label id="quick-stop-label" for="quick-stop">Стоп-слово</label>
-              <input id="quick-stop" maxlength="200" required />
-            </div>
-            <div class="quick-grid">
-              <div class="field">
-                <label for="quick-delay">Задержка, сек.</label>
-                <input id="quick-delay" type="number" min="0" max="3600" step="0.001" required />
-              </div>
-              <div class="field">
-                <label for="quick-limit">Лимит отправок</label>
-                <input id="quick-limit" type="number" min="1" max="10000" required />
-              </div>
-              <div class="field">
-                <label for="quick-time">Время, мин.</label>
-                <input id="quick-time" type="number" min="0" max="10080" required />
-                <p class="field-help">0 — без ограничения</p>
-              </div>
-            </div>
-            <div id="quick-smart" hidden>
-              <label class="review-check">
-                <input id="quick-recovery" type="checkbox" />
-                Восстанавливать технические сбои
-              </label>
-              <label class="review-check">
-                <input id="quick-startup" type="checkbox" />
-                Отправлять стартовые инструкции
-              </label>
-            </div>
-            <p id="quick-error" class="quick-error" role="alert"></p>
-            <p class="field-help">Изменения действуют только для следующего запуска в этом окне.</p>
-            <div class="quick-actions">
-              <button class="button button-primary" type="submit">Применить</button>
-              <button id="quick-cancel" class="button button-secondary" type="button">
-                Отмена
-              </button>
-              <button id="quick-reset" class="text-button" type="button">Сбросить</button>
-            </div>
-          </form>
         </section>
 
         <div class="disclosures">
@@ -212,6 +168,78 @@
           <span class="ui-icon icon-arrow" aria-hidden="true"></span>
         </button>
       </footer>
+      <form id="quick-settings" hidden novalidate aria-labelledby="quick-title">
+        <header class="quick-header">
+          <button id="quick-back" class="button button-quiet" type="button" aria-label="Отменить и вернуться">
+            Назад
+          </button>
+          <h2 id="quick-title">Параметры чата</h2>
+        </header>
+        <p class="field-help">Изменения действуют только для следующего запуска в этом окне.</p>
+        <nav class="quick-nav" aria-label="Разделы параметров">
+          <button id="quick-tab-main" type="button" aria-pressed="true" aria-controls="quick-main">
+            Основные
+          </button>
+          <button id="quick-tab-limits" type="button" aria-pressed="false" aria-controls="quick-limits">
+            Лимиты
+          </button>
+          <button id="quick-tab-protection" type="button" aria-pressed="false" aria-controls="quick-protection">
+            Защита
+          </button>
+        </nav>
+        <div class="popup-scroll quick-scroll" tabindex="0" role="region" aria-label="Параметры чата">
+          <section id="quick-main" class="quick-section">
+            <h3>Продолжение</h3>
+            <div class="field">
+              <label for="quick-message">Сообщение продолжения</label>
+              <textarea id="quick-message" rows="2" maxlength="2000" required></textarea>
+            </div>
+            <div class="field">
+              <label id="quick-stop-label" for="quick-stop">Стоп-слово</label>
+              <input id="quick-stop" maxlength="200" required />
+            </div>
+          </section>
+          <section id="quick-limits" class="quick-section" hidden>
+            <h3>Ограничения запуска</h3>
+            <div class="quick-grid">
+              <div class="field">
+                <label for="quick-delay">Задержка, сек.</label>
+                <input id="quick-delay" type="number" min="0" max="3600" step="0.001" required />
+              </div>
+              <div class="field">
+                <label for="quick-limit">Лимит отправок</label>
+                <input id="quick-limit" type="number" min="1" max="10000" required />
+              </div>
+              <div class="field">
+                <label for="quick-time">Время, мин.</label>
+                <input id="quick-time" type="number" min="0" max="10080" required />
+                <p class="field-help">0 — без ограничения</p>
+              </div>
+            </div>
+          </section>
+          <section id="quick-protection" class="quick-section" hidden>
+            <h3>Автономная работа</h3>
+            <div id="quick-smart" hidden>
+              <label class="review-check">
+                <input id="quick-recovery" type="checkbox" />
+                Восстанавливать технические сбои
+              </label>
+              <label class="review-check">
+                <input id="quick-startup" type="checkbox" />
+                Отправлять стартовые инструкции
+              </label>
+            </div>
+          </section>
+        </div>
+        <footer class="quick-footer">
+          <p id="quick-error" class="quick-error" role="alert"></p>
+          <div class="quick-actions">
+            <button class="button button-primary" type="submit">Применить</button>
+            <button id="quick-cancel" class="button button-secondary" type="button">Отмена</button>
+          </div>
+          <button id="quick-reset" class="text-button" type="button">Вернуть исходные параметры</button>
+        </footer>
+      </form>
     </main>
     <script src="shared.js"></script>
     <script src="session-model.js"></script>

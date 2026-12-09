@@ -332,6 +332,17 @@ async function capture(client, folder, prefix, page, state, theme, width, height
     );
     await evaluate(
       client,
+      "document.querySelector('#quick-message').value='Черновик'; document.querySelector('#quick-tab-limits').click(); document.querySelector('#quick-limit').value='40'; document.querySelector('#quick-tab-main').click()",
+    );
+    assert.equal(
+      await evaluate(
+        client,
+        "document.querySelector('#quick-message').value==='Черновик' && document.querySelector('#quick-limit').value==='40' && document.querySelector('#quick-limits').hidden && getComputedStyle(document.querySelector('.run-panel')).display==='none' && document.querySelector('.quick-footer').getBoundingClientRect().bottom<=innerHeight",
+      ),
+      true,
+    );
+    await evaluate(
+      client,
       "document.querySelector('#quick-stop').value='TASK_BLOCKED'; document.querySelector('#quick-settings').requestSubmit()",
     );
     assert.equal(

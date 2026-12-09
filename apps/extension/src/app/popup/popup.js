@@ -37,6 +37,13 @@ function closeEditor() {
   $('#parameter-summary').hidden = false;
   $('#quick-error').textContent = '';
 }
+function activateEditorSection(section) {
+  for (const key of ['main', 'limits', 'protection']) {
+    $('#quick-' + key).hidden = key !== section;
+    $('#quick-tab-' + key).setAttribute('aria-pressed', String(key === section));
+  }
+  $('.quick-scroll').scrollTop = 0;
+}
 function openEditor() {
   if (busy || latest?.mode !== 'stopped') return;
   const smart = settings.automationMode === 'smart';
@@ -51,6 +58,8 @@ function openEditor() {
   $('#quick-recovery').checked = settings.smartRecoveryEnabled;
   $('#quick-startup').checked = settings.smartStartEnabled;
   $('#quick-smart').hidden = !smart;
+  $('#quick-tab-protection').hidden = !smart;
+  activateEditorSection('main');
   editing = true;
   editorMode = `${settings.automationMode}:${settings.smartStrategy}`;
   $('#parameter-summary').hidden = true;
@@ -268,10 +277,16 @@ $('#edit-settings').addEventListener('click', () => {
     render(latest);
   } else openEditor();
 });
-$('#quick-cancel').addEventListener('click', () => {
+for (const section of ['main', 'limits', 'protection']) {
+  $('#quick-tab-' + section).addEventListener('click', () => activateEditorSection(section));
+}
+function cancelEditor() {
   closeEditor();
   if (latest) render(latest);
-});
+  $('#edit-settings').focus();
+}
+$('#quick-back').addEventListener('click', cancelEditor);
+$('#quick-cancel').addEventListener('click', cancelEditor);
 $('#quick-reset').addEventListener('click', () => {
   if (busy || latest?.mode !== 'stopped') return;
   runMode = null;
@@ -300,11 +315,15 @@ $('#quick-settings').addEventListener('submit', (event) => {
   };
   const error = validateSettings({ ...settings, ...next });
   $('#quick-error').textContent = error || '';
-  if (error) return;
+  if (error) {
+    activateEditorSection(/^(Задержка|Лимит отправок|Лимит времени)/.test(error) ? 'limits' : 'main');
+    return;
+  }
   runOverrides = { ...runOverrides, ...next };
   settings = resolveSettings();
   closeEditor();
   render(latest);
+  $('#edit-settings').focus();
 });
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area === 'session' && changes.manager) {
