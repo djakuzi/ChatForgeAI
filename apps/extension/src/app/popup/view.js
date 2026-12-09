@@ -17,6 +17,7 @@ function createPopupView() {
 
   function renderStatus(status, busy, settings, problem) {
     const active = status.mode !== 'stopped';
+    const settingsError = active ? null : validateSettings(settings);
     const paused = status.mode === 'paused';
     const initial = !status.reason || status.reason === 'Запуск ещё не выполнялся';
     const smartCompleted = status.reason?.startsWith('Smart Task: задача завершена (');
@@ -75,6 +76,10 @@ function createPopupView() {
         ? status.reason
         : 'В последней строке ответа найдено стоп-слово.';
       tone = 'success';
+    } else if (settingsError) {
+      heading = 'Проверьте параметры';
+      description = settingsError;
+      tone = 'warning';
     } else if (status.canRestore) {
       heading = 'Есть сохранённая сессия';
       description = 'Восстановите параметры и счётчики или запустите новую задачу.';
@@ -121,7 +126,7 @@ function createPopupView() {
     $('#start').disabled =
       busy ||
       Boolean(status.editing) ||
-      Boolean(validateSettings(settings)) ||
+      Boolean(settingsError) ||
       Boolean(problem) ||
       Boolean(status.smartReview && settings.automationMode === 'smart');
     $('#run-mode').value =
