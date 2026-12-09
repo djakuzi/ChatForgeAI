@@ -587,3 +587,26 @@ body.popup {
 .quick-error:empty {
   display: none;
 }
+
+/* Keep the compact summary readable and the editor actions reachable. */
+.popup .parameter-list {
+  gap: 8px 12px;
+}
+.popup .parameter-list dt {
+  font-size: 12px;
+}
+.popup .parameter-list dd {
+  font-size: 13px;
+}
+.popup .run-progress {
+  height: 3px;
+}
+.quick-actions {
+  position: sticky;
+  bottom: 0;
+  padding: 8px 0;
+  background: var(--page);
+}
+#quick-settings .field-help {
+  font-size: 12px;
+}
