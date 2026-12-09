@@ -361,9 +361,22 @@ module.exports = async function checkDraftTransport(dist) {
           const editor = document.querySelector('[data-composer-markdown]');
           const thread = document.querySelector('[data-chatgpt-conversation-selection-target]');
           document.body.dataset.submits = '0';
+          // Reproduce a paragraph-based rich editor, where innerText inserts
+          // extra visual newlines between paragraphs.
+          editor.addEventListener('input', () => {
+            const lines = editor.innerText.split('\n');
+            editor.replaceChildren(
+              ...lines.map((line) => {
+                const paragraph = document.createElement('p');
+                if (line) paragraph.textContent = line;
+                else paragraph.append(document.createElement('br'));
+                return paragraph;
+              }),
+            );
+          });
           form.addEventListener('submit', (event) => {
             event.preventDefault();
-            const prompt = editor.innerText;
+            const prompt = Array.from(editor.children, (node) => node.textContent).join('\n');
             const envelope = JSON.parse(
               prompt.split('\n').find((line) => line.startsWith('{"version":1,')),
             );
@@ -371,6 +384,12 @@ module.exports = async function checkDraftTransport(dist) {
             if (expected?.[0] !== role) throw Error('Wrong agent dispatch');
             if (envelope.step > 1 && !prompt.includes('Fixture output ' + (envelope.step - 1)))
               throw Error('Missing handoff context');
+            if (envelope.step > 1) {
+              const context = JSON.parse(prompt.split('Context (JSON):\n')[1]);
+              const manager = context.artifacts.find((item) => item.agentId === 'manager');
+              if (!manager || manager.truncated || manager.output.length !== 24927)
+                throw Error('Manager specification lost during handoff');
+            }
             document.body.dataset.submits = String(Number(document.body.dataset.submits) + 1);
             editor.textContent = '';
             const turn = document.createElement('article');
@@ -386,7 +405,10 @@ module.exports = async function checkDraftTransport(dist) {
               code.textContent = JSON.stringify({
                 ...envelope,
                 status: expected[1],
-                output: 'Fixture output ' + envelope.step,
+                output:
+                  envelope.step === 1
+                    ? 'Fixture output 1\n' + 'x'.repeat(24910)
+                    : 'Fixture output ' + envelope.step,
                 ...(expected[2] ? { revision: expected[2] } : {}),
               });
               pre.append(code);
@@ -452,6 +474,7 @@ module.exports = async function checkDraftTransport(dist) {
           revision: task.approvedRevision,
           statuses: task.artifacts.map((artifact) => artifact.status),
           active: task.autoTurn.active,
+          managerLength: task.artifacts[0].output.length,
         };
       } finally {
         store.close();
@@ -462,6 +485,7 @@ module.exports = async function checkDraftTransport(dist) {
     assert.equal(automatic.reviews, 1);
     assert.equal(automatic.revision, 'fixed-revision');
     assert.equal(automatic.active, false);
+    assert.equal(automatic.managerLength, 24927);
     assert.deepEqual(
       automatic.statuses,
       autoSteps.map((step) => step[1]),
