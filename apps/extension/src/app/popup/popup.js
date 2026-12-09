@@ -121,7 +121,7 @@ async function init() {
   try {
     await chrome.scripting.executeScript({
       target: { tabId },
-      files: ['content.js'],
+      files: ['settings.js', 'content.js'],
     });
     render(await send('STATUS', { logLimit: 40 }));
     initialized = true;
