@@ -33,9 +33,10 @@ function createPopupView() {
       tone = 'warning';
     } else if (paused) {
       heading = status.smartHold ? 'Требуется внимание' : 'Пауза';
-      description = status.smartHold || status.restored
-        ? status.reason
-        : 'Отправка приостановлена. Продолжите, когда будете готовы.';
+      description =
+        status.smartHold || status.restored
+          ? status.reason
+          : 'Отправка приостановлена. Продолжите, когда будете готовы.';
       tone = 'paused';
     } else if (active && status.technicalRecovery) {
       heading = 'Восстановление';
