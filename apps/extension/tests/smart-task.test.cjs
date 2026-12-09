@@ -157,7 +157,9 @@ test('Smart Task templates expand configured markers and validate variables', ()
     'Проверь результат.',
   );
   assert.ok(validate({ smartErrorPrompt: '{{unknown}}' }));
-  assert.ok(validate({ smartStartTemplate: defaults.smartStartTemplate.replace('{{blocked}}', '') }));
+  assert.ok(
+    validate({ smartStartTemplate: defaults.smartStartTemplate.replace('{{blocked}}', '') }),
+  );
   assert.ok(validate({ smartCompletedMarker: null }));
   assert.ok(validate({ smartCompletedMarker: 'DONE', smartBlockedMarker: 'done' }));
   assert.ok(validate({ smartCompletedMarker: 'task_blocked' }));
@@ -169,16 +171,21 @@ test('marker-free policy never treats malformed status as ordinary continuation'
   assert.equal(hasMarker('**task_completed**'), true);
   assert.equal(hasMarker('TASK_COMPLETED', { smartCompletedMarker: 'DONE' }), true);
   assert.equal(hasMarker('> DONE', { smartCompletedMarker: 'DONE' }), true);
-  assert.equal(parse('TASK_BLOCKED\nNEXT', { smartContinueMarker: 'NEXT', smartBlockedMarker: 'BLOCKED' }), null);
+  assert.equal(
+    parse('TASK_BLOCKED\nNEXT', { smartContinueMarker: 'NEXT', smartBlockedMarker: 'BLOCKED' }),
+    null,
+  );
   assert.equal(decision('NO_STATUS').reason, 'continue');
   assert.equal(decision(null).reason, 'clarify');
   const options = { now: 0, iterations: 0, maxIterations: 20 };
   assert.equal(
-    decide('NO_STATUS', initial(), { ...options, settings: { smartStrategy: 'contextual' } }).reason,
+    decide('NO_STATUS', initial(), { ...options, settings: { smartStrategy: 'contextual' } })
+      .reason,
     'clarify',
   );
   assert.equal(
-    decide('NO_STATUS', initial(), { ...options, settings: { smartMissingStatus: 'pause' } }).action,
+    decide('NO_STATUS', initial(), { ...options, settings: { smartMissingStatus: 'pause' } })
+      .action,
     'pause',
   );
 });
