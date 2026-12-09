@@ -1127,7 +1127,10 @@ test('Smart Task restores confirmed settings and budgets without resending start
   g.setLeaseHandler(async (message) =>
     message.type === 'SMART_CHECKPOINT_TAKE' ? { ok: true, checkpoint } : { ok: true },
   );
-  const sender = { id: 'fixture-extension', url: 'chrome-extension://fixture-extension/popup.html' };
+  const sender = {
+    id: 'fixture-extension',
+    url: 'chrome-extension://fixture-extension/popup.html',
+  };
   const request = { expectedRoute: '/c/abc', expectedAttemptId: 'saved' };
   assert.equal((await g.message('SMART_RESTORE', null, request)).rejected, true);
   const restored = await g.message('SMART_RESTORE', null, request, sender);
@@ -1144,7 +1147,10 @@ test('Smart Task restores confirmed settings and budgets without resending start
 
 test('Smart Task refuses a checkpoint for a different turn', async () => {
   const f = fixture(true);
-  const sender = { id: 'fixture-extension', url: 'chrome-extension://fixture-extension/popup.html' };
+  const sender = {
+    id: 'fixture-extension',
+    url: 'chrome-extension://fixture-extension/popup.html',
+  };
   f.setLeaseHandler(async (message) =>
     message.type === 'SMART_CHECKPOINT_TAKE'
       ? { ok: false, reason: 'Сохранённый ход изменился.' }
