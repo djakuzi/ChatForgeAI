@@ -332,6 +332,7 @@ test('Smart Task profile and preset preserve individual policy snapshots', async
     smartMissingStatus: 'pause',
     smartRecoveryEnabled: false,
     smartRecoveryChecks: 4,
+    maxRunMinutes: 90,
     smartRecoveryDelay: 20,
     smartRecoveryBackoff: false,
     smartStartEnabled: false,
