@@ -301,7 +301,7 @@
               stable = response;
               stableAt = Date.now();
             } else if (stable && Date.now() - stableAt >= 1200) {
-              if (stable.length > 40000) throw Error('Ответ превышает лимит JSON.');
+              if (stable.length > 200000) throw Error('Ответ превышает лимит JSON: 200000 символов.');
               port.postMessage({ ok: true, response: stable });
               return;
             }
