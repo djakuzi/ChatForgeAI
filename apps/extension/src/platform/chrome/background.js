@@ -44,7 +44,28 @@ async function smartAttempt(message, sender) {
         uncertain: true,
         reason: 'Smart Task: предыдущая отправка не подтверждена. Проверьте чат вручную.',
       };
+    if (message.discardCheckpoint && record?.checkpoint) {
+      delete record.checkpoint;
+      await chrome.storage.local.set({ smartAttempts: stored });
+    }
     return { ok: true };
+  }
+  if (['SMART_CHECKPOINT_TAKE', 'SMART_CHECKPOINT_CLEAR'].includes(message.type)) {
+    if (record?.state !== 'confirmed' || record.attemptId !== message.expectedAttemptId)
+      return { ok: false, reason: 'Сохранённая сессия изменилась.' };
+    const checkpoint = record.checkpoint;
+    if (message.type === 'SMART_CHECKPOINT_TAKE') {
+      if (
+        !validSmartCheckpoint(checkpoint) ||
+        checkpoint.route !== route ||
+        checkpoint.turnKey !== message.turnKey ||
+        (checkpoint.deadlineAt !== null && Date.now() >= checkpoint.deadlineAt)
+      )
+        return { ok: false, reason: 'Сохранённый ход изменился или срок запуска истёк.' };
+    }
+    delete record.checkpoint;
+    await chrome.storage.local.set({ smartAttempts: stored });
+    return { ok: true, ...(message.type === 'SMART_CHECKPOINT_TAKE' ? { checkpoint } : {}) };
   }
   if (message.type === 'SMART_ATTEMPT_REVIEW') {
     if (message.acknowledged !== true) return { ok: false };
@@ -74,6 +95,25 @@ async function smartAttempt(message, sender) {
     )
       return { ok: false, reason: 'Smart Task: запись отправки изменилась.' };
     stored[key] = { ...record, state: 'confirmed' };
+    const cp = message.checkpoint;
+    if (cp && validSmartCheckpoint(cp) && cp.route === route && cp.turnKey !== record.turnKey) {
+      stored[key].checkpoint = {
+        version: 1,
+        route,
+        turnKey: cp.turnKey,
+        settings: automationSettings(cp.settings),
+        startedAt: cp.startedAt,
+        deadlineAt: cp.deadlineAt,
+        iterations: cp.iterations,
+        recoveryChecks: cp.recoveryChecks,
+        smartState: {
+          waitingSince: cp.smartState.waitingSince,
+          waitChecks: cp.smartState.waitChecks,
+          errorRetries: cp.smartState.errorRetries,
+          clarifications: cp.smartState.clarifications,
+        },
+      };
+    }
   } else {
     if (record?.state === 'reserved' || record?.turnKey === message.turnKey)
       return {
@@ -107,6 +147,8 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
       'SMART_ATTEMPT_RESERVE',
       'SMART_ATTEMPT_CONFIRM',
       'SMART_ATTEMPT_REVIEW',
+      'SMART_CHECKPOINT_TAKE',
+      'SMART_CHECKPOINT_CLEAR',
     ].includes(message?.type) ||
     !sender.tab?.id ||
     sender.frameId !== 0
