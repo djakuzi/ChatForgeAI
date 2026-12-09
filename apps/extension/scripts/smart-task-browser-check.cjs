@@ -53,11 +53,12 @@ module.exports = async function checkSmartTask(dist) {
         });
       return request.abort();
     });
-    async function prepare(uncertain = false) {
+    async function prepare(uncertain = false, initialKey = 'initial') {
       await chat.goto(chatUrl);
-      await chat.evaluate((uncertain) => {
+      await chat.evaluate(({ uncertain, initialKey }) => {
         const thread = document.querySelector('section');
         const editor = document.querySelector('[data-composer-markdown]');
+        thread.querySelector('article').dataset.turnKey = initialKey;
         document.body.dataset.submits = '0';
         document.querySelector('form').addEventListener('submit', (event) => {
           event.preventDefault();
@@ -83,7 +84,7 @@ module.exports = async function checkSmartTask(dist) {
             turn.dataset.talvtTurnState = 'complete';
           }, 100);
         });
-      }, uncertain);
+      }, { uncertain, initialKey });
       await chat.bringToFront();
       return worker.evaluate(async (url) => {
         const [tab] = await chrome.tabs.query({ url });
@@ -94,15 +95,16 @@ module.exports = async function checkSmartTask(dist) {
         return tab.id;
       }, chatUrl);
     }
-    const start = (id) =>
+    const start = (id, delay = 0) =>
       worker.evaluate(
-        (tabId) =>
+        (tabId, delay) =>
           chrome.tabs.sendMessage(tabId, {
             type: 'START',
             expectedRoute: '/c/smart-browser',
-            settings: { automationMode: 'smart', delay: 0, smartCompletedMarker: 'DONE' },
+            settings: { automationMode: 'smart', delay, smartCompletedMarker: 'DONE' },
           }),
         id,
+        delay,
       );
     const status = (id) =>
       worker.evaluate((tabId) => chrome.tabs.sendMessage(tabId, { type: 'STATUS' }), id);
@@ -171,8 +173,47 @@ module.exports = async function checkSmartTask(dist) {
     });
     assert.match(replay.reason, /повторная отправка/i);
     assert.equal(await chat.evaluate(() => Number(document.body.dataset.submits)), 0);
+    // A confirmed run survives a reload, but restoration is explicitly paused.
+    id = await prepare(false, 'restore-initial');
+    await start(id, 3000);
+    const saved = await waitFor(async () => {
+      const record = (await journal())['chat:smart-browser'];
+      return record?.checkpoint?.turnKey === 'turn-1' ? record : null;
+    });
+    await chat.waitForFunction(
+      () => document.querySelector('[data-turn-key="turn-1"]')?.dataset.talvtTurnState === 'complete',
+    );
+    await worker.evaluate((tabId) => chrome.tabs.sendMessage(tabId, { type: 'PAUSE' }), id);
+    id = await prepare(true, saved.checkpoint.turnKey);
+    await chat.evaluate(() => {
+      document.querySelector('[data-response-body]').textContent = 'Working on changes';
+    });
+    const restorePopup = await browser.newPage();
+    await restorePopup.goto(origin + '/popup.html');
+    const restored = await restorePopup.evaluate(
+      (tabId, expectedAttemptId) =>
+        chrome.tabs.sendMessage(tabId, {
+          type: 'SMART_RESTORE',
+          expectedRoute: '/c/smart-browser',
+          expectedAttemptId,
+        }),
+      id,
+      saved.attemptId,
+    );
+    assert.equal(restored.mode, 'paused', JSON.stringify(restored));
+    assert.equal(restored.iterations, 1);
+    assert.equal(restored.restored, true);
+    assert.equal((await journal())['chat:smart-browser'].checkpoint, undefined);
+    assert.equal(await chat.evaluate(() => document.body.dataset.submits), '0');
+    await restorePopup.close();
+    await chat.bringToFront();
+    await worker.evaluate((tabId) => chrome.tabs.sendMessage(tabId, { type: 'RESUME' }), id);
+    await chat.waitForFunction(() => document.body.dataset.submits === '1');
+    assert.equal(await chat.evaluate(() => document.body.dataset.lastPrompt), 'Дальше');
+    await worker.evaluate((tabId) => chrome.tabs.sendMessage(tabId, { type: 'STOP' }), id);
     console.log(
-      'SMART_TASK_BROWSER ' + JSON.stringify({ completed: complete.iterations, replay: false }),
+      'SMART_TASK_BROWSER ' +
+        JSON.stringify({ completed: complete.iterations, replay: false, restored: true }),
     );
   } finally {
     if (browser) await browser.close();
