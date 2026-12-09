@@ -5,6 +5,12 @@
   let mode = 'stopped',
     reason = 'Запуск ещё не выполнялся',
     phase = 'Остановлено',
+    stateCode = 'ready',
+    stopCode = null,
+    startedAt = null,
+    endedAt = null,
+    deadlineAt = null,
+    deadlineTimer = null,
     iterations = 0,
     settings = { ...DEFAULTS };
   let scheduledAt = null;
@@ -60,8 +66,21 @@
     logRevision++;
     while (logs.length > settings.logLimit) logs.shift();
   }
-  function setPhase(value) {
+  function setPhase(value, code) {
     phase = value;
+    stateCode = code;
+  }
+  function timeExpired() {
+    if (deadlineAt === null || Date.now() < deadlineAt) return false;
+    stop('Достигнут лимит времени запуска.', 'time_limit');
+    return true;
+  }
+  function armDeadline() {
+    clearTimeout(deadlineTimer);
+    if (deadlineAt === null || mode === 'stopped') return;
+    deadlineTimer = setTimeout(() => {
+      if (!timeExpired()) armDeadline();
+    }, Math.max(0, deadlineAt - Date.now()));
   }
   function clock() {
     clearTimeout(timer);
@@ -411,13 +430,28 @@
       chrome.runtime.sendMessage({ type: 'LOCK_RELEASE', token: old }).catch(() => {});
     } catch {}
   }
-  function stop(why = 'Остановлено пользователем') {
+  function stop(why = 'Остановлено пользователем', code = 'error') {
     if (mode === 'stopped') return;
     const old = token;
     moving = false;
     mode = 'stopped';
     reason = why;
-    phase = 'Остановлено';
+    stopCode = code;
+    endedAt = Date.now();
+    clearTimeout(deadlineTimer);
+    deadlineTimer = null;
+    setPhase(
+      'Остановлено',
+      code === 'completed'
+        ? 'completed'
+        : ['time_limit', 'iteration_limit'].includes(code)
+          ? 'limit'
+          : ['user_stop', 'manual_stop', 'navigation', 'page_closed'].includes(code)
+            ? 'stopped'
+            : code === 'blocked'
+              ? 'attention'
+              : 'error',
+    );
     unsubscribe?.();
     unsubscribe = null;
     clock();
@@ -430,11 +464,7 @@
     add(
       why,
       false,
-      /стоп-слово|лимит отправок|Smart Task: задача завершена/i.test(why)
-        ? 'success'
-        : why === 'Остановлено пользователем'
-          ? 'info'
-          : 'warning',
+      code === 'completed' ? 'success' : stateCode === 'stopped' ? 'info' : 'warning',
     );
     if (old) releaseLease(old);
     token = null;
@@ -469,6 +499,13 @@
     return {
       mode,
       phase,
+      stateCode: mode === 'stopped' && attemptUncertain ? 'attention' : stateCode,
+      stopCode,
+      startedAt,
+      endedAt,
+      deadlineAt,
+      nextActionAt: mode === 'running' ? scheduledAt : null,
+      recoveryChecks,
       reason,
       iterations,
       maxIterations: settings.maxIterations,
@@ -511,11 +548,7 @@
       ctx = context();
     } catch {}
     return {
-      mode,
-      phase,
-      reason,
-      iterations,
-      maxIterations: settings.maxIterations,
+      ...snapshot(),
       instanceId,
       reportSequence,
       verified,
@@ -531,6 +564,7 @@
         message: settings.message,
         delay: settings.delay,
         stopWord: settings.stopWord,
+        maxRunMinutes: settings.maxRunMinutes,
         smartCompletedMarker: settings.smartCompletedMarker,
         smartStrategy: settings.smartStrategy,
         smartStartEnabled: settings.smartStartEnabled,
@@ -538,15 +572,13 @@
           ? { smartContinuation: smartTaskContinuationPrompt('TASK_CONTINUE', settings) }
           : {}),
       },
-      attemptUncertain: attemptUncertain || attempt?.phase === 'submitted',
-      ...smartWaiting(),
-      ...recoveryStatus(),
-      ...(smartHold ? { smartHold: true, canResume: Boolean(pending || generation) } : {}),
     };
   }
   async function begin(s) {
     if (mode !== 'stopped' || draftLease) return status();
     settings = { ...DEFAULTS, ...s };
+    stateCode = 'attention';
+    stopCode = null;
     const err = validateSettings(settings);
     if (err) {
       reason = err;
@@ -568,8 +600,12 @@
     token = crypto.randomUUID();
     const own = token;
     mode = 'starting';
-    phase = 'Проверка';
+    setPhase('Проверка', 'preparing');
     reason = null;
+    startedAt = Date.now();
+    endedAt = null;
+    deadlineAt = settings.maxRunMinutes ? startedAt + settings.maxRunMinutes * 60000 : null;
+    armDeadline();
     route = ctx.route;
     boundPath = route.path;
     iterations = 0;
@@ -592,6 +628,7 @@
       if (lease?.ok) releaseLease(own);
       return status();
     }
+    if (timeExpired()) return status();
     if (!lease?.ok) {
       stop(lease?.reason || 'Не удалось получить блокировку чата.');
       return status();
@@ -609,6 +646,7 @@
         return status();
       }
     }
+    if (timeExpired()) return status();
     // Re-check after the asynchronous lock acquisition and journal check.
     const fresh = context();
     if (
@@ -638,7 +676,7 @@
     recovery = null;
     recoveryChecks = 0;
     smartHold = false;
-    phase = 'Ожидание генерации';
+    setPhase('Ожидание генерации', 'awaiting');
     unsubscribe = observeChatGptPage({
       selectors: S,
       draft,
@@ -690,11 +728,11 @@
     }
     const form = target.closest(S.form);
     if (recovery && target === retryControl(context())) {
-      stop('Пользователь самостоятельно повторил генерацию.');
+      stop('Пользователь самостоятельно повторил генерацию.', 'manual_stop');
       return;
     }
     if (target.matches(S.stop) && form && (form === context().form || creation))
-      stop('Генерация остановлена пользователем.');
+      stop('Генерация остановлена пользователем.', 'manual_stop');
     else if (form && target.matches(S.send)) manualSubmit(form);
   }
   function edit(e) {
@@ -732,13 +770,13 @@
       creation?.path === old.path &&
       now < creation.expires;
     if (candidate && !connected) {
-      setPhase('Проверка нового чата');
+      setPhase('Проверка нового чата', 'preparing');
       schedule(Math.min(now + 200, creation.expires));
       return;
     }
     const canonical = candidate && connected;
     if (!first && !canonical) {
-      stop('Диалог изменился. Запустите расширение в новом чате вручную.');
+      stop('Диалог изменился. Запустите расширение в новом чате вручную.', 'navigation');
       return;
     }
     moving = true;
@@ -756,7 +794,7 @@
     pending = generation = null;
     releaseAttempt();
     route = next;
-    phase = 'Проверка нового чата';
+    setPhase('Проверка нового чата', 'preparing');
     let lease;
     try {
       lease = await chrome.runtime.sendMessage({
@@ -781,6 +819,7 @@
     refresh();
   }
   function send(ctx, message = settings.message, kind = 'continuation') {
+    if (timeExpired()) return;
     if (!ctx.editor || draft(ctx.editor)) {
       stop('В поле есть черновик или поле недоступно. Проверьте чат.');
       return;
@@ -830,7 +869,7 @@
   function reserveSmart(owned) {
     const own = token;
     owned.reservationStarted = true;
-    setPhase('Smart Task: запись попытки');
+    setPhase('Smart Task: запись попытки', 'preparing');
     smartJournal('SMART_ATTEMPT_RESERVE', own, owned, owned.attemptId).then((result) => {
       if (token !== own || attempt !== owned || mode !== 'running') return;
       if (!result?.ok) {
@@ -912,6 +951,7 @@
         (b) => b.matches(':enabled') && !b.closest('[aria-disabled="true"]'),
       );
       if (buttons.length === 1) {
+        if (timeExpired()) return true;
         if (settings.automationMode === 'smart' && now >= attempt.expires) {
           stop('Smart Task: истёк срок подготовки отправки.');
           return true;
@@ -925,7 +965,7 @@
         if (attempt.kind === 'smart-start') smartStartupPending = false;
         if (attempt.waiting?.smartPlan) smartState = attempt.waiting.smartPlan.decision.nextState;
         attempt.expires = now + settings.uiTimeout;
-        setPhase('Подтверждение отправки');
+        setPhase('Подтверждение отправки', 'sending');
         add('Сообщение передано интерфейсу; ожидаем подтверждение.', true);
         buttons[0].click();
       }
@@ -1007,9 +1047,10 @@
     }
     if (recovery && retry && !offline && ctx.editor) {
       if (iterations >= settings.maxIterations) {
-        stop('Достигнут лимит автоматических отправок.');
+        stop('Достигнут лимит автоматических отправок.', 'iteration_limit');
         return true;
       }
+      if (timeExpired()) return true;
       recovery.retrying = true;
       recovery.dueAt = now + settings.uiTimeout;
       add('Повтор генерации через кнопку Retry.', false, 'warning');
@@ -1033,13 +1074,13 @@
       dueAt: now + delay,
       retrying: false,
     };
-    setPhase('Восстановление');
+    setPhase('Восстановление', 'recovery');
     add(signal + ': проверка через ' + delay / 1000 + ' сек.', false, 'warning');
     schedule(recovery.dueAt);
     return true;
   }
   function inspect() {
-    if (!['running', 'paused'].includes(mode) || moving) return;
+    if (!['running', 'paused'].includes(mode) || moving || timeExpired()) return;
     try {
       chrome.runtime.getManifest();
     } catch {
@@ -1056,11 +1097,11 @@
     const barrier = blocked(ctx);
     if (recoverTechnical(ctx, now, barrier)) return;
     if (barrier) {
-      stop(barrier);
+      stop(barrier, 'blocked');
       return;
     }
     if (interrupted.has(ctx.state)) {
-      stop(`Генерация прервана: ${ctx.state}. Проверьте чат.`);
+      stop(`Генерация прервана: ${ctx.state}. Проверьте чат.`, 'blocked');
       return;
     }
     if (attempt && advance(ctx, now)) return;
@@ -1071,7 +1112,7 @@
       }
       pending = null;
       clock();
-      setPhase(mode === 'paused' ? 'Пауза' : 'Генерация');
+      setPhase(mode === 'paused' ? 'Пауза' : 'Генерация', mode === 'paused' ? 'paused' : 'generating');
       return;
     }
     if (generation && !sameTurn(generation, ctx)) {
@@ -1102,7 +1143,7 @@
       pending = { ...ctx, text: '', readyAt: null, expires: now + settings.uiTimeout };
     }
     if (!pending) {
-      if (mode === 'running') setPhase('Ожидание генерации');
+      if (mode === 'running') setPhase('Ожидание генерации', 'awaiting');
       return;
     }
     if (!sameTurn(pending, ctx) || ctx.state !== 'complete' || ctx.busy) {
@@ -1125,11 +1166,11 @@
     }
     if (mode === 'paused') {
       clock();
-      setPhase('Пауза');
+      setPhase('Пауза', 'paused');
       return;
     }
     if (now < pending.readyAt) {
-      setPhase('Задержка перед продолжением');
+      setPhase('Задержка перед продолжением', 'delay');
       schedule(pending.readyAt);
       return;
     }
@@ -1143,14 +1184,14 @@
         else schedule(pending.expires);
         return;
       }
-      setPhase('Подготовка стартовых инструкций');
+      setPhase('Подготовка стартовых инструкций', 'preparing');
       // Preview and outgoing prompt use the same single-line renderer.
       send(ctx, smartTaskStartPrompt(settings.smartGuidance, settings), 'smart-start');
       return;
     }
     const stopReason = continuationStopReason(response, settings, iterations);
     if (stopReason) {
-      stop(stopReason);
+      stop(stopReason, matchesStop(response, settings) ? 'completed' : 'iteration_limit');
       return;
     }
     if (!ctx.editor) {
@@ -1158,7 +1199,7 @@
       else schedule(pending.expires);
       return;
     }
-    setPhase('Подготовка отправки');
+    setPhase('Подготовка отправки', 'preparing');
     send(ctx);
   }
   function holdSmart(why) {
@@ -1167,7 +1208,7 @@
     reason = why;
     pending = null;
     clock();
-    setPhase('Пауза: требуется внимание');
+    setPhase('Пауза: требуется внимание', 'attention');
     add(why, false, 'warning');
   }
   function continueSmart(ctx, response, now) {
@@ -1207,7 +1248,7 @@
       unknown_status: 'Smart Task: не удалось уточнить статус задачи.',
     };
     if (decision.action === 'stop') {
-      stop(reasons[decision.reason]);
+      stop(reasons[decision.reason], decision.reason);
       return;
     }
     if (decision.action === 'pause') {
@@ -1220,7 +1261,7 @@
         return;
       }
       if (now < dueAt) {
-        setPhase('Smart Task: ожидание события');
+        setPhase('Smart Task: ожидание события', 'waiting');
         schedule(dueAt);
         return;
       }
@@ -1237,7 +1278,7 @@
       holdSmart(reasons.unknown_status);
       return;
     }
-    setPhase('Smart Task: подготовка отправки');
+    setPhase('Smart Task: подготовка отправки', 'preparing');
     send(ctx, message, 'smart-continue');
   }
   function refresh() {
@@ -1271,13 +1312,13 @@
       releaseAttempt();
     }
     clock();
-    setPhase('Пауза');
+    setPhase('Пауза', 'paused');
     add('Пауза.');
     refresh();
     return status();
   }
   function resume() {
-    if (mode !== 'paused') return status();
+    if (mode !== 'paused' || timeExpired()) return status();
     if (smartHold && !pending && !generation) return status();
     smartHold = false;
     reason = null;
@@ -1349,7 +1390,7 @@
         respond({ ...status(), rejected: true, reason: 'Остановите передачу в оркестраторе.' });
         return;
       }
-      stop();
+      stop('Остановлено пользователем', 'user_stop');
       respond(status());
       return;
     }
