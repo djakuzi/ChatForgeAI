@@ -35,6 +35,12 @@ function createPopupView() {
         ? status.reason
         : 'Отправка приостановлена. Продолжите, когда будете готовы.';
       tone = 'paused';
+    } else if (active && status.technicalRecovery) {
+      heading = 'Восстановление';
+      const recovery = status.technicalRecovery;
+      const seconds = Math.max(0, Math.ceil((recovery.dueAt - Date.now()) / 1000));
+      description = `${recovery.reason}. Проверка ${recovery.check} из ${recovery.limit} через ${seconds} сек.`;
+      tone = 'warning';
     } else if (active && status.smartWaiting) {
       heading = 'Ожидание события';
       const wait = status.smartWaiting;
