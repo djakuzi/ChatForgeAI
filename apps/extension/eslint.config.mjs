@@ -13,6 +13,8 @@ export default [
         ...globals.browser,
         chrome: 'readonly',
         DEFAULTS: 'readonly',
+        SMART_TASK_MARKER_FIELDS: 'readonly',
+        smartMarker: 'readonly',
         validateSettings: 'readonly',
         matchesStop: 'readonly',
         createChatGptAdapter: 'readonly',
