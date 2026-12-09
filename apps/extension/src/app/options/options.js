@@ -137,8 +137,7 @@ form.addEventListener('submit', async (event) => {
     } else showUiNotice(notice, message, 'error', 'Настройки', 'inline');
     field.closest('details')?.setAttribute('open', '');
     const heading = field.closest('section, details')?.querySelector('[id$="-title"]');
-    if (heading)
-      activateSection('#' + heading.id);
+    if (heading) activateSection('#' + heading.id);
     field.focus();
     return;
   }
