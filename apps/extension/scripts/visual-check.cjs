@@ -322,6 +322,33 @@ async function capture(client, folder, prefix, page, state, theme, width, height
       'manual review complete',
     );
     assert.equal(await evaluate(client, "smartPopup.calls.filter(m=>m.type==='START').length"), 0);
+    await evaluate(client, "document.querySelector('#edit-settings').click()");
+    assert.equal(
+      await evaluate(
+        client,
+        "!document.querySelector('#quick-settings').hidden && document.querySelector('#start').disabled && !document.querySelector('#quick-smart').hidden",
+      ),
+      true,
+    );
+    await evaluate(
+      client,
+      "document.querySelector('#quick-stop').value='TASK_BLOCKED'; document.querySelector('#quick-settings').requestSubmit()",
+    );
+    assert.equal(
+      await evaluate(client, "document.querySelector('#quick-error').textContent.length > 0"),
+      true,
+    );
+    await evaluate(
+      client,
+      "document.querySelector('#quick-stop').value='DONE'; document.querySelector('#quick-message').value='Ещё'; document.querySelector('#quick-delay').value='2.5'; document.querySelector('#quick-limit').value='40'; document.querySelector('#quick-time').value='90'; document.querySelector('#quick-recovery').checked=false; document.querySelector('#quick-startup').checked=false; document.querySelector('#quick-settings').requestSubmit()",
+    );
+    assert.equal(
+      await evaluate(
+        client,
+        "document.querySelector('#quick-settings').hidden && document.querySelector('#param-message').textContent==='Ещё' && document.querySelector('#param-stop').textContent==='DONE' && document.querySelector('#settings-source').textContent==='На один запуск'",
+      ),
+      true,
+    );
     await evaluate(client, "document.querySelector('#start').click()");
     await until(
       () => evaluate(client, "document.querySelector('#phase').textContent==='Ожидание события'"),
@@ -330,7 +357,7 @@ async function capture(client, folder, prefix, page, state, theme, width, height
     assert.equal(
       await evaluate(
         client,
-        "document.querySelector('#run-mode').disabled && document.querySelector('#run-mode').value==='smart' && document.querySelector('#reason').textContent.includes('1 из 5') && smartPopup.calls.some(m=>m.type==='START'&&m.settings.automationMode==='smart'&&m.expectedRoute==='/c/test') && smartPopup.stored.settings.automationMode==='classic'",
+        "document.querySelector('#run-mode').disabled && document.querySelector('#run-mode').value==='smart' && document.querySelector('#reason').textContent.includes('1 из 5') && smartPopup.calls.some(m=>m.type==='START'&&m.settings.automationMode==='smart'&&m.settings.message==='Ещё'&&m.settings.smartCompletedMarker==='DONE'&&m.settings.delay===2500&&m.settings.maxIterations===40&&m.settings.maxRunMinutes===90&&!m.settings.smartRecoveryEnabled&&!m.settings.smartStartEnabled&&m.expectedRoute==='/c/test') && smartPopup.stored.settings.automationMode==='classic' && smartPopup.stored.settings.message==='Дальше' && document.querySelector('#edit-settings').disabled",
       ),
       true,
     );
@@ -344,6 +371,13 @@ async function capture(client, folder, prefix, page, state, theme, width, height
       "smartPopup.status={...smartPopup.status,route:'/c/another',mode:'stopped',smartWaiting:null,settings:DEFAULTS};update()",
     );
     assert.equal(await evaluate(client, "document.querySelector('#run-mode').value"), 'classic');
+    assert.equal(
+      await evaluate(
+        client,
+        "document.querySelector('#param-message').textContent==='Дальше' && document.querySelector('#settings-source').textContent==='Общие'",
+      ),
+      true,
+    );
   }
   if (
     page === 'popup' &&
