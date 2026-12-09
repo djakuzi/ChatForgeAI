@@ -1,4 +1,4 @@
-/* global document */
+/* global document, createChatGptComposer */
 'use strict';
 
 const assert = require('node:assert/strict');
@@ -95,6 +95,44 @@ module.exports = async function checkDraft(browser, origin, dist) {
     assert.equal(result.empty, true);
     assert.equal(result.submits, 0);
     assert.equal(result.releases, 2);
+    const multiline = await page.evaluate(() => {
+      const editor = document.querySelector('[data-composer-markdown]');
+      const composer = createChatGptComposer({
+        visible: (node) => Boolean(node.getClientRects().length),
+        text: (node) => node.textContent,
+      });
+      const expected = 'Role: Manager\n\nContext (JSON):\n{"task":"Fixture"}';
+      editor.replaceChildren(
+        ...expected.split('\n').map((line) => {
+          const paragraph = document.createElement('p');
+          if (line) paragraph.textContent = line;
+          else paragraph.append(document.createElement('br'));
+          return paragraph;
+        }),
+      );
+      const exact = composer.matchesMultiline(editor, expected);
+      const altered = composer.matchesMultiline(editor, expected + 'x');
+      const visualDiffers = editor.innerText !== expected;
+      const hidden = document.createElement('p');
+      hidden.hidden = true;
+      hidden.textContent = 'hidden';
+      editor.append(hidden);
+      const withHidden = composer.matchesMultiline(editor, expected);
+      hidden.remove();
+      const attachment = document.createElement('span');
+      attachment.contentEditable = 'false';
+      editor.append(attachment);
+      const withAttachment = composer.matchesMultiline(editor, expected);
+      editor.replaceChildren();
+      return { exact, altered, visualDiffers, withHidden, withAttachment };
+    });
+    assert.deepEqual(multiline, {
+      exact: true,
+      altered: false,
+      visualDiffers: true,
+      withHidden: false,
+      withAttachment: false,
+    });
     console.log('ORCHESTRATOR_DRAFT_DOM ' + JSON.stringify(result));
   } finally {
     await page.close();
