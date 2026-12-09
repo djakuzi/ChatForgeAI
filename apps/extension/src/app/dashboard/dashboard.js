@@ -340,15 +340,21 @@
   function syncSmartFields() {
     const hidden = $('#chat-mode').value !== 'smart';
     $('#chat-smart-fields').hidden = hidden;
-    for (const field of $('#chat-smart-fields').querySelectorAll('input, textarea'))
+    for (const field of $('#chat-smart-fields').querySelectorAll('input, textarea, select'))
       field.disabled = hidden;
   }
   function fillFields(settings) {
     settings = automationSettings(data.settings, settings);
     $('#chat-mode').value = settings.automationMode;
     $('#chat-guidance').value = settings.smartGuidance;
-    for (const key of Object.values(SMART_TASK_MARKER_FIELDS))
+    for (const key of [
+      ...Object.values(SMART_TASK_MARKER_FIELDS),
+      ...SMART_TASK_TEMPLATE_FIELDS,
+      'smartStrategy',
+      'smartMissingStatus',
+    ])
       document.getElementById(key).value = settings[key];
+    $('#smartStartEnabled').checked = settings.smartStartEnabled;
     $('#chat-wait-initial').value = settings.smartWaitInitial;
     $('#chat-wait-max').value = settings.smartWaitMax;
     $('#chat-wait-checks').value = settings.smartWaitChecks;
@@ -364,16 +370,20 @@
     $('#chat-stop').value = settings.stopWord;
     $('#chat-match').value = settings.matchMode;
     $('#chat-case').checked = settings.caseSensitive;
+    updateSmartPreview();
   }
   function readFields() {
     return automationSettings(data.settings, {
       automationMode: $('#chat-mode').value,
       smartGuidance: $('#chat-guidance').value,
+      smartStartEnabled: $('#smartStartEnabled').checked,
       ...Object.fromEntries(
-        Object.values(SMART_TASK_MARKER_FIELDS).map((key) => [
-          key,
-          document.getElementById(key).value,
-        ]),
+        [
+          ...Object.values(SMART_TASK_MARKER_FIELDS),
+          ...SMART_TASK_TEMPLATE_FIELDS,
+          'smartStrategy',
+          'smartMissingStatus',
+        ].map((key) => [key, document.getElementById(key).value]),
       ),
       smartWaitInitial: Number($('#chat-wait-initial').value),
       smartWaitMax: Number($('#chat-wait-max').value),
@@ -388,6 +398,14 @@
       matchMode: $('#chat-match').value,
       caseSensitive: $('#chat-case').checked,
     });
+  }
+  function updateSmartPreview() {
+    const settings = readFields();
+    $('#smart-start-preview').value =
+      validateSettings(settings) ||
+      (settings.smartStartEnabled
+        ? smartTaskStartPrompt(settings.smartGuidance, settings)
+        : 'Стартовые инструкции не будут отправлены.');
   }
   function presets() {
     const names = Object.keys(data.presets);
@@ -505,6 +523,14 @@
     }
   });
   $('#chat-mode').addEventListener('change', syncSmartFields);
+  $('#profile-fields').addEventListener('input', updateSmartPreview);
+  $('#profile-fields').addEventListener('change', updateSmartPreview);
+  $('#reset-smart-prompts').addEventListener('click', () => {
+    for (const key of [...SMART_TASK_TEMPLATE_FIELDS, 'smartStrategy', 'smartMissingStatus'])
+      document.getElementById(key).value = DEFAULTS[key];
+    $('#smartStartEnabled').checked = DEFAULTS.smartStartEnabled;
+    updateSmartPreview();
+  });
   $('#inherit').addEventListener('change', () => {
     $('#profile-fields').disabled = $('#inherit').checked;
     resetUiFieldErrors($('#profile-fields'));
