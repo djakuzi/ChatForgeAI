@@ -517,7 +517,9 @@
         smartCompletedMarker: settings.smartCompletedMarker,
         smartStrategy: settings.smartStrategy,
         smartStartEnabled: settings.smartStartEnabled,
-        smartContinuation: smartTaskContinuationPrompt('TASK_CONTINUE', settings),
+        ...(mode !== 'stopped' && settings.automationMode === 'smart'
+          ? { smartContinuation: smartTaskContinuationPrompt('TASK_CONTINUE', settings) }
+          : {}),
       },
       attemptUncertain: attemptUncertain || attempt?.phase === 'submitted',
       ...smartWaiting(),
