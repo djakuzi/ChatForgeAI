@@ -67,6 +67,10 @@ var DEFAULTS = Object.freeze({
   smartWaitChecks: 5,
   smartWaitMinutes: 10,
   smartErrorRetries: 2,
+  smartRecoveryEnabled: true,
+  smartRecoveryChecks: 3,
+  smartRecoveryDelay: 10,
+  smartRecoveryBackoff: true,
   smartClarifications: 1,
   message: 'Дальше',
   delay: 3000,
@@ -133,7 +137,9 @@ function validateSettings(input) {
   if (
     !['minimal', 'contextual'].includes(s.smartStrategy) ||
     !['auto', 'continue', 'clarify', 'pause'].includes(s.smartMissingStatus) ||
-    typeof s.smartStartEnabled !== 'boolean'
+    ['smartStartEnabled', 'smartRecoveryEnabled', 'smartRecoveryBackoff'].some(
+      (key) => typeof s[key] !== 'boolean',
+    )
   )
     return 'Некорректная стратегия Smart Task';
   const templateError = validateSmartTemplates(s);
@@ -156,6 +162,8 @@ function validateSettings(input) {
     smartWaitChecks: [1, 20],
     smartWaitMinutes: [1, 60],
     smartErrorRetries: [0, 5],
+    smartRecoveryChecks: [1, 10],
+    smartRecoveryDelay: [5, 600],
     smartClarifications: [0, 3],
   };
   for (const [key, [min, max]] of Object.entries(ranges)) {
