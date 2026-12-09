@@ -64,6 +64,7 @@ module.exports = async function checkSmartTask(dist) {
           const count = Number(document.body.dataset.submits) + 1;
           document.body.dataset.submits = String(count);
           document.body.dataset.lastPrompt = editor.textContent;
+          if (count === 2) document.body.dataset.secondPrompt = editor.textContent;
           editor.textContent = '';
           if (uncertain) return;
           const turn = document.createElement('article');
@@ -75,8 +76,10 @@ module.exports = async function checkSmartTask(dist) {
             const response = turn.querySelector('[data-response-body]');
             response.innerHTML =
               count === 1
-                ? '<blockquote><p>TASK_COMPLETED</p></blockquote>'
-                : '<p>Finished</p><p>TASK_COMPLETED</p>';
+                ? '<p>Working on changes</p>'
+                : count === 2
+                  ? '<blockquote><p>DONE</p></blockquote>'
+                  : '<p>Finished</p><p>DONE</p>';
             turn.dataset.talvtTurnState = 'complete';
           }, 100);
         });
@@ -94,7 +97,7 @@ module.exports = async function checkSmartTask(dist) {
           chrome.tabs.sendMessage(tabId, {
             type: 'START',
             expectedRoute: '/c/smart-browser',
-            settings: { automationMode: 'smart', delay: 0 },
+            settings: { automationMode: 'smart', delay: 0, smartCompletedMarker: 'DONE' },
           }),
         id,
       );
@@ -117,9 +120,10 @@ module.exports = async function checkSmartTask(dist) {
       const current = await status(id);
       return current.mode === 'stopped' ? current : null;
     });
-    assert.match(complete.reason, /TASK_COMPLETED/);
-    assert.equal(complete.iterations, 2);
-    assert.equal(await chat.evaluate(() => Number(document.body.dataset.submits)), 2);
+    assert.match(complete.reason, /DONE/);
+    assert.equal(complete.iterations, 3);
+    assert.equal(await chat.evaluate(() => Number(document.body.dataset.submits)), 3);
+    assert.equal(await chat.evaluate(() => document.body.dataset.secondPrompt), 'Дальше');
     assert.match(
       await chat.evaluate(() => document.body.dataset.lastPrompt),
       /Уточни фактическое состояние/,
