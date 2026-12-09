@@ -73,6 +73,13 @@
         ? status.mode
         : 'stopped',
       phase: String(status.phase || '').slice(0, 160),
+      stateCode: Object.hasOwn(RUN_STATE_LABELS, status.stateCode) ? status.stateCode : null,
+      stopCode: typeof status.stopCode === 'string' ? status.stopCode.slice(0, 40) : null,
+      startedAt: Number.isFinite(status.startedAt) ? status.startedAt : null,
+      endedAt: Number.isFinite(status.endedAt) ? status.endedAt : null,
+      deadlineAt: Number.isFinite(status.deadlineAt) ? status.deadlineAt : null,
+      nextActionAt: Number.isFinite(status.nextActionAt) ? status.nextActionAt : null,
+      recoveryChecks: Number(status.recoveryChecks) || 0,
       reason: status.reason ? String(status.reason).slice(0, 300) : null,
       route: String(status.route || '').slice(0, 500),
       iterations: Number(status.iterations) || 0,
