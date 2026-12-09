@@ -392,7 +392,7 @@ test('Smart Task sends a single startup prompt through the existing composer', a
   f.tick();
   await settleSmart(f);
   assert.equal(f.clicks, 2);
-  assert.match(f.sent[1], /Продолжай выполнение задачи/);
+  assert.equal(f.sent[1], 'Дальше');
   f.setBody('Готово\nTASK_COMPLETED');
   f.setState('complete');
   await settleSmart(f);
@@ -787,4 +787,48 @@ test('Smart Task uses configured markers through the DOM and controller', async 
   assert.equal(status.mode, 'stopped');
   assert.match(status.reason, /DONE/);
   assert.equal(f.clicks, 1);
+});
+
+test('Smart Task continues a normal marker-free answer without a status prompt', async () => {
+  const f = fixture();
+  await f.message('START', { automationMode: 'smart', delay: 0, message: 'Ещё' });
+  await settleSmart(f);
+  await smartResponse(f, 'Изменил компоненты. Остались тесты.');
+  assert.equal(f.clicks, 2);
+  assert.equal(f.sent[1], 'Ещё');
+  const result = await smartResponse(f, 'Готово\nTASK_COMPLETED');
+  assert.equal(result.mode, 'stopped');
+  assert.equal(f.clicks, 2);
+});
+
+test('Smart Task can skip startup and retain custom contextual prompt', async () => {
+  const f = fixture();
+  f.setBody('Продолжаю работу\nTASK_CONTINUE');
+  await f.message('START', {
+    automationMode: 'smart',
+    delay: 0,
+    smartStartEnabled: false,
+    smartStrategy: 'contextual',
+    smartContinuePrompt: 'Продолжай с учётом {{completed}}.',
+    smartCompletedMarker: 'DONE',
+  });
+  await settleSmart(f);
+  assert.deepEqual(f.sent, ['Продолжай с учётом DONE.']);
+  const result = await smartResponse(f, 'Готово\nDONE');
+  assert.equal(result.mode, 'stopped');
+  assert.equal(f.clicks, 1);
+});
+
+test('Smart Task pauses for marker-free replies when explicitly configured', async () => {
+  const f = fixture();
+  await f.message('START', {
+    automationMode: 'smart',
+    delay: 0,
+    smartMissingStatus: 'pause',
+  });
+  await settleSmart(f);
+  const result = await smartResponse(f, 'Нужны дополнительные сведения.');
+  assert.equal(result.mode, 'paused');
+  assert.equal(f.clicks, 1);
+  await f.message('STOP');
 });
