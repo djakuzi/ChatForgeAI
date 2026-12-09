@@ -47,6 +47,8 @@ export default [
         managerConfig: 'readonly',
         automationSettings: 'readonly',
         queueCandidate: 'readonly',
+        runOutcome: 'readonly',
+        historyStats: 'readonly',
         ORCHESTRATOR_LIMITS: 'readonly',
         orchestratorText: 'readonly',
         orchestratorGitHubRepo: 'readonly',
