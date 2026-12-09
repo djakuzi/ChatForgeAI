@@ -45,7 +45,8 @@ function createChatGptComposer({ visible, text }) {
         else if (child.nodeName === 'BR') {
           const placeholder =
             children.length === 1 ||
-            (index === children.length - 1 && child.classList.contains('ProseMirror-trailingBreak'));
+            (index === children.length - 1 &&
+              child.classList.contains('ProseMirror-trailingBreak'));
           if (!placeholder) line += '\n';
         } else return false;
       }
