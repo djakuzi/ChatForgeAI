@@ -72,7 +72,8 @@
     if (
       session.mode === 'stopped' &&
       (session.stateCode === 'completed' ||
-        (!session.stateCode && /стоп-слово|Smart Task: задача завершена/i.test(session.reason || '')))
+        (!session.stateCode &&
+          /стоп-слово|Smart Task: задача завершена/i.test(session.reason || '')))
     )
       return 'complete';
     return session.mode;
