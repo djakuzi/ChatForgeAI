@@ -1,12 +1,25 @@
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
+const { minify } = require('uglify-js');
 const root = path.resolve(__dirname, '..');
 const out = path.join(root, 'dist');
 const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
 function write(file, content) {
   const dest = path.join(out, file);
   fs.mkdirSync(path.dirname(dest), { recursive: true });
+  if (file.endsWith('.js')) {
+    // Classic scripts share top-level bindings; never rename or drop them.
+    const result = minify(content, {
+      module: false,
+      toplevel: false,
+      compress: { passes: 2 },
+      mangle: { toplevel: false, properties: false },
+      output: { comments: /^!/ },
+    });
+    if (result.error) throw Error(file + ': ' + result.error.message);
+    content = result.code + '\n';
+  }
   fs.writeFileSync(dest, content);
 }
 fs.rmSync(out, { recursive: true, force: true });
