@@ -38,6 +38,12 @@
             <p>Параллельная автоматизация ChatGPT</p>
           </div>
         </header>
+        <nav class="dashboard-section-nav" aria-label="Разделы управления чатами">
+          <a href="#open-chats">Открытые чаты</a>
+          <a href="#scheduler-section">Очередь и нагрузка</a>
+          <a href="#history-section">История</a>
+          <a href="#saved-section">Сохранённые</a>
+        </nav>
         <section id="permission-panel" class="manager-panel" hidden>
           <h2>Подключите ChatGPT</h2>
           <p>Разрешите доступ только к chatgpt.com для поиска и запуска открытых чатов.</p>
@@ -49,10 +55,10 @@
           <div><span>На паузе</span><strong id="metric-paused">0</strong></div>
           <div><span>В очереди</span><strong id="metric-queued">0</strong></div>
         </section>
-        <section class="manager-panel">
+        <section class="manager-panel" id="open-chats" aria-labelledby="open-chats-title">
           <div class="manager-section-heading">
             <div>
-              <h2>Мои чаты</h2>
+              <h2 id="open-chats-title">Мои чаты</h2>
               <p id="capacity">Лимит параллельности: 3</p>
             </div>
             <div class="manager-actions">
@@ -91,8 +97,8 @@
           <p id="empty" class="manager-empty">Откройте чат ChatGPT, затем обновите список.</p>
         </section>
         <div class="manager-columns">
-          <section class="manager-panel">
-            <h2>Управление нагрузкой</h2>
+          <section class="manager-panel" id="scheduler-section" aria-labelledby="scheduler-title">
+            <h2 id="scheduler-title">Очередь и нагрузка</h2>
             <p>Пауза занимает слот. Очередь ждёт освобождения места.</p>
             <form id="scheduler">
               <div class="field">
@@ -106,8 +112,8 @@
               <button class="button button-primary" type="submit">Сохранить</button>
             </form>
           </section>
-          <section class="manager-panel">
-            <h2>История запусков</h2>
+          <section class="manager-panel" id="history-section" aria-labelledby="history-title">
+            <h2 id="history-title">История запусков</h2>
             <p>До 50 результатов, без содержимого диалогов.</p>
             <ul id="history-list" class="manager-history"></ul>
             <button id="clear-history" class="button button-quiet" type="button">
@@ -115,8 +121,8 @@
             </button>
           </section>
         </div>
-        <section class="manager-panel">
-          <h2>Сохранённые чаты</h2>
+        <section class="manager-panel" id="saved-section" aria-labelledby="saved-title">
+          <h2 id="saved-title">Сохранённые чаты</h2>
           <p>Откройте ранее настроенный чат. Запуск всегда выполняется вручную.</p>
           <div id="saved-chats" class="manager-history"></div>
         </section>
@@ -144,7 +150,26 @@
               <option value="smart">Автономный · Smart Task</option>
             </select>
           </div>
+          <div class="field">
+            <label for="chat-message">Сообщение продолжения</label>
+            <input id="chat-message" maxlength="2000" required />
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="chat-delay">Задержка, сек.</label>
+              <input id="chat-delay" type="number" min="0" max="3600" step="0.1" required />
+            </div>
+            <div class="field">
+              <label for="chat-limit">Лимит отправок</label>
+              <input id="chat-limit" type="number" min="1" max="10000" required />
+            </div>
+          </div>
+          <div class="field">
+            <label for="chat-time-limit">Лимит времени, мин. (0 — без ограничения)</label>
+            <input id="chat-time-limit" type="number" min="0" max="10080" required />
+          </div>
           <div id="chat-smart-fields" hidden>
+            <h3 class="profile-group-title">Smart Task</h3>
             <div class="field">
               <label for="chat-guidance">Дополнительные инструкции</label>
               <textarea id="chat-guidance" rows="4" maxlength="4000"></textarea>
@@ -292,24 +317,7 @@
               </div>
             </div>
           </div>
-          <div class="field">
-            <label for="chat-message">Сообщение продолжения</label>
-            <input id="chat-message" maxlength="2000" required />
-          </div>
-          <div class="field-row">
-            <div class="field">
-              <label for="chat-delay">Задержка, сек.</label>
-              <input id="chat-delay" type="number" min="0" max="3600" step="0.1" required />
-            </div>
-            <div class="field">
-              <label for="chat-limit">Лимит отправок</label>
-              <input id="chat-limit" type="number" min="1" max="10000" required />
-            </div>
-          </div>
-          <div class="field">
-            <label for="chat-time-limit">Лимит времени, мин. (0 — без ограничения)</label>
-            <input id="chat-time-limit" type="number" min="0" max="10080" required />
-          </div>
+          <h3 class="profile-group-title">Завершение Classic</h3>
           <div class="field">
             <label for="chat-stop">Стоп-слово</label>
             <input id="chat-stop" maxlength="200" required />
@@ -322,6 +330,7 @@
             </select>
           </div>
           <label class="check"><input id="chat-case" type="checkbox" />Учитывать регистр</label>
+          <h3 class="profile-group-title">Сохранённые профили</h3>
           <div class="field">
             <label for="preset-name">Название нового профиля</label>
             <input id="preset-name" maxlength="80" />
@@ -335,11 +344,13 @@
             </button>
           </div>
         </fieldset>
-        <p id="profile-error" role="status"></p>
-        <div class="manager-actions">
-          <button class="button button-primary" type="submit">Сохранить чат</button>
-          <button id="forget-profile" class="button button-quiet" type="button">Сбросить</button>
-          <button id="close-profile" class="button button-secondary" type="button">Отмена</button>
+        <div class="profile-footer">
+          <p id="profile-error" role="alert"></p>
+          <div class="manager-actions">
+            <button class="button button-primary" type="submit">Сохранить чат</button>
+            <button id="forget-profile" class="button button-quiet" type="button">Сбросить</button>
+            <button id="close-profile" class="button button-secondary" type="button">Отмена</button>
+          </div>
         </div>
       </form>
     </dialog>
