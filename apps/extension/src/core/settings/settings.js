@@ -1,5 +1,24 @@
 'use strict';
+var SMART_TASK_MARKER_FIELDS = Object.freeze({
+  TASK_CONTINUE: 'smartContinueMarker',
+  TASK_COMPLETED: 'smartCompletedMarker',
+  TASK_WAITING: 'smartWaitingMarker',
+  TASK_CONFIRMATION: 'smartConfirmationMarker',
+  TASK_NEEDS_INPUT: 'smartInputMarker',
+  TASK_ERROR: 'smartErrorMarker',
+  TASK_BLOCKED: 'smartBlockedMarker',
+});
+function smartMarker(status, settings = {}) {
+  return settings[SMART_TASK_MARKER_FIELDS[status]] ?? status;
+}
 var DEFAULTS = Object.freeze({
+  smartContinueMarker: 'TASK_CONTINUE',
+  smartCompletedMarker: 'TASK_COMPLETED',
+  smartWaitingMarker: 'TASK_WAITING',
+  smartConfirmationMarker: 'TASK_CONFIRMATION',
+  smartInputMarker: 'TASK_NEEDS_INPUT',
+  smartErrorMarker: 'TASK_ERROR',
+  smartBlockedMarker: 'TASK_BLOCKED',
   automationMode: 'classic',
   smartGuidance: '',
   smartWaitInitial: 15,
@@ -24,6 +43,18 @@ function validateSettings(input) {
   if (!['classic', 'smart'].includes(s.automationMode)) return 'Некорректный режим автоматизации';
   if (typeof s.smartGuidance !== 'string' || s.smartGuidance.length > 4000)
     return 'Дополнительные инструкции Smart Task: не более 4000 символов';
+  const ids = Object.keys(SMART_TASK_MARKER_FIELDS);
+  const markerValues = ids.map((id) => smartMarker(id, s));
+  if (
+    markerValues.some(
+      (value, index) =>
+        typeof value !== 'string' ||
+        !/^\p{L}[\p{L}\p{N}_-]{0,63}$/u.test(value) ||
+        (Object.hasOwn(SMART_TASK_MARKER_FIELDS, value) && value !== ids[index]),
+    ) ||
+    new Set(markerValues).size !== markerValues.length
+  )
+    return 'Маркеры Smart Task: уникальные слова до 64 символов, без пробелов и чужих стандартных статусов';
   const ranges = {
     smartWaitInitial: [5, 600],
     smartWaitMax: [5, 600],
