@@ -1,21 +1,15 @@
 'use strict';
 
 // Smart Task v1 is deliberately independent of the legacy stop-word policy.
-var SMART_TASK_MARKERS = Object.freeze([
-  'TASK_CONTINUE',
-  'TASK_COMPLETED',
-  'TASK_WAITING',
-  'TASK_CONFIRMATION',
-  'TASK_NEEDS_INPUT',
-  'TASK_ERROR',
-  'TASK_BLOCKED',
-]);
+var SMART_TASK_MARKERS = Object.freeze(Object.keys(SMART_TASK_MARKER_FIELDS));
 
-function parseSmartTaskStatus(response) {
+function parseSmartTaskStatus(response, settings = {}) {
   if (typeof response !== 'string') return null;
   const lines = response.trimEnd().split(/\r?\n/);
   const marker = lines.at(-1).trim();
-  if (!SMART_TASK_MARKERS.includes(marker)) return null;
+  const status = SMART_TASK_MARKERS.find((id) => smartMarker(id, settings) === marker);
+  if (!status) return null;
+  const markers = new Set(SMART_TASK_MARKERS.map((id) => smartMarker(id, settings)));
   // Reject ambiguous standalone markers and markers inside literal fenced examples.
   // The DOM integration must additionally reject code/quote/list nodes.
   let fence = null;
@@ -28,7 +22,7 @@ function parseSmartTaskStatus(response) {
       else if (run[0] === fence[0] && run.length >= fence.length && !suffix.trim()) fence = null;
       continue;
     }
-    if (!fence && SMART_TASK_MARKERS.includes(line.trim())) count++;
+    if (!fence && markers.has(line.trim())) count++;
   }
-  return !fence && count === 1 ? marker : null;
+  return !fence && count === 1 ? status : null;
 }
