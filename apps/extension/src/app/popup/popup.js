@@ -13,6 +13,7 @@ let tabId,
   runMode = null,
   runOverrides = {},
   editing = false,
+  editorMode = null,
   reviewAttemptId = null,
   currentRoute = null,
   settings = { ...DEFAULTS };
@@ -31,6 +32,7 @@ function resolveSettings() {
 }
 function closeEditor() {
   editing = false;
+  editorMode = null;
   $('#quick-settings').hidden = true;
   $('#parameter-summary').hidden = false;
   $('#quick-error').textContent = '';
@@ -50,6 +52,7 @@ function openEditor() {
   $('#quick-startup').checked = settings.smartStartEnabled;
   $('#quick-smart').hidden = !smart;
   editing = true;
+  editorMode = `${settings.automationMode}:${settings.smartStrategy}`;
   $('#parameter-summary').hidden = true;
   $('#quick-settings').hidden = false;
   render(latest);
@@ -74,7 +77,12 @@ function render(status) {
     profileKey = sessionKey(currentRoute, tabId);
     settings = resolveSettings();
   }
-  if (latest.mode !== 'stopped' && editing) closeEditor();
+  if (
+    editing &&
+    (latest.mode !== 'stopped' ||
+      editorMode !== `${settings.automationMode}:${settings.smartStrategy}`)
+  )
+    closeEditor();
   const record = smartAttempts[profileKey];
   const reserved = record?.state === 'reserved';
   const nextReviewId = reserved ? record.attemptId : null;
@@ -263,6 +271,14 @@ $('#edit-settings').addEventListener('click', () => {
 $('#quick-cancel').addEventListener('click', () => {
   closeEditor();
   if (latest) render(latest);
+});
+$('#quick-reset').addEventListener('click', () => {
+  if (busy || latest?.mode !== 'stopped') return;
+  runMode = null;
+  runOverrides = {};
+  settings = resolveSettings();
+  closeEditor();
+  render(latest);
 });
 $('#quick-settings').addEventListener('submit', (event) => {
   event.preventDefault();
