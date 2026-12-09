@@ -985,7 +985,9 @@
       ? 'Нет соединения'
       : retry
         ? 'Ошибка генерации'
-        : !ctx.editor && (pending || generation || smartStartupPending)
+        : !ctx.editor &&
+            ctx.state === 'complete' &&
+            (pending || generation || smartStartupPending)
           ? 'Редактор временно недоступен'
           : null;
     if (!signal) {
@@ -1003,11 +1005,12 @@
     // Only resume an identified, unchanged canonical turn with no user draft.
     if (!durableSmartRoute(ctx) || !ctx.key || (ctx.editor && draft(ctx.editor))) return false;
     if (mode === 'paused') return true;
+    if (offline && ctx.state === 'in_progress' && !generation) generation = ctx;
     if (recovery && now < recovery.dueAt) {
       schedule(recovery.dueAt);
       return true;
     }
-    if (recovery && retry && !offline) {
+    if (recovery && retry && !offline && ctx.editor) {
       if (iterations >= settings.maxIterations) {
         stop('Достигнут лимит автоматических отправок.');
         return true;
@@ -1015,8 +1018,8 @@
       recovery.retrying = true;
       recovery.dueAt = now + settings.uiTimeout;
       add('Повтор генерации через кнопку Retry.', false, 'warning');
-      retry.click();
       schedule(recovery.dueAt);
+      retry.click();
       return true;
     }
     if (recoveryChecks >= settings.smartRecoveryChecks) {
@@ -1285,6 +1288,8 @@
     reason = null;
     mode = 'running';
     if (pending) pending.readyAt = null;
+    if (recovery && !recovery.retrying)
+      recovery.dueAt = Date.now() + settings.smartRecoveryDelay * 1000;
     add('Работа возобновлена.');
     refresh();
     return status();
