@@ -179,7 +179,7 @@ async function capture(client, folder, prefix, page, state, theme, width, height
     () =>
       evaluate(
         client,
-        'location.href === ' +
+        "location.href.split('#')[0] === " +
           JSON.stringify(url.href) +
           " && document.documentElement?.dataset.previewReady === 'true'",
       ),
