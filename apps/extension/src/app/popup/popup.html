@@ -37,12 +37,13 @@
           <h2 id="phase" class="status-heading" role="status">Подключение…</h2>
         </div>
         <p id="reason" class="status-copy">Проверка текущей вкладки.</p>
+        <p id="run-time" class="status-copy" hidden></p>
         <progress
           class="run-progress"
           id="progress"
           max="20"
           value="0"
-          aria-label="Отправки"
+          aria-label="Использованный лимит отправок"
           hidden
         ></progress>
         <div class="field popup-mode" id="run-mode-field">
@@ -91,8 +92,12 @@
               <dd id="param-stop"></dd>
             </div>
             <div>
-              <dt>Лимит</dt>
+              <dt>Лимит отправок</dt>
               <dd id="param-limit"></dd>
+            </div>
+            <div>
+              <dt>Лимит времени</dt>
+              <dd id="param-time-limit"></dd>
             </div>
           </dl>
         </section>
