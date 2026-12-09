@@ -324,7 +324,10 @@
         if (previous !== name && Object.hasOwn(prefs.presets, name))
           throw Error('Профиль с таким названием уже существует.');
         prefs.presets = Object.fromEntries(
-          Object.entries(prefs.presets).map(([key, value]) => [key === previous ? name : key, value]),
+          Object.entries(prefs.presets).map(([key, value]) => [
+            key === previous ? name : key,
+            value,
+          ]),
         );
       } else {
         if (message.createOnly) {

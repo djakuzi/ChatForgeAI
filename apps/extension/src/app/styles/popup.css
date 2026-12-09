@@ -711,3 +711,7 @@ body.popup {
 .quick-profile-create {
   padding-top: var(--space-2);
 }
+
+.quick-footer .field select {
+  font-size: 13px;
+}

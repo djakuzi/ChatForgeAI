@@ -179,9 +179,7 @@ function openEditor() {
   if (busy || latest?.mode !== 'stopped') return;
   fillEditor(settings);
   $('#quick-scope').value = 'once';
-  $('#quick-source').textContent = currentProfile()?.settings
-    ? 'Источник: профиль текущего чата'
-    : 'Источник: общие или временные параметры';
+  $('#quick-source').textContent = 'Источник: ' + $('#settings-source').textContent;
   $('#quick-preset-name').value = '';
   $('#quick-profile-notice').textContent = '';
   $('#quick-preset-manage').open = false;
@@ -490,7 +488,7 @@ async function profileRequest(action, extra) {
   busy = true;
   requestVersion++;
   $('#quick-settings').inert = true;
-  $('#quick-error').textContent = '';
+  $('#quick-error').textContent = 'Сохранение…';
   try {
     const result = await chrome.runtime.sendMessage({ type: 'MANAGER', action, ...extra });
     if (!result?.ok) throw Error(result?.error || 'Не удалось сохранить параметры.');
@@ -498,6 +496,7 @@ async function profileRequest(action, extra) {
     profiles = stored.chatProfiles || {};
     presets = stored.savedProfiles || {};
     tempProfiles = (await chrome.storage.session.get('manager')).manager?.tempProfiles || {};
+    $('#quick-error').textContent = '';
     return true;
   } catch (error) {
     $('#quick-error').textContent = error.message || 'Не удалось сохранить параметры.';
@@ -535,7 +534,11 @@ async function changePreset(operation) {
     await profileRequest('PRESET', {
       name,
       remove,
-      ...(create ? { settings: draft, createOnly: true } : remove ? {} : { previousName: selected }),
+      ...(create
+        ? { settings: draft, createOnly: true }
+        : remove
+          ? {}
+          : { previousName: selected }),
     })
   ) {
     refreshPresets(remove ? '' : name);
