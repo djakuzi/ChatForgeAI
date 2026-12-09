@@ -389,6 +389,32 @@ async function capture(client, folder, prefix, page, state, theme, width, height
     );
     await evaluate(
       client,
+      "document.querySelector('#quick-prompt-select').value='smartErrorPrompt'; document.querySelector('#quick-prompt-select').dispatchEvent(new Event('change')); document.querySelector('#quick-prompt-text').value='{{unknown}}'; document.querySelector('#quick-prompt-select').value='smartStartTemplate'; document.querySelector('#quick-prompt-select').dispatchEvent(new Event('change')); document.querySelector('#quick-tab-main').click(); document.querySelector('#quick-settings').requestSubmit()",
+    );
+    assert.equal(
+      await evaluate(
+        client,
+        "!document.querySelector('#quick-prompts').hidden && document.querySelector('#quick-prompt-select').value==='smartErrorPrompt' && document.activeElement.id==='quick-prompt-text' && document.querySelector('#quick-prompt-text').getAttribute('aria-invalid')==='true'",
+      ),
+      true,
+    );
+    await evaluate(
+      client,
+      "document.querySelector('#quick-prompt-reset').click(); document.querySelector('#quick-limit').value='0'; document.querySelector('#quick-tab-main').click(); document.querySelector('#quick-settings').requestSubmit()",
+    );
+    assert.equal(
+      await evaluate(
+        client,
+        "!document.querySelector('#quick-limits').hidden && document.activeElement.id==='quick-limit' && document.querySelector('#quick-limit').getAttribute('aria-invalid')==='true'",
+      ),
+      true,
+    );
+    await evaluate(
+      client,
+      "document.querySelector('#quick-limit').value='40'; document.querySelector('#quick-limit').dispatchEvent(new Event('input',{bubbles:true})); document.querySelector('#quick-tab-prompts').click()",
+    );
+    await evaluate(
+      client,
       "document.querySelector('#quick-prompt-select').value='smartContinuePrompt'; document.querySelector('#quick-prompt-select').dispatchEvent(new Event('change')); document.querySelector('#quick-tab-main').click(); document.querySelector('#quick-strategy').value='minimal'; document.querySelector('#quick-tab-markers').click(); document.querySelector('#quick-marker-TASK_COMPLETED').value='TASK_BLOCKED'; document.querySelector('#quick-settings').requestSubmit()",
     );
     assert.equal(

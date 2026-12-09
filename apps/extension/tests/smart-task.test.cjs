@@ -202,3 +202,14 @@ test('disabled marker preferences validate and filter startup instructions', () 
   assert.doesNotMatch(startPrompt('', { smartDisabledMarkers: [...markers] }), /TASK_/);
   assert.equal(decision('DISABLED_SAFETY').reason, 'disabled_safety');
 });
+
+test('marker validation identifies the exact conflicting field', () => {
+  const invalid = vm.runInContext('invalidSmartMarker', context);
+  assert.equal(invalid({ smartCompletedMarker: 'TASK_BLOCKED' }), 'TASK_COMPLETED');
+  assert.equal(
+    invalid({ smartCompletedMarker: 'Done', smartWaitingMarker: 'done' }),
+    'TASK_WAITING',
+  );
+  assert.equal(invalid({ smartCompletedMarker: 'two words' }), 'TASK_COMPLETED');
+  assert.equal(invalid({ smartCompletedMarker: 'DONE' }), undefined);
+});
