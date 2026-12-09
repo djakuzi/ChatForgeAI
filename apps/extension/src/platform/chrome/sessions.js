@@ -87,6 +87,16 @@
             },
           }
         : {}),
+      ...(status.mode === 'running' && status.technicalRecovery
+        ? {
+            technicalRecovery: {
+              reason: String(status.technicalRecovery.reason || '').slice(0, 100),
+              dueAt: Number(status.technicalRecovery.dueAt) || 0,
+              check: Number(status.technicalRecovery.check) || 0,
+              limit: Number(status.technicalRecovery.limit) || 0,
+            },
+          }
+        : {}),
       ...(status.mode === 'paused' && status.smartHold
         ? { smartHold: true, canResume: Boolean(status.canResume) }
         : {}),
