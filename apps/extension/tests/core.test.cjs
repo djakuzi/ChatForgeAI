@@ -2,7 +2,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
 const fs = require('node:fs');
-const shared = fs.readFileSync('src/core/settings/settings.js', 'utf8');
+const shared = fs.readFileSync('dist/settings.js', 'utf8');
 const content = fs.readFileSync('dist/content.js', 'utf8');
 
 test('settings validation and last non-empty line matching', () => {
@@ -52,7 +52,13 @@ function fixture(fakeClock = false) {
     serial = 0,
     confirmSend = true,
     sendEnabled = true,
-    markerFormatted = false;
+    markerFormatted = false,
+    online = true,
+    editorPresent = true,
+    retryPresent = false,
+    retryChangesState = true,
+    retryClicks = 0,
+    noticeText = '';
   const sel = { removeAllRanges() {}, addRange() {} };
   const base = { isConnected: true, getClientRects: () => [1], closest: () => null };
   const editor = {
@@ -85,13 +91,35 @@ function fixture(fakeClock = false) {
       value = '';
     },
   };
+  const retryButton = {
+    ...base,
+    innerText: 'Retry',
+    getAttribute: () => null,
+    matches: (selector) => selector === 'button:enabled',
+    click() {
+      retryClicks++;
+      if (retryChangesState) state = 'in_progress';
+    },
+  };
+  const notice = {
+    ...base,
+    get innerText() {
+      return noticeText;
+    },
+  };
   const map = { getAttribute: () => 'abc' };
   const turn = {
     ...base,
     getAttribute: (n) =>
       n === 'data-turn-key' ? key : n === 'data-talvt-turn-state' ? state : null,
     querySelectorAll: (s) =>
-      s.includes('data-talvt') ? [] : s.includes('data-final-response') ? [response] : [],
+      s.includes('data-talvt')
+        ? []
+        : s.includes('data-final-response')
+          ? [response]
+          : s.startsWith('button, input') && retryPresent
+            ? [retryButton]
+            : [],
   };
   const paragraph = {
     ...base,
@@ -119,7 +147,9 @@ function fixture(fakeClock = false) {
     closest: (s) => (s.includes('data-map') ? map : null),
     querySelectorAll: (s) =>
       s.includes('data-composer-markdown')
-        ? [editor]
+        ? editorPresent
+          ? [editor]
+          : []
         : s === 'button[type="submit"]'
           ? [button]
           : [],
@@ -133,7 +163,9 @@ function fixture(fakeClock = false) {
         ? [form]
         : s === '[data-chatgpt-conversation-selection-target]'
           ? [thread]
-          : [],
+          : s.includes('[role="alert"]') && noticeText
+            ? [notice]
+            : [],
     createRange: () => ({ selectNodeContents() {}, collapse() {} }),
     execCommand(cmd, _b, txt) {
       if (cmd === 'insertText') value = txt;
@@ -178,6 +210,11 @@ function fixture(fakeClock = false) {
     clearTimeout: fakeClock ? (id) => timers.delete(id) : clearTimeout,
     queueMicrotask,
     window: {
+      navigator: {
+        get onLine() {
+          return online;
+        },
+      },
       getSelection: () => sel,
       addEventListener() {},
       navigation: { addEventListener() {} },
@@ -202,15 +239,12 @@ function fixture(fakeClock = false) {
   c.observerClear = () => {
     observerTimer = null;
   };
+  vm.runInContext(content, c);
   vm.runInContext(
     fs
       .readFileSync('src/integrations/chatgpt/observer.js', 'utf8')
       .replaceAll('setTimeout(', 'observerTimeout(')
       .replaceAll('clearTimeout(', 'observerClear('),
-    c,
-  );
-  vm.runInContext(
-    content.replace(fs.readFileSync('src/integrations/chatgpt/observer.js', 'utf8'), ''),
     c,
   );
   async function message(type, settings, extra = {}, sender = {}) {
@@ -255,6 +289,22 @@ function fixture(fakeClock = false) {
     },
     setSendEnabled(v) {
       sendEnabled = v;
+    },
+    setOnline(v) {
+      online = v;
+    },
+    setEditorPresent(v) {
+      editorPresent = v;
+    },
+    setRetryPresent(v, changesState = true) {
+      retryPresent = v;
+      retryChangesState = changesState;
+    },
+    setNotice(v) {
+      noticeText = v;
+    },
+    get retryClicks() {
+      return retryClicks;
     },
     get clicks() {
       return clicks;
@@ -380,7 +430,7 @@ test('Smart Task sends a single startup prompt through the existing composer', a
   await f.message('START', { automationMode: 'smart', delay: 0 });
   await settleSmart(f);
   assert.equal(f.clicks, 1);
-  assert.match(f.sent[0], /^Режим Smart Task v1\./);
+  assert.match(f.sent[0], /^Продолжай работу над моей задачей самостоятельно\./);
   assert.match(f.sent[0], /TASK_COMPLETED/);
   assert.match(f.sent[0], /TASK_CONFIRMATION/);
   assert.equal((await f.message('STATUS')).iterations, 1);
@@ -392,7 +442,7 @@ test('Smart Task sends a single startup prompt through the existing composer', a
   f.tick();
   await settleSmart(f);
   assert.equal(f.clicks, 2);
-  assert.match(f.sent[1], /Продолжай выполнение задачи/);
+  assert.equal(f.sent[1], 'Дальше');
   f.setBody('Готово\nTASK_COMPLETED');
   f.setState('complete');
   await settleSmart(f);
@@ -410,7 +460,7 @@ test('Smart Task waits for an active generation before sending startup instructi
   f.tick();
   await settleSmart(f);
   assert.equal(f.clicks, 1);
-  assert.match(f.sent[0], /^Режим Smart Task v1\./);
+  assert.match(f.sent[0], /^Продолжай работу над моей задачей самостоятельно\./);
   await f.message('STOP');
 });
 
@@ -434,7 +484,7 @@ test('Smart Task pause removes only its own unsent instructions and resumes once
   const f = fixture();
   f.setSendEnabled(false);
   await f.message('START', { automationMode: 'smart', delay: 0 });
-  assert.match(f.value, /^Режим Smart Task v1\./);
+  assert.match(f.value, /^Продолжай работу над моей задачей самостоятельно\./);
   assert.equal(f.clicks, 0);
   assert.equal((await f.message('PAUSE')).mode, 'paused');
   assert.equal(f.value, '');
@@ -776,4 +826,403 @@ test('orchestrator draft rechecks the editor after acquiring the shared lease', 
   assert.equal((await pending).ok, false);
   assert.equal(f.value, 'New user draft');
   assert.equal(f.clicks, 0);
+});
+
+test('Smart Task uses configured markers through the DOM and controller', async () => {
+  const f = fixture();
+  await f.message('START', { automationMode: 'smart', delay: 0, smartCompletedMarker: 'DONE' });
+  await settleSmart(f);
+  assert.match(f.sent[0], /DONE —/);
+  const status = await smartResponse(f, 'Готово\nDONE');
+  assert.equal(status.mode, 'stopped');
+  assert.match(status.reason, /DONE/);
+  assert.equal(f.clicks, 1);
+});
+
+test('Smart Task continues a normal marker-free answer without a status prompt', async () => {
+  const f = fixture();
+  await f.message('START', { automationMode: 'smart', delay: 0, message: 'Ещё' });
+  await settleSmart(f);
+  await smartResponse(f, 'Изменил компоненты. Остались тесты.');
+  assert.equal(f.clicks, 2);
+  assert.equal(f.sent[1], 'Ещё');
+  const result = await smartResponse(f, 'Готово\nTASK_COMPLETED');
+  assert.equal(result.mode, 'stopped');
+  assert.equal(f.clicks, 2);
+});
+
+test('Smart Task pauses repeated responses before sending another continuation', async () => {
+  const f = fixture();
+  await f.message('START', { automationMode: 'smart', delay: 0 });
+  await settleSmart(f);
+  await smartResponse(f, 'Проверка ещё выполняется.');
+  await smartResponse(f, 'Проверка  ещё выполняется.');
+  assert.equal(f.clicks, 3);
+  const result = await smartResponse(f, 'Проверка ещё выполняется.');
+  assert.equal(result.mode, 'paused');
+  assert.match(result.reason, /повторяющиеся ответы/);
+  assert.equal(f.clicks, 3);
+  await f.message('STOP');
+});
+
+test('Smart Task pauses a repeating pair of responses but not ordinary progress', async () => {
+  const f = fixture();
+  await f.message('START', { automationMode: 'smart', delay: 0 });
+  await settleSmart(f);
+  for (const body of [
+    'Первый этап.',
+    'Второй этап.',
+    'Первый этап.',
+    'Второй этап.',
+    'Первый этап.',
+  ])
+    await smartResponse(f, body);
+  assert.equal(f.clicks, 6);
+  const result = await smartResponse(f, 'Второй этап.');
+  assert.equal(result.mode, 'paused');
+  assert.equal(f.clicks, 6);
+  await f.message('STOP');
+});
+
+test('Smart Task can skip startup and retain custom contextual prompt', async () => {
+  const f = fixture();
+  f.setBody('Продолжаю работу\nTASK_CONTINUE');
+  await f.message('START', {
+    automationMode: 'smart',
+    delay: 0,
+    smartStartEnabled: false,
+    smartStrategy: 'contextual',
+    smartContinuePrompt: 'Продолжай с учётом {{completed}}.',
+    smartCompletedMarker: 'DONE',
+  });
+  await settleSmart(f);
+  assert.deepEqual(f.sent, ['Продолжай с учётом DONE.']);
+  const result = await smartResponse(f, 'Готово\nDONE');
+  assert.equal(result.mode, 'stopped');
+  assert.equal(f.clicks, 1);
+});
+
+test('Smart Task pauses for marker-free replies when explicitly configured', async () => {
+  const f = fixture();
+  await f.message('START', {
+    automationMode: 'smart',
+    delay: 0,
+    smartMissingStatus: 'pause',
+  });
+  await settleSmart(f);
+  const result = await smartResponse(f, 'Нужны дополнительные сведения.');
+  assert.equal(result.mode, 'paused');
+  assert.equal(f.clicks, 1);
+  await f.message('STOP');
+});
+
+test('Smart Task waits offline and resumes without another startup', async () => {
+  const f = fixture(true);
+  await f.message('START', { automationMode: 'smart', delay: 0 });
+  await settleSmart(f);
+  assert.equal(f.clicks, 1);
+  f.setOnline(false);
+  f.tick();
+  await settleSmart(f);
+  let status = await f.message('STATUS');
+  assert.equal(status.technicalRecovery.reason, 'Нет соединения');
+  assert.equal(status.technicalRecovery.check, 1);
+  f.advanceTime(10000);
+  status = await f.message('STATUS');
+  assert.equal(status.technicalRecovery.check, 2);
+  assert.equal(status.technicalRecovery.dueAt, 31000);
+  assert.equal(f.clicks, 1);
+  f.setOnline(true);
+  f.setBody('Продолжаю разработку');
+  f.setState('complete');
+  f.tick();
+  await settleSmart(f);
+  assert.equal(f.clicks, 2);
+  assert.equal(f.sent[1], 'Дальше');
+  await f.message('STOP');
+});
+
+test('Smart Task resumes when the editor returns on the same completed turn', async () => {
+  const f = fixture(true);
+  await f.message('START', { automationMode: 'smart', delay: 0 });
+  await settleSmart(f);
+  f.setEditorPresent(false);
+  f.setBody('Работа продолжается');
+  f.setState('complete');
+  f.tick();
+  await settleSmart(f);
+  assert.equal(
+    (await f.message('STATUS')).technicalRecovery.reason,
+    'Редактор временно недоступен',
+  );
+  assert.equal(f.clicks, 1);
+  f.setEditorPresent(true);
+  f.tick();
+  await settleSmart(f);
+  assert.equal(f.clicks, 2);
+  assert.equal(f.sent[1], 'Дальше');
+  await f.message('STOP');
+});
+
+test('Smart Task retries one identified failed generation only after its recovery delay', async () => {
+  const f = fixture(true);
+  await f.message('START', { automationMode: 'smart', delay: 0 });
+  await settleSmart(f);
+  f.setBody('');
+  f.setRetryPresent(true);
+  f.setNotice('Network error. Please try again.');
+  f.setState('error');
+  f.tick();
+  await settleSmart(f);
+  assert.equal((await f.message('STATUS')).technicalRecovery.reason, 'Ошибка генерации');
+  assert.equal(f.retryClicks, 0);
+  f.advanceTime(9999);
+  assert.equal(f.retryClicks, 0);
+  f.advanceTime(1);
+  assert.equal(f.retryClicks, 1);
+  f.setRetryPresent(false);
+  f.setNotice('');
+  f.tick();
+  f.setBody('Готово\nTASK_COMPLETED');
+  f.setState('complete');
+  await settleSmart(f);
+  assert.equal((await f.message('STATUS')).mode, 'stopped');
+  assert.equal(f.clicks, 1);
+  assert.equal(f.retryClicks, 1);
+});
+
+test('Smart Task never repeats an unconfirmed retry or bypasses a service limit', async () => {
+  const f = fixture(true);
+  await f.message('START', { automationMode: 'smart', delay: 0, uiTimeout: 3000 });
+  await settleSmart(f);
+  f.setBody('');
+  f.setRetryPresent(true, false);
+  f.setState('error');
+  f.tick();
+  await settleSmart(f);
+  f.advanceTime(10000);
+  assert.equal(f.retryClicks, 1);
+  f.advanceTime(3000);
+  assert.match((await f.message('STATUS')).reason, /Повторная генерация не подтверждена/);
+  assert.equal(f.retryClicks, 1);
+  const g = fixture(true);
+  await g.message('START', { automationMode: 'smart', delay: 0 });
+  await settleSmart(g);
+  g.setBody('');
+  g.setRetryPresent(true);
+  g.setNotice('Rate limit. Try again later.');
+  g.setState('error');
+  g.tick();
+  g.advanceTime(60000);
+  assert.equal((await g.message('STATUS')).mode, 'stopped');
+  assert.equal(g.retryClicks, 0);
+});
+
+test('Smart Task recovery has a fixed budget and respects explicit stop', async () => {
+  const f = fixture(true);
+  await f.message('START', {
+    automationMode: 'smart',
+    delay: 0,
+    smartRecoveryChecks: 1,
+    smartRecoveryDelay: 5,
+  });
+  await settleSmart(f);
+  f.setOnline(false);
+  f.tick();
+  await settleSmart(f);
+  f.advanceTime(5000);
+  assert.match((await f.message('STATUS')).reason, /Исчерпаны проверки восстановления/);
+  assert.equal(f.clicks, 1);
+  const g = fixture(true);
+  await g.message('START', { automationMode: 'smart', delay: 0 });
+  await settleSmart(g);
+  g.setBody('');
+  g.setRetryPresent(true);
+  g.setState('error');
+  g.tick();
+  await g.message('STOP');
+  g.advanceTime(60000);
+  assert.equal(g.retryClicks, 0);
+});
+
+test('Smart Task does not recover by replaying a disconnected uncertain submission', async () => {
+  const f = fixture(true);
+  f.setConfirmSend(false);
+  await f.message('START', { automationMode: 'smart', delay: 0 });
+  await settleSmart(f);
+  assert.equal(f.clicks, 1);
+  f.setOnline(false);
+  f.tick();
+  const status = await f.message('STATUS');
+  assert.equal(status.mode, 'stopped');
+  assert.equal(status.attemptUncertain, true);
+  f.setOnline(true);
+  f.advanceTime(60000);
+  assert.equal(f.clicks, 1);
+});
+
+test('run deadline stops idle or paused automation without waiting for a DOM mutation', async () => {
+  for (const paused of [false, true]) {
+    const f = fixture(true);
+    const started = await f.message('START', { maxRunMinutes: 1 });
+    assert.equal(started.stateCode, 'awaiting');
+    assert.equal(started.deadlineAt - started.startedAt, 60000);
+    if (paused) assert.equal((await f.message('PAUSE')).stateCode, 'paused');
+    f.advanceTime(59999);
+    assert.notEqual((await f.message('STATUS')).mode, 'stopped');
+    f.advanceTime(1);
+    const stopped = await f.message('STATUS');
+    assert.equal(stopped.stateCode, 'limit');
+    assert.equal(stopped.stopCode, 'time_limit');
+    assert.equal(stopped.endedAt - stopped.startedAt, 60000);
+    assert.equal(f.clicks, 0);
+    f.advanceTime(60000);
+    assert.equal((await f.message('STATUS')).endedAt, stopped.endedAt);
+  }
+});
+
+test('run deadline preempts a delayed send and preserves an uncertain submitted attempt', async () => {
+  const f = fixture(true);
+  await f.message('START', { maxRunMinutes: 1, delay: 120000 });
+  f.setState('in_progress');
+  f.tick();
+  f.setBody('Продолжение');
+  f.setState('complete');
+  f.tick();
+  assert.equal((await f.message('STATUS')).stateCode, 'delay');
+  f.advanceTime(60000);
+  assert.equal((await f.message('STATUS')).stopCode, 'time_limit');
+  f.advanceTime(120000);
+  assert.equal(f.clicks, 0);
+
+  const g = fixture(true);
+  g.setConfirmSend(false);
+  await g.message('START', {
+    automationMode: 'smart',
+    delay: 0,
+    maxRunMinutes: 1,
+    uiTimeout: 120000,
+  });
+  await settleSmart(g);
+  assert.equal(g.clicks, 1);
+  g.advanceTime(60000);
+  const stopped = await g.message('STATUS');
+  assert.equal(stopped.stopCode, 'time_limit');
+  assert.equal(stopped.stateCode, 'attention');
+  assert.equal(stopped.attemptUncertain, true);
+  assert.equal(g.clicks, 1);
+});
+
+test('completion and send limit are distinct terminal states in classic mode', async () => {
+  const f = fixture(true);
+  await f.message('START', { delay: 0, maxIterations: 1 });
+  f.setState('in_progress');
+  f.tick();
+  f.setBody('Продолжение');
+  f.setState('complete');
+  f.tick();
+  await settleSmart(f);
+  assert.equal(f.clicks, 1);
+  f.setState('complete');
+  f.tick();
+  assert.equal((await f.message('STATUS')).stopCode, 'iteration_limit');
+  const g = fixture(true);
+  await g.message('START', { delay: 0 });
+  g.setState('in_progress');
+  g.tick();
+  g.setBody('TASK_COMPLETED');
+  g.setState('complete');
+  g.tick();
+  assert.equal((await g.message('STATUS')).stateCode, 'completed');
+  assert.equal(g.clicks, 0);
+});
+
+test('Smart Task restores confirmed settings and budgets without resending startup', async () => {
+  const f = fixture(true);
+  let checkpoint;
+  f.setLeaseHandler(async (message) => {
+    if (message.type === 'SMART_ATTEMPT_CONFIRM') checkpoint = message.checkpoint;
+    return { ok: true };
+  });
+  await f.message('START', {
+    automationMode: 'smart',
+    delay: 0,
+    message: 'Ещё',
+    maxRunMinutes: 5,
+  });
+  await settleSmart(f);
+  assert.equal(checkpoint.turnKey, 'send-1');
+  assert.equal(checkpoint.iterations, 1);
+  assert.equal(checkpoint.deadlineAt, 301000);
+  await f.message('STOP');
+
+  const g = fixture(true);
+  g.setKey(checkpoint.turnKey);
+  g.setBody('Продолжаю работу');
+  g.setLeaseHandler(async (message) =>
+    message.type === 'SMART_CHECKPOINT_TAKE' ? { ok: true, checkpoint } : { ok: true },
+  );
+  const sender = {
+    id: 'fixture-extension',
+    url: 'chrome-extension://fixture-extension/popup.html',
+  };
+  const request = { expectedRoute: '/c/abc', expectedAttemptId: 'saved' };
+  assert.equal((await g.message('SMART_RESTORE', null, request)).rejected, true);
+  const restored = await g.message('SMART_RESTORE', null, request, sender);
+  assert.equal(restored.mode, 'paused');
+  assert.equal(restored.restored, true);
+  assert.equal(restored.iterations, 1);
+  assert.equal(restored.deadlineAt, 301000);
+  assert.equal(g.clicks, 0);
+  await g.message('RESUME');
+  await settleSmart(g);
+  assert.equal(g.sent[0], 'Ещё');
+  await g.message('STOP');
+});
+
+test('Smart Task refuses a checkpoint for a different turn', async () => {
+  const f = fixture(true);
+  const sender = {
+    id: 'fixture-extension',
+    url: 'chrome-extension://fixture-extension/popup.html',
+  };
+  f.setLeaseHandler(async (message) =>
+    message.type === 'SMART_CHECKPOINT_TAKE'
+      ? { ok: false, reason: 'Сохранённый ход изменился.' }
+      : { ok: true },
+  );
+  const result = await f.message(
+    'SMART_RESTORE',
+    null,
+    { expectedRoute: '/c/abc', expectedAttemptId: 'saved' },
+    sender,
+  );
+  assert.equal(result.mode, 'stopped');
+  assert.equal(f.clicks, 0);
+});
+
+test('Smart Task waits for checkpoint invalidation before retrying a failed turn', async () => {
+  const f = fixture(true);
+  let invalidate;
+  f.setLeaseHandler(async (message) =>
+    message.type === 'SMART_CHECKPOINT_CLEAR'
+      ? new Promise((resolve) => (invalidate = resolve))
+      : { ok: true },
+  );
+  await f.message('START', { automationMode: 'smart', delay: 0 });
+  await settleSmart(f);
+  f.setBody('');
+  f.setRetryPresent(true);
+  f.setState('error');
+  f.tick();
+  await settleSmart(f);
+  assert.equal(typeof invalidate, 'function');
+  f.advanceTime(60000);
+  assert.equal(f.retryClicks, 0);
+  invalidate({ ok: true });
+  await settleSmart(f);
+  assert.equal((await f.message('STATUS')).technicalRecovery.reason, 'Ошибка генерации');
+  f.advanceTime(10000);
+  assert.equal(f.retryClicks, 1);
+  await f.message('STOP');
 });

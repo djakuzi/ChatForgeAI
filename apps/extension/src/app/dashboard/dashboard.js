@@ -71,7 +71,9 @@
     if (session.route !== tab.route && !activeMode(session.mode)) return 'ready';
     if (
       session.mode === 'stopped' &&
-      /стоп-слово|лимит отправок|TASK_COMPLETED/i.test(session.reason || '')
+      (session.stateCode === 'completed' ||
+        (!session.stateCode &&
+          /стоп-слово|Smart Task: задача завершена/i.test(session.reason || '')))
     )
       return 'complete';
     return session.mode;
@@ -138,7 +140,18 @@
       controls();
     });
     label.append(check, element('h3', name(tab)));
-    heading.append(label, element('span', labels[state] || state, 'chat-state'));
+    heading.append(
+      label,
+      element(
+        'span',
+        state === 'queued' || state === 'ready'
+          ? labels[state]
+          : session?.stateCode
+            ? runStateLabel(session)
+            : labels[state] || state,
+        'chat-state',
+      ),
+    );
     const detail = element(
       'p',
       state === 'queued'
@@ -151,8 +164,15 @@
       const time = new Date(wait.dueAt).toLocaleTimeString('ru-RU', { hour12: false });
       detail.textContent = `Ожидание события · проверка ${wait.check}/${wait.limit} в ${time}`;
     }
+    if (state === 'running' && session?.technicalRecovery) {
+      const recovery = session.technicalRecovery;
+      const time = new Date(recovery.dueAt).toLocaleTimeString('ru-RU', { hour12: false });
+      detail.textContent = `${recovery.reason} · проверка ${recovery.check}/${recovery.limit} в ${time}`;
+    }
     if (session?.attemptUncertain)
       detail.textContent += ' Отправка не подтверждена; проверьте чат через Popup.';
+    if (activeMode(state) && session?.deadlineAt)
+      detail.textContent += ' · до ' + new Date(session.deadlineAt).toLocaleTimeString();
     const count =
       activeMode(state) || state === 'complete' || state === 'stopped'
         ? session?.iterations || 0
@@ -256,6 +276,21 @@
     controls();
   }
   function renderHistory() {
+    const stats = historyStats(data.history);
+    for (const key of ['total', 'completed', 'limit', 'attention'])
+      $('#history-' + key).textContent = stats[key];
+    const duration = stats.timed
+      ? runDuration({ startedAt: 0, endedAt: stats.duration }) + ' (' + stats.timed + ' запусков)'
+      : 'нет данных';
+    $('#history-summary').textContent =
+      'Подтверждённых отправок: ' +
+      stats.iterations +
+      ' · Прочие остановки: ' +
+      stats.other +
+      ' · Проверок восстановления: ' +
+      stats.recoveryChecks +
+      ' · Суммарное время: ' +
+      duration;
     const entries = data.history.map((item) =>
       element(
         'li',
@@ -263,7 +298,8 @@
           ' · ' +
           item.iterations +
           ' отправок · ' +
-          (item.reason || item.phase),
+          (runDuration(item) ? runDuration(item) + ' · ' : '') +
+          (item.reason || runStateLabel(item)),
       ),
     );
     $('#history-list').replaceChildren(
@@ -340,18 +376,30 @@
   function syncSmartFields() {
     const hidden = $('#chat-mode').value !== 'smart';
     $('#chat-smart-fields').hidden = hidden;
-    for (const field of $('#chat-smart-fields').querySelectorAll('input, textarea'))
+    for (const field of $('#chat-smart-fields').querySelectorAll('input, textarea, select'))
       field.disabled = hidden;
   }
   function fillFields(settings) {
     settings = automationSettings(data.settings, settings);
     $('#chat-mode').value = settings.automationMode;
     $('#chat-guidance').value = settings.smartGuidance;
+    for (const key of [
+      ...Object.values(SMART_TASK_MARKER_FIELDS),
+      ...SMART_TASK_TEMPLATE_FIELDS,
+      'smartStrategy',
+      'smartMissingStatus',
+    ])
+      document.getElementById(key).value = settings[key];
+    $('#smartStartEnabled').checked = settings.smartStartEnabled;
     $('#chat-wait-initial').value = settings.smartWaitInitial;
     $('#chat-wait-max').value = settings.smartWaitMax;
     $('#chat-wait-checks').value = settings.smartWaitChecks;
     $('#chat-wait-minutes').value = settings.smartWaitMinutes;
     $('#chat-error-retries').value = settings.smartErrorRetries;
+    $('#smartRecoveryEnabled').checked = settings.smartRecoveryEnabled;
+    $('#smartRecoveryChecks').value = settings.smartRecoveryChecks;
+    $('#smartRecoveryDelay').value = settings.smartRecoveryDelay;
+    $('#smartRecoveryBackoff').checked = settings.smartRecoveryBackoff;
     $('#chat-clarifications').value = settings.smartClarifications;
     syncSmartFields();
     resetUiFieldErrors($('#profile-fields'));
@@ -359,27 +407,51 @@
     $('#chat-message').value = settings.message;
     $('#chat-delay').value = settings.delay / 1000;
     $('#chat-limit').value = settings.maxIterations;
+    $('#chat-time-limit').value = settings.maxRunMinutes;
     $('#chat-stop').value = settings.stopWord;
     $('#chat-match').value = settings.matchMode;
     $('#chat-case').checked = settings.caseSensitive;
+    updateSmartPreview();
   }
   function readFields() {
     return automationSettings(data.settings, {
       automationMode: $('#chat-mode').value,
       smartGuidance: $('#chat-guidance').value,
+      smartStartEnabled: $('#smartStartEnabled').checked,
+      ...Object.fromEntries(
+        [
+          ...Object.values(SMART_TASK_MARKER_FIELDS),
+          ...SMART_TASK_TEMPLATE_FIELDS,
+          'smartStrategy',
+          'smartMissingStatus',
+        ].map((key) => [key, document.getElementById(key).value]),
+      ),
       smartWaitInitial: Number($('#chat-wait-initial').value),
       smartWaitMax: Number($('#chat-wait-max').value),
       smartWaitChecks: Number($('#chat-wait-checks').value),
       smartWaitMinutes: Number($('#chat-wait-minutes').value),
       smartErrorRetries: Number($('#chat-error-retries').value),
+      smartRecoveryEnabled: $('#smartRecoveryEnabled').checked,
+      smartRecoveryChecks: Number($('#smartRecoveryChecks').value),
+      smartRecoveryDelay: Number($('#smartRecoveryDelay').value),
+      smartRecoveryBackoff: $('#smartRecoveryBackoff').checked,
       smartClarifications: Number($('#chat-clarifications').value),
       message: $('#chat-message').value,
       delay: Math.round(Number($('#chat-delay').value) * 1000),
       maxIterations: Number($('#chat-limit').value),
+      maxRunMinutes: Number($('#chat-time-limit').value),
       stopWord: $('#chat-stop').value,
       matchMode: $('#chat-match').value,
       caseSensitive: $('#chat-case').checked,
     });
+  }
+  function updateSmartPreview() {
+    const settings = readFields();
+    $('#smart-start-preview').value =
+      validateSettings(settings) ||
+      (settings.smartStartEnabled
+        ? smartTaskStartPrompt(settings.smartGuidance, settings)
+        : 'Стартовые инструкции не будут отправлены.');
   }
   function presets() {
     const names = Object.keys(data.presets);
@@ -497,6 +569,14 @@
     }
   });
   $('#chat-mode').addEventListener('change', syncSmartFields);
+  $('#profile-fields').addEventListener('input', updateSmartPreview);
+  $('#profile-fields').addEventListener('change', updateSmartPreview);
+  $('#reset-smart-prompts').addEventListener('click', () => {
+    for (const key of [...SMART_TASK_TEMPLATE_FIELDS, 'smartStrategy', 'smartMissingStatus'])
+      document.getElementById(key).value = DEFAULTS[key];
+    $('#smartStartEnabled').checked = DEFAULTS.smartStartEnabled;
+    updateSmartPreview();
+  });
   $('#inherit').addEventListener('change', () => {
     $('#profile-fields').disabled = $('#inherit').checked;
     resetUiFieldErrors($('#profile-fields'));
@@ -508,6 +588,14 @@
   });
   $('#save-preset').addEventListener('click', () => presetAction(false));
   $('#delete-preset').addEventListener('click', () => presetAction(true));
+  $('#profile-form').addEventListener(
+    'invalid',
+    (event) => {
+      const details = event.target.closest('details');
+      if (details) details.open = true;
+    },
+    true,
+  );
   $('#profile-form').addEventListener('submit', (event) => {
     event.preventDefault();
     saveProfile();
@@ -523,17 +611,36 @@
       message(error.message);
     }
   });
+  function notifyRun(item, tone) {
+    const tab = data.tabs.find((tab) => tab.route === item.route);
+    showUiNotice(
+      $('#run-notice'),
+      item.reason || runStateLabel(item) || 'Проверьте состояние запуска.',
+      tone,
+      tab ? name(tab) : 'Автоматизация чата',
+    );
+  }
   chrome.storage.onChanged.addListener((changes, area) => {
     if (
       area === 'session' &&
       changes.manager?.newValue &&
       (changes.manager.newValue.revision || 0) >= (data.revision || 0)
     ) {
+      const previous = changes.manager.oldValue?.sessions || {};
+      for (const [id, item] of Object.entries(changes.manager.newValue.sessions || {})) {
+        if (item.mode === 'paused' && item.smartHold && !previous[id]?.smartHold)
+          notifyRun(item, 'warning');
+      }
       Object.assign(data, changes.manager.newValue);
       render();
     }
     if (area === 'local' && changes.chatHistory) {
       data.history = changes.chatHistory.newValue || [];
+      const item = data.history[0];
+      if (item && JSON.stringify(item) !== JSON.stringify(changes.chatHistory.oldValue?.[0])) {
+        const outcome = runOutcome(item);
+        if (outcome !== 'other') notifyRun(item, outcome === 'completed' ? 'success' : 'warning');
+      }
       renderHistory();
     }
     if (

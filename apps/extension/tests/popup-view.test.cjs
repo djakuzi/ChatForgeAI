@@ -28,6 +28,7 @@ function setup() {
     createTextNode: (text) => ({ textContent: text }),
   };
   const context = vm.createContext({ document, Date });
+  vm.runInContext(fs.readFileSync('src/core/settings/settings.js', 'utf8'), context);
   vm.runInContext(fs.readFileSync('src/app/popup/view.js', 'utf8'), context);
   return { view: context.createPopupView(), get: (name) => elements.get(`#${name}`) };
 }
@@ -124,4 +125,81 @@ test('compact checks preserve blocking details and journal filter/copy are bound
   assert.equal(f.get('log').children.length, 1);
   assert.match(f.view.copyText(), /Event 59/);
   assert.doesNotMatch(f.view.copyText(), /Event 58/);
+});
+
+test('shows active smart continuation and completion marker from the run snapshot', () => {
+  const f = setup();
+  f.view.render(
+    status({
+      mode: 'running',
+      phase: 'Генерация',
+      settings: {
+        ...settings,
+        automationMode: 'smart',
+        smartStrategy: 'contextual',
+        smartContinuation: 'Проверяй изменения.',
+        smartCompletedMarker: 'DONE',
+      },
+    }),
+    false,
+    { ...settings, smartCompletedMarker: 'NEW' },
+  );
+  assert.equal(f.get('param-message').textContent, 'Проверяй изменения.');
+  assert.equal(f.get('param-stop').textContent, 'DONE');
+  assert.equal(f.get('param-stop-label').textContent, 'Маркер завершения');
+});
+
+test('shows technical recovery cause rather than generic generation status', () => {
+  const f = setup();
+  f.view.render(
+    status({
+      mode: 'running',
+      technicalRecovery: {
+        reason: 'Нет соединения',
+        check: 2,
+        limit: 3,
+        dueAt: Date.now() + 10000,
+      },
+    }),
+    false,
+    settings,
+  );
+  assert.equal(f.get('phase').textContent, 'Восстановление');
+  assert.match(f.get('reason').textContent, /Нет соединения\. Проверка 2 из 3/);
+});
+
+test('shows limit termination rather than completed work and freezes elapsed time', () => {
+  const f = setup();
+  f.view.render(
+    status({
+      stateCode: 'limit',
+      stopCode: 'time_limit',
+      reason: 'Достигнут лимит времени запуска.',
+      startedAt: 1000,
+      endedAt: 61000,
+      deadlineAt: 61000,
+      iterations: 3,
+    }),
+    false,
+    { ...settings, maxRunMinutes: 1 },
+  );
+  assert.equal(f.get('phase').textContent, 'Достигнут лимит');
+  assert.equal(f.get('run-time').textContent, 'Время: 0:01:00');
+  assert.equal(f.get('param-time-limit').textContent, '1 мин.');
+  assert.equal(f.get('status-icon').dataset.tone, 'warning');
+});
+
+test('offers saved session separately and displays restored pause instructions', () => {
+  const f = setup();
+  f.view.render(status({ canRestore: true }), false, settings);
+  assert.equal(f.get('restore').hidden, false);
+  assert.equal(f.get('phase').textContent, 'Есть сохранённая сессия');
+  f.view.render(
+    status({ mode: 'paused', restored: true, reason: 'Проверьте ответ.' }),
+    false,
+    settings,
+  );
+  assert.equal(f.get('restore').hidden, true);
+  assert.equal(f.get('reason').textContent, 'Проверьте ответ.');
+  assert.equal(f.get('pause').textContent, 'Продолжить');
 });

@@ -41,6 +41,7 @@ test('an old STATUS reply cannot overwrite a command or start a second poll', as
     chrome,
     document,
     DEFAULTS: {},
+    validateSettings: () => null,
     applyTheme() {},
     chatRoute: () => '/c/test',
     sessionKey: () => 'chat:test',

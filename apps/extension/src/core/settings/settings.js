@@ -1,17 +1,82 @@
 'use strict';
+var SMART_TASK_MARKER_FIELDS = Object.freeze({
+  TASK_CONTINUE: 'smartContinueMarker',
+  TASK_COMPLETED: 'smartCompletedMarker',
+  TASK_WAITING: 'smartWaitingMarker',
+  TASK_CONFIRMATION: 'smartConfirmationMarker',
+  TASK_NEEDS_INPUT: 'smartInputMarker',
+  TASK_ERROR: 'smartErrorMarker',
+  TASK_BLOCKED: 'smartBlockedMarker',
+});
+function smartMarker(status, settings = {}) {
+  const value = settings[SMART_TASK_MARKER_FIELDS[status]];
+  return value === undefined ? status : value;
+}
+var SMART_TASK_TEMPLATE_FIELDS = Object.freeze([
+  'smartStartTemplate',
+  'smartContinuePrompt',
+  'smartWaitPrompt',
+  'smartErrorPrompt',
+  'smartClarifyPrompt',
+]);
+var SMART_TASK_VARIABLES = Object.freeze({
+  continue: 'TASK_CONTINUE',
+  completed: 'TASK_COMPLETED',
+  waiting: 'TASK_WAITING',
+  confirmation: 'TASK_CONFIRMATION',
+  input: 'TASK_NEEDS_INPUT',
+  error: 'TASK_ERROR',
+  blocked: 'TASK_BLOCKED',
+});
 var DEFAULTS = Object.freeze({
+  smartContinueMarker: 'TASK_CONTINUE',
+  smartCompletedMarker: 'TASK_COMPLETED',
+  smartWaitingMarker: 'TASK_WAITING',
+  smartConfirmationMarker: 'TASK_CONFIRMATION',
+  smartInputMarker: 'TASK_NEEDS_INPUT',
+  smartErrorMarker: 'TASK_ERROR',
+  smartBlockedMarker: 'TASK_BLOCKED',
   automationMode: 'classic',
   smartGuidance: '',
+  smartStrategy: 'minimal',
+  smartMissingStatus: 'auto',
+  smartStartEnabled: true,
+  smartStartTemplate: [
+    'Продолжай работу над моей задачей самостоятельно.',
+    'Самостоятельно принимай обычные технические решения. Не спрашивай после каждого этапа, нужно ли продолжать.',
+    'Если возникла ошибка, постарайся исправить её и продолжить. Если я ещё не поставил задачу, уточни её у меня.',
+    'Не трать контекст на повторение известной информации и промежуточные отчёты без необходимости.',
+    '{{statusRule}}',
+    '{{continue}} — осталась работа.',
+    '{{completed}} — задача полностью выполнена, обязательные проверки завершены.',
+    '{{waiting}} — нужно дождаться внешнего события; сообщи, что проверять. Не обещай фоновую работу.',
+    '{{confirmation}} — требуется моё разрешение.',
+    '{{input}} — нужна информация от меня.',
+    '{{error}} — возникла устранимая ошибка.',
+    '{{blocked}} — продолжение без моего вмешательства невозможно.',
+  ].join('\n'),
+  smartContinuePrompt: 'Продолжай работу над моей задачей.',
+  smartWaitPrompt:
+    'Проверь доступным способом ранее указанное событие. Продолжи, если оно завершилось.',
+  smartErrorPrompt:
+    'Разбери причину ошибки, исправь её в рамках задачи и повтори доступную проверку.',
+  smartClarifyPrompt:
+    'Уточни фактическое состояние задачи. Не начинай новых действий. Укажи один согласованный статус.',
   smartWaitInitial: 15,
   smartWaitMax: 120,
   smartWaitChecks: 5,
   smartWaitMinutes: 10,
   smartErrorRetries: 2,
+  smartRecoveryEnabled: true,
+  smartRecoveryChecks: 3,
+  smartRecoveryDelay: 10,
+  smartRecoveryBackoff: true,
   smartClarifications: 1,
   message: 'Дальше',
   delay: 3000,
   stopWord: 'TASK_COMPLETED',
   maxIterations: 20,
+  maxRunMinutes: 0,
   debug: true,
   caseSensitive: true,
   matchMode: 'contains',
@@ -19,17 +84,87 @@ var DEFAULTS = Object.freeze({
   logLimit: 150,
   theme: 'system',
 });
+function smartMissingPolicy(settings = {}) {
+  const policy = settings.smartMissingStatus ?? DEFAULTS.smartMissingStatus;
+  if (policy !== 'auto') return policy;
+  return (settings.smartStrategy ?? DEFAULTS.smartStrategy) === 'minimal' ? 'continue' : 'clarify';
+}
+function renderSmartTemplate(template, settings = {}) {
+  const rule =
+    smartMissingPolicy(settings) === 'continue'
+      ? 'При обычном продолжении статус не обязателен. При завершении, ожидании, ошибке, блокировке, запросе данных или разрешения обязательно укажи соответствующий статус отдельной финальной строкой.'
+      : 'В конце ответа указывай ровно один соответствующий статус отдельной строкой.';
+  return template
+    .replace(/\{\{([a-zA-Z]+)\}\}/g, (token, key) =>
+      key === 'statusRule'
+        ? rule
+        : Object.hasOwn(SMART_TASK_VARIABLES, key)
+          ? smartMarker(SMART_TASK_VARIABLES[key], settings)
+          : token,
+    )
+    .replace(/\s*[\r\n]+\s*/g, ' ')
+    .trim();
+}
+function validateSmartTemplates(settings) {
+  for (const key of SMART_TASK_TEMPLATE_FIELDS) {
+    const value = settings[key];
+    if (
+      typeof value !== 'string' ||
+      !value.trim() ||
+      value.length > (key === 'smartStartTemplate' ? 8000 : 2000) ||
+      /[\u200B\uFEFF]/.test(value)
+    )
+      return 'Проверьте длину и содержимое шаблона: ' + key;
+    if (
+      value
+        .replace(/\{\{([a-zA-Z]+)\}\}/g, (token, name) =>
+          name === 'statusRule' || Object.hasOwn(SMART_TASK_VARIABLES, name) ? '' : token,
+        )
+        .match(/\{\{|\}\}/)
+    )
+      return 'Неизвестная или незакрытая переменная шаблона: ' + key;
+  }
+  for (const name of ['statusRule', ...Object.keys(SMART_TASK_VARIABLES)]) {
+    if (!settings.smartStartTemplate.includes('{{' + name + '}}'))
+      return 'В стартовом шаблоне отсутствует переменная: {{' + name + '}}';
+  }
+  return null;
+}
 function validateSettings(input) {
   const s = { ...DEFAULTS, ...input };
   if (!['classic', 'smart'].includes(s.automationMode)) return 'Некорректный режим автоматизации';
   if (typeof s.smartGuidance !== 'string' || s.smartGuidance.length > 4000)
     return 'Дополнительные инструкции Smart Task: не более 4000 символов';
+  if (
+    !['minimal', 'contextual'].includes(s.smartStrategy) ||
+    !['auto', 'continue', 'clarify', 'pause'].includes(s.smartMissingStatus) ||
+    ['smartStartEnabled', 'smartRecoveryEnabled', 'smartRecoveryBackoff'].some(
+      (key) => typeof s[key] !== 'boolean',
+    )
+  )
+    return 'Некорректная стратегия Smart Task';
+  const templateError = validateSmartTemplates(s);
+  if (templateError) return templateError;
+  const ids = Object.keys(SMART_TASK_MARKER_FIELDS);
+  const markerValues = ids.map((id) => smartMarker(id, s));
+  if (
+    markerValues.some(
+      (value, index) =>
+        typeof value !== 'string' ||
+        !/^\p{L}[\p{L}\p{N}_-]{0,63}$/u.test(value) ||
+        (ids.includes(value.toUpperCase()) && value.toUpperCase() !== ids[index]),
+    ) ||
+    new Set(markerValues.map((value) => value.toLocaleLowerCase())).size !== markerValues.length
+  )
+    return 'Маркеры Smart Task: уникальные слова до 64 символов, без пробелов и чужих стандартных статусов';
   const ranges = {
     smartWaitInitial: [5, 600],
     smartWaitMax: [5, 600],
     smartWaitChecks: [1, 20],
     smartWaitMinutes: [1, 60],
     smartErrorRetries: [0, 5],
+    smartRecoveryChecks: [1, 10],
+    smartRecoveryDelay: [5, 600],
     smartClarifications: [0, 3],
   };
   for (const [key, [min, max]] of Object.entries(ranges)) {
@@ -56,6 +191,8 @@ function validateSettings(input) {
     return 'Задержка должна быть от 0 до 3600 секунд';
   if (!Number.isSafeInteger(s.maxIterations) || s.maxIterations < 1 || s.maxIterations > 10000)
     return 'Лимит отправок должен быть от 1 до 10000';
+  if (!Number.isInteger(s.maxRunMinutes) || s.maxRunMinutes < 0 || s.maxRunMinutes > 10080)
+    return 'Лимит времени должен быть от 0 до 10080 минут';
   if (!Number.isInteger(s.uiTimeout) || s.uiTimeout < 3000 || s.uiTimeout > 120000)
     return 'Тайм-аут должен быть от 3 до 120 секунд';
   if (!Number.isInteger(s.logLimit) || s.logLimit < 20 || s.logLimit > 1000)
@@ -78,4 +215,79 @@ function matchesStop(text, settings) {
     word = word.toLocaleLowerCase();
   }
   return settings.matchMode === 'equals' ? line === word : line.includes(word);
+}
+
+var RUN_STATE_LABELS = Object.freeze({
+  ready: 'Готов к запуску',
+  preparing: 'Подготовка',
+  sending: 'Отправка',
+  generating: 'Генерация',
+  awaiting: 'Ожидание генерации',
+  delay: 'Задержка',
+  waiting: 'Ожидание события',
+  recovery: 'Восстановление',
+  paused: 'Пауза',
+  attention: 'Требуется внимание',
+  completed: 'Задача завершена',
+  limit: 'Достигнут лимит',
+  stopped: 'Остановлено',
+  error: 'Ошибка',
+});
+function runStateLabel(status) {
+  return RUN_STATE_LABELS[status?.stateCode] || status?.phase || '';
+}
+function runDuration(status, now = Date.now()) {
+  if (!Number.isFinite(status?.startedAt)) return '';
+  const seconds = Math.max(0, Math.floor(((status.endedAt ?? now) - status.startedAt) / 1000));
+  return (
+    Math.floor(seconds / 3600) +
+    ':' +
+    String(Math.floor((seconds % 3600) / 60)).padStart(2, '0') +
+    ':' +
+    String(seconds % 60).padStart(2, '0')
+  );
+}
+
+function validSmartCheckpoint(value) {
+  if (
+    !value ||
+    value.version !== 1 ||
+    typeof value.route !== 'string' ||
+    value.route.length > 500 ||
+    typeof value.turnKey !== 'string' ||
+    !value.turnKey ||
+    value.turnKey.length > 500 ||
+    value.settings?.automationMode !== 'smart' ||
+    validateSettings(value.settings) ||
+    !Number.isSafeInteger(value.startedAt) ||
+    value.startedAt < 0 ||
+    value.startedAt > Date.now() ||
+    !Number.isSafeInteger(value.iterations) ||
+    value.iterations < 1 ||
+    value.iterations > value.settings.maxIterations
+  )
+    return false;
+  const s = value.settings;
+  const expectedDeadline = s.maxRunMinutes ? value.startedAt + s.maxRunMinutes * 60000 : null;
+  if (value.deadlineAt !== expectedDeadline) return false;
+  const state = value.smartState;
+  return Boolean(
+    state &&
+    (state.responseHistory === undefined ||
+      (Array.isArray(state.responseHistory) &&
+        state.responseHistory.length <= 6 &&
+        state.responseHistory.every(
+          (hash) => Number.isInteger(hash) && hash >= 0 && hash <= 4294967295,
+        ))) &&
+    (state.waitingSince === null ||
+      (Number.isSafeInteger(state.waitingSince) &&
+        state.waitingSince >= value.startedAt &&
+        state.waitingSince <= Date.now())) &&
+    [
+      [state.waitChecks, s.smartWaitChecks],
+      [state.errorRetries, s.smartErrorRetries],
+      [state.clarifications, s.smartClarifications],
+      [value.recoveryChecks, s.smartRecoveryChecks],
+    ].every(([count, limit]) => Number.isSafeInteger(count) && count >= 0 && count <= limit),
+  );
 }

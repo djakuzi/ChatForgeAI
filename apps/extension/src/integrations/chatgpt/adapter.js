@@ -120,9 +120,9 @@ function createChatGptAdapter({ localThreads, getCreation }) {
       .filter(Boolean)
       .join('\n');
   }
-  function readSmartTaskStatus(turn, response) {
-    const marker = parseSmartTaskStatus(response);
-    if (!marker) return null;
+  function readSmartTaskStatus(turn, response, settings) {
+    const marker = parseSmartTaskStatus(response, settings);
+    if (!marker) return smartTaskHasMarker(response, settings) ? null : 'NO_STATUS';
     const body = all(turn, S.body)
       .filter((node) => node.innerText.trim())
       .at(-1);
@@ -132,7 +132,7 @@ function createChatGptAdapter({ localThreads, getCreation }) {
     // never a status from a code block, quote, list or table.
     if (
       !paragraph ||
-      paragraph.innerText.trim() !== marker ||
+      paragraph.innerText.trim() !== smartMarker(marker, settings) ||
       paragraph.children.length ||
       paragraph.closest('pre, code, blockquote, li, ul, ol, table, [role="listitem"]')
     )
@@ -163,6 +163,35 @@ function createChatGptAdapter({ localThreads, getCreation }) {
     )
       return 'Ответ требует действия пользователя или повторной попытки. Проверьте чат.';
     return null;
+  }
+  // A retry is only eligible in the failed current turn, not in an arbitrary toast
+  // or in the assistant's rendered response. Unknown service notices fail closed.
+  function retryControl(ctx) {
+    if (
+      !ctx.turn ||
+      ctx.busy ||
+      !['error', 'failed'].includes(ctx.state) ||
+      readFinalResponse(ctx.turn) ||
+      all(document, S.modal).length
+    )
+      return null;
+    const notices = all(document, S.notice).filter((node) => serviceNotice.test(node.innerText));
+    const transient =
+      /^(?:network error|error generating(?: a response)?|something went wrong|ошибка (?:сети|генерации)|произошла ошибка)[.!]?(?:\s+(?:please try again|попробуйте снова)[.!]?)?$/i;
+    if (notices.some((node) => !transient.test(node.innerText.trim()))) return null;
+    const controls = all(ctx.turn, 'button, input, select, textarea, [role="button"]').filter(
+      (node) =>
+        node.matches('input, select, textarea, button[type="submit"]') ||
+        action.test((node.getAttribute('aria-label') || node.innerText || '').trim()),
+    );
+    if (controls.length !== 1) return null;
+    const button = controls[0];
+    const label = (button.getAttribute('aria-label') || button.innerText || '').trim();
+    return button.matches('button:enabled') &&
+      !button.closest('[aria-disabled="true"], [data-response-body]') &&
+      /^(?:retry|try again|повторить попытку)[.!…]?$/i.test(label)
+      ? button
+      : null;
   }
   function checks(ctx = context()) {
     const problem = blocked(ctx),
@@ -230,6 +259,7 @@ function createChatGptAdapter({ localThreads, getCreation }) {
     checks,
     readFinalResponse,
     readSmartTaskStatus,
+    retryControl,
     rememberLocal,
   };
 }

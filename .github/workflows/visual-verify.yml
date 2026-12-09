@@ -33,6 +33,7 @@ jobs:
         run: |
           git worktree add --detach "$RUNNER_TEMP/before" 4.0.0
           node "$RUNNER_TEMP/before/apps/extension/scripts/build.cjs"
+          npm ci --prefix apps/extension
           node apps/extension/scripts/build.cjs
       - name: Capture actual HTML and CSS
         working-directory: apps/extension

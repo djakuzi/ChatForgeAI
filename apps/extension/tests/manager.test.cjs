@@ -326,6 +326,17 @@ test('Smart Task profile and preset preserve individual policy snapshots', async
   const settings = {
     automationMode: 'smart',
     smartGuidance: 'Проверяй тесты.',
+    smartCompletedMarker: 'DONE',
+    smartBlockedMarker: 'BLOCKED',
+    smartStrategy: 'contextual',
+    smartMissingStatus: 'pause',
+    smartRecoveryEnabled: false,
+    smartRecoveryChecks: 4,
+    maxRunMinutes: 90,
+    smartRecoveryDelay: 20,
+    smartRecoveryBackoff: false,
+    smartStartEnabled: false,
+    smartContinuePrompt: 'Проверь результат: {{completed}}.',
     smartWaitInitial: 8,
     smartWaitMax: 45,
     smartWaitChecks: 4,
@@ -346,4 +357,29 @@ test('Smart Task profile and preset preserve individual policy snapshots', async
     assert.equal(f.local.savedProfiles.Smart[key], value);
   }
   await f.call('STOP', { ids: [2] });
+});
+
+test('history statistics distinguish limits, uncertain stops and legacy outcomes', () => {
+  const stats = vm.runInNewContext(
+    fs.readFileSync('src/core/sessions/model.js', 'utf8') +
+      `\nhistoryStats([
+      { stopCode: 'completed', iterations: 3, startedAt: 1000, endedAt: 4000 },
+      { stopCode: 'time_limit', iterations: 2, startedAt: 5000, endedAt: 9000 },
+      { stateCode: 'completed', attemptUncertain: true, iterations: 1, recoveryChecks: 2 },
+      { stopCode: 'user_stop' },
+      { reason: 'Найдено стоп-слово', iterations: 4 },
+      { stateCode: 'error', recoveryChecks: 1 }
+    ])`,
+  );
+  assert.deepEqual(JSON.parse(JSON.stringify(stats)), {
+    total: 6,
+    completed: 2,
+    limit: 1,
+    attention: 2,
+    other: 1,
+    iterations: 10,
+    duration: 7000,
+    timed: 2,
+    recoveryChecks: 3,
+  });
 });

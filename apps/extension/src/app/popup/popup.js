@@ -11,19 +11,52 @@ let tabId,
   tempProfiles = {},
   smartAttempts = {},
   runMode = null,
+  runOverrides = {},
+  editing = false,
+  editorMode = null,
   reviewAttemptId = null,
   currentRoute = null,
   settings = { ...DEFAULTS };
 const $ = (s) => document.querySelector(s);
 const view = createPopupView();
-function resolveSettings() {
+function currentProfile() {
   const profile = profileKey?.startsWith('tab:') ? tempProfiles[profileKey] : profiles[profileKey];
-  const override =
-    profileKey?.startsWith('tab:') && profile?.route !== currentRoute ? null : profile?.settings;
+  return profileKey?.startsWith('tab:') && profile?.route !== currentRoute ? null : profile;
+}
+function resolveSettings() {
   return automationSettings(globalSettings, {
-    ...override,
+    ...currentProfile()?.settings,
+    ...runOverrides,
     ...(runMode ? { automationMode: runMode } : {}),
   });
+}
+function closeEditor() {
+  editing = false;
+  editorMode = null;
+  $('#quick-settings').hidden = true;
+  $('#parameter-summary').hidden = false;
+  $('#quick-error').textContent = '';
+}
+function openEditor() {
+  if (busy || latest?.mode !== 'stopped') return;
+  const smart = settings.automationMode === 'smart';
+  const contextual = smart && settings.smartStrategy === 'contextual';
+  $('#quick-message').value = contextual ? settings.smartContinuePrompt : settings.message;
+  $('#quick-stop').value = smart ? settings.smartCompletedMarker : settings.stopWord;
+  $('#quick-stop').maxLength = smart ? 64 : 200;
+  $('#quick-stop-label').textContent = smart ? 'Маркер завершения' : 'Стоп-слово';
+  $('#quick-delay').value = settings.delay / 1000;
+  $('#quick-limit').value = settings.maxIterations;
+  $('#quick-time').value = settings.maxRunMinutes;
+  $('#quick-recovery').checked = settings.smartRecoveryEnabled;
+  $('#quick-startup').checked = settings.smartStartEnabled;
+  $('#quick-smart').hidden = !smart;
+  editing = true;
+  editorMode = `${settings.automationMode}:${settings.smartStrategy}`;
+  $('#parameter-summary').hidden = true;
+  $('#quick-settings').hidden = false;
+  render(latest);
+  $('#quick-message').focus();
 }
 function render(status) {
   if (!status) throw Error('Нет ответа контроллера');
@@ -35,6 +68,8 @@ function render(status) {
   if (status?.route) {
     if (currentRoute !== status.route) {
       runMode = null;
+      runOverrides = {};
+      closeEditor();
       $('#review-ack').checked = false;
       $('#review-result').textContent = '';
     }
@@ -42,6 +77,12 @@ function render(status) {
     profileKey = sessionKey(currentRoute, tabId);
     settings = resolveSettings();
   }
+  if (
+    editing &&
+    (latest.mode !== 'stopped' ||
+      editorMode !== `${settings.automationMode}:${settings.smartStrategy}`)
+  )
+    closeEditor();
   const record = smartAttempts[profileKey];
   const reserved = record?.state === 'reserved';
   const nextReviewId = reserved ? record.attemptId : null;
@@ -55,13 +96,39 @@ function render(status) {
     profileKey?.startsWith('chat:') &&
     (reserved || (latest.attemptUncertain && latest.settings?.automationMode === 'smart')),
   );
+  const checkpoint = record?.checkpoint;
+  const canRestore = Boolean(
+    latest.mode === 'stopped' &&
+    !review &&
+    latest.canRestoreTurn &&
+    record?.state === 'confirmed' &&
+    validSmartCheckpoint(checkpoint) &&
+    checkpoint.route === currentRoute &&
+    checkpoint.turnKey === latest.currentTurnKey &&
+    (checkpoint.deadlineAt === null || checkpoint.deadlineAt > Date.now()),
+  );
   view.render(
-    { ...latest, smartReview: review, attemptUncertain: latest.attemptUncertain || reserved },
+    {
+      ...latest,
+      canRestore,
+      editing,
+      settingsSource:
+        latest.mode !== 'stopped'
+          ? 'Активный запуск'
+          : runMode || Object.keys(runOverrides).length
+            ? 'На один запуск'
+            : currentProfile()
+              ? 'Профиль чата'
+              : 'Общие',
+      smartReview: review,
+      attemptUncertain: latest.attemptUncertain || reserved,
+    },
     busy,
     settings,
   );
 }
 function fail(message) {
+  closeEditor();
   latest = null;
   view.fail(message);
 }
@@ -95,6 +162,11 @@ async function command(type, extra = {}) {
   try {
     const s = await send(type, extra);
     busy = false;
+    if (type === 'START' && s?.mode !== 'stopped' && !s?.rejected) {
+      runMode = null;
+      runOverrides = {};
+      settings = resolveSettings();
+    }
     render(s);
   } catch {
     busy = false;
@@ -121,7 +193,7 @@ async function init() {
   try {
     await chrome.scripting.executeScript({
       target: { tabId },
-      files: ['content.js'],
+      files: ['settings.js', 'content.js'],
     });
     render(await send('STATUS', { logLimit: 40 }));
     initialized = true;
@@ -130,7 +202,7 @@ async function init() {
   }
 }
 $('#run-mode').addEventListener('change', () => {
-  if (busy || latest?.mode !== 'stopped') return;
+  if (busy || editing || latest?.mode !== 'stopped') return;
   runMode = $('#run-mode').value;
   settings = resolveSettings();
   render(latest);
@@ -163,9 +235,15 @@ $('#review-confirm').addEventListener('click', async () => {
     $('#review-result').textContent = error.message || 'Не удалось проверить отправку.';
   }
 });
-$('#start').addEventListener('click', () =>
-  command('START', { settings, expectedRoute: currentRoute }),
-);
+$('#restore').addEventListener('click', () => {
+  const record = smartAttempts[profileKey];
+  if (busy || editing || latest?.mode !== 'stopped' || record?.state !== 'confirmed') return;
+  command('SMART_RESTORE', { expectedRoute: currentRoute, expectedAttemptId: record.attemptId });
+});
+$('#start').addEventListener('click', () => {
+  if (editing || latest?.mode !== 'stopped' || validateSettings(settings)) return;
+  return command('START', { settings, expectedRoute: currentRoute });
+});
 $('#pause').addEventListener('click', () =>
   command(latest?.mode === 'paused' ? 'RESUME' : 'PAUSE'),
 );
@@ -184,7 +262,50 @@ $('#dashboard').addEventListener('click', () => {
   chrome.tabs.create({ url: chrome.runtime.getURL('dashboard.html') });
 });
 $('#options').addEventListener('click', () => chrome.runtime.openOptionsPage());
-$('#edit-settings').addEventListener('click', () => chrome.runtime.openOptionsPage());
+$('#edit-settings').addEventListener('click', () => {
+  if (editing) {
+    closeEditor();
+    render(latest);
+  } else openEditor();
+});
+$('#quick-cancel').addEventListener('click', () => {
+  closeEditor();
+  if (latest) render(latest);
+});
+$('#quick-reset').addEventListener('click', () => {
+  if (busy || latest?.mode !== 'stopped') return;
+  runMode = null;
+  runOverrides = {};
+  settings = resolveSettings();
+  closeEditor();
+  render(latest);
+});
+$('#quick-settings').addEventListener('submit', (event) => {
+  event.preventDefault();
+  if (busy || !editing || latest?.mode !== 'stopped') return;
+  const smart = settings.automationMode === 'smart';
+  const contextual = smart && settings.smartStrategy === 'contextual';
+  const next = {
+    [contextual ? 'smartContinuePrompt' : 'message']: $('#quick-message').value,
+    [smart ? 'smartCompletedMarker' : 'stopWord']: $('#quick-stop').value,
+    delay: Math.round($('#quick-delay').valueAsNumber * 1000),
+    maxIterations: $('#quick-limit').valueAsNumber,
+    maxRunMinutes: $('#quick-time').valueAsNumber,
+    ...(smart
+      ? {
+          smartRecoveryEnabled: $('#quick-recovery').checked,
+          smartStartEnabled: $('#quick-startup').checked,
+        }
+      : {}),
+  };
+  const error = validateSettings({ ...settings, ...next });
+  $('#quick-error').textContent = error || '';
+  if (error) return;
+  runOverrides = { ...runOverrides, ...next };
+  settings = resolveSettings();
+  closeEditor();
+  render(latest);
+});
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area === 'session' && changes.manager) {
     const next = changes.manager.newValue?.tempProfiles || {};

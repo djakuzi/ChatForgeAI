@@ -69,6 +69,7 @@ jobs:
           BASELINE: ${{ needs.prepare.outputs.baseline }}
         run: |
           git worktree add --detach "$RUNNER_TEMP/before" "$BASELINE"
+          npm ci --prefix "$RUNNER_TEMP/before/apps/extension"
           node "$RUNNER_TEMP/before/apps/extension/scripts/build.cjs"
           echo "BASELINE_DIST=$RUNNER_TEMP/before/apps/extension/dist" >> "$GITHUB_ENV"
       - name: Verify visuals and performance
