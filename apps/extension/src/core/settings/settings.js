@@ -9,8 +9,25 @@ var SMART_TASK_MARKER_FIELDS = Object.freeze({
   TASK_BLOCKED: 'smartBlockedMarker',
 });
 function smartMarker(status, settings = {}) {
-  return settings[SMART_TASK_MARKER_FIELDS[status]] ?? status;
+  const value = settings[SMART_TASK_MARKER_FIELDS[status]];
+  return value === undefined ? status : value;
 }
+var SMART_TASK_TEMPLATE_FIELDS = Object.freeze([
+  'smartStartTemplate',
+  'smartContinuePrompt',
+  'smartWaitPrompt',
+  'smartErrorPrompt',
+  'smartClarifyPrompt',
+]);
+var SMART_TASK_VARIABLES = Object.freeze({
+  continue: 'TASK_CONTINUE',
+  completed: 'TASK_COMPLETED',
+  waiting: 'TASK_WAITING',
+  confirmation: 'TASK_CONFIRMATION',
+  input: 'TASK_NEEDS_INPUT',
+  error: 'TASK_ERROR',
+  blocked: 'TASK_BLOCKED',
+});
 var DEFAULTS = Object.freeze({
   smartContinueMarker: 'TASK_CONTINUE',
   smartCompletedMarker: 'TASK_COMPLETED',
@@ -21,6 +38,27 @@ var DEFAULTS = Object.freeze({
   smartBlockedMarker: 'TASK_BLOCKED',
   automationMode: 'classic',
   smartGuidance: '',
+  smartStrategy: 'minimal',
+  smartMissingStatus: 'auto',
+  smartStartEnabled: true,
+  smartStartTemplate: [
+    'Продолжай работу над моей задачей самостоятельно.',
+    'Самостоятельно принимай обычные технические решения. Не спрашивай после каждого этапа, нужно ли продолжать.',
+    'Если возникла ошибка, постарайся исправить её и продолжить. Если я ещё не поставил задачу, уточни её у меня.',
+    'Не трать контекст на повторение известной информации и промежуточные отчёты без необходимости.',
+    '{{statusRule}}',
+    '{{continue}} — осталась работа.',
+    '{{completed}} — задача полностью выполнена, обязательные проверки завершены.',
+    '{{waiting}} — нужно дождаться внешнего события; сообщи, что проверять.',
+    '{{confirmation}} — требуется моё разрешение.',
+    '{{input}} — нужна информация от меня.',
+    '{{error}} — возникла устранимая ошибка.',
+    '{{blocked}} — продолжение без моего вмешательства невозможно.',
+  ].join('\n'),
+  smartContinuePrompt: 'Продолжай работу над моей задачей.',
+  smartWaitPrompt: 'Проверь доступным способом ранее указанное событие. Продолжи, если оно завершилось.',
+  smartErrorPrompt: 'Разбери причину ошибки, исправь её в рамках задачи и повтори доступную проверку.',
+  smartClarifyPrompt: 'Уточни фактическое состояние задачи. Не начинай новых действий. Укажи один согласованный статус.',
   smartWaitInitial: 15,
   smartWaitMax: 120,
   smartWaitChecks: 5,
@@ -38,11 +76,65 @@ var DEFAULTS = Object.freeze({
   logLimit: 150,
   theme: 'system',
 });
+function smartMissingPolicy(settings = {}) {
+  const policy = settings.smartMissingStatus ?? DEFAULTS.smartMissingStatus;
+  if (policy !== 'auto') return policy;
+  return (settings.smartStrategy ?? DEFAULTS.smartStrategy) === 'minimal' ? 'continue' : 'clarify';
+}
+function renderSmartTemplate(template, settings = {}) {
+  const rule =
+    smartMissingPolicy(settings) === 'continue'
+      ? 'При обычном продолжении статус не обязателен. При завершении, ожидании, ошибке, блокировке, запросе данных или разрешения обязательно укажи соответствующий статус отдельной финальной строкой.'
+      : 'В конце ответа указывай ровно один соответствующий статус отдельной строкой.';
+  return template
+    .replace(/\{\{([a-zA-Z]+)\}\}/g, (token, key) =>
+      key === 'statusRule'
+        ? rule
+        : Object.hasOwn(SMART_TASK_VARIABLES, key)
+          ? smartMarker(SMART_TASK_VARIABLES[key], settings)
+          : token,
+    )
+    .replace(/\s*\n\s*/g, ' ')
+    .trim();
+}
+function validateSmartTemplates(settings) {
+  for (const key of SMART_TASK_TEMPLATE_FIELDS) {
+    const value = settings[key];
+    if (
+      typeof value !== 'string' ||
+      !value.trim() ||
+      value.length > (key === 'smartStartTemplate' ? 8000 : 2000) ||
+      /[\u200B\uFEFF]/.test(value)
+    )
+      return 'Проверьте длину и содержимое шаблона: ' + key;
+    if (
+      value
+        .replace(/\{\{([a-zA-Z]+)\}\}/g, (token, name) =>
+          name === 'statusRule' || Object.hasOwn(SMART_TASK_VARIABLES, name) ? '' : token,
+        )
+        .match(/\{\{|\}\}/)
+    )
+      return 'Неизвестная или незакрытая переменная шаблона: ' + key;
+  }
+  for (const name of ['statusRule', ...Object.keys(SMART_TASK_VARIABLES)]) {
+    if (!settings.smartStartTemplate.includes('{{' + name + '}}'))
+      return 'В стартовом шаблоне отсутствует переменная: {{' + name + '}}';
+  }
+  return null;
+}
 function validateSettings(input) {
   const s = { ...DEFAULTS, ...input };
   if (!['classic', 'smart'].includes(s.automationMode)) return 'Некорректный режим автоматизации';
   if (typeof s.smartGuidance !== 'string' || s.smartGuidance.length > 4000)
     return 'Дополнительные инструкции Smart Task: не более 4000 символов';
+  if (
+    !['minimal', 'contextual'].includes(s.smartStrategy) ||
+    !['auto', 'continue', 'clarify', 'pause'].includes(s.smartMissingStatus) ||
+    typeof s.smartStartEnabled !== 'boolean'
+  )
+    return 'Некорректная стратегия Smart Task';
+  const templateError = validateSmartTemplates(s);
+  if (templateError) return templateError;
   const ids = Object.keys(SMART_TASK_MARKER_FIELDS);
   const markerValues = ids.map((id) => smartMarker(id, s));
   if (
@@ -52,7 +144,7 @@ function validateSettings(input) {
         !/^\p{L}[\p{L}\p{N}_-]{0,63}$/u.test(value) ||
         (Object.hasOwn(SMART_TASK_MARKER_FIELDS, value) && value !== ids[index]),
     ) ||
-    new Set(markerValues).size !== markerValues.length
+    new Set(markerValues.map((value) => value.toLocaleLowerCase())).size !== markerValues.length
   )
     return 'Маркеры Smart Task: уникальные слова до 64 символов, без пробелов и чужих стандартных статусов';
   const ranges = {
