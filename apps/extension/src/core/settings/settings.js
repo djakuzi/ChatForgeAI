@@ -49,7 +49,7 @@ var DEFAULTS = Object.freeze({
     '{{statusRule}}',
     '{{continue}} — осталась работа.',
     '{{completed}} — задача полностью выполнена, обязательные проверки завершены.',
-    '{{waiting}} — нужно дождаться внешнего события; сообщи, что проверять.',
+    '{{waiting}} — нужно дождаться внешнего события; сообщи, что проверять. Не обещай фоновую работу.',
     '{{confirmation}} — требуется моё разрешение.',
     '{{input}} — нужна информация от меня.',
     '{{error}} — возникла устранимая ошибка.',
@@ -94,7 +94,7 @@ function renderSmartTemplate(template, settings = {}) {
           ? smartMarker(SMART_TASK_VARIABLES[key], settings)
           : token,
     )
-    .replace(/\s*\n\s*/g, ' ')
+    .replace(/\s*[\r\n]+\s*/g, ' ')
     .trim();
 }
 function validateSmartTemplates(settings) {
@@ -142,7 +142,7 @@ function validateSettings(input) {
       (value, index) =>
         typeof value !== 'string' ||
         !/^\p{L}[\p{L}\p{N}_-]{0,63}$/u.test(value) ||
-        (Object.hasOwn(SMART_TASK_MARKER_FIELDS, value) && value !== ids[index]),
+        (ids.includes(value.toUpperCase()) && value.toUpperCase() !== ids[index]),
     ) ||
     new Set(markerValues.map((value) => value.toLocaleLowerCase())).size !== markerValues.length
   )
