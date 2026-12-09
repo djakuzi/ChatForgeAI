@@ -854,6 +854,39 @@ test('Smart Task continues a normal marker-free answer without a status prompt',
   assert.equal(f.clicks, 2);
 });
 
+test('Smart Task pauses repeated responses before sending another continuation', async () => {
+  const f = fixture();
+  await f.message('START', { automationMode: 'smart', delay: 0 });
+  await settleSmart(f);
+  await smartResponse(f, 'Проверка ещё выполняется.');
+  await smartResponse(f, 'Проверка  ещё выполняется.');
+  assert.equal(f.clicks, 3);
+  const result = await smartResponse(f, 'Проверка ещё выполняется.');
+  assert.equal(result.mode, 'paused');
+  assert.match(result.reason, /повторяющиеся ответы/);
+  assert.equal(f.clicks, 3);
+  await f.message('STOP');
+});
+
+test('Smart Task pauses a repeating pair of responses but not ordinary progress', async () => {
+  const f = fixture();
+  await f.message('START', { automationMode: 'smart', delay: 0 });
+  await settleSmart(f);
+  for (const body of [
+    'Первый этап.',
+    'Второй этап.',
+    'Первый этап.',
+    'Второй этап.',
+    'Первый этап.',
+  ])
+    await smartResponse(f, body);
+  assert.equal(f.clicks, 6);
+  const result = await smartResponse(f, 'Второй этап.');
+  assert.equal(result.mode, 'paused');
+  assert.equal(f.clicks, 6);
+  await f.message('STOP');
+});
+
 test('Smart Task can skip startup and retain custom contextual prompt', async () => {
   const f = fixture();
   f.setBody('Продолжаю работу\nTASK_CONTINUE');
