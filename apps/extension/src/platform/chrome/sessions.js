@@ -270,7 +270,12 @@
     }
     await save(state);
     await arm(state);
-    return { ...prefs, tabs: available, ...state };
+    return {
+      ...prefs,
+      history: (await chrome.storage.local.get('chatHistory')).chatHistory || [],
+      tabs: available,
+      ...state,
+    };
   }
   async function command(message) {
     const state = await load();
