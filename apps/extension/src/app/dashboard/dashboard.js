@@ -151,6 +151,11 @@
       const time = new Date(wait.dueAt).toLocaleTimeString('ru-RU', { hour12: false });
       detail.textContent = `Ожидание события · проверка ${wait.check}/${wait.limit} в ${time}`;
     }
+    if (state === 'running' && session?.technicalRecovery) {
+      const recovery = session.technicalRecovery;
+      const time = new Date(recovery.dueAt).toLocaleTimeString('ru-RU', { hour12: false });
+      detail.textContent = `${recovery.reason} · проверка ${recovery.check}/${recovery.limit} в ${time}`;
+    }
     if (session?.attemptUncertain)
       detail.textContent += ' Отправка не подтверждена; проверьте чат через Popup.';
     const count =
@@ -360,6 +365,10 @@
     $('#chat-wait-checks').value = settings.smartWaitChecks;
     $('#chat-wait-minutes').value = settings.smartWaitMinutes;
     $('#chat-error-retries').value = settings.smartErrorRetries;
+    $('#smartRecoveryEnabled').checked = settings.smartRecoveryEnabled;
+    $('#smartRecoveryChecks').value = settings.smartRecoveryChecks;
+    $('#smartRecoveryDelay').value = settings.smartRecoveryDelay;
+    $('#smartRecoveryBackoff').checked = settings.smartRecoveryBackoff;
     $('#chat-clarifications').value = settings.smartClarifications;
     syncSmartFields();
     resetUiFieldErrors($('#profile-fields'));
@@ -390,6 +399,10 @@
       smartWaitChecks: Number($('#chat-wait-checks').value),
       smartWaitMinutes: Number($('#chat-wait-minutes').value),
       smartErrorRetries: Number($('#chat-error-retries').value),
+      smartRecoveryEnabled: $('#smartRecoveryEnabled').checked,
+      smartRecoveryChecks: Number($('#smartRecoveryChecks').value),
+      smartRecoveryDelay: Number($('#smartRecoveryDelay').value),
+      smartRecoveryBackoff: $('#smartRecoveryBackoff').checked,
       smartClarifications: Number($('#chat-clarifications').value),
       message: $('#chat-message').value,
       delay: Math.round(Number($('#chat-delay').value) * 1000),
