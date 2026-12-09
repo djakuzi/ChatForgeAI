@@ -84,7 +84,7 @@ module.exports = async function checkSmartTask(dist) {
       await chat.bringToFront();
       return worker.evaluate(async (url) => {
         const [tab] = await chrome.tabs.query({ url });
-        await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['content.js'] });
+        await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['settings.js', 'content.js'] });
         return tab.id;
       }, chatUrl);
     }
