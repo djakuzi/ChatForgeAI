@@ -78,9 +78,12 @@
   function armDeadline() {
     clearTimeout(deadlineTimer);
     if (deadlineAt === null || mode === 'stopped') return;
-    deadlineTimer = setTimeout(() => {
-      if (!timeExpired()) armDeadline();
-    }, Math.max(0, deadlineAt - Date.now()));
+    deadlineTimer = setTimeout(
+      () => {
+        if (!timeExpired()) armDeadline();
+      },
+      Math.max(0, deadlineAt - Date.now()),
+    );
   }
   function clock() {
     clearTimeout(timer);
@@ -1122,7 +1125,10 @@
       }
       pending = null;
       clock();
-      setPhase(mode === 'paused' ? 'Пауза' : 'Генерация', mode === 'paused' ? 'paused' : 'generating');
+      setPhase(
+        mode === 'paused' ? 'Пауза' : 'Генерация',
+        mode === 'paused' ? 'paused' : 'generating',
+      );
       return;
     }
     if (generation && !sameTurn(generation, ctx)) {
