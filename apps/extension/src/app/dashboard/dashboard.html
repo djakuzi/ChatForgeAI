@@ -148,7 +148,7 @@
             <div class="field">
               <label for="chat-guidance">Дополнительные инструкции</label>
               <textarea id="chat-guidance" rows="4" maxlength="4000"></textarea>
-              <p class="field-help">Обязательные правила протокола добавляются автоматически.</p>
+              <p class="field-help">Добавляются к стартовому шаблону.</p>
             </div>
             <details>
               <summary>Маркеры Smart Task</summary>
@@ -180,6 +180,86 @@
                 <label for="smartBlockedMarker">Блокировка</label>
                 <input id="smartBlockedMarker" maxlength="64" required />
               </div>
+            </details>
+            <details>
+              <summary>Промпты и стратегия</summary>
+              <div class="field">
+                <label for="smartStrategy">Стратегия</label>
+                <select id="smartStrategy">
+                  <option value="minimal">Минимальная</option>
+                  <option value="contextual">Контекстная</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="smartMissingStatus">Ответ без маркера</label>
+                <select id="smartMissingStatus">
+                  <option value="auto">По стратегии</option>
+                  <option value="continue">Продолжить</option>
+                  <option value="clarify">Уточнить статус</option>
+                  <option value="pause">Пауза</option>
+                </select>
+              </div>
+              <label class="check">
+                <input id="smartStartEnabled" type="checkbox" />
+                Отправлять стартовые инструкции
+              </label>
+              <p class="field-help">Минимальная стратегия использует обычное сообщение продолжения. Без стартовых инструкций предполагается, что задача и маркеры уже согласованы в чате.</p>
+              <div class="field">
+                <label for="smartStartTemplate">Стартовый промпт</label>
+                <textarea
+                  id="smartStartTemplate"
+                  rows="8"
+                  maxlength="8000"
+                  required
+                ></textarea>
+              </div>
+              <div class="field">
+                <label for="smartContinuePrompt">Контекстное продолжение</label>
+                <textarea
+                  id="smartContinuePrompt"
+                  rows="2"
+                  maxlength="2000"
+                  required
+                ></textarea>
+              </div>
+              <div class="field">
+                <label for="smartWaitPrompt">Проверка события</label>
+                <textarea
+                  id="smartWaitPrompt"
+                  rows="2"
+                  maxlength="2000"
+                  required
+                ></textarea>
+              </div>
+              <div class="field">
+                <label for="smartErrorPrompt">Восстановление</label>
+                <textarea
+                  id="smartErrorPrompt"
+                  rows="2"
+                  maxlength="2000"
+                  required
+                ></textarea>
+              </div>
+              <div class="field">
+                <label for="smartClarifyPrompt">Уточнение статуса</label>
+                <textarea
+                  id="smartClarifyPrompt"
+                  rows="2"
+                  maxlength="2000"
+                  required
+                ></textarea>
+              </div>
+              <p class="field-help">
+                Переменные: {{statusRule}}, {{continue}}, {{completed}}, {{waiting}}, {{confirmation}},
+                {{input}}, {{error}}, {{blocked}}. Все обязательны в стартовом шаблоне.
+              </p>
+              <div class="field">
+                <label for="smart-start-preview">Предпросмотр стартового сообщения</label>
+                <textarea id="smart-start-preview" rows="5" readonly></textarea>
+              </div>
+              <button id="reset-smart-prompts" class="button button-secondary" type="button">
+                Сбросить промпты и стратегию
+              </button>
             </details>
             <div class="field-row">
               <div class="field">
