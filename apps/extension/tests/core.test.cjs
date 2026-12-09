@@ -1101,3 +1101,61 @@ test('completion and send limit are distinct terminal states in classic mode', a
   assert.equal((await g.message('STATUS')).stateCode, 'completed');
   assert.equal(g.clicks, 0);
 });
+
+test('Smart Task restores confirmed settings and budgets without resending startup', async () => {
+  const f = fixture(true);
+  let checkpoint;
+  f.setLeaseHandler(async (message) => {
+    if (message.type === 'SMART_ATTEMPT_CONFIRM') checkpoint = message.checkpoint;
+    return { ok: true };
+  });
+  await f.message('START', {
+    automationMode: 'smart',
+    delay: 0,
+    message: 'Ещё',
+    maxRunMinutes: 5,
+  });
+  await settleSmart(f);
+  assert.equal(checkpoint.turnKey, 'send-1');
+  assert.equal(checkpoint.iterations, 1);
+  assert.equal(checkpoint.deadlineAt, 301000);
+  await f.message('STOP');
+
+  const g = fixture(true);
+  g.setKey(checkpoint.turnKey);
+  g.setBody('Продолжаю работу');
+  g.setLeaseHandler(async (message) =>
+    message.type === 'SMART_CHECKPOINT_TAKE' ? { ok: true, checkpoint } : { ok: true },
+  );
+  const sender = { id: 'fixture-extension', url: 'chrome-extension://fixture-extension/popup.html' };
+  const request = { expectedRoute: '/c/abc', expectedAttemptId: 'saved' };
+  assert.equal((await g.message('SMART_RESTORE', null, request)).rejected, true);
+  const restored = await g.message('SMART_RESTORE', null, request, sender);
+  assert.equal(restored.mode, 'paused');
+  assert.equal(restored.restored, true);
+  assert.equal(restored.iterations, 1);
+  assert.equal(restored.deadlineAt, 301000);
+  assert.equal(g.clicks, 0);
+  await g.message('RESUME');
+  await settleSmart(g);
+  assert.equal(g.sent[0], 'Ещё');
+  await g.message('STOP');
+});
+
+test('Smart Task refuses a checkpoint for a different turn', async () => {
+  const f = fixture(true);
+  const sender = { id: 'fixture-extension', url: 'chrome-extension://fixture-extension/popup.html' };
+  f.setLeaseHandler(async (message) =>
+    message.type === 'SMART_CHECKPOINT_TAKE'
+      ? { ok: false, reason: 'Сохранённый ход изменился.' }
+      : { ok: true },
+  );
+  const result = await f.message(
+    'SMART_RESTORE',
+    null,
+    { expectedRoute: '/c/abc', expectedAttemptId: 'saved' },
+    sender,
+  );
+  assert.equal(result.mode, 'stopped');
+  assert.equal(f.clicks, 0);
+});
