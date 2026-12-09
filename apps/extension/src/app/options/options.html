@@ -32,6 +32,7 @@
               <a href="#markers-title">Маркеры Smart Task</a>
               <a href="#prompts-title">Промпты</a>
               <a href="#continuation-title">Продолжение</a>
+              <a href="#limits-title">Время работы</a>
               <a href="#stop-title">Завершение</a>
               <a href="#diagnostics-title">Диагностика</a>
             </div>
@@ -449,6 +450,28 @@
                   <p class="field-help" id="limit-help">Максимум за один запуск.</p>
                   <p class="field-error" id="maxIterations-error"></p>
                 </div>
+              </div>
+            </div>
+          </section>
+          <section class="settings-section" aria-labelledby="limits-title">
+            <div class="section-intro">
+              <h2 id="limits-title">Время работы</h2>
+              <p>Ограничение общей продолжительности запуска, включая ожидание и паузы.</p>
+            </div>
+            <div class="section-fields">
+              <div class="field">
+                <label for="maxRunMinutes">Лимит времени, мин.</label>
+                <input
+                  id="maxRunMinutes"
+                  name="maxRunMinutes"
+                  type="number"
+                  min="0"
+                  max="10080"
+                  required
+                  aria-describedby="maxRunMinutes-error"
+                />
+                <p class="field-help">0 — без ограничения. Не прерывает уже начатую генерацию.</p>
+                <p class="field-error" id="maxRunMinutes-error"></p>
               </div>
             </div>
           </section>
