@@ -71,7 +71,7 @@
     if (session.route !== tab.route && !activeMode(session.mode)) return 'ready';
     if (
       session.mode === 'stopped' &&
-      /стоп-слово|лимит отправок|TASK_COMPLETED/i.test(session.reason || '')
+      /стоп-слово|лимит отправок|Smart Task: задача завершена/i.test(session.reason || '')
     )
       return 'complete';
     return session.mode;
@@ -347,6 +347,8 @@
     settings = automationSettings(data.settings, settings);
     $('#chat-mode').value = settings.automationMode;
     $('#chat-guidance').value = settings.smartGuidance;
+    for (const key of Object.values(SMART_TASK_MARKER_FIELDS))
+      document.getElementById(key).value = settings[key];
     $('#chat-wait-initial').value = settings.smartWaitInitial;
     $('#chat-wait-max').value = settings.smartWaitMax;
     $('#chat-wait-checks').value = settings.smartWaitChecks;
@@ -367,6 +369,12 @@
     return automationSettings(data.settings, {
       automationMode: $('#chat-mode').value,
       smartGuidance: $('#chat-guidance').value,
+      ...Object.fromEntries(
+        Object.values(SMART_TASK_MARKER_FIELDS).map((key) => [
+          key,
+          document.getElementById(key).value,
+        ]),
+      ),
       smartWaitInitial: Number($('#chat-wait-initial').value),
       smartWaitMax: Number($('#chat-wait-max').value),
       smartWaitChecks: Number($('#chat-wait-checks').value),
