@@ -29,6 +29,7 @@
               <a href="#appearance-title" aria-current="location">Внешний вид</a>
               <a href="#smart-title">Автономная работа</a>
               <a href="#markers-title">Маркеры Smart Task</a>
+              <a href="#prompts-title">Промпты</a>
               <a href="#continuation-title">Продолжение</a>
               <a href="#stop-title">Завершение</a>
               <a href="#diagnostics-title">Диагностика</a>
@@ -104,7 +105,7 @@
                   aria-describedby="smartGuidance-help smartGuidance-error"
                 ></textarea>
                 <p class="field-help" id="smartGuidance-help">
-                  Добавляются к обязательным правилам Smart Task. Можно оставить пустыми.
+                  Добавляются к стартовому шаблону. Можно оставить пустыми.
                 </p>
                 <p class="field-error" id="smartGuidance-error"></p>
               </div>
@@ -255,6 +256,96 @@
               </div>
             </div>
           </section>
+          <section class="settings-section" aria-labelledby="prompts-title">
+            <div class="section-intro">
+              <h2 id="prompts-title">Промпты Smart Task</h2>
+              <p>Настройте отправляемые сообщения и поведение после обычного ответа.</p>
+            </div>
+            <div class="section-fields">
+              <div class="field">
+                <label for="smartStrategy">Стратегия</label>
+                <select id="smartStrategy" name="smartStrategy">
+                  <option value="minimal">Минимальная</option>
+                  <option value="contextual">Контекстная</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="smartMissingStatus">Ответ без маркера</label>
+                <select id="smartMissingStatus" name="smartMissingStatus">
+                  <option value="auto">По стратегии</option>
+                  <option value="continue">Продолжить</option>
+                  <option value="clarify">Уточнить статус</option>
+                  <option value="pause">Пауза</option>
+                </select>
+              </div>
+              <label class="check">
+                <input id="smartStartEnabled" name="smartStartEnabled" type="checkbox" />
+                Отправлять стартовые инструкции
+              </label>
+              <p class="field-help">Минимальная стратегия использует обычное сообщение продолжения. Без стартовых инструкций предполагается, что задача и маркеры уже согласованы в чате.</p>
+              <div class="field">
+                <label for="smartStartTemplate">Стартовый промпт</label>
+                <textarea
+                  id="smartStartTemplate"
+                  name="smartStartTemplate"
+                  rows="8"
+                  maxlength="8000"
+                  required
+                ></textarea>
+              </div>
+              <div class="field">
+                <label for="smartContinuePrompt">Контекстное продолжение</label>
+                <textarea
+                  id="smartContinuePrompt"
+                  name="smartContinuePrompt"
+                  rows="2"
+                  maxlength="2000"
+                  required
+                ></textarea>
+              </div>
+              <div class="field">
+                <label for="smartWaitPrompt">Проверка события</label>
+                <textarea
+                  id="smartWaitPrompt"
+                  name="smartWaitPrompt"
+                  rows="2"
+                  maxlength="2000"
+                  required
+                ></textarea>
+              </div>
+              <div class="field">
+                <label for="smartErrorPrompt">Восстановление</label>
+                <textarea
+                  id="smartErrorPrompt"
+                  name="smartErrorPrompt"
+                  rows="2"
+                  maxlength="2000"
+                  required
+                ></textarea>
+              </div>
+              <div class="field">
+                <label for="smartClarifyPrompt">Уточнение статуса</label>
+                <textarea
+                  id="smartClarifyPrompt"
+                  name="smartClarifyPrompt"
+                  rows="2"
+                  maxlength="2000"
+                  required
+                ></textarea>
+              </div>
+              <p class="field-help">
+                Переменные: {{statusRule}}, {{continue}}, {{completed}}, {{waiting}}, {{confirmation}},
+                {{input}}, {{error}}, {{blocked}}. Все обязательны в стартовом шаблоне.
+              </p>
+              <div class="field">
+                <label for="smart-start-preview">Предпросмотр стартового сообщения</label>
+                <textarea id="smart-start-preview" rows="5" readonly></textarea>
+              </div>
+              <button id="reset-smart-prompts" class="button button-secondary" type="button">
+                Сбросить промпты и стратегию
+              </button>
+            </div>
+          </section>
           <section class="settings-section" aria-labelledby="continuation-title">
             <div class="section-intro">
               <h2 id="continuation-title">Продолжение</h2>
@@ -271,7 +362,7 @@
                   aria-describedby="message-help message-error"
                 />
                 <p class="field-help" id="message-help">
-                  Текст для каждой автоматической отправки в классическом режиме.
+                  Текст для Classic и минимальной стратегии Smart Task.
                 </p>
                 <p class="field-error" id="message-error"></p>
               </div>
