@@ -326,6 +326,8 @@ test('Smart Task profile and preset preserve individual policy snapshots', async
   const settings = {
     automationMode: 'smart',
     smartGuidance: 'Проверяй тесты.',
+    smartCompletedMarker: 'DONE',
+    smartBlockedMarker: 'BLOCKED',
     smartWaitInitial: 8,
     smartWaitMax: 45,
     smartWaitChecks: 4,
