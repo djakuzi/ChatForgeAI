@@ -9,7 +9,12 @@ function parseSmartTaskStatus(response, settings = {}) {
   const marker = lines.at(-1).trim();
   const status = SMART_TASK_MARKERS.find((id) => smartMarker(id, settings) === marker);
   if (!status) return null;
-  const markers = new Set(SMART_TASK_MARKERS.map((id) => smartMarker(id, settings)));
+  // Also reject contradictory legacy markers after changing a profile.
+  const markers = new Set(
+    SMART_TASK_MARKERS.flatMap((id) => [id, smartMarker(id, settings)]).map((value) =>
+      value.toLocaleLowerCase(),
+    ),
+  );
   // Reject ambiguous standalone markers and markers inside literal fenced examples.
   // The DOM integration must additionally reject code/quote/list nodes.
   let fence = null;
@@ -22,7 +27,14 @@ function parseSmartTaskStatus(response, settings = {}) {
       else if (run[0] === fence[0] && run.length >= fence.length && !suffix.trim()) fence = null;
       continue;
     }
-    if (!fence && markers.has(line.trim())) count++;
+    if (!fence && markers.has(line.trim().toLocaleLowerCase())) count++;
   }
   return !fence && count === 1 ? status : null;
+}
+
+function smartTaskHasMarker(response, settings = {}) {
+  const lower = response.toLocaleLowerCase();
+  return SMART_TASK_MARKERS.some((id) =>
+    [id, smartMarker(id, settings)].some((value) => lower.includes(value.toLocaleLowerCase())),
+  );
 }
