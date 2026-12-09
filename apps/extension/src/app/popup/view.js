@@ -132,6 +132,7 @@ function createPopupView() {
     $('#run-mode').value =
       (active ? status.settings?.automationMode : settings.automationMode) || 'classic';
     $('#run-mode').disabled = busy || active || Boolean(status.editing);
+    setText('#run-mode-label', active ? 'Активный режим' : 'Режим запуска');
     $('#edit-settings').disabled = busy || active;
     setText('#edit-settings', status.editing ? 'Закрыть' : 'Изменить');
     setText('#settings-source', status.settingsSource || (active ? 'Активный запуск' : 'Общие'));
