@@ -147,3 +147,17 @@ test('shows active smart continuation and completion marker from the run snapsho
   assert.equal(f.get('param-stop').textContent, 'DONE');
   assert.equal(f.get('param-stop-label').textContent, 'Маркер завершения');
 });
+
+test('shows technical recovery cause rather than generic generation status', () => {
+  const f = setup();
+  f.view.render(
+    status({
+      mode: 'running',
+      technicalRecovery: { reason: 'Нет соединения', check: 2, limit: 3, dueAt: Date.now() + 10000 },
+    }),
+    false,
+    settings,
+  );
+  assert.equal(f.get('phase').textContent, 'Восстановление');
+  assert.match(f.get('reason').textContent, /Нет соединения\. Проверка 2 из 3/);
+});
