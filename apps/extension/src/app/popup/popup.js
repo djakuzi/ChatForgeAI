@@ -15,6 +15,8 @@ let tabId,
   runOverrides = {},
   editing = false,
   editorBase = null,
+  initialDraft = '',
+  discardAction = null,
   promptDraft = {},
   promptKey = null,
   reviewAttemptId = null,
@@ -36,6 +38,9 @@ function resolveSettings() {
 function closeEditor() {
   editing = false;
   editorBase = null;
+  initialDraft = '';
+  discardAction = null;
+  $('#quick-discard').hidden = true;
   promptDraft = {};
   promptKey = null;
   $('#quick-settings').hidden = true;
@@ -146,6 +151,8 @@ function updatePromptPreview() {
   $('#quick-preview').textContent = preview || 'Пустое сообщение не отправляется.';
 }
 function fillEditor(source) {
+  resetUiFieldErrors($('#quick-settings'));
+  $('#quick-error').textContent = '';
   editorBase = source;
   promptKey = null;
   promptDraft = {};
@@ -178,6 +185,7 @@ function fillEditor(source) {
 function openEditor() {
   if (busy || latest?.mode !== 'stopped') return;
   fillEditor(settings);
+  initialDraft = JSON.stringify(readEditorSettings());
   $('#quick-scope').value = 'once';
   $('#quick-source').textContent = 'Источник: ' + $('#settings-source').textContent;
   $('#quick-preset-name').value = '';
@@ -396,18 +404,35 @@ $('#dashboard').addEventListener('click', () => {
 });
 $('#options').addEventListener('click', () => chrome.runtime.openOptionsPage());
 $('#edit-settings').addEventListener('click', () => {
-  if (editing) {
-    closeEditor();
-    render(latest);
-  } else openEditor();
+  if (editing) cancelEditor();
+  else openEditor();
 });
 for (const section of ['main', 'markers', 'prompts', 'limits', 'protection', 'profiles']) {
   $('#quick-tab-' + section).addEventListener('click', () => activateEditorSection(section));
 }
+function clearDiscard() {
+  discardAction = null;
+  $('#quick-discard').hidden = true;
+}
+function confirmDiscard(action) {
+  if (busy || !editing) return;
+  if (JSON.stringify(readEditorSettings()) === initialDraft) return action();
+  discardAction = action;
+  $('#quick-discard').hidden = false;
+  $('#quick-discard-no').focus();
+}
+$('#quick-discard-no').addEventListener('click', clearDiscard);
+$('#quick-discard-yes').addEventListener('click', () => {
+  const action = discardAction;
+  clearDiscard();
+  action?.();
+});
 function cancelEditor() {
-  closeEditor();
-  if (latest) render(latest);
-  $('#edit-settings').focus();
+  confirmDiscard(() => {
+    closeEditor();
+    if (latest) render(latest);
+    $('#edit-settings').focus();
+  });
 }
 $('#quick-marker-list').addEventListener('change', updateMarkerWarning);
 for (const [selector, checked] of [
@@ -423,12 +448,11 @@ for (const [selector, checked] of [
 $('#quick-back').addEventListener('click', cancelEditor);
 $('#quick-cancel').addEventListener('click', cancelEditor);
 $('#quick-reset').addEventListener('click', () => {
-  if (busy || latest?.mode !== 'stopped') return;
-  runMode = null;
-  runOverrides = {};
-  settings = resolveSettings();
-  closeEditor();
-  render(latest);
+  confirmDiscard(() => {
+    const original = automationSettings(globalSettings, currentProfile()?.settings);
+    fillEditor(original);
+    $('#quick-source').textContent = 'Черновик исходных параметров';
+  });
 });
 function readEditorSettings() {
   const smart = editorBase.automationMode === 'smart';
@@ -510,8 +534,11 @@ $('#quick-preset').addEventListener('change', syncPresetActions);
 $('#quick-preset-load').addEventListener('click', () => {
   const name = $('#quick-preset').value;
   if (!Object.hasOwn(presets, name)) return;
-  fillEditor(automationSettings(globalSettings, presets[name]));
-  $('#quick-source').textContent = 'Черновик: ' + name;
+  confirmDiscard(() => {
+    if (!Object.hasOwn(presets, name)) return;
+    fillEditor(automationSettings(globalSettings, presets[name]));
+    $('#quick-source').textContent = 'Черновик: ' + name;
+  });
 });
 async function changePreset(operation) {
   const selected = $('#quick-preset').value;
@@ -521,7 +548,11 @@ async function changePreset(operation) {
     create ? $('#quick-preset-name').value : remove ? selected : $('#quick-rename').value
   ).trim();
   if (!name || (!create && !Object.hasOwn(presets, selected))) {
-    $('#quick-error').textContent = 'Укажите название профиля.';
+    showEditorError(
+      'profiles',
+      create ? '#quick-preset-name' : '#quick-rename',
+      'Укажите название профиля.',
+    );
     return;
   }
   if (remove && $('#quick-preset-delete').textContent === 'Удалить') {
@@ -578,29 +609,65 @@ $('#quick-variable').addEventListener('change', () => {
   select.value = '';
   updatePromptPreview();
 });
-$('#quick-settings').addEventListener('input', updatePromptPreview);
+$('#quick-settings').addEventListener('input', () => {
+  clearDiscard();
+  resetUiFieldErrors($('#quick-settings'));
+  $('#quick-error').textContent = '';
+  updatePromptPreview();
+});
+function showEditorError(section, selector, message) {
+  clearDiscard();
+  activateEditorSection(section);
+  const field = selector && $(selector);
+  if (field && !field.closest('[hidden]')) {
+    field.closest('details')?.setAttribute('open', '');
+    showFieldError(field, message);
+    $('#quick-error').textContent = 'Проверьте выделенное поле.';
+    field.focus();
+  } else $('#quick-error').textContent = message;
+}
 function validateEditor(next) {
-  const smart = next.automationMode === 'smart';
+  resetUiFieldErrors($('#quick-settings'));
   const error = validateSettings(next);
-  $('#quick-error').textContent = error || '';
-  if (error) {
-    activateEditorSection(
-      smart && /шаблон|переменн|инструкци/i.test(error)
-        ? 'prompts'
-        : smart && /маркер/i.test(error)
-          ? 'markers'
-          : /^(Задержка|Лимит отправок|Лимит времени)/.test(error)
-            ? 'limits'
-            : 'main',
-    );
+  $('#quick-error').textContent = '';
+  if (!error) return true;
+  let section = 'main';
+  let selector = '#quick-message';
+  if (/^Маркеры/.test(error)) {
+    section = 'markers';
+    selector = '#quick-marker-' + invalidSmartMarker(next);
+  } else if (/шаблон|переменн/i.test(error)) {
+    section = 'prompts';
+    if (promptKey)
+      loadPrompt(
+        SMART_TASK_TEMPLATE_FIELDS.find((key) => error.endsWith(key)) || 'smartStartTemplate',
+      );
+    selector = '#quick-prompt-text';
+  } else if (/^Дополнительные инструкции/.test(error)) {
+    section = 'prompts';
+    if (promptKey) loadPrompt('smartStartTemplate');
+    selector = '#quick-guidance';
+  } else if (/^(Задержка|Лимит отправок|Лимит времени)/.test(error)) {
+    section = 'limits';
+    selector = /^Задержка/.test(error)
+      ? '#quick-delay'
+      : /^Лимит отправок/.test(error)
+        ? '#quick-limit'
+        : '#quick-time';
+  } else if (/^Стоп-слово/.test(error)) selector = '#quick-stop';
+  else if (!/^Сообщение/.test(error)) selector = null;
+  if ($('#quick-tab-' + section).hidden) {
+    showEditorError('main', null, error);
     return false;
   }
-  return true;
+  showEditorError(section, selector, error);
+  return false;
 }
 $('#quick-settings').addEventListener('submit', async (event) => {
   event.preventDefault();
   if (busy || !editing || latest?.mode !== 'stopped') return;
   const next = readEditorSettings();
+  clearDiscard();
   if (!validateEditor(next)) return;
   if ($('#quick-scope').value === 'chat') {
     if (

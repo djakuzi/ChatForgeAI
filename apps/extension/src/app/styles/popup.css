@@ -715,3 +715,15 @@ body.popup {
 .quick-footer .field select {
   font-size: 13px;
 }
+
+#quick-settings [aria-invalid='true'] {
+  border-color: var(--error);
+}
+#quick-discard {
+  gap: var(--space-2);
+  color: var(--warning);
+  font-size: 13px;
+}
+#quick-discard .quick-actions {
+  flex-wrap: wrap;
+}

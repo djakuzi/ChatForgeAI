@@ -398,6 +398,17 @@
         </div>
         <footer class="quick-footer">
           <p id="quick-error" class="quick-error" role="alert"></p>
+          <div id="quick-discard" class="quick-stack" hidden>
+            <p role="status">Несохранённые изменения будут потеряны.</p>
+            <div class="quick-actions">
+              <button id="quick-discard-yes" class="button button-secondary" type="button">
+                Отбросить
+              </button>
+              <button id="quick-discard-no" class="button button-quiet" type="button">
+                Продолжить редактирование
+              </button>
+            </div>
+          </div>
           <div class="field">
             <label for="quick-scope">Область применения</label>
             <select id="quick-scope">

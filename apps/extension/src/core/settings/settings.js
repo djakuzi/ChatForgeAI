@@ -154,6 +154,23 @@ function validateSmartTemplates(settings) {
   }
   return null;
 }
+function invalidSmartMarker(settings) {
+  const ids = Object.keys(SMART_TASK_MARKER_FIELDS);
+  const seen = new Set();
+  return ids.find((id) => {
+    const value = smartMarker(id, settings);
+    if (
+      typeof value !== 'string' ||
+      !/^\p{L}[\p{L}\p{N}_-]{0,63}$/u.test(value) ||
+      (ids.includes(value.toUpperCase()) && value.toUpperCase() !== id)
+    )
+      return true;
+    const normalized = value.toLocaleLowerCase();
+    if (seen.has(normalized)) return true;
+    seen.add(normalized);
+    return false;
+  });
+}
 function validateSettings(input) {
   const s = { ...DEFAULTS, ...input };
   if (!['classic', 'smart'].includes(s.automationMode)) return 'Некорректный режим автоматизации';
@@ -176,16 +193,7 @@ function validateSettings(input) {
     return 'Некорректный список отключённых маркеров Smart Task';
   const templateError = validateSmartTemplates(s);
   if (templateError) return templateError;
-  const markerValues = ids.map((id) => smartMarker(id, s));
-  if (
-    markerValues.some(
-      (value, index) =>
-        typeof value !== 'string' ||
-        !/^\p{L}[\p{L}\p{N}_-]{0,63}$/u.test(value) ||
-        (ids.includes(value.toUpperCase()) && value.toUpperCase() !== ids[index]),
-    ) ||
-    new Set(markerValues.map((value) => value.toLocaleLowerCase())).size !== markerValues.length
-  )
+  if (invalidSmartMarker(s))
     return 'Маркеры Smart Task: уникальные слова до 64 символов, без пробелов и чужих стандартных статусов';
   const ranges = {
     smartWaitInitial: [5, 600],

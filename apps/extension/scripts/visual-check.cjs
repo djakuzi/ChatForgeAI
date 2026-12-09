@@ -392,7 +392,10 @@ async function capture(client, folder, prefix, page, state, theme, width, height
       "document.querySelector('#quick-prompt-select').value='smartContinuePrompt'; document.querySelector('#quick-prompt-select').dispatchEvent(new Event('change')); document.querySelector('#quick-tab-main').click(); document.querySelector('#quick-strategy').value='minimal'; document.querySelector('#quick-tab-markers').click(); document.querySelector('#quick-marker-TASK_COMPLETED').value='TASK_BLOCKED'; document.querySelector('#quick-settings').requestSubmit()",
     );
     assert.equal(
-      await evaluate(client, "document.querySelector('#quick-error').textContent.length > 0"),
+      await evaluate(
+        client,
+        "document.querySelector('#quick-error').textContent.length > 0 && document.querySelector('#quick-marker-TASK_COMPLETED').getAttribute('aria-invalid')==='true' && document.activeElement.id==='quick-marker-TASK_COMPLETED' && !document.querySelector('#quick-markers').hidden",
+      ),
       true,
     );
     await evaluate(
@@ -462,6 +465,17 @@ async function capture(client, folder, prefix, page, state, theme, width, height
     assert.equal(
       await evaluate(
         client,
+        "!document.querySelector('#quick-discard').hidden && document.querySelector('#quick-message').value==='Локальный черновик'",
+      ),
+      true,
+    );
+    await evaluate(
+      client,
+      "document.querySelector('#quick-discard-no').click(); document.querySelector('#quick-preset-load').click(); document.querySelector('#quick-discard-yes').click()",
+    );
+    assert.equal(
+      await evaluate(
+        client,
         "document.querySelector('#quick-message').value==='Профильное продолжение' && !document.querySelector('#quick-enabled-TASK_COMPLETED').checked",
       ),
       true,
@@ -511,7 +525,25 @@ async function capture(client, folder, prefix, page, state, theme, width, height
         ),
       'preset deletion',
     );
-    await evaluate(client, "document.querySelector('#quick-cancel').click()");
+    await evaluate(
+      client,
+      "document.querySelector('#quick-message').value='Не сохранять'; document.querySelector('#quick-cancel').click()",
+    );
+    assert.equal(
+      await evaluate(
+        client,
+        "!document.querySelector('#quick-discard').hidden && !document.querySelector('#quick-settings').hidden",
+      ),
+      true,
+    );
+    await evaluate(client, "document.querySelector('#quick-discard-yes').click()");
+    assert.equal(
+      await evaluate(
+        client,
+        "document.querySelector('#quick-settings').hidden && document.querySelector('#param-message').textContent==='Профильное продолжение'",
+      ),
+      true,
+    );
   }
   if (
     page === 'popup' &&
