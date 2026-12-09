@@ -35,6 +35,7 @@ function smartTaskDecision(
   };
   const nextState = { ...state };
   const result = (action, reason, delay = 0) => ({ action, reason, delay, nextState });
+  if (status === 'DISABLED_SAFETY') return result('pause', 'disabled_safety');
   if (status === 'TASK_COMPLETED') return result('stop', 'completed');
   if (status === 'TASK_BLOCKED') return result('stop', 'blocked');
   if (status === 'TASK_CONFIRMATION') return result('pause', 'confirmation');
@@ -66,7 +67,10 @@ function smartTaskDecision(
     return result('send', 'continue');
   }
   nextState.responseHistory = [];
-  if (status === 'NO_STATUS' && smartMissingPolicy(settings) === 'pause')
+  if (
+    status === 'NO_STATUS' &&
+    (smartMissingPolicy(settings) === 'pause' || settings.smartDisabledMarkers?.length === 7)
+  )
     return result('pause', 'unknown_status');
   if (status === 'TASK_WAITING') {
     nextState.waitingSince ??= now;

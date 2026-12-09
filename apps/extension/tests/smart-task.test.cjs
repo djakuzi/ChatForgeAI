@@ -189,3 +189,27 @@ test('marker-free policy never treats malformed status as ordinary continuation'
     'pause',
   );
 });
+
+test('disabled marker preferences validate and filter startup instructions', () => {
+  const validate = vm.runInContext('validateSettings', context);
+  const settings = { smartDisabledMarkers: ['TASK_COMPLETED', 'TASK_WAITING'] };
+  assert.equal(validate(settings), null);
+  assert.ok(validate({ smartDisabledMarkers: 'TASK_WAITING' }));
+  assert.ok(validate({ smartDisabledMarkers: ['UNKNOWN'] }));
+  assert.ok(validate({ smartDisabledMarkers: ['TASK_WAITING', 'TASK_WAITING'] }));
+  assert.doesNotMatch(startPrompt('', settings), /TASK_COMPLETED|TASK_WAITING/);
+  assert.match(startPrompt('', settings), /TASK_ERROR/);
+  assert.doesNotMatch(startPrompt('', { smartDisabledMarkers: [...markers] }), /TASK_/);
+  assert.equal(decision('DISABLED_SAFETY').reason, 'disabled_safety');
+});
+
+test('marker validation identifies the exact conflicting field', () => {
+  const invalid = vm.runInContext('invalidSmartMarker', context);
+  assert.equal(invalid({ smartCompletedMarker: 'TASK_BLOCKED' }), 'TASK_COMPLETED');
+  assert.equal(
+    invalid({ smartCompletedMarker: 'Done', smartWaitingMarker: 'done' }),
+    'TASK_WAITING',
+  );
+  assert.equal(invalid({ smartCompletedMarker: 'two words' }), 'TASK_COMPLETED');
+  assert.equal(invalid({ smartCompletedMarker: 'DONE' }), undefined);
+});

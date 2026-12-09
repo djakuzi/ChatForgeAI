@@ -171,7 +171,11 @@ function createPopupView() {
       smart && shown.smartStrategy === 'contextual'
         ? shown.smartContinuation || smartTaskContinuationPrompt('TASK_CONTINUE', shown)
         : shown.message;
-    const stop = smart ? shown.smartCompletedMarker : shown.stopWord;
+    const stop = smart
+      ? shown.smartDisabledMarkers?.includes('TASK_COMPLETED')
+        ? 'Отключён'
+        : shown.smartCompletedMarker
+      : shown.stopWord;
     setText('#param-message-label', 'Сообщение');
     setText('#param-stop-label', smart ? 'Маркер завершения' : 'Стоп-слово');
     $('#param-message').textContent = message;

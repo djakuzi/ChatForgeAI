@@ -29,6 +29,7 @@ var SMART_TASK_VARIABLES = Object.freeze({
   blocked: 'TASK_BLOCKED',
 });
 var DEFAULTS = Object.freeze({
+  smartDisabledMarkers: Object.freeze([]),
   smartContinueMarker: 'TASK_CONTINUE',
   smartCompletedMarker: 'TASK_COMPLETED',
   smartWaitingMarker: 'TASK_WAITING',
@@ -94,10 +95,30 @@ function renderSmartTemplate(template, settings = {}) {
     smartMissingPolicy(settings) === 'continue'
       ? 'При обычном продолжении статус не обязателен. При завершении, ожидании, ошибке, блокировке, запросе данных или разрешения обязательно укажи соответствующий статус отдельной финальной строкой.'
       : 'В конце ответа указывай ровно один соответствующий статус отдельной строкой.';
+  const disabled = settings.smartDisabledMarkers || [];
+  const active = Object.values(SMART_TASK_VARIABLES).filter((id) => !disabled.includes(id));
+  const activeRule = disabled.length
+    ? active.length
+      ? 'Используй только согласованные активные статусы: ' +
+        active.map((id) => smartMarker(id, settings)).join(', ') +
+        '. ' +
+        (smartMissingPolicy(settings) === 'continue'
+          ? 'При обычном ответе статус не обязателен.'
+          : 'При подходящем статусе укажи его отдельной финальной строкой.')
+      : 'Не добавляй служебные статусы к ответам.'
+    : rule;
   return template
+    .split(/\r?\n/)
+    .filter(
+      (line) =>
+        !Object.entries(SMART_TASK_VARIABLES).some(
+          ([name, id]) => disabled.includes(id) && line.includes('{{' + name + '}}'),
+        ),
+    )
+    .join('\n')
     .replace(/\{\{([a-zA-Z]+)\}\}/g, (token, key) =>
       key === 'statusRule'
-        ? rule
+        ? activeRule
         : Object.hasOwn(SMART_TASK_VARIABLES, key)
           ? smartMarker(SMART_TASK_VARIABLES[key], settings)
           : token,
@@ -124,11 +145,31 @@ function validateSmartTemplates(settings) {
     )
       return 'Неизвестная или незакрытая переменная шаблона: ' + key;
   }
-  for (const name of ['statusRule', ...Object.keys(SMART_TASK_VARIABLES)]) {
+  const required = Object.keys(SMART_TASK_VARIABLES).filter(
+    (name) => !(settings.smartDisabledMarkers || []).includes(SMART_TASK_VARIABLES[name]),
+  );
+  for (const name of ['statusRule', ...required]) {
     if (!settings.smartStartTemplate.includes('{{' + name + '}}'))
       return 'В стартовом шаблоне отсутствует переменная: {{' + name + '}}';
   }
   return null;
+}
+function invalidSmartMarker(settings) {
+  const ids = Object.keys(SMART_TASK_MARKER_FIELDS);
+  const seen = new Set();
+  return ids.find((id) => {
+    const value = smartMarker(id, settings);
+    if (
+      typeof value !== 'string' ||
+      !/^\p{L}[\p{L}\p{N}_-]{0,63}$/u.test(value) ||
+      (ids.includes(value.toUpperCase()) && value.toUpperCase() !== id)
+    )
+      return true;
+    const normalized = value.toLocaleLowerCase();
+    if (seen.has(normalized)) return true;
+    seen.add(normalized);
+    return false;
+  });
 }
 function validateSettings(input) {
   const s = { ...DEFAULTS, ...input };
@@ -143,19 +184,16 @@ function validateSettings(input) {
     )
   )
     return 'Некорректная стратегия Smart Task';
+  const ids = Object.keys(SMART_TASK_MARKER_FIELDS);
+  if (
+    !Array.isArray(s.smartDisabledMarkers) ||
+    new Set(s.smartDisabledMarkers).size !== s.smartDisabledMarkers.length ||
+    s.smartDisabledMarkers.some((id) => !ids.includes(id))
+  )
+    return 'Некорректный список отключённых маркеров Smart Task';
   const templateError = validateSmartTemplates(s);
   if (templateError) return templateError;
-  const ids = Object.keys(SMART_TASK_MARKER_FIELDS);
-  const markerValues = ids.map((id) => smartMarker(id, s));
-  if (
-    markerValues.some(
-      (value, index) =>
-        typeof value !== 'string' ||
-        !/^\p{L}[\p{L}\p{N}_-]{0,63}$/u.test(value) ||
-        (ids.includes(value.toUpperCase()) && value.toUpperCase() !== ids[index]),
-    ) ||
-    new Set(markerValues.map((value) => value.toLocaleLowerCase())).size !== markerValues.length
-  )
+  if (invalidSmartMarker(s))
     return 'Маркеры Smart Task: уникальные слова до 64 символов, без пробелов и чужих стандартных статусов';
   const ranges = {
     smartWaitInitial: [5, 600],

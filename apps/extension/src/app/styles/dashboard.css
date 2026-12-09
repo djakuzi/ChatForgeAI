@@ -609,3 +609,11 @@
   max-height: 100px;
   overflow: auto;
 }
+
+/* Preset creation is separate from the preceding profile fields and its actions. */
+#profile-form .field:has(#preset-name) {
+  margin-bottom: var(--space-4);
+}
+#delete-preset {
+  margin-top: var(--space-3);
+}

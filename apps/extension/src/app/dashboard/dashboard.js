@@ -379,8 +379,10 @@
     for (const field of $('#chat-smart-fields').querySelectorAll('input, textarea, select'))
       field.disabled = hidden;
   }
+  let preservedDisabledMarkers = [];
   function fillFields(settings) {
     settings = automationSettings(data.settings, settings);
+    preservedDisabledMarkers = settings.smartDisabledMarkers;
     $('#chat-mode').value = settings.automationMode;
     $('#chat-guidance').value = settings.smartGuidance;
     for (const key of [
@@ -415,6 +417,7 @@
   }
   function readFields() {
     return automationSettings(data.settings, {
+      smartDisabledMarkers: preservedDisabledMarkers,
       automationMode: $('#chat-mode').value,
       smartGuidance: $('#chat-guidance').value,
       smartStartEnabled: $('#smartStartEnabled').checked,
@@ -460,6 +463,7 @@
       ...names.map((name) => new Option(name, name)),
     ];
     $('#preset').replaceChildren(...options);
+    $('#delete-preset').disabled = true;
   }
   function edit(tab) {
     editing = tab;
@@ -584,6 +588,7 @@
   });
   $('#preset').addEventListener('change', () => {
     const key = $('#preset').value;
+    $('#delete-preset').disabled = !Object.hasOwn(data.presets, key);
     if (Object.hasOwn(data.presets, key)) fillFields(data.presets[key]);
   });
   $('#save-preset').addEventListener('click', () => presetAction(false));

@@ -82,7 +82,8 @@
 }
 .field input,
 .field select,
-.field textarea {
+.field textarea,
+.quick-marker > input {
   width: 100%;
   min-width: 0;
   min-height: 36px;
@@ -96,7 +97,8 @@
 }
 .field input:hover,
 .field select:hover,
-.field textarea:hover {
+.field textarea:hover,
+.quick-marker > input:hover {
   border-color: var(--accent);
 }
 .field textarea {
