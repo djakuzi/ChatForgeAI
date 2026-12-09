@@ -439,15 +439,22 @@ async function capture(client, folder, prefix, page, state, theme, width, height
       ),
       'Настройки',
     );
+    assert.equal(
+      await evaluate(
+        client,
+        "document.querySelector('.settings-section:not([hidden])').getAttribute('aria-labelledby')==='continuation-title' && document.querySelectorAll('.settings-section:not([hidden])').length===1",
+      ),
+      true,
+    );
     await evaluate(
       client,
-      'document.querySelector(\'.settings-nav a[href="#diagnostics-title"]\').click()',
+      "document.querySelector('#message').value='Unsaved message'; document.querySelector('.settings-nav a[href=\"#diagnostics-title\"]').click()",
     );
     await until(
       () =>
         evaluate(
           client,
-          "document.querySelector('.advanced').open && document.querySelector('.settings-nav [aria-current=location]').hash === '#diagnostics-title'",
+          "document.querySelector('.advanced').open && !document.querySelector('.advanced').hidden && document.querySelectorAll('.settings-section:not([hidden])').length===0 && document.querySelector('.settings-nav [aria-current=location]').hash === '#diagnostics-title'",
         ),
       'settings subsection navigation',
     );
@@ -455,6 +462,14 @@ async function capture(client, folder, prefix, page, state, theme, width, height
       client,
       'document.querySelector(\'.settings-nav a[href="#appearance-title"]\').click()',
     );
+    assert.equal(
+      await evaluate(
+        client,
+        "document.querySelector('#message').value==='Unsaved message' && document.querySelector('.settings-section:not([hidden])').getAttribute('aria-labelledby')==='appearance-title'",
+      ),
+      true,
+    );
+    await evaluate(client, "document.querySelector('#message').value='Дальше'");
     await verifyThemeControls(client, theme);
     if (prefix === 'after') await verifySmartSettings(client);
   }
@@ -619,6 +634,35 @@ async function verifySmartSettings(client) {
     "document.querySelector('#smartWaitInitial').value='60'; document.querySelector('#settings').requestSubmit()",
   );
   assert.equal(await evaluate(client, 'globalThis.previewSaved.smartWaitInitial'), 8);
+  assert.equal(
+    await evaluate(
+      client,
+      "document.querySelector('.settings-section:not([hidden])').getAttribute('aria-labelledby')==='smart-title'",
+    ),
+    true,
+  );
+  await evaluate(
+    client,
+    "document.querySelector('#smartWaitInitial').value='8'; document.querySelector('#smartCompletedMarker').value='TASK_BLOCKED'; document.querySelector('#settings').requestSubmit()",
+  );
+  assert.equal(
+    await evaluate(
+      client,
+      "document.querySelector('.settings-section:not([hidden])').getAttribute('aria-labelledby')==='markers-title' && previewSaved.smartCompletedMarker==='DONE'",
+    ),
+    true,
+  );
+  await evaluate(
+    client,
+    "document.querySelector('#smartCompletedMarker').value='DONE'; document.querySelector('#message').value=''; document.querySelector('#settings').requestSubmit()",
+  );
+  assert.equal(
+    await evaluate(
+      client,
+      "document.querySelector('.settings-section:not([hidden])').getAttribute('aria-labelledby')==='continuation-title' && document.activeElement.id==='message'",
+    ),
+    true,
+  );
   await evaluate(client, "document.querySelector('#reset').click()");
   assert.equal(
     await evaluate(
