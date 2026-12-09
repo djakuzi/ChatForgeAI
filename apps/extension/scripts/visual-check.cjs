@@ -532,7 +532,7 @@ async function capture(client, folder, prefix, page, state, theme, width, height
     if (prefix === 'after') {
       await evaluate(
         client,
-        "document.querySelector('#chat-mode').value='smart'; document.querySelector('#chat-mode').dispatchEvent(new Event('change')); document.querySelector('#chat-guidance').value='Individual guidance'; document.querySelector('#chat-wait-initial').value='8'",
+        "document.querySelector('#chat-mode').value='smart'; document.querySelector('#chat-mode').dispatchEvent(new Event('change')); document.querySelector('#chat-guidance').value='Individual guidance'; document.querySelector('#chat-wait-initial').value='8'; document.querySelector('#smartCompletedMarker').value='DONE'; document.querySelector('#smartContinuePrompt').value='Continue {{completed}}'; document.querySelector('#smartStrategy').value='contextual'",
       );
       assert.equal(
         await evaluate(client, "!document.querySelector('#chat-smart-fields').hidden"),
@@ -552,7 +552,7 @@ async function capture(client, folder, prefix, page, state, theme, width, height
       assert.equal(
         await evaluate(
           client,
-          "managerCalls.some(m=>m.action==='PROFILE'&&m.settings.automationMode==='smart'&&m.settings.smartGuidance==='Individual guidance'&&m.settings.smartWaitInitial===8)",
+          "managerCalls.some(m=>m.action==='PROFILE'&&m.settings.automationMode==='smart'&&m.settings.smartGuidance==='Individual guidance'&&m.settings.smartWaitInitial===8&&m.settings.smartCompletedMarker==='DONE'&&m.settings.smartStrategy==='contextual'&&m.settings.smartContinuePrompt==='Continue {{completed}}')",
         ),
         true,
       );
@@ -563,15 +563,22 @@ async function capture(client, folder, prefix, page, state, theme, width, height
 async function verifySmartSettings(client) {
   await evaluate(
     client,
-    "document.querySelector('#automationMode').value='smart'; document.querySelector('#smartGuidance').value='Custom guidance'; document.querySelector('#smartWaitInitial').value='8'; document.querySelector('#smartWaitMax').value='30'; document.querySelector('#settings').requestSubmit()",
+    "document.querySelector('#automationMode').value='smart'; document.querySelector('#smartGuidance').value='Custom guidance'; document.querySelector('#smartWaitInitial').value='8'; document.querySelector('#smartWaitMax').value='30'; document.querySelector('#smartCompletedMarker').value='DONE'; document.querySelector('#smartStrategy').value='contextual'; document.querySelector('#smartContinuePrompt').value='Continue {{completed}}'; document.querySelector('#smartStartTemplate').value='Моя инструкция. '+document.querySelector('#smartStartTemplate').value; document.querySelector('#smartStartTemplate').dispatchEvent(new Event('input',{bubbles:true})); document.querySelector('#settings').requestSubmit()",
   );
   await until(
     () =>
       evaluate(
         client,
-        "globalThis.previewSaved?.automationMode==='smart' && previewSaved.smartGuidance==='Custom guidance' && previewSaved.smartWaitInitial===8 && previewSaved.smartWaitMax===30",
+        "globalThis.previewSaved?.automationMode==='smart' && previewSaved.smartGuidance==='Custom guidance' && previewSaved.smartWaitInitial===8 && previewSaved.smartWaitMax===30 && previewSaved.smartCompletedMarker==='DONE' && previewSaved.smartStrategy==='contextual' && previewSaved.smartContinuePrompt==='Continue {{completed}}'",
       ),
     'saved Smart Task settings',
+  );
+  assert.equal(
+    await evaluate(
+      client,
+      "document.querySelector('#smart-start-preview').value.startsWith('Моя инструкция.') && document.querySelector('#smart-start-preview').value.includes('DONE —') && !document.querySelector('#smart-start-preview').value.includes('{{')",
+    ),
+    true,
   );
   await evaluate(
     client,
