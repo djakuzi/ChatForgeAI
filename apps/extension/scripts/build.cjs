@@ -31,13 +31,11 @@ write(
 write(
   'background.js',
   [
-    'src/core/settings/settings.js',
-    'src/core/sessions/model.js',
-    'src/platform/chrome/background.js',
-    'src/platform/chrome/sessions.js',
-  ]
-    .map(read)
-    .join('\n'),
+    "'use strict';",
+    "importScripts('settings.js', 'session-model.js');",
+    read('src/platform/chrome/background.js'),
+    read('src/platform/chrome/sessions.js'),
+  ].join('\n'),
 );
 for (const view of ['popup', 'options', 'dashboard', 'orchestrator']) {
   write(`${view}.html`, read(`src/app/${view}/${view}.html`).replace('shared.js', 'settings.js'));
@@ -53,7 +51,10 @@ write(
 );
 write('theme.js', read('src/app/theme.js'));
 write('view.js', read('src/app/popup/view.js'));
-write('settings.js', read('src/core/settings/settings.js'));
+write(
+  'settings.js',
+  ['src/core/settings/settings.js', 'src/core/automation/smart/prompts.js'].map(read).join('\n'),
+);
 write(
   'ui.css',
   ['tokens', 'base', 'controls', 'popup', 'options', 'dashboard', 'orchestrator']
