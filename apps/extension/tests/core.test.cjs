@@ -380,7 +380,7 @@ test('Smart Task sends a single startup prompt through the existing composer', a
   await f.message('START', { automationMode: 'smart', delay: 0 });
   await settleSmart(f);
   assert.equal(f.clicks, 1);
-  assert.match(f.sent[0], /^Режим Smart Task v1\./);
+  assert.match(f.sent[0], /^Продолжай работу над моей задачей самостоятельно\./);
   assert.match(f.sent[0], /TASK_COMPLETED/);
   assert.match(f.sent[0], /TASK_CONFIRMATION/);
   assert.equal((await f.message('STATUS')).iterations, 1);
@@ -410,7 +410,7 @@ test('Smart Task waits for an active generation before sending startup instructi
   f.tick();
   await settleSmart(f);
   assert.equal(f.clicks, 1);
-  assert.match(f.sent[0], /^Режим Smart Task v1\./);
+  assert.match(f.sent[0], /^Продолжай работу над моей задачей самостоятельно\./);
   await f.message('STOP');
 });
 
@@ -434,7 +434,7 @@ test('Smart Task pause removes only its own unsent instructions and resumes once
   const f = fixture();
   f.setSendEnabled(false);
   await f.message('START', { automationMode: 'smart', delay: 0 });
-  assert.match(f.value, /^Режим Smart Task v1\./);
+  assert.match(f.value, /^Продолжай работу над моей задачей самостоятельно\./);
   assert.equal(f.clicks, 0);
   assert.equal((await f.message('PAUSE')).mode, 'paused');
   assert.equal(f.value, '');
@@ -776,4 +776,15 @@ test('orchestrator draft rechecks the editor after acquiring the shared lease', 
   assert.equal((await pending).ok, false);
   assert.equal(f.value, 'New user draft');
   assert.equal(f.clicks, 0);
+});
+
+test('Smart Task uses configured markers through the DOM and controller', async () => {
+  const f = fixture();
+  await f.message('START', { automationMode: 'smart', delay: 0, smartCompletedMarker: 'DONE' });
+  await settleSmart(f);
+  assert.match(f.sent[0], /DONE —/);
+  const status = await smartResponse(f, 'Готово\nDONE');
+  assert.equal(status.mode, 'stopped');
+  assert.match(status.reason, /DONE/);
+  assert.equal(f.clicks, 1);
 });
