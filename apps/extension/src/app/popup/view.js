@@ -66,7 +66,9 @@ function createPopupView() {
       heading = 'Готов к запуску';
       description =
         settings.automationMode === 'smart'
-          ? 'Запустите расширение — оно отправит инструкции после готового ответа.'
+          ? settings.smartStartEnabled
+            ? 'Запустите расширение — оно отправит инструкции после готового ответа.'
+            : 'Продолжит согласованную задачу без стартовых инструкций.'
           : 'Запустите расширение — оно продолжит диалог после следующего ответа.';
     } else {
       heading = 'Остановлено';
@@ -123,9 +125,13 @@ function createPopupView() {
       ? { ...settings, ...status.settings, maxIterations: status.maxIterations }
       : settings;
     const smart = shown.automationMode === 'smart';
-    const message = smart ? 'Smart Task v1' : shown.message;
+    const message =
+      smart && shown.smartStrategy === 'contextual'
+        ? shown.smartContinuation || smartTaskContinuationPrompt('TASK_CONTINUE', shown)
+        : shown.message;
     const stop = smart ? shown.smartCompletedMarker : shown.stopWord;
-    setText('#param-message-label', smart ? 'Протокол' : 'Сообщение');
+    setText('#param-message-label', 'Сообщение');
+    setText('#param-stop-label', smart ? 'Маркер завершения' : 'Стоп-слово');
     $('#param-message').textContent = message;
     $('#param-message').title = message;
     $('#param-delay').textContent = `${shown.delay / 1000} сек.`;
