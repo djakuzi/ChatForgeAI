@@ -1098,6 +1098,7 @@
       return false;
     }
     if (smartHold) return false;
+    if (checkpointClearing) return true;
     if (recovery && (!ctx.thread || !sameTurn(recovery.anchor, ctx))) {
       stop('Диалог изменился во время восстановления. Проверьте чат.');
       return true;
