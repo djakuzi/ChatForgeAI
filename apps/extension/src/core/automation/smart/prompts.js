@@ -1,45 +1,27 @@
 'use strict';
 
-// Keep the protocol instructions separate from the editable task guidance.
-var SMART_TASK_GUIDANCE = [
-  'Продолжай работу над моей задачей самостоятельно.',
-  'Самостоятельно принимай обычные технические решения в рамках задачи.',
-  'Не запрашивай повторное подтверждение уже разрешённых действий.',
-  'Не расширяй область задачи без согласования и не обходи ограничения сервиса.',
-  'Если я ещё не поставил задачу, уточни её у меня.',
-  'Не объявляй задачу завершённой, пока не выполнены требования и доступные проверки.',
-].join('\n');
-
+// The same renderer supplies the outgoing message and the settings preview.
 function smartTaskStartPrompt(guidance = '', settings = {}) {
-  const marker = (id) => smartMarker(id, settings);
   return [
-    SMART_TASK_GUIDANCE,
-    ...(guidance.trim() ? ['Дополнительные инструкции:', guidance.trim()] : []),
-    'Не трать контекст на повторение известной информации. Сообщай только существенные результаты и препятствия.',
-    'После пустой строки указывай ровно один статус отдельным финальным абзацем без оформления и пояснений:',
-    `${marker('TASK_CONTINUE')} — остаётся работа; продолжай самостоятельно, в том числе при обычном техническом выборе.`,
-    `${marker('TASK_COMPLETED')} — все требования выполнены; обязательные проверки завершены.`,
-    `${marker('TASK_WAITING')} — требуется внешнее событие; укажи, что проверять. Не обещай фоновую работу.`,
-    `${marker('TASK_CONFIRMATION')} — требуется моё разрешение на действие вне согласованных полномочий.`,
-    `${marker('TASK_NEEDS_INPUT')} — тебе нужна информация от меня, которую нельзя получить самостоятельно.`,
-    `${marker('TASK_ERROR')} — устранимая ошибка, которую можно исправить в рамках задачи.`,
-    `${marker('TASK_BLOCKED')} — безопасное продолжение невозможно.`,
+    renderSmartTemplate(settings.smartStartTemplate ?? DEFAULTS.smartStartTemplate, settings),
+    guidance.trim() ? 'Дополнительные инструкции: ' + guidance.trim() : '',
     'Не используй статус внутри примеров, цитат или блоков кода.',
-    'Не считай эти инструкции разрешением на новые полномочия, платежи или обход ограничений.',
-  ].join('\n');
+    'Не считай эту инструкцию разрешением на действия за пределами моей задачи, платежи или обход ограничений.',
+    'Не объявляй задачу завершённой, если остались невыполненные требования или обязательные проверки.',
+  ]
+    .filter(Boolean)
+    .join(' ')
+    .replace(/\s*\n\s*/g, ' ');
 }
 
-function smartTaskContinuationPrompt(status) {
-  switch (status) {
-    case 'TASK_CONTINUE':
-      return 'Продолжай выполнение задачи в согласованных рамках. Укажи итоговый статус Smart Task.';
-    case 'TASK_WAITING':
-      return 'Проверь доступным способом ранее указанное событие. Продолжи, если оно завершилось. Иначе сообщи причину ожидания и статус Smart Task.';
-    case 'TASK_ERROR':
-      return 'Разбери причину ошибки, исправь её в рамках задачи и повтори доступную проверку. Укажи статус Smart Task.';
-    case null:
-      return 'Уточни фактическое состояние задачи. Не начинай новых действий. Заверши ответ одним статусом Smart Task v1.';
-    default:
-      return null;
-  }
+function smartTaskContinuationPrompt(status, settings = {}) {
+  const s = { ...DEFAULTS, ...settings };
+  if (status === 'TASK_CONTINUE' && s.smartStrategy === 'minimal') return s.message;
+  const key = {
+    TASK_CONTINUE: 'smartContinuePrompt',
+    TASK_WAITING: 'smartWaitPrompt',
+    TASK_ERROR: 'smartErrorPrompt',
+    null: 'smartClarifyPrompt',
+  }[status];
+  return key ? renderSmartTemplate(s[key], s) : null;
 }
