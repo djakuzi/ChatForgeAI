@@ -28,6 +28,7 @@ function setup() {
     createTextNode: (text) => ({ textContent: text }),
   };
   const context = vm.createContext({ document, Date });
+  vm.runInContext(fs.readFileSync('src/core/settings/settings.js', 'utf8'), context);
   vm.runInContext(fs.readFileSync('src/app/popup/view.js', 'utf8'), context);
   return { view: context.createPopupView(), get: (name) => elements.get(`#${name}`) };
 }
@@ -165,4 +166,25 @@ test('shows technical recovery cause rather than generic generation status', () 
   );
   assert.equal(f.get('phase').textContent, 'Восстановление');
   assert.match(f.get('reason').textContent, /Нет соединения\. Проверка 2 из 3/);
+});
+
+test('shows limit termination rather than completed work and freezes elapsed time', () => {
+  const f = setup();
+  f.view.render(
+    status({
+      stateCode: 'limit',
+      stopCode: 'time_limit',
+      reason: 'Достигнут лимит времени запуска.',
+      startedAt: 1000,
+      endedAt: 61000,
+      deadlineAt: 61000,
+      iterations: 3,
+    }),
+    false,
+    { ...settings, maxRunMinutes: 1 },
+  );
+  assert.equal(f.get('phase').textContent, 'Достигнут лимит');
+  assert.equal(f.get('run-time').textContent, 'Время: 0:01:00');
+  assert.equal(f.get('param-time-limit').textContent, '1 мин.');
+  assert.equal(f.get('status-icon').dataset.tone, 'warning');
 });
