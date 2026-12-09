@@ -228,12 +228,10 @@ test('prompt bounds artifact context and retains full results in the report', ()
   assert.equal(context.artifacts.length, 10);
   assert.equal(
     context.artifacts.reduce((sum, item) => sum + item.output.length, 0),
-    40000,
+    64000,
   );
-  assert.equal(
-    context.artifacts.every((item) => item.truncated),
-    true,
-  );
+  assert.equal(context.artifacts.at(-1).truncated, false);
+  assert.equal(context.artifacts.slice(0, -1).every((item) => item.truncated), true);
   assert.equal(context.task, 'Original request');
   const report = JSON.parse(model.orchestratorReport(task, 123));
   assert.equal(report.version, 1);
@@ -485,4 +483,39 @@ test('accepts a single JSON code fence and gives actionable parse errors', () =>
   assert.equal(model.orchestratorAccept(task, '```json\n' + raw + '\n```').agentId, 'planner');
   assert.throws(() => model.orchestratorAccept(task, '{\\\n&#x20; "version": 1}'), /JSON/);
   assert.throws(() => model.orchestratorAccept(task, 'prose\n' + raw), /JSON/);
+});
+
+test('accepts a 24927-character manager result and forwards the complete specification', () => {
+  const marker = '\nFinal acceptance criteria: verify release and deployment.';
+  const output = 'Техническое задание\n' + 'x'.repeat(24927 - marker.length - 'Техническое задание\n'.length) + marker;
+  assert.equal(output.length, 24927);
+  const task = advance(start(), 'COMPLETE', { output });
+  assert.equal(task.agentId, 'planner');
+  assert.equal(task.artifacts[0].output, output);
+  const planner = JSON.parse(model.orchestratorPrompt(task).split('Context (JSON):\n')[1]);
+  assert.equal(planner.artifacts[0].output, output);
+  assert.equal(planner.artifacts[0].truncated, false);
+  const plan = 'p'.repeat(32000);
+  const developerTask = advance(task, 'COMPLETE', { output: plan });
+  const developer = JSON.parse(model.orchestratorPrompt(developerTask).split('Context (JSON):\n')[1]);
+  assert.equal(developer.artifacts[0].output, output);
+  assert.equal(developer.artifacts[1].output, plan);
+  assert.throws(() => advance(start(), 'COMPLETE', { output: 'x'.repeat(32001) }), /32001.*32000/);
+  assert.throws(() => model.orchestratorAccept(start(), 'x'.repeat(200001)), /200001.*200000/);
+});
+
+test('accepts escaped JSON over the previous envelope limit and bounds the serialized context', () => {
+  const output = 'A\u0001'.repeat(16000);
+  const initial = start();
+  const raw = result(initial, 'COMPLETE', { output });
+  assert.ok(raw.length > 40000);
+  const task = model.orchestratorAccept(initial, raw);
+  assert.equal(task.artifacts[0].output, output);
+  const prompt = model.orchestratorPrompt(task);
+  const context = JSON.parse(prompt.split('Context (JSON):\n')[1]);
+  assert.ok(prompt.length <= 200000);
+  assert.equal(context.artifacts[0].truncated, true);
+  assert.equal(context.artifacts[0].originalLength, 32000);
+  assert.ok(output.startsWith(context.artifacts[0].output));
+  assert.equal(JSON.parse(model.orchestratorReport(task)).task.artifacts[0].output, output);
 });
