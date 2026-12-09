@@ -36,6 +36,11 @@ function smartTaskDecision(status, state, { now, iterations, maxIterations, sett
     nextState.waitChecks = 0;
   }
   if (status === 'TASK_CONTINUE') return result('send', 'continue');
+  if (status === 'NO_STATUS') {
+    const policy = smartMissingPolicy(settings);
+    if (policy === 'continue') return result('send', 'continue');
+    if (policy === 'pause') return result('pause', 'unknown_status');
+  }
   if (status === 'TASK_WAITING') {
     nextState.waitingSince ??= now;
     const delay =
