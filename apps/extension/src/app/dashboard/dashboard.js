@@ -542,6 +542,14 @@
   });
   $('#save-preset').addEventListener('click', () => presetAction(false));
   $('#delete-preset').addEventListener('click', () => presetAction(true));
+  $('#profile-form').addEventListener(
+    'invalid',
+    (event) => {
+      const details = event.target.closest('details');
+      if (details) details.open = true;
+    },
+    true,
+  );
   $('#profile-form').addEventListener('submit', (event) => {
     event.preventDefault();
     saveProfile();
