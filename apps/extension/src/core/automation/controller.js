@@ -960,9 +960,7 @@
       return true;
     }
     const retry =
-      generation && sameTurn(generation, ctx) && durableSmartRoute(ctx)
-        ? retryControl(ctx)
-        : null;
+      generation && sameTurn(generation, ctx) && durableSmartRoute(ctx) ? retryControl(ctx) : null;
     // A visible confirmation, service limit or explicit cancellation always wins.
     if ((barrier && !retry) || (interrupted.has(ctx.state) && !retry)) {
       if (!(recovery?.retrying && !barrier && ['error', 'failed'].includes(ctx.state)))
@@ -975,8 +973,7 @@
         clock();
       } else {
         if (mode === 'paused') return true;
-        if (now >= recovery.dueAt)
-          stop('Повторная генерация не подтверждена. Проверьте чат.');
+        if (now >= recovery.dueAt) stop('Повторная генерация не подтверждена. Проверьте чат.');
         else schedule(recovery.dueAt);
         return true;
       }
@@ -985,9 +982,7 @@
       ? 'Нет соединения'
       : retry
         ? 'Ошибка генерации'
-        : !ctx.editor &&
-            ctx.state === 'complete' &&
-            (pending || generation || smartStartupPending)
+        : !ctx.editor && ctx.state === 'complete' && (pending || generation || smartStartupPending)
           ? 'Редактор временно недоступен'
           : null;
     if (!signal) {
