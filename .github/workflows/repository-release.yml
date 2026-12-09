@@ -61,7 +61,7 @@ jobs:
       - run: npm run verify
       - name: Check release ZIP size
         run: |
-          (cd dist && zip -q -r "$RUNNER_TEMP/auto-continue.zip" .)
+          (cd dist && zip -9 -X -D -q -r "$RUNNER_TEMP/auto-continue.zip" .)
           node scripts/size-budget.cjs "$RUNNER_TEMP/auto-continue.zip"
       - name: Build comparison version
         if: needs.prepare.outputs.baseline != ''
