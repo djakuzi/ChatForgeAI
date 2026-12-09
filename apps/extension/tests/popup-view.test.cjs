@@ -125,3 +125,25 @@ test('compact checks preserve blocking details and journal filter/copy are bound
   assert.match(f.view.copyText(), /Event 59/);
   assert.doesNotMatch(f.view.copyText(), /Event 58/);
 });
+
+test('shows active smart continuation and completion marker from the run snapshot', () => {
+  const f = setup();
+  f.view.render(
+    status({
+      mode: 'running',
+      phase: 'Генерация',
+      settings: {
+        ...settings,
+        automationMode: 'smart',
+        smartStrategy: 'contextual',
+        smartContinuation: 'Проверяй изменения.',
+        smartCompletedMarker: 'DONE',
+      },
+    }),
+    false,
+    { ...settings, smartCompletedMarker: 'NEW' },
+  );
+  assert.equal(f.get('param-message').textContent, 'Проверяй изменения.');
+  assert.equal(f.get('param-stop').textContent, 'DONE');
+  assert.equal(f.get('param-stop-label').textContent, 'Маркер завершения');
+});
