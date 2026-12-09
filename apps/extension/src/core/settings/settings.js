@@ -247,3 +247,41 @@ function runDuration(status, now = Date.now()) {
     String(seconds % 60).padStart(2, '0')
   );
 }
+
+function validSmartCheckpoint(value) {
+  if (
+    !value ||
+    value.version !== 1 ||
+    typeof value.route !== 'string' ||
+    value.route.length > 500 ||
+    typeof value.turnKey !== 'string' ||
+    !value.turnKey ||
+    value.turnKey.length > 500 ||
+    value.settings?.automationMode !== 'smart' ||
+    validateSettings(value.settings) ||
+    !Number.isSafeInteger(value.startedAt) ||
+    value.startedAt < 0 ||
+    value.startedAt > Date.now() ||
+    !Number.isSafeInteger(value.iterations) ||
+    value.iterations < 1 ||
+    value.iterations > value.settings.maxIterations
+  )
+    return false;
+  const s = value.settings;
+  const expectedDeadline = s.maxRunMinutes ? value.startedAt + s.maxRunMinutes * 60000 : null;
+  if (value.deadlineAt !== expectedDeadline) return false;
+  const state = value.smartState;
+  return Boolean(
+    state &&
+      (state.waitingSince === null ||
+        (Number.isSafeInteger(state.waitingSince) &&
+          state.waitingSince >= value.startedAt &&
+          state.waitingSince <= Date.now())) &&
+      [
+        [state.waitChecks, s.smartWaitChecks],
+        [state.errorRetries, s.smartErrorRetries],
+        [state.clarifications, s.smartClarifications],
+        [value.recoveryChecks, s.smartRecoveryChecks],
+      ].every(([count, limit]) => Number.isSafeInteger(count) && count >= 0 && count <= limit),
+  );
+}
