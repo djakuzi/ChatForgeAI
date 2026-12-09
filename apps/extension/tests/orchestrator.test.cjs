@@ -487,7 +487,8 @@ test('accepts a single JSON code fence and gives actionable parse errors', () =>
 
 test('accepts a 24927-character manager result and forwards the complete specification', () => {
   const marker = '\nFinal acceptance criteria: verify release and deployment.';
-  const output = 'Техническое задание\n' + 'x'.repeat(24927 - marker.length - 'Техническое задание\n'.length) + marker;
+  const heading = 'Техническое задание\n';
+  const output = heading + 'x'.repeat(24927 - marker.length - heading.length) + marker;
   assert.equal(output.length, 24927);
   const task = advance(start(), 'COMPLETE', { output });
   assert.equal(task.agentId, 'planner');
@@ -497,7 +498,9 @@ test('accepts a 24927-character manager result and forwards the complete specifi
   assert.equal(planner.artifacts[0].truncated, false);
   const plan = 'p'.repeat(32000);
   const developerTask = advance(task, 'COMPLETE', { output: plan });
-  const developer = JSON.parse(model.orchestratorPrompt(developerTask).split('Context (JSON):\n')[1]);
+  const developer = JSON.parse(
+    model.orchestratorPrompt(developerTask).split('Context (JSON):\n')[1],
+  );
   assert.equal(developer.artifacts[0].output, output);
   assert.equal(developer.artifacts[1].output, plan);
   assert.throws(() => advance(start(), 'COMPLETE', { output: 'x'.repeat(32001) }), /32001.*32000/);
