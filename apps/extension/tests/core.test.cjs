@@ -2,7 +2,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
 const fs = require('node:fs');
-const shared = fs.readFileSync('src/core/settings/settings.js', 'utf8');
+const shared = fs.readFileSync('dist/settings.js', 'utf8');
 const content = fs.readFileSync('dist/content.js', 'utf8');
 
 test('settings validation and last non-empty line matching', () => {
