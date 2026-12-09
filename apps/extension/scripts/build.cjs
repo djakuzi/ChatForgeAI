@@ -20,6 +20,10 @@ function write(file, content) {
     if (result.error) throw Error(file + ': ' + result.error.message);
     content = result.code + '\n';
   }
+  if (file.endsWith('.css')) {
+    // Drop standalone source comments; preserve tokens, strings and declaration whitespace.
+    content = content.replace(/^[ \t]*\/\*[^\r\n]*?\*\/[ \t]*$/gm, '');
+  }
   fs.writeFileSync(dest, content);
 }
 fs.rmSync(out, { recursive: true, force: true });
