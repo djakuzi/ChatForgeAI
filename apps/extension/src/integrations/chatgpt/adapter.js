@@ -120,8 +120,8 @@ function createChatGptAdapter({ localThreads, getCreation }) {
       .filter(Boolean)
       .join('\n');
   }
-  function readSmartTaskStatus(turn, response) {
-    const marker = parseSmartTaskStatus(response);
+  function readSmartTaskStatus(turn, response, settings) {
+    const marker = parseSmartTaskStatus(response, settings);
     if (!marker) return null;
     const body = all(turn, S.body)
       .filter((node) => node.innerText.trim())
@@ -132,7 +132,7 @@ function createChatGptAdapter({ localThreads, getCreation }) {
     // never a status from a code block, quote, list or table.
     if (
       !paragraph ||
-      paragraph.innerText.trim() !== marker ||
+      paragraph.innerText.trim() !== smartMarker(marker, settings) ||
       paragraph.children.length ||
       paragraph.closest('pre, code, blockquote, li, ul, ol, table, [role="listitem"]')
     )
