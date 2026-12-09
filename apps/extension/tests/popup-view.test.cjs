@@ -153,7 +153,12 @@ test('shows technical recovery cause rather than generic generation status', () 
   f.view.render(
     status({
       mode: 'running',
-      technicalRecovery: { reason: 'Нет соединения', check: 2, limit: 3, dueAt: Date.now() + 10000 },
+      technicalRecovery: {
+        reason: 'Нет соединения',
+        check: 2,
+        limit: 3,
+        dueAt: Date.now() + 10000,
+      },
     }),
     false,
     settings,
