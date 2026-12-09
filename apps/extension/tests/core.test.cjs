@@ -1226,3 +1226,53 @@ test('Smart Task waits for checkpoint invalidation before retrying a failed turn
   assert.equal(f.retryClicks, 1);
   await f.message('STOP');
 });
+
+test('Smart Task disabled ordinary markers use the marker-free policy', async () => {
+  const f = fixture();
+  await f.message('START', {
+    automationMode: 'smart',
+    delay: 0,
+    smartDisabledMarkers: ['TASK_CONTINUE', 'TASK_COMPLETED', 'TASK_WAITING', 'TASK_ERROR'],
+  });
+  await settleSmart(f);
+  for (const marker of ['TASK_CONTINUE', 'TASK_COMPLETED', 'TASK_WAITING', 'TASK_ERROR']) {
+    const status = await smartResponse(f, 'Следующий результат\n' + marker);
+    assert.equal(status.mode, 'running');
+    assert.equal(f.sent.at(-1), 'Дальше');
+  }
+  assert.equal(f.clicks, 5);
+  await f.message('STOP');
+});
+
+test('Smart Task disabled human-input and blocked statuses still pause safely', async () => {
+  for (const marker of ['TASK_CONFIRMATION', 'TASK_NEEDS_INPUT', 'TASK_BLOCKED']) {
+    const f = fixture();
+    await f.message('START', {
+      automationMode: 'smart',
+      delay: 0,
+      smartDisabledMarkers: [marker],
+    });
+    await settleSmart(f);
+    const status = await smartResponse(f, 'Требуется вмешательство\n' + marker);
+    assert.equal(status.mode, 'paused');
+    assert.match(status.reason, /вмешательства/);
+    assert.equal(f.clicks, 1);
+    await f.message('STOP');
+  }
+});
+
+test('Smart Task disabled completion follows explicit pause policy', async () => {
+  const f = fixture();
+  await f.message('START', {
+    automationMode: 'smart',
+    delay: 0,
+    smartDisabledMarkers: ['TASK_COMPLETED'],
+    smartMissingStatus: 'pause',
+    smartCompletedMarker: 'DONE',
+  });
+  await settleSmart(f);
+  const status = await smartResponse(f, 'Готово\nDONE');
+  assert.equal(status.mode, 'paused');
+  assert.equal(f.clicks, 1);
+  await f.message('STOP');
+});
