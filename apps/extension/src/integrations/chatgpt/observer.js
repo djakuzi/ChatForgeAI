@@ -40,6 +40,8 @@ function observeChatGptPage({
     },
     options,
   );
+  window.addEventListener('online', refresh, options);
+  window.addEventListener('offline', refresh, options);
   window.addEventListener('popstate', refresh, options);
   window.navigation?.addEventListener('currententrychange', refresh, options);
   window.addEventListener('pagehide', pageHide, options);

@@ -81,6 +81,7 @@ test('Smart Task durable journal survives worker restart and forbids replay of a
     set: async (value) => Object.assign(data, structuredClone(value)),
   });
   let listeners;
+  let defaults;
   function boot() {
     listeners = [];
     const chrome = {
@@ -88,10 +89,14 @@ test('Smart Task durable journal survives worker restart and forbids replay of a
       runtime: { onMessage: { addListener: (fn) => listeners.push(fn) } },
       tabs: { onRemoved: { addListener() {} } },
     };
-    const source = ['src/core/sessions/model.js', 'src/platform/chrome/background.js']
+    const source = [
+      'src/core/settings/settings.js',
+      'src/core/sessions/model.js',
+      'src/platform/chrome/background.js',
+    ]
       .map((file) => fs.readFileSync(file, 'utf8'))
       .join('\n');
-    vm.runInNewContext(source, { chrome, URL });
+    defaults = vm.runInNewContext(source + '\nDEFAULTS', { chrome, URL });
   }
   const sender = { tab: { id: 1, url: 'https://chatgpt.com/c/abc' }, frameId: 0 };
   const call = (type, extra = {}, from = sender) =>
@@ -135,4 +140,54 @@ test('Smart Task durable journal survives worker restart and forbids replay of a
     'state',
     'turnKey',
   ]);
+
+  const third = { attemptId: 'attempt-3', turnKey: 'turn-3' };
+  const startedAt = Date.now() - 1000;
+  const checkpoint = {
+    version: 1,
+    route: '/c/abc',
+    turnKey: 'turn-4',
+    settings: { ...defaults, automationMode: 'smart', maxRunMinutes: 5 },
+    startedAt,
+    deadlineAt: startedAt + 300000,
+    iterations: 3,
+    recoveryChecks: 1,
+    smartState: { waitingSince: null, waitChecks: 0, errorRetries: 1, clarifications: 0 },
+    response: 'Must not be stored',
+  };
+  assert.equal((await call('SMART_ATTEMPT_RESERVE', third)).ok, true);
+  assert.equal((await call('SMART_ATTEMPT_CONFIRM', { ...third, checkpoint })).ok, true);
+  assert.equal(local.smartAttempts['chat:abc'].checkpoint.iterations, 3);
+  assert.equal(local.smartAttempts['chat:abc'].checkpoint.response, undefined);
+  // Simulate browser restart (volatile leases gone, local journal retained).
+  delete session.locks;
+  boot();
+  const claim = { expectedAttemptId: third.attemptId, turnKey: 'turn-4' };
+  assert.equal((await call('SMART_CHECKPOINT_TAKE', claim)).ok, false);
+  assert.equal((await call('LOCK_ACQUIRE')).ok, true);
+  assert.equal((await call('SMART_CHECKPOINT_TAKE', { ...claim, turnKey: 'wrong' })).ok, false);
+  const restored = await call('SMART_CHECKPOINT_TAKE', claim);
+  assert.equal(restored.ok, true);
+  assert.equal(restored.checkpoint.smartState.errorRetries, 1);
+  assert.equal(restored.checkpoint.deadlineAt, checkpoint.deadlineAt);
+  assert.equal(local.smartAttempts['chat:abc'].checkpoint, undefined);
+  assert.equal((await call('SMART_CHECKPOINT_TAKE', claim)).ok, false);
+  assert.equal((await call('SMART_ATTEMPT_RESERVE', third)).ok, false);
+
+  const fourth = { attemptId: 'attempt-4', turnKey: 'turn-4' };
+  assert.equal((await call('SMART_ATTEMPT_RESERVE', fourth)).ok, true);
+  assert.equal(
+    (
+      await call('SMART_ATTEMPT_CONFIRM', {
+        ...fourth,
+        checkpoint: { ...checkpoint, turnKey: 'turn-5', iterations: 4 },
+      })
+    ).ok,
+    true,
+  );
+  assert.equal(
+    (await call('SMART_CHECKPOINT_CLEAR', { expectedAttemptId: fourth.attemptId })).ok,
+    true,
+  );
+  assert.equal(local.smartAttempts['chat:abc'].checkpoint, undefined);
 });

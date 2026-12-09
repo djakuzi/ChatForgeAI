@@ -343,3 +343,43 @@
 .field [aria-invalid='true'] {
   border-color: var(--error);
 }
+
+.settings-nav-label {
+  padding: 8px 8px 3px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+.settings-content {
+  min-height: calc(100vh - 84px);
+}
+#settings {
+  display: flex;
+  flex-direction: column;
+  min-height: min(440px, 60vh);
+}
+.settings-section[hidden],
+.advanced[hidden] {
+  display: none;
+}
+.settings-footer {
+  margin-top: auto;
+}
+@media (max-width: 900px) {
+  .settings-nav-label {
+    flex-basis: 100%;
+  }
+  #settings {
+    padding-bottom: 140px;
+  }
+  #settings:has(#notice:not(:empty)) {
+    padding-bottom: max(140px, 40dvh);
+  }
+  .settings-footer {
+    position: fixed;
+    inset-inline: 0;
+    max-height: 40dvh;
+    overflow-y: auto;
+    padding-inline: 16px;
+  }
+}

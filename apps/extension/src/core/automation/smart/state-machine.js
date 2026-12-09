@@ -10,12 +10,22 @@ var SMART_TASK_LIMITS = Object.freeze({
 });
 
 function smartTaskInitialState() {
-  return { waitingSince: null, waitChecks: 0, errorRetries: 0, clarifications: 0 };
+  return {
+    waitingSince: null,
+    waitChecks: 0,
+    errorRetries: 0,
+    clarifications: 0,
+    responseHistory: [],
+  };
 }
 
 // Evaluate once for a new stable response. The caller commits nextState only
 // after the planned action is accepted; a timer/DOM mutation is not a new turn.
-function smartTaskDecision(status, state, { now, iterations, maxIterations, settings = {} }) {
+function smartTaskDecision(
+  status,
+  state,
+  { now, iterations, maxIterations, settings = {}, response },
+) {
   const limits = {
     maxWaitMs: (settings.smartWaitMinutes ?? 10) * 60000,
     maxWaitChecks: settings.smartWaitChecks ?? SMART_TASK_LIMITS.maxWaitChecks,
@@ -35,7 +45,29 @@ function smartTaskDecision(status, state, { now, iterations, maxIterations, sett
     nextState.waitingSince = null;
     nextState.waitChecks = 0;
   }
-  if (status === 'TASK_CONTINUE') return result('send', 'continue');
+  if (
+    status === 'TASK_CONTINUE' ||
+    (status === 'NO_STATUS' && smartMissingPolicy(settings) === 'continue')
+  ) {
+    if (typeof response === 'string' && response.trim()) {
+      const normalized = response.trim().replace(/\s+/g, ' ');
+      let hash = 2166136261;
+      for (let i = 0; i < normalized.length; i++)
+        hash = Math.imul(hash ^ normalized.charCodeAt(i), 16777619);
+      const history = [...(state.responseHistory || []).slice(-5), hash >>> 0];
+      nextState.responseHistory = history;
+      const last = history.slice(-3);
+      if (
+        (last.length === 3 && last.every((value) => value === last[0])) ||
+        (history.length === 6 && history.slice(2).every((value, i) => value === history[i]))
+      )
+        return result('pause', 'response_loop');
+    }
+    return result('send', 'continue');
+  }
+  nextState.responseHistory = [];
+  if (status === 'NO_STATUS' && smartMissingPolicy(settings) === 'pause')
+    return result('pause', 'unknown_status');
   if (status === 'TASK_WAITING') {
     nextState.waitingSince ??= now;
     const delay =

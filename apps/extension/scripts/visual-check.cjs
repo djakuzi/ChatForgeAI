@@ -65,7 +65,7 @@ const dashboardFixture = [
   'const fixture = {tabs,sessions,queue:[{id:5}],profiles:{},presets:{},history:[],settings:DEFAULTS,config:{limit:3,stagger:2000}};',
   "const empty = new URLSearchParams(location.search).get('state') === 'empty'; if(empty) Object.assign(fixture,{tabs:[],sessions:{},queue:[]});",
   'const event = {addListener() {}};',
-  "globalThis.managerCalls=[]; Object.assign(chrome,{runtime:{sendMessage:async m=>{managerCalls.push(m);return m.action==='LIST'?fixture:{ok:true}}},permissions:{contains:async()=>true,onAdded:event,onRemoved:event},storage:{onChanged:event},tabs:{onCreated:event,onRemoved:event,onUpdated:event}});",
+  "globalThis.managerCalls=[]; Object.assign(chrome,{runtime:{sendMessage:async m=>{managerCalls.push(m);return m.action==='LIST'?fixture:{ok:true}}},permissions:{contains:async()=>true,onAdded:event,onRemoved:event},storage:{onChanged:{addListener(fn){globalThis.managerStorageChanged=fn;}}},tabs:{onCreated:event,onRemoved:event,onUpdated:event}});",
   "window.addEventListener('load', async()=>{while(empty ? document.querySelector('#parallel-limit').value !== '3' : !document.querySelector('.chat-card')) await new Promise(r=>setTimeout(r,10));document.documentElement.dataset.previewReady='true';});",
 ].join('\n');
 
@@ -179,7 +179,7 @@ async function capture(client, folder, prefix, page, state, theme, width, height
     () =>
       evaluate(
         client,
-        'location.href === ' +
+        "location.href.split('#')[0] === " +
           JSON.stringify(url.href) +
           " && document.documentElement?.dataset.previewReady === 'true'",
       ),
@@ -322,6 +322,33 @@ async function capture(client, folder, prefix, page, state, theme, width, height
       'manual review complete',
     );
     assert.equal(await evaluate(client, "smartPopup.calls.filter(m=>m.type==='START').length"), 0);
+    await evaluate(client, "document.querySelector('#edit-settings').click()");
+    assert.equal(
+      await evaluate(
+        client,
+        "!document.querySelector('#quick-settings').hidden && document.querySelector('#start').disabled && !document.querySelector('#quick-smart').hidden",
+      ),
+      true,
+    );
+    await evaluate(
+      client,
+      "document.querySelector('#quick-stop').value='TASK_BLOCKED'; document.querySelector('#quick-settings').requestSubmit()",
+    );
+    assert.equal(
+      await evaluate(client, "document.querySelector('#quick-error').textContent.length > 0"),
+      true,
+    );
+    await evaluate(
+      client,
+      "document.querySelector('#quick-stop').value='DONE'; document.querySelector('#quick-message').value='Ещё'; document.querySelector('#quick-delay').value='2.5'; document.querySelector('#quick-limit').value='40'; document.querySelector('#quick-time').value='90'; document.querySelector('#quick-recovery').checked=false; document.querySelector('#quick-startup').checked=false; document.querySelector('#quick-settings').requestSubmit()",
+    );
+    assert.equal(
+      await evaluate(
+        client,
+        "document.querySelector('#quick-settings').hidden && document.querySelector('#param-message').textContent==='Ещё' && document.querySelector('#param-stop').textContent==='DONE' && document.querySelector('#settings-source').textContent==='На один запуск'",
+      ),
+      true,
+    );
     await evaluate(client, "document.querySelector('#start').click()");
     await until(
       () => evaluate(client, "document.querySelector('#phase').textContent==='Ожидание события'"),
@@ -330,7 +357,7 @@ async function capture(client, folder, prefix, page, state, theme, width, height
     assert.equal(
       await evaluate(
         client,
-        "document.querySelector('#run-mode').disabled && document.querySelector('#run-mode').value==='smart' && document.querySelector('#reason').textContent.includes('1 из 5') && smartPopup.calls.some(m=>m.type==='START'&&m.settings.automationMode==='smart'&&m.expectedRoute==='/c/test') && smartPopup.stored.settings.automationMode==='classic'",
+        "document.querySelector('#run-mode').disabled && document.querySelector('#run-mode').value==='smart' && document.querySelector('#reason').textContent.includes('1 из 5') && smartPopup.calls.some(m=>m.type==='START'&&m.settings.automationMode==='smart'&&m.settings.message==='Ещё'&&m.settings.smartCompletedMarker==='DONE'&&m.settings.delay===2500&&m.settings.maxIterations===40&&m.settings.maxRunMinutes===90&&!m.settings.smartRecoveryEnabled&&!m.settings.smartStartEnabled&&m.expectedRoute==='/c/test') && smartPopup.stored.settings.automationMode==='classic' && smartPopup.stored.settings.message==='Дальше' && document.querySelector('#edit-settings').disabled",
       ),
       true,
     );
@@ -344,6 +371,13 @@ async function capture(client, folder, prefix, page, state, theme, width, height
       "smartPopup.status={...smartPopup.status,route:'/c/another',mode:'stopped',smartWaiting:null,settings:DEFAULTS};update()",
     );
     assert.equal(await evaluate(client, "document.querySelector('#run-mode').value"), 'classic');
+    assert.equal(
+      await evaluate(
+        client,
+        "document.querySelector('#param-message').textContent==='Дальше' && document.querySelector('#settings-source').textContent==='Общие'",
+      ),
+      true,
+    );
   }
   if (
     page === 'popup' &&
@@ -405,15 +439,22 @@ async function capture(client, folder, prefix, page, state, theme, width, height
       ),
       'Настройки',
     );
+    assert.equal(
+      await evaluate(
+        client,
+        "document.querySelector('.settings-section:not([hidden])').getAttribute('aria-labelledby')==='continuation-title' && document.querySelectorAll('.settings-section:not([hidden])').length===1",
+      ),
+      true,
+    );
     await evaluate(
       client,
-      'document.querySelector(\'.settings-nav a[href="#diagnostics-title"]\').click()',
+      "document.querySelector('#message').value='Unsaved message'; document.querySelector('.settings-nav a[href=\"#diagnostics-title\"]').click()",
     );
     await until(
       () =>
         evaluate(
           client,
-          "document.querySelector('.advanced').open && document.querySelector('.settings-nav [aria-current=location]').hash === '#diagnostics-title'",
+          "document.querySelector('.advanced').open && !document.querySelector('.advanced').hidden && document.querySelectorAll('.settings-section:not([hidden])').length===0 && document.querySelector('.settings-nav [aria-current=location]').hash === '#diagnostics-title'",
         ),
       'settings subsection navigation',
     );
@@ -421,6 +462,14 @@ async function capture(client, folder, prefix, page, state, theme, width, height
       client,
       'document.querySelector(\'.settings-nav a[href="#appearance-title"]\').click()',
     );
+    assert.equal(
+      await evaluate(
+        client,
+        "document.querySelector('#message').value==='Unsaved message' && document.querySelector('.settings-section:not([hidden])').getAttribute('aria-labelledby')==='appearance-title'",
+      ),
+      true,
+    );
+    await evaluate(client, "document.querySelector('#message').value='Дальше'");
     await verifyThemeControls(client, theme);
     if (prefix === 'after') await verifySmartSettings(client);
   }
@@ -443,6 +492,39 @@ async function capture(client, folder, prefix, page, state, theme, width, height
     assert.equal(await evaluate(client, "document.querySelector('.ui-notice').hidden"), true);
   }
   if (page === 'dashboard' && state === 'ready') {
+    if (prefix === 'after') {
+      assert.equal(
+        await evaluate(client, "document.querySelector('#history-total').textContent"),
+        '0',
+      );
+      await evaluate(
+        client,
+        "globalThis.historyFixture=[{route:'/c/chat-0',stopCode:'completed',stateCode:'completed',reason:'Задача завершена',iterations:3,startedAt:1000,endedAt:4000},{route:'/c/chat-1',stopCode:'time_limit',iterations:2,endedAt:5000}]; managerStorageChanged({chatHistory:{oldValue:[],newValue:historyFixture}},'local')",
+      );
+      assert.equal(
+        await evaluate(
+          client,
+          "document.querySelector('#history-total').textContent==='2' && document.querySelector('#history-completed').textContent==='1' && document.querySelector('#history-limit').textContent==='1' && document.querySelector('#history-summary').textContent.includes('Подтверждённых отправок: 5') && document.querySelector('#run-notice').textContent==='Задача завершена' && document.querySelector('.notice-count').textContent==='1'",
+        ),
+        true,
+      );
+      await evaluate(
+        client,
+        "managerStorageChanged({chatHistory:{oldValue:historyFixture,newValue:historyFixture}},'local')",
+      );
+      assert.equal(
+        await evaluate(client, "document.querySelector('.notice-count').textContent"),
+        '1',
+      );
+      await evaluate(
+        client,
+        "managerStorageChanged({chatHistory:{oldValue:historyFixture,newValue:[]}},'local'); document.querySelector('#run-notice').closest('.ui-notice').querySelector('button').click()",
+      );
+      assert.equal(
+        await evaluate(client, "document.querySelector('#history-total').textContent"),
+        '0',
+      );
+    }
     if (prefix === 'after' && width >= 1180) {
       const actionRows = await evaluate(
         client,
@@ -532,7 +614,7 @@ async function capture(client, folder, prefix, page, state, theme, width, height
     if (prefix === 'after') {
       await evaluate(
         client,
-        "document.querySelector('#chat-mode').value='smart'; document.querySelector('#chat-mode').dispatchEvent(new Event('change')); document.querySelector('#chat-guidance').value='Individual guidance'; document.querySelector('#chat-wait-initial').value='8'",
+        "document.querySelector('#chat-mode').value='smart'; document.querySelector('#chat-mode').dispatchEvent(new Event('change')); document.querySelector('#chat-guidance').value='Individual guidance'; document.querySelector('#chat-wait-initial').value='8'; document.querySelector('#smartCompletedMarker').value='DONE'; document.querySelector('#smartContinuePrompt').value='Continue {{completed}}'; document.querySelector('#smartStrategy').value='contextual'",
       );
       assert.equal(
         await evaluate(client, "!document.querySelector('#chat-smart-fields').hidden"),
@@ -552,7 +634,7 @@ async function capture(client, folder, prefix, page, state, theme, width, height
       assert.equal(
         await evaluate(
           client,
-          "managerCalls.some(m=>m.action==='PROFILE'&&m.settings.automationMode==='smart'&&m.settings.smartGuidance==='Individual guidance'&&m.settings.smartWaitInitial===8)",
+          "managerCalls.some(m=>m.action==='PROFILE'&&m.settings.automationMode==='smart'&&m.settings.smartGuidance==='Individual guidance'&&m.settings.smartWaitInitial===8&&m.settings.smartCompletedMarker==='DONE'&&m.settings.smartStrategy==='contextual'&&m.settings.smartContinuePrompt==='Continue {{completed}}')",
         ),
         true,
       );
@@ -563,26 +645,62 @@ async function capture(client, folder, prefix, page, state, theme, width, height
 async function verifySmartSettings(client) {
   await evaluate(
     client,
-    "document.querySelector('#automationMode').value='smart'; document.querySelector('#smartGuidance').value='Custom guidance'; document.querySelector('#smartWaitInitial').value='8'; document.querySelector('#smartWaitMax').value='30'; document.querySelector('#settings').requestSubmit()",
+    "document.querySelector('#automationMode').value='smart'; document.querySelector('#smartGuidance').value='Custom guidance'; document.querySelector('#smartWaitInitial').value='8'; document.querySelector('#smartWaitMax').value='30'; document.querySelector('#smartCompletedMarker').value='DONE'; document.querySelector('#smartStrategy').value='contextual'; document.querySelector('#smartContinuePrompt').value='Continue {{completed}}'; document.querySelector('#maxRunMinutes').value='90'; document.querySelector('#smartStartTemplate').value='Моя инструкция. '+document.querySelector('#smartStartTemplate').value; document.querySelector('#smartStartTemplate').dispatchEvent(new Event('input',{bubbles:true})); document.querySelector('#settings').requestSubmit()",
   );
   await until(
     () =>
       evaluate(
         client,
-        "globalThis.previewSaved?.automationMode==='smart' && previewSaved.smartGuidance==='Custom guidance' && previewSaved.smartWaitInitial===8 && previewSaved.smartWaitMax===30",
+        "globalThis.previewSaved?.automationMode==='smart' && previewSaved.smartGuidance==='Custom guidance' && previewSaved.smartWaitInitial===8 && previewSaved.smartWaitMax===30 && previewSaved.smartCompletedMarker==='DONE' && previewSaved.smartStrategy==='contextual' && previewSaved.smartContinuePrompt==='Continue {{completed}}' && previewSaved.maxRunMinutes===90",
       ),
     'saved Smart Task settings',
+  );
+  assert.equal(
+    await evaluate(
+      client,
+      "document.querySelector('#smart-start-preview').value.startsWith('Моя инструкция.') && document.querySelector('#smart-start-preview').value.includes('DONE —') && !document.querySelector('#smart-start-preview').value.includes('{{')",
+    ),
+    true,
   );
   await evaluate(
     client,
     "document.querySelector('#smartWaitInitial').value='60'; document.querySelector('#settings').requestSubmit()",
   );
   assert.equal(await evaluate(client, 'globalThis.previewSaved.smartWaitInitial'), 8);
+  assert.equal(
+    await evaluate(
+      client,
+      "document.querySelector('.settings-section:not([hidden])').getAttribute('aria-labelledby')==='smart-title'",
+    ),
+    true,
+  );
+  await evaluate(
+    client,
+    "document.querySelector('#smartWaitInitial').value='8'; document.querySelector('#smartCompletedMarker').value='TASK_BLOCKED'; document.querySelector('#settings').requestSubmit()",
+  );
+  assert.equal(
+    await evaluate(
+      client,
+      "document.querySelector('.settings-section:not([hidden])').getAttribute('aria-labelledby')==='markers-title' && previewSaved.smartCompletedMarker==='DONE'",
+    ),
+    true,
+  );
+  await evaluate(
+    client,
+    "document.querySelector('#smartCompletedMarker').value='DONE'; document.querySelector('#message').value=''; document.querySelector('#settings').requestSubmit()",
+  );
+  assert.equal(
+    await evaluate(
+      client,
+      "document.querySelector('.settings-section:not([hidden])').getAttribute('aria-labelledby')==='continuation-title' && document.activeElement.id==='message'",
+    ),
+    true,
+  );
   await evaluate(client, "document.querySelector('#reset').click()");
   assert.equal(
     await evaluate(
       client,
-      "document.querySelector('#automationMode').value==='classic' && document.querySelector('#smartWaitInitial').value==='15'",
+      "document.querySelector('#automationMode').value==='classic' && document.querySelector('#smartWaitInitial').value==='15' && document.querySelector('#maxRunMinutes').value==='0'",
     ),
     true,
   );

@@ -62,7 +62,10 @@
     return chrome.tabs.sendMessage(id, { type, ...extra });
   }
   async function connect(id) {
-    await chrome.scripting.executeScript({ target: { tabId: id }, files: ['content.js'] });
+    await chrome.scripting.executeScript({
+      target: { tabId: id },
+      files: ['settings.js', 'content.js'],
+    });
   }
   function summary(status) {
     return {
@@ -70,6 +73,13 @@
         ? status.mode
         : 'stopped',
       phase: String(status.phase || '').slice(0, 160),
+      stateCode: Object.hasOwn(RUN_STATE_LABELS, status.stateCode) ? status.stateCode : null,
+      stopCode: typeof status.stopCode === 'string' ? status.stopCode.slice(0, 40) : null,
+      startedAt: Number.isFinite(status.startedAt) ? status.startedAt : null,
+      endedAt: Number.isFinite(status.endedAt) ? status.endedAt : null,
+      deadlineAt: Number.isFinite(status.deadlineAt) ? status.deadlineAt : null,
+      nextActionAt: Number.isFinite(status.nextActionAt) ? status.nextActionAt : null,
+      recoveryChecks: Number(status.recoveryChecks) || 0,
       reason: status.reason ? String(status.reason).slice(0, 300) : null,
       route: String(status.route || '').slice(0, 500),
       iterations: Number(status.iterations) || 0,
@@ -81,6 +91,16 @@
               dueAt: Number(status.smartWaiting.dueAt) || 0,
               check: Number(status.smartWaiting.check) || 0,
               limit: Number(status.smartWaiting.limit) || 0,
+            },
+          }
+        : {}),
+      ...(status.mode === 'running' && status.technicalRecovery
+        ? {
+            technicalRecovery: {
+              reason: String(status.technicalRecovery.reason || '').slice(0, 100),
+              dueAt: Number(status.technicalRecovery.dueAt) || 0,
+              check: Number(status.technicalRecovery.check) || 0,
+              limit: Number(status.technicalRecovery.limit) || 0,
             },
           }
         : {}),
@@ -108,7 +128,7 @@
       return false;
     if (previous && activeMode(previous.mode) && next.mode === 'stopped') {
       const { history } = await preferences();
-      history.unshift({ ...next, route: previous.route, endedAt: Date.now() });
+      history.unshift({ ...next, route: previous.route, endedAt: next.endedAt ?? Date.now() });
       await chrome.storage.local.set({ chatHistory: history.slice(0, 50) });
     }
     const previousKey = sessionKey(previous?.route, id);
@@ -188,6 +208,9 @@
         route: item.route,
         reason: error.message,
         phase: 'Проверьте чат',
+        stateCode: 'attention',
+        stopCode: 'start_unconfirmed',
+        endedAt: Date.now(),
         attemptUncertain: true,
       });
     }
@@ -234,6 +257,10 @@
           await record(state, id, {
             ...state.sessions[id],
             mode: 'stopped',
+            stateCode: 'attention',
+            stopCode: 'controller_lost',
+            endedAt: Date.now(),
+            nextActionAt: null,
             reason: 'Контроллер больше недоступен. Запустите вручную.',
           });
         } else {
@@ -243,7 +270,12 @@
     }
     await save(state);
     await arm(state);
-    return { ...prefs, tabs: available, ...state };
+    return {
+      ...prefs,
+      history: (await chrome.storage.local.get('chatHistory')).chatHistory || [],
+      tabs: available,
+      ...state,
+    };
   }
   async function command(message) {
     const state = await load();
@@ -420,6 +452,10 @@
         await record(state, id, {
           ...state.sessions[id],
           mode: 'stopped',
+          stateCode: 'stopped',
+          stopCode: 'page_closed',
+          endedAt: Date.now(),
+          nextActionAt: null,
           reason: 'Вкладка закрыта или перезагружена.',
         });
       }

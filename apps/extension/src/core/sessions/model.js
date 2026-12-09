@@ -40,3 +40,46 @@ function queueCandidate(queue, sessions, limit) {
   if (Object.values(sessions).filter((item) => activeMode(item.mode)).length >= limit) return null;
   return queue[0] || null;
 }
+
+function runOutcome(item) {
+  if (item.attemptUncertain) return 'attention';
+  if (item.stopCode === 'completed' || item.stateCode === 'completed') return 'completed';
+  if (item.stateCode === 'limit' || ['time_limit', 'iteration_limit'].includes(item.stopCode))
+    return 'limit';
+  if (['attention', 'error'].includes(item.stateCode)) return 'attention';
+  if (
+    !item.stopCode &&
+    !item.stateCode &&
+    /стоп-слово|Smart Task: задача завершена/i.test(item.reason || '')
+  )
+    return 'completed';
+  return 'other';
+}
+
+function historyStats(history) {
+  const stats = {
+    total: history.length,
+    completed: 0,
+    limit: 0,
+    attention: 0,
+    other: 0,
+    iterations: 0,
+    duration: 0,
+    timed: 0,
+    recoveryChecks: 0,
+  };
+  for (const item of history) {
+    stats[runOutcome(item)]++;
+    stats.iterations += Math.max(0, Number(item.iterations) || 0);
+    stats.recoveryChecks += Math.max(0, Number(item.recoveryChecks) || 0);
+    if (
+      Number.isFinite(item.startedAt) &&
+      Number.isFinite(item.endedAt) &&
+      item.endedAt >= item.startedAt
+    ) {
+      stats.duration += item.endedAt - item.startedAt;
+      stats.timed++;
+    }
+  }
+  return stats;
+}

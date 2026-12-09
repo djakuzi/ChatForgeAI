@@ -1,12 +1,25 @@
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
+const { minify } = require('uglify-js');
 const root = path.resolve(__dirname, '..');
 const out = path.join(root, 'dist');
 const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
 function write(file, content) {
   const dest = path.join(out, file);
   fs.mkdirSync(path.dirname(dest), { recursive: true });
+  if (file.endsWith('.js')) {
+    // Classic scripts share top-level bindings; never rename or drop them.
+    const result = minify(content, {
+      module: false,
+      toplevel: false,
+      compress: { passes: 2 },
+      mangle: { toplevel: false, properties: false },
+      output: { comments: /^!/ },
+    });
+    if (result.error) throw Error(file + ': ' + result.error.message);
+    content = result.code + '\n';
+  }
   fs.writeFileSync(dest, content);
 }
 fs.rmSync(out, { recursive: true, force: true });
@@ -14,13 +27,11 @@ write('manifest.json', read('manifest.json'));
 write(
   'content.js',
   [
-    'src/core/settings/settings.js',
     'src/integrations/chatgpt/adapter.js',
     'src/integrations/chatgpt/composer.js',
     'src/integrations/chatgpt/observer.js',
     'src/core/automation/turn.js',
     'src/core/automation/policy.js',
-    'src/core/automation/smart/prompts.js',
     'src/core/automation/smart/protocol.js',
     'src/core/automation/smart/state-machine.js',
     'src/core/automation/controller.js',
@@ -31,13 +42,11 @@ write(
 write(
   'background.js',
   [
-    'src/core/settings/settings.js',
-    'src/core/sessions/model.js',
-    'src/platform/chrome/background.js',
-    'src/platform/chrome/sessions.js',
-  ]
-    .map(read)
-    .join('\n'),
+    "'use strict';",
+    "importScripts('settings.js', 'session-model.js');",
+    read('src/platform/chrome/background.js'),
+    read('src/platform/chrome/sessions.js'),
+  ].join('\n'),
 );
 for (const view of ['popup', 'options', 'dashboard', 'orchestrator']) {
   write(`${view}.html`, read(`src/app/${view}/${view}.html`).replace('shared.js', 'settings.js'));
@@ -53,7 +62,10 @@ write(
 );
 write('theme.js', read('src/app/theme.js'));
 write('view.js', read('src/app/popup/view.js'));
-write('settings.js', read('src/core/settings/settings.js'));
+write(
+  'settings.js',
+  ['src/core/settings/settings.js', 'src/core/automation/smart/prompts.js'].map(read).join('\n'),
+);
 write(
   'ui.css',
   ['tokens', 'base', 'controls', 'popup', 'options', 'dashboard', 'orchestrator']

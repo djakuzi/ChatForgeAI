@@ -25,11 +25,17 @@
             <a href="options.html" aria-current="page"
               ><span class="ui-icon icon-settings" aria-hidden="true"></span> Настройки</a
             >
-            <div class="settings-nav" role="group" aria-label="Подразделы настроек">
-              <a href="#appearance-title" aria-current="location">Внешний вид</a>
-              <a href="#smart-title">Автономная работа</a>
-              <a href="#continuation-title">Продолжение</a>
-              <a href="#stop-title">Завершение</a>
+            <div class="settings-nav" aria-label="Подразделы настроек">
+              <div class="settings-nav-label">Автоматизация чатов</div>
+              <a href="#continuation-title" aria-current="location">Основные параметры</a>
+              <a href="#smart-title">Smart Task</a>
+              <a href="#markers-title">Маркеры</a>
+              <a href="#prompts-title">Промпты</a>
+              <a href="#recovery-title">Восстановление</a>
+              <a href="#limits-title">Лимиты</a>
+              <a href="#stop-title">Завершение Classic</a>
+              <div class="settings-nav-label">Приложение</div>
+              <a href="#appearance-title">Внешний вид</a>
               <a href="#diagnostics-title">Диагностика</a>
             </div>
           </div>
@@ -79,20 +85,10 @@
           </section>
           <section class="settings-section" aria-labelledby="smart-title">
             <div class="section-intro">
-              <h2 id="smart-title">Автономная работа</h2>
+              <h2 id="smart-title">Smart Task</h2>
               <p>Режим одиночных чатов. Настройки AI Orchestrator не затрагиваются.</p>
             </div>
             <div class="section-fields">
-              <div class="field">
-                <label for="automationMode">Режим по умолчанию</label>
-                <select id="automationMode" name="automationMode">
-                  <option value="classic">Классический</option>
-                  <option value="smart">Автономный · Smart Task</option>
-                </select>
-                <p class="field-help">
-                  В автономном режиме стартовые инструкции отправляются после готового ответа.
-                </p>
-              </div>
               <div class="field">
                 <label for="smartGuidance">Дополнительные инструкции</label>
                 <textarea
@@ -103,7 +99,7 @@
                   aria-describedby="smartGuidance-help smartGuidance-error"
                 ></textarea>
                 <p class="field-help" id="smartGuidance-help">
-                  Добавляются к обязательным правилам Smart Task. Можно оставить пустыми.
+                  Добавляются к стартовому шаблону. Можно оставить пустыми.
                 </p>
                 <p class="field-error" id="smartGuidance-error"></p>
               </div>
@@ -173,7 +169,7 @@
               </div>
               <div class="field-row">
                 <div class="field">
-                  <label for="smartErrorRetries">Попыток восстановления</label>
+                  <label for="smartErrorRetries">Попыток исправления ошибки модели</label>
                   <input
                     id="smartErrorRetries"
                     name="smartErrorRetries"
@@ -203,12 +199,214 @@
               </div>
             </div>
           </section>
+          <section class="settings-section" aria-labelledby="recovery-title">
+            <div class="section-intro">
+              <h2 id="recovery-title">Восстановление</h2>
+              <p>Технические сбои в активном Smart Task, отдельно от ошибок модели.</p>
+            </div>
+            <div class="section-fields">
+              <label class="check">
+                <input id="smartRecoveryEnabled" name="smartRecoveryEnabled" type="checkbox" />
+                Автоматически восстанавливаться
+              </label>
+              <div class="field-row">
+                <div class="field">
+                  <label for="smartRecoveryChecks">Проверок за запуск</label>
+                  <input
+                    id="smartRecoveryChecks"
+                    name="smartRecoveryChecks"
+                    type="number"
+                    min="1"
+                    max="10"
+                    step="1"
+                    required
+                  />
+                </div>
+                <div class="field">
+                  <label for="smartRecoveryDelay">Первый интервал, сек.</label>
+                  <input
+                    id="smartRecoveryDelay"
+                    name="smartRecoveryDelay"
+                    type="number"
+                    min="5"
+                    max="600"
+                    step="1"
+                    required
+                  />
+                </div>
+              </div>
+              <label class="check">
+                <input id="smartRecoveryBackoff" name="smartRecoveryBackoff" type="checkbox" />
+                Удваивать интервал до 600 секунд
+              </label>
+              <p class="field-help">
+                Проверяет соединение и редактор, повторяет однозначно прерванную генерацию.
+                Неподтверждённые отправки, запросы разрешения и лимиты сервиса требуют проверки
+                пользователем.
+              </p>
+            </div>
+          </section>
+          <section class="settings-section" aria-labelledby="markers-title">
+            <div class="section-intro">
+              <h2 id="markers-title">Маркеры Smart Task</h2>
+              <p>Уникальные значения статусов. Применяются при следующем запуске.</p>
+            </div>
+            <div class="section-fields">
+              <div class="field">
+                <label for="smartContinueMarker">Продолжение</label>
+                <input
+                  id="smartContinueMarker"
+                  name="smartContinueMarker"
+                  maxlength="64"
+                  required
+                />
+              </div>
+              <div class="field">
+                <label for="smartCompletedMarker">Завершение</label>
+                <input
+                  id="smartCompletedMarker"
+                  name="smartCompletedMarker"
+                  maxlength="64"
+                  required
+                />
+              </div>
+              <div class="field">
+                <label for="smartWaitingMarker">Ожидание</label>
+                <input id="smartWaitingMarker" name="smartWaitingMarker" maxlength="64" required />
+              </div>
+              <div class="field">
+                <label for="smartConfirmationMarker">Подтверждение</label>
+                <input
+                  id="smartConfirmationMarker"
+                  name="smartConfirmationMarker"
+                  maxlength="64"
+                  required
+                />
+              </div>
+              <div class="field">
+                <label for="smartInputMarker">Необходима информация</label>
+                <input id="smartInputMarker" name="smartInputMarker" maxlength="64" required />
+              </div>
+              <div class="field">
+                <label for="smartErrorMarker">Ошибка</label>
+                <input id="smartErrorMarker" name="smartErrorMarker" maxlength="64" required />
+              </div>
+              <div class="field">
+                <label for="smartBlockedMarker">Блокировка</label>
+                <input id="smartBlockedMarker" name="smartBlockedMarker" maxlength="64" required />
+              </div>
+            </div>
+          </section>
+          <section class="settings-section" aria-labelledby="prompts-title">
+            <div class="section-intro">
+              <h2 id="prompts-title">Промпты Smart Task</h2>
+              <p>Настройте отправляемые сообщения и поведение после обычного ответа.</p>
+            </div>
+            <div class="section-fields">
+              <div class="field">
+                <label for="smartStrategy">Стратегия</label>
+                <select id="smartStrategy" name="smartStrategy">
+                  <option value="minimal">Минимальная</option>
+                  <option value="contextual">Контекстная</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="smartMissingStatus">Ответ без маркера</label>
+                <select id="smartMissingStatus" name="smartMissingStatus">
+                  <option value="auto">По стратегии</option>
+                  <option value="continue">Продолжить</option>
+                  <option value="clarify">Уточнить статус</option>
+                  <option value="pause">Пауза</option>
+                </select>
+              </div>
+              <label class="check">
+                <input id="smartStartEnabled" name="smartStartEnabled" type="checkbox" />
+                Отправлять стартовые инструкции
+              </label>
+              <p class="field-help">
+                Минимальная стратегия использует обычное сообщение продолжения. Без стартовых
+                инструкций предполагается, что задача и маркеры уже согласованы в чате.
+              </p>
+              <div class="field">
+                <label for="smartStartTemplate">Стартовый промпт</label>
+                <textarea
+                  id="smartStartTemplate"
+                  name="smartStartTemplate"
+                  rows="8"
+                  maxlength="8000"
+                  required
+                ></textarea>
+              </div>
+              <div class="field">
+                <label for="smartContinuePrompt">Контекстное продолжение</label>
+                <textarea
+                  id="smartContinuePrompt"
+                  name="smartContinuePrompt"
+                  rows="2"
+                  maxlength="2000"
+                  required
+                ></textarea>
+              </div>
+              <div class="field">
+                <label for="smartWaitPrompt">Проверка события</label>
+                <textarea
+                  id="smartWaitPrompt"
+                  name="smartWaitPrompt"
+                  rows="2"
+                  maxlength="2000"
+                  required
+                ></textarea>
+              </div>
+              <div class="field">
+                <label for="smartErrorPrompt">Восстановление</label>
+                <textarea
+                  id="smartErrorPrompt"
+                  name="smartErrorPrompt"
+                  rows="2"
+                  maxlength="2000"
+                  required
+                ></textarea>
+              </div>
+              <div class="field">
+                <label for="smartClarifyPrompt">Уточнение статуса</label>
+                <textarea
+                  id="smartClarifyPrompt"
+                  name="smartClarifyPrompt"
+                  rows="2"
+                  maxlength="2000"
+                  required
+                ></textarea>
+              </div>
+              <p class="field-help">
+                Переменные: {{statusRule}}, {{continue}}, {{completed}}, {{waiting}},
+                {{confirmation}}, {{input}}, {{error}}, {{blocked}}. Все обязательны в стартовом
+                шаблоне.
+              </p>
+              <div class="field">
+                <label for="smart-start-preview">Предпросмотр стартового сообщения</label>
+                <textarea id="smart-start-preview" rows="5" readonly></textarea>
+              </div>
+              <button id="reset-smart-prompts" class="button button-secondary" type="button">
+                Сбросить промпты и стратегию
+              </button>
+            </div>
+          </section>
           <section class="settings-section" aria-labelledby="continuation-title">
             <div class="section-intro">
-              <h2 id="continuation-title">Продолжение</h2>
+              <h2 id="continuation-title">Основные параметры</h2>
               <p>Что отправить после ответа ChatGPT.</p>
             </div>
             <div class="section-fields">
+              <div class="field">
+                <label for="automationMode">Режим по умолчанию</label>
+                <select id="automationMode" name="automationMode">
+                  <option value="classic">Классический</option>
+                  <option value="smart">Автономный · Smart Task</option>
+                </select>
+                <p class="field-help">
+                  В автономном режиме стартовые инструкции отправляются после готового ответа.
+                </p>
+              </div>
               <div class="field">
                 <label for="message">Сообщение</label
                 ><input
@@ -219,47 +417,67 @@
                   aria-describedby="message-help message-error"
                 />
                 <p class="field-help" id="message-help">
-                  Текст для каждой автоматической отправки в классическом режиме.
+                  Текст для Classic и минимальной стратегии Smart Task.
                 </p>
                 <p class="field-error" id="message-error"></p>
               </div>
-              <div class="field-row">
-                <div class="field">
-                  <label for="delay">Задержка, сек.</label
-                  ><input
-                    id="delay"
-                    name="delay"
-                    type="number"
-                    min="0"
-                    max="3600"
-                    step="0.1"
-                    required
-                    aria-describedby="delay-help delay-error"
-                  />
-                  <p class="field-help" id="delay-help">После завершения ответа.</p>
-                  <p class="field-error" id="delay-error"></p>
-                </div>
-                <div class="field">
-                  <label for="maxIterations">Лимит отправок</label
-                  ><input
-                    id="maxIterations"
-                    name="maxIterations"
-                    type="number"
-                    min="1"
-                    max="10000"
-                    step="1"
-                    required
-                    aria-describedby="limit-help maxIterations-error"
-                  />
-                  <p class="field-help" id="limit-help">Максимум за один запуск.</p>
-                  <p class="field-error" id="maxIterations-error"></p>
-                </div>
+              <div class="field">
+                <label for="delay">Задержка, сек.</label
+                ><input
+                  id="delay"
+                  name="delay"
+                  type="number"
+                  min="0"
+                  max="3600"
+                  step="0.1"
+                  required
+                  aria-describedby="delay-help delay-error"
+                />
+                <p class="field-help" id="delay-help">После завершения ответа.</p>
+                <p class="field-error" id="delay-error"></p>
+              </div>
+            </div>
+          </section>
+          <section class="settings-section" aria-labelledby="limits-title">
+            <div class="section-intro">
+              <h2 id="limits-title">Лимиты запуска</h2>
+              <p>Количество отправок и общая продолжительность запуска, включая паузы.</p>
+            </div>
+            <div class="section-fields">
+              <div class="field">
+                <label for="maxIterations">Лимит отправок</label
+                ><input
+                  id="maxIterations"
+                  name="maxIterations"
+                  type="number"
+                  min="1"
+                  max="10000"
+                  step="1"
+                  required
+                  aria-describedby="limit-help maxIterations-error"
+                />
+                <p class="field-help" id="limit-help">Максимум за один запуск.</p>
+                <p class="field-error" id="maxIterations-error"></p>
+              </div>
+              <div class="field">
+                <label for="maxRunMinutes">Лимит времени, мин.</label>
+                <input
+                  id="maxRunMinutes"
+                  name="maxRunMinutes"
+                  type="number"
+                  min="0"
+                  max="10080"
+                  required
+                  aria-describedby="maxRunMinutes-error"
+                />
+                <p class="field-help">0 — без ограничения. Не прерывает уже начатую генерацию.</p>
+                <p class="field-error" id="maxRunMinutes-error"></p>
               </div>
             </div>
           </section>
           <section class="settings-section" aria-labelledby="stop-title">
             <div class="section-intro">
-              <h2 id="stop-title">Завершение</h2>
+              <h2 id="stop-title">Завершение Classic</h2>
               <p>Стоп-слово классического режима.</p>
             </div>
             <div class="section-fields">

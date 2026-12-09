@@ -17,11 +17,14 @@ function createPopupView() {
 
   function renderStatus(status, busy, settings, problem) {
     const active = status.mode !== 'stopped';
+    const settingsError = active ? null : validateSettings(settings);
     const paused = status.mode === 'paused';
     const initial = !status.reason || status.reason === 'Запуск ещё не выполнялся';
-    const smartCompleted = status.reason === 'Smart Task: задача завершена (TASK_COMPLETED).';
-    const completed = smartCompleted || status.reason?.startsWith('Найдено стоп-слово');
-    let heading = status.phase;
+    const smartCompleted = status.reason?.startsWith('Smart Task: задача завершена (');
+    const completed = status.stateCode
+      ? status.stateCode === 'completed'
+      : smartCompleted || status.reason?.startsWith('Найдено стоп-слово');
+    let heading = runStateLabel(status);
     let description = status.reason || '';
     let tone = 'idle';
 
@@ -31,10 +34,17 @@ function createPopupView() {
       tone = 'warning';
     } else if (paused) {
       heading = status.smartHold ? 'Требуется внимание' : 'Пауза';
-      description = status.smartHold
-        ? status.reason
-        : 'Отправка приостановлена. Продолжите, когда будете готовы.';
+      description =
+        status.smartHold || status.restored
+          ? status.reason
+          : 'Отправка приостановлена. Продолжите, когда будете готовы.';
       tone = 'paused';
+    } else if (active && status.technicalRecovery) {
+      heading = 'Восстановление';
+      const recovery = status.technicalRecovery;
+      const seconds = Math.max(0, Math.ceil((recovery.dueAt - Date.now()) / 1000));
+      description = `${recovery.reason}. Проверка ${recovery.check} из ${recovery.limit} через ${seconds} сек.`;
+      tone = 'warning';
     } else if (active && status.smartWaiting) {
       heading = 'Ожидание события';
       const wait = status.smartWaiting;
@@ -50,8 +60,12 @@ function createPopupView() {
           : status.phase === 'Генерация'
             ? 'Продолжим после завершения ответа.'
             : status.phase === 'Задержка перед продолжением'
-              ? `После ответа ждём ${(status.settings?.delay ?? settings.delay) / 1000} сек. перед отправкой.`
-              : 'Проверяем состояние чата.';
+              ? Number.isFinite(status.nextActionAt)
+                ? `Следующая отправка через ${Math.max(0, Math.ceil((status.nextActionAt - Date.now()) / 1000))} сек.`
+                : `После ответа ждём ${(status.settings?.delay ?? settings.delay) / 1000} сек. перед отправкой.`
+              : status.stateCode === 'sending'
+                ? 'Ожидаем подтверждение отправки.'
+                : 'Проверяем состояние чата.';
     } else if (problem && (initial || status.reason?.startsWith('Проверка чата не пройдена'))) {
       heading = 'Требуется внимание';
       description = problem.detail;
@@ -59,20 +73,42 @@ function createPopupView() {
     } else if (completed) {
       heading = 'Задача завершена';
       description = smartCompleted
-        ? 'Получен итоговый статус TASK_COMPLETED.'
+        ? status.reason
         : 'В последней строке ответа найдено стоп-слово.';
       tone = 'success';
+    } else if (settingsError) {
+      heading = 'Проверьте параметры';
+      description = settingsError;
+      tone = 'warning';
+    } else if (status.canRestore) {
+      heading = 'Есть сохранённая сессия';
+      description = 'Восстановите параметры и счётчики или запустите новую задачу.';
     } else if (initial) {
       heading = 'Готов к запуску';
       description =
         settings.automationMode === 'smart'
-          ? 'Запустите расширение — оно отправит инструкции после готового ответа.'
+          ? settings.smartStartEnabled
+            ? 'Запустите расширение — оно отправит инструкции после готового ответа.'
+            : 'Продолжит согласованную задачу без стартовых инструкций.'
           : 'Запустите расширение — оно продолжит диалог после следующего ответа.';
     } else {
-      heading = 'Остановлено';
-      tone = problem ? 'warning' : 'idle';
+      heading = status.stateCode ? runStateLabel(status) : 'Остановлено';
+      tone =
+        problem || ['error', 'attention', 'limit'].includes(status.stateCode) ? 'warning' : 'idle';
     }
 
+    const duration = runDuration(status);
+    $('#run-time').hidden = !duration;
+    setText(
+      '#run-time',
+      duration
+        ? 'Время: ' +
+            duration +
+            (active && status.deadlineAt
+              ? ' · осталось ' + runDuration({ startedAt: Date.now(), endedAt: status.deadlineAt })
+              : '')
+        : '',
+    );
     setText('#phase', heading);
     setText('#reason', description);
     $('#status-icon').dataset.tone = tone;
@@ -85,13 +121,21 @@ function createPopupView() {
     $('#progress').max = status.maxIterations;
     $('#progress').value = status.iterations;
     $('#start').hidden = active;
+    $('#restore').hidden = active || !status.canRestore;
+    $('#restore').disabled = busy || Boolean(problem) || Boolean(status.editing);
     $('#start').disabled =
       busy ||
+      Boolean(status.editing) ||
+      Boolean(settingsError) ||
       Boolean(problem) ||
       Boolean(status.smartReview && settings.automationMode === 'smart');
     $('#run-mode').value =
       (active ? status.settings?.automationMode : settings.automationMode) || 'classic';
-    $('#run-mode').disabled = busy || active;
+    $('#run-mode').disabled = busy || active || Boolean(status.editing);
+    setText('#run-mode-label', active ? 'Активный режим' : 'Режим запуска');
+    $('#edit-settings').disabled = busy || active;
+    setText('#edit-settings', status.editing ? 'Закрыть' : 'Изменить');
+    setText('#settings-source', status.settingsSource || (active ? 'Активный запуск' : 'Общие'));
     $('#review-attempt').hidden = !status.smartReview;
     $('#review-ack').disabled = busy;
     $('#review-confirm').disabled = busy || !$('#review-ack').checked;
@@ -123,15 +167,24 @@ function createPopupView() {
       ? { ...settings, ...status.settings, maxIterations: status.maxIterations }
       : settings;
     const smart = shown.automationMode === 'smart';
-    const message = smart ? 'Smart Task v1' : shown.message;
-    const stop = smart ? 'TASK_COMPLETED' : shown.stopWord;
-    setText('#param-message-label', smart ? 'Протокол' : 'Сообщение');
+    const message =
+      smart && shown.smartStrategy === 'contextual'
+        ? shown.smartContinuation || smartTaskContinuationPrompt('TASK_CONTINUE', shown)
+        : shown.message;
+    const stop = smart ? shown.smartCompletedMarker : shown.stopWord;
+    setText('#param-message-label', 'Сообщение');
+    setText('#param-stop-label', smart ? 'Маркер завершения' : 'Стоп-слово');
     $('#param-message').textContent = message;
     $('#param-message').title = message;
     $('#param-delay').textContent = `${shown.delay / 1000} сек.`;
     $('#param-stop').textContent = stop;
     $('#param-stop').title = stop;
     $('#param-limit').textContent = `${shown.maxIterations} отправок`;
+    $('#time-limit-field').hidden = !shown.maxRunMinutes;
+    setText(
+      '#param-time-limit',
+      shown.maxRunMinutes ? shown.maxRunMinutes + ' мин.' : 'Без ограничения',
+    );
   }
 
   function renderChecks(checks) {
@@ -269,8 +322,10 @@ function createPopupView() {
     $('#reason').textContent = message;
     $('#status-icon').dataset.tone = 'warning';
     $('#start').hidden = false;
+    $('#restore').hidden = true;
     $('#start').disabled = true;
     $('#run-mode').disabled = true;
+    $('#edit-settings').disabled = true;
     $('#review-attempt').hidden = true;
     $('#review-ack').checked = false;
     $('#pause').hidden = true;
@@ -278,6 +333,8 @@ function createPopupView() {
     $('#confidence').textContent = '';
     $('#progress').hidden = true;
     setText('#count', '');
+    $('#run-time').hidden = true;
+    setText('#run-time', '');
     renderChecks([]);
     lastLogStamp = null;
     renderLogs([], 0);

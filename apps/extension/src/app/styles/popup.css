@@ -212,6 +212,9 @@ body.popup {
   display: grid;
   gap: 2px;
 }
+.parameter-list div[hidden] {
+  display: none;
+}
 .parameter-list dt {
   color: var(--muted);
   font-size: 14px;
@@ -522,4 +525,88 @@ body.popup {
 .review-check input {
   flex: 0 0 auto;
   accent-color: var(--accent);
+}
+
+.parameter-heading {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+.settings-source {
+  color: var(--muted);
+  font-size: 11px;
+}
+#quick-settings {
+  display: grid;
+  gap: 10px;
+}
+#quick-settings[hidden],
+#quick-smart[hidden] {
+  display: none;
+}
+#quick-settings .field {
+  min-width: 0;
+  margin: 0;
+}
+#quick-settings label {
+  font-size: 12px;
+}
+#quick-message {
+  width: 100%;
+  min-height: 48px;
+  resize: vertical;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+.quick-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+#quick-smart {
+  display: grid;
+  gap: 6px;
+}
+.quick-actions {
+  display: flex;
+  gap: 8px;
+}
+.quick-actions .button-primary {
+  flex: 1;
+}
+.quick-error {
+  color: var(--error);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.quick-error:empty {
+  display: none;
+}
+
+/* Keep the compact summary readable and the editor actions reachable. */
+.popup .parameter-list {
+  gap: 8px 12px;
+}
+.popup .parameter-list dt {
+  font-size: 12px;
+}
+.popup .parameter-list dd {
+  font-size: 13px;
+}
+.popup .run-progress {
+  height: 3px;
+}
+.quick-actions {
+  position: sticky;
+  bottom: 0;
+  padding: 8px 0;
+  background: var(--page);
+}
+#quick-settings .field-help {
+  font-size: 12px;
 }
