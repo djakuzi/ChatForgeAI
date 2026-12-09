@@ -1348,7 +1348,11 @@
   }
   function continueSmart(ctx, response, now) {
     const status = readSmartTaskStatus(ctx.turn, response, settings);
-    if (!pending.smartPlan || pending.smartPlan.status !== status) {
+    if (
+      !pending.smartPlan ||
+      pending.smartPlan.status !== status ||
+      (status !== 'TASK_WAITING' && pending.smartPlan.response !== response)
+    ) {
       const state =
         status === 'TASK_WAITING' && pending.smartWaitingSince !== undefined
           ? { ...smartState, waitingSince: smartState.waitingSince ?? pending.smartWaitingSince }
@@ -1359,8 +1363,9 @@
         iterations,
         maxIterations: settings.maxIterations,
         settings,
+        response,
       });
-      pending.smartPlan = { status, decision, dueAt: now + decision.delay };
+      pending.smartPlan = { status, response, decision, dueAt: now + decision.delay };
       add(
         'Smart Task: ' +
           (status === 'NO_STATUS'
@@ -1381,6 +1386,7 @@
       wait_limit: 'Smart Task: достигнут лимит ожидания события.',
       retry_limit: 'Smart Task: исчерпаны попытки восстановления.',
       unknown_status: 'Smart Task: не удалось уточнить статус задачи.',
+      response_loop: 'Smart Task: обнаружены повторяющиеся ответы. Проверьте прогресс задачи.',
     };
     if (decision.action === 'stop') {
       stop(reasons[decision.reason], decision.reason);
