@@ -25,15 +25,17 @@
             <a href="options.html" aria-current="page"
               ><span class="ui-icon icon-settings" aria-hidden="true"></span> Настройки</a
             >
-            <div class="settings-nav" role="group" aria-label="Подразделы настроек">
-              <a href="#appearance-title" aria-current="location">Внешний вид</a>
-              <a href="#smart-title">Автономная работа</a>
-              <a href="#recovery-title">Восстановление</a>
-              <a href="#markers-title">Маркеры Smart Task</a>
+            <div class="settings-nav" aria-label="Подразделы настроек">
+              <div class="settings-nav-label">Автоматизация чатов</div>
+              <a href="#continuation-title" aria-current="location">Основные параметры</a>
+              <a href="#smart-title">Smart Task</a>
+              <a href="#markers-title">Маркеры</a>
               <a href="#prompts-title">Промпты</a>
-              <a href="#continuation-title">Продолжение</a>
-              <a href="#limits-title">Время работы</a>
-              <a href="#stop-title">Завершение</a>
+              <a href="#recovery-title">Восстановление</a>
+              <a href="#limits-title">Лимиты</a>
+              <a href="#stop-title">Завершение Classic</a>
+              <div class="settings-nav-label">Приложение</div>
+              <a href="#appearance-title">Внешний вид</a>
               <a href="#diagnostics-title">Диагностика</a>
             </div>
           </div>
@@ -83,20 +85,10 @@
           </section>
           <section class="settings-section" aria-labelledby="smart-title">
             <div class="section-intro">
-              <h2 id="smart-title">Автономная работа</h2>
+              <h2 id="smart-title">Smart Task</h2>
               <p>Режим одиночных чатов. Настройки AI Orchestrator не затрагиваются.</p>
             </div>
             <div class="section-fields">
-              <div class="field">
-                <label for="automationMode">Режим по умолчанию</label>
-                <select id="automationMode" name="automationMode">
-                  <option value="classic">Классический</option>
-                  <option value="smart">Автономный · Smart Task</option>
-                </select>
-                <p class="field-help">
-                  В автономном режиме стартовые инструкции отправляются после готового ответа.
-                </p>
-              </div>
               <div class="field">
                 <label for="smartGuidance">Дополнительные инструкции</label>
                 <textarea
@@ -401,10 +393,20 @@
           </section>
           <section class="settings-section" aria-labelledby="continuation-title">
             <div class="section-intro">
-              <h2 id="continuation-title">Продолжение</h2>
+              <h2 id="continuation-title">Основные параметры</h2>
               <p>Что отправить после ответа ChatGPT.</p>
             </div>
             <div class="section-fields">
+              <div class="field">
+                <label for="automationMode">Режим по умолчанию</label>
+                <select id="automationMode" name="automationMode">
+                  <option value="classic">Классический</option>
+                  <option value="smart">Автономный · Smart Task</option>
+                </select>
+                <p class="field-help">
+                  В автономном режиме стартовые инструкции отправляются после готового ответа.
+                </p>
+              </div>
               <div class="field">
                 <label for="message">Сообщение</label
                 ><input
@@ -419,46 +421,44 @@
                 </p>
                 <p class="field-error" id="message-error"></p>
               </div>
-              <div class="field-row">
-                <div class="field">
-                  <label for="delay">Задержка, сек.</label
-                  ><input
-                    id="delay"
-                    name="delay"
-                    type="number"
-                    min="0"
-                    max="3600"
-                    step="0.1"
-                    required
-                    aria-describedby="delay-help delay-error"
-                  />
-                  <p class="field-help" id="delay-help">После завершения ответа.</p>
-                  <p class="field-error" id="delay-error"></p>
-                </div>
-                <div class="field">
-                  <label for="maxIterations">Лимит отправок</label
-                  ><input
-                    id="maxIterations"
-                    name="maxIterations"
-                    type="number"
-                    min="1"
-                    max="10000"
-                    step="1"
-                    required
-                    aria-describedby="limit-help maxIterations-error"
-                  />
-                  <p class="field-help" id="limit-help">Максимум за один запуск.</p>
-                  <p class="field-error" id="maxIterations-error"></p>
-                </div>
+              <div class="field">
+              <label for="delay">Задержка, сек.</label
+                ><input
+                  id="delay"
+                  name="delay"
+                  type="number"
+                  min="0"
+                  max="3600"
+                  step="0.1"
+                  required
+                  aria-describedby="delay-help delay-error"
+                />
+                <p class="field-help" id="delay-help">После завершения ответа.</p>
+                <p class="field-error" id="delay-error"></p>
               </div>
             </div>
           </section>
           <section class="settings-section" aria-labelledby="limits-title">
             <div class="section-intro">
-              <h2 id="limits-title">Время работы</h2>
-              <p>Ограничение общей продолжительности запуска, включая ожидание и паузы.</p>
+              <h2 id="limits-title">Лимиты запуска</h2>
+              <p>Количество отправок и общая продолжительность запуска, включая паузы.</p>
             </div>
             <div class="section-fields">
+              <div class="field">
+                <label for="maxIterations">Лимит отправок</label
+                ><input
+                  id="maxIterations"
+                  name="maxIterations"
+                  type="number"
+                  min="1"
+                  max="10000"
+                  step="1"
+                  required
+                  aria-describedby="limit-help maxIterations-error"
+                />
+                <p class="field-help" id="limit-help">Максимум за один запуск.</p>
+                <p class="field-error" id="maxIterations-error"></p>
+              </div>
               <div class="field">
                 <label for="maxRunMinutes">Лимит времени, мин.</label>
                 <input
@@ -477,7 +477,7 @@
           </section>
           <section class="settings-section" aria-labelledby="stop-title">
             <div class="section-intro">
-              <h2 id="stop-title">Завершение</h2>
+              <h2 id="stop-title">Завершение Classic</h2>
               <p>Стоп-слово классического режима.</p>
             </div>
             <div class="section-fields">
