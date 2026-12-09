@@ -401,8 +401,7 @@ function orchestratorFail(task, reason) {
 function orchestratorApply(task, raw) {
   if (task.state !== 'running') throw Error('Task is not accepting results');
   if (typeof raw !== 'string') throw Error('Результат должен быть текстом JSON.');
-  if (raw.length > 200000)
-    throw Error(`JSON результата: ${raw.length} символов, максимум 200000.`);
+  if (raw.length > 200000) throw Error(`JSON результата: ${raw.length} символов, максимум 200000.`);
   const text = raw.trim();
   const fenced = text.match(/^```(?:json)?[ \t]*\r?\n([\s\S]*?)\r?\n```$/i);
   let result;
@@ -423,7 +422,9 @@ function orchestratorApply(task, raw) {
   if (typeof result.output !== 'string' || !result.output.trim())
     throw Error('Поле output должно быть непустой строкой.');
   if (result.output.length > 32000)
-    throw Error(`Поле output: ${result.output.length} символов, максимум 32000. Сократите ответ агента.`);
+    throw Error(
+      `Поле output: ${result.output.length} символов, максимум 32000. Сократите ответ агента.`,
+    );
   const output = result.output.trim();
   const artifact = { step: task.step, agentId: node.id, status, output, source: 'agent' };
   const next = { ...task, step: task.step + 1, artifacts: [...task.artifacts, artifact] };
