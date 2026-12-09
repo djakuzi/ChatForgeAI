@@ -666,3 +666,18 @@ body.popup {
 #quick-settings .field-help {
   font-size: 12px;
 }
+
+#quick-marker-list {
+  display: grid;
+  gap: var(--space-3);
+}
+.quick-marker {
+  display: grid;
+  gap: 6px;
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--line);
+}
+.quick-marker input:not([type='checkbox']) {
+  width: 100%;
+  min-width: 0;
+}

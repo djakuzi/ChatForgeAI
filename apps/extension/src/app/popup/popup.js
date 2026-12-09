@@ -38,20 +38,62 @@ function closeEditor() {
   $('#quick-error').textContent = '';
 }
 function activateEditorSection(section) {
-  for (const key of ['main', 'limits', 'protection']) {
+  for (const key of ['main', 'markers', 'limits', 'protection']) {
     $('#quick-' + key).hidden = key !== section;
     $('#quick-tab-' + key).setAttribute('aria-pressed', String(key === section));
   }
   $('.quick-scroll').scrollTop = 0;
+}
+function updateMarkerWarning() {
+  const count = $('#quick-marker-list').querySelectorAll('input[type="checkbox"]:checked').length;
+  $('#quick-marker-warning').textContent =
+    count +
+    ' из 7 активны. ' +
+    ($('#quick-enabled-TASK_COMPLETED').checked ? '' : 'Завершение по метке выключено. ') +
+    'Запросы разрешения, данных и блокировки требуют внимания независимо от выбора.';
+}
+function fillMarkers() {
+  const list = $('#quick-marker-list');
+  const labels = [
+    'Продолжение',
+    'Завершение',
+    'Ожидание',
+    'Подтверждение',
+    'Нужны данные',
+    'Ошибка',
+    'Блокировка',
+  ];
+  list.replaceChildren(
+    ...Object.entries(SMART_TASK_MARKER_FIELDS).map(([id, key], index) => {
+      const row = document.createElement('div');
+      row.className = 'quick-marker';
+      const label = document.createElement('label');
+      label.className = 'review-check';
+      const check = document.createElement('input');
+      check.type = 'checkbox';
+      check.id = 'quick-enabled-' + id;
+      check.checked = !(settings.smartDisabledMarkers || []).includes(id);
+      label.append(check, labels[index]);
+      const input = document.createElement('input');
+      input.id = 'quick-marker-' + id;
+      input.maxLength = 64;
+      input.value = settings[key];
+      input.setAttribute('aria-label', 'Название: ' + labels[index]);
+      row.append(label, input);
+      return row;
+    }),
+  );
+  updateMarkerWarning();
 }
 function openEditor() {
   if (busy || latest?.mode !== 'stopped') return;
   const smart = settings.automationMode === 'smart';
   const contextual = smart && settings.smartStrategy === 'contextual';
   $('#quick-message').value = contextual ? settings.smartContinuePrompt : settings.message;
-  $('#quick-stop').value = smart ? settings.smartCompletedMarker : settings.stopWord;
-  $('#quick-stop').maxLength = smart ? 64 : 200;
-  $('#quick-stop-label').textContent = smart ? 'Маркер завершения' : 'Стоп-слово';
+  $('#quick-stop').value = settings.stopWord;
+  $('#quick-classic-stop').hidden = smart;
+  $('#quick-tab-markers').hidden = !smart;
+  if (smart) fillMarkers();
   $('#quick-delay').value = settings.delay / 1000;
   $('#quick-limit').value = settings.maxIterations;
   $('#quick-time').value = settings.maxRunMinutes;
@@ -277,13 +319,24 @@ $('#edit-settings').addEventListener('click', () => {
     render(latest);
   } else openEditor();
 });
-for (const section of ['main', 'limits', 'protection']) {
+for (const section of ['main', 'markers', 'limits', 'protection']) {
   $('#quick-tab-' + section).addEventListener('click', () => activateEditorSection(section));
 }
 function cancelEditor() {
   closeEditor();
   if (latest) render(latest);
   $('#edit-settings').focus();
+}
+$('#quick-marker-list').addEventListener('change', updateMarkerWarning);
+for (const [selector, checked] of [
+  ['#quick-markers-all', true],
+  ['#quick-markers-none', false],
+]) {
+  $(selector).addEventListener('click', () => {
+    for (const input of $('#quick-marker-list').querySelectorAll('input[type="checkbox"]'))
+      input.checked = checked;
+    updateMarkerWarning();
+  });
 }
 $('#quick-back').addEventListener('click', cancelEditor);
 $('#quick-cancel').addEventListener('click', cancelEditor);
@@ -302,12 +355,21 @@ $('#quick-settings').addEventListener('submit', (event) => {
   const contextual = smart && settings.smartStrategy === 'contextual';
   const next = {
     [contextual ? 'smartContinuePrompt' : 'message']: $('#quick-message').value,
-    [smart ? 'smartCompletedMarker' : 'stopWord']: $('#quick-stop').value,
+    stopWord: $('#quick-stop').value,
     delay: Math.round($('#quick-delay').valueAsNumber * 1000),
     maxIterations: $('#quick-limit').valueAsNumber,
     maxRunMinutes: $('#quick-time').valueAsNumber,
     ...(smart
       ? {
+          ...Object.fromEntries(
+            Object.entries(SMART_TASK_MARKER_FIELDS).map(([id, key]) => [
+              key,
+              $('#quick-marker-' + id).value,
+            ]),
+          ),
+          smartDisabledMarkers: Object.keys(SMART_TASK_MARKER_FIELDS).filter(
+            (id) => !$('#quick-enabled-' + id).checked,
+          ),
           smartRecoveryEnabled: $('#quick-recovery').checked,
           smartStartEnabled: $('#quick-startup').checked,
         }
@@ -316,7 +378,13 @@ $('#quick-settings').addEventListener('submit', (event) => {
   const error = validateSettings({ ...settings, ...next });
   $('#quick-error').textContent = error || '';
   if (error) {
-    activateEditorSection(/^(Задержка|Лимит отправок|Лимит времени)/.test(error) ? 'limits' : 'main');
+    activateEditorSection(
+      smart && /маркер/i.test(error)
+        ? 'markers'
+        : /^(Задержка|Лимит отправок|Лимит времени)/.test(error)
+          ? 'limits'
+          : 'main',
+    );
     return;
   }
   runOverrides = { ...runOverrides, ...next };

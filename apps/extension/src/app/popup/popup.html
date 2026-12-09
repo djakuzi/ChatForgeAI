@@ -170,7 +170,12 @@
       </footer>
       <form id="quick-settings" hidden novalidate aria-labelledby="quick-title">
         <header class="quick-header">
-          <button id="quick-back" class="button button-quiet" type="button" aria-label="Отменить и вернуться">
+          <button
+            id="quick-back"
+            class="button button-quiet"
+            type="button"
+            aria-label="Отменить и вернуться"
+          >
             Назад
           </button>
           <h2 id="quick-title">Параметры чата</h2>
@@ -180,24 +185,61 @@
           <button id="quick-tab-main" type="button" aria-pressed="true" aria-controls="quick-main">
             Основные
           </button>
-          <button id="quick-tab-limits" type="button" aria-pressed="false" aria-controls="quick-limits">
+          <button
+            id="quick-tab-markers"
+            type="button"
+            aria-pressed="false"
+            aria-controls="quick-markers"
+          >
+            Маркеры
+          </button>
+          <button
+            id="quick-tab-limits"
+            type="button"
+            aria-pressed="false"
+            aria-controls="quick-limits"
+          >
             Лимиты
           </button>
-          <button id="quick-tab-protection" type="button" aria-pressed="false" aria-controls="quick-protection">
+          <button
+            id="quick-tab-protection"
+            type="button"
+            aria-pressed="false"
+            aria-controls="quick-protection"
+          >
             Защита
           </button>
         </nav>
-        <div class="popup-scroll quick-scroll" tabindex="0" role="region" aria-label="Параметры чата">
+        <div
+          class="popup-scroll quick-scroll"
+          tabindex="0"
+          role="region"
+          aria-label="Параметры чата"
+        >
           <section id="quick-main" class="quick-section">
             <h3>Продолжение</h3>
             <div class="field">
               <label for="quick-message">Сообщение продолжения</label>
               <textarea id="quick-message" rows="2" maxlength="2000" required></textarea>
             </div>
-            <div class="field">
+            <div class="field" id="quick-classic-stop">
               <label id="quick-stop-label" for="quick-stop">Стоп-слово</label>
               <input id="quick-stop" maxlength="200" required />
             </div>
+          </section>
+          <section id="quick-markers" class="quick-section" hidden>
+            <h3>Отслеживаемые маркеры</h3>
+            <p class="field-help">Отключённые статусы не запускают своё обычное действие.</p>
+            <div class="quick-actions">
+              <button id="quick-markers-all" class="button button-secondary" type="button">
+                Включить все
+              </button>
+              <button id="quick-markers-none" class="button button-quiet" type="button">
+                Отключить все
+              </button>
+            </div>
+            <div id="quick-marker-list"></div>
+            <p id="quick-marker-warning" class="field-help" role="status"></p>
           </section>
           <section id="quick-limits" class="quick-section" hidden>
             <h3>Ограничения запуска</h3>
@@ -237,7 +279,9 @@
             <button class="button button-primary" type="submit">Применить</button>
             <button id="quick-cancel" class="button button-secondary" type="button">Отмена</button>
           </div>
-          <button id="quick-reset" class="text-button" type="button">Вернуть исходные параметры</button>
+          <button id="quick-reset" class="text-button" type="button">
+            Вернуть исходные параметры
+          </button>
         </footer>
       </form>
     </main>
