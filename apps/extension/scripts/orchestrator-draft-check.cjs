@@ -48,6 +48,7 @@ module.exports = async function checkDraft(browser, origin, dist) {
         value: runtime,
       });
     }, origin);
+    await page.addScriptTag({ path: path.join(dist, 'settings.js') });
     await page.addScriptTag({ path: path.join(dist, 'content.js') });
     const result = await page.evaluate(async (extensionOrigin) => {
       const fixture = globalThis.draftFixture;
