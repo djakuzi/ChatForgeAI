@@ -242,7 +242,7 @@ $('#restore').addEventListener('click', () => {
 });
 $('#start').addEventListener('click', () => {
   if (editing || latest?.mode !== 'stopped' || validateSettings(settings)) return;
-  command('START', { settings, expectedRoute: currentRoute });
+  return command('START', { settings, expectedRoute: currentRoute });
 });
 $('#pause').addEventListener('click', () =>
   command(latest?.mode === 'paused' ? 'RESUME' : 'PAUSE'),
