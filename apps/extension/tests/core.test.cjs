@@ -147,7 +147,9 @@ function fixture(fakeClock = false) {
     closest: (s) => (s.includes('data-map') ? map : null),
     querySelectorAll: (s) =>
       s.includes('data-composer-markdown')
-        ? (editorPresent ? [editor] : [])
+        ? editorPresent
+          ? [editor]
+          : []
         : s === 'button[type="submit"]'
           ? [button]
           : [],
@@ -208,7 +210,11 @@ function fixture(fakeClock = false) {
     clearTimeout: fakeClock ? (id) => timers.delete(id) : clearTimeout,
     queueMicrotask,
     window: {
-      navigator: { get onLine() { return online; } },
+      navigator: {
+        get onLine() {
+          return online;
+        },
+      },
       getSelection: () => sel,
       addEventListener() {},
       navigation: { addEventListener() {} },
@@ -913,7 +919,10 @@ test('Smart Task resumes when the editor returns on the same completed turn', as
   f.setBody('Работа продолжается');
   f.setState('complete');
   f.tick();
-  assert.equal((await f.message('STATUS')).technicalRecovery.reason, 'Редактор временно недоступен');
+  assert.equal(
+    (await f.message('STATUS')).technicalRecovery.reason,
+    'Редактор временно недоступен',
+  );
   assert.equal(f.clicks, 1);
   f.setEditorPresent(true);
   f.tick();
