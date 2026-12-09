@@ -160,6 +160,7 @@ test('Smart Task templates expand configured markers and validate variables', ()
   assert.ok(validate({ smartStartTemplate: defaults.smartStartTemplate.replace('{{blocked}}', '') }));
   assert.ok(validate({ smartCompletedMarker: null }));
   assert.ok(validate({ smartCompletedMarker: 'DONE', smartBlockedMarker: 'done' }));
+  assert.ok(validate({ smartCompletedMarker: 'task_blocked' }));
 });
 
 test('marker-free policy never treats malformed status as ordinary continuation', () => {
