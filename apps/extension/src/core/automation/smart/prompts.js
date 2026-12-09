@@ -11,7 +11,7 @@ function smartTaskStartPrompt(guidance = '', settings = {}) {
   ]
     .filter(Boolean)
     .join(' ')
-    .replace(/\s*\n\s*/g, ' ');
+    .replace(/\s*[\r\n]+\s*/g, ' ');
 }
 
 function smartTaskContinuationPrompt(status, settings = {}) {
