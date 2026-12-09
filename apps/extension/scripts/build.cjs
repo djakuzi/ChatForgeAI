@@ -14,13 +14,11 @@ write('manifest.json', read('manifest.json'));
 write(
   'content.js',
   [
-    'src/core/settings/settings.js',
     'src/integrations/chatgpt/adapter.js',
     'src/integrations/chatgpt/composer.js',
     'src/integrations/chatgpt/observer.js',
     'src/core/automation/turn.js',
     'src/core/automation/policy.js',
-    'src/core/automation/smart/prompts.js',
     'src/core/automation/smart/protocol.js',
     'src/core/automation/smart/state-machine.js',
     'src/core/automation/controller.js',
