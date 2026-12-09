@@ -273,15 +273,15 @@ function validSmartCheckpoint(value) {
   const state = value.smartState;
   return Boolean(
     state &&
-      (state.waitingSince === null ||
-        (Number.isSafeInteger(state.waitingSince) &&
-          state.waitingSince >= value.startedAt &&
-          state.waitingSince <= Date.now())) &&
-      [
-        [state.waitChecks, s.smartWaitChecks],
-        [state.errorRetries, s.smartErrorRetries],
-        [state.clarifications, s.smartClarifications],
-        [value.recoveryChecks, s.smartRecoveryChecks],
-      ].every(([count, limit]) => Number.isSafeInteger(count) && count >= 0 && count <= limit),
+    (state.waitingSince === null ||
+      (Number.isSafeInteger(state.waitingSince) &&
+        state.waitingSince >= value.startedAt &&
+        state.waitingSince <= Date.now())) &&
+    [
+      [state.waitChecks, s.smartWaitChecks],
+      [state.errorRetries, s.smartErrorRetries],
+      [state.clarifications, s.smartClarifications],
+      [value.recoveryChecks, s.smartRecoveryChecks],
+    ].every(([count, limit]) => Number.isSafeInteger(count) && count >= 0 && count <= limit),
   );
 }
