@@ -48,6 +48,7 @@ function activateEditorSection(section) {
   }
   $('.quick-scroll').scrollTop = 0;
   if (section === 'prompts') updatePromptPreview();
+  if (section === 'main' && editing && settings.automationMode === 'smart') updatePolicyHelp();
 }
 function updateMarkerWarning() {
   const count = $('#quick-marker-list').querySelectorAll('input[type="checkbox"]:checked').length;
@@ -109,11 +110,15 @@ function updatePolicyHelp() {
     smartStrategy: $('#quick-strategy').value,
     smartMissingStatus: $('#quick-missing').value,
   });
-  $('#quick-policy-help').textContent = {
-    continue: 'Обычный ответ без статуса вызывает продолжение.',
-    clarify: 'Обычный ответ без статуса вызывает ограниченное уточнение.',
-    pause: 'Обычный ответ без статуса приостанавливает запуск.',
-  }[policy];
+  const noMarkers = !$('#quick-marker-list').querySelector('input[type="checkbox"]:checked');
+  $('#quick-policy-help').textContent =
+    policy === 'clarify' && noMarkers
+      ? 'Нет активных маркеров: обычный ответ приостановит запуск.'
+      : {
+          continue: 'Обычный ответ без статуса вызывает продолжение.',
+          clarify: 'Обычный ответ без статуса вызывает ограниченное уточнение.',
+          pause: 'Обычный ответ без статуса приостанавливает запуск.',
+        }[policy];
 }
 function updatePromptPreview() {
   if (!editing || !promptKey || $('#quick-prompts').hidden) return;
@@ -443,7 +448,9 @@ function readEditorSettings() {
 }
 $('#quick-strategy').addEventListener('change', updatePolicyHelp);
 $('#quick-missing').addEventListener('change', updatePolicyHelp);
-$('#quick-prompt-select').addEventListener('change', () => loadPrompt($('#quick-prompt-select').value));
+$('#quick-prompt-select').addEventListener('change', () =>
+  loadPrompt($('#quick-prompt-select').value),
+);
 $('#quick-prompt-reset').addEventListener('click', () => {
   $('#quick-prompt-text').value = DEFAULTS[promptKey];
   updatePromptPreview();

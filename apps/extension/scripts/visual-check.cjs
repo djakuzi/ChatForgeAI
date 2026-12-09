@@ -346,17 +346,43 @@ async function capture(client, folder, prefix, page, state, theme, width, height
       "document.querySelector('#quick-tab-prompts').click(); document.querySelector('#quick-prompt-select').value='smartContinuePrompt'; document.querySelector('#quick-prompt-select').dispatchEvent(new Event('change')); document.querySelector('#quick-prompt-text').value='Контекстный шаг'; document.querySelector('#quick-tab-main').click(); document.querySelector('#quick-strategy').value='contextual'; document.querySelector('#quick-missing').value='pause'; document.querySelector('#quick-tab-prompts').click()",
     );
     assert.equal(
-      await evaluate(client, "document.querySelector('#quick-preview').textContent==='Контекстный шаг'"),
+      await evaluate(
+        client,
+        "document.querySelector('#quick-preview').textContent==='Контекстный шаг'",
+      ),
+      true,
+    );
+    assert.equal(
+      await evaluate(
+        client,
+        "(()=>{const select=document.querySelector('#quick-prompt-select'),field=document.querySelector('#quick-prompt-text');for(const key of ['smartWaitPrompt','smartErrorPrompt','smartClarifyPrompt']){select.value=key;select.dispatchEvent(new Event('change'));if(field.value!==DEFAULTS[key])return false;field.value=key;field.dispatchEvent(new Event('input',{bubbles:true}));}for(const key of ['smartWaitPrompt','smartErrorPrompt','smartClarifyPrompt']){select.value=key;select.dispatchEvent(new Event('change'));if(field.value!==key)return false;document.querySelector('#quick-prompt-reset').click();if(field.value!==DEFAULTS[key])return false;}select.value='smartErrorPrompt';select.dispatchEvent(new Event('change'));field.value='Ошибка: ';field.setSelectionRange(field.value.length,field.value.length);const variable=document.querySelector('#quick-variable');variable.value='completed';variable.dispatchEvent(new Event('change'));return field.value==='Ошибка: {{completed}}'&&document.querySelector('#quick-preview').textContent==='Ошибка: TASK_COMPLETED'&&document.querySelector('#quick-prompt-count').textContent.startsWith(String(field.value.length));})()",
+      ),
       true,
     );
     await evaluate(
       client,
-      "document.querySelector('#quick-prompt-select').value='smartStartTemplate'; document.querySelector('#quick-prompt-select').dispatchEvent(new Event('change')); document.querySelector('#quick-guidance').value='Проверяй тесты'; document.querySelector('#quick-tab-markers').click(); document.querySelector('#quick-enabled-TASK_WAITING').checked=false; document.querySelector('#quick-tab-prompts').click()",
+      "document.querySelector('#quick-prompt-reset').click(); document.querySelector('#quick-prompt-select').value='smartStartTemplate'; document.querySelector('#quick-prompt-select').dispatchEvent(new Event('change')); document.querySelector('#quick-guidance').value='Проверяй тесты'; document.querySelector('#quick-tab-markers').click(); document.querySelector('#quick-enabled-TASK_WAITING').checked=false; document.querySelector('#quick-tab-prompts').click()",
     );
     assert.equal(
       await evaluate(
         client,
         "document.querySelector('#quick-preview').textContent.includes('Проверяй тесты') && !document.querySelector('#quick-preview').textContent.includes('TASK_WAITING')",
+      ),
+      true,
+    );
+    const promptImage = await client.send('Page.captureScreenshot', { format: 'png' });
+    fs.writeFileSync(
+      path.join(output, [prefix, page, 'smart-prompts', theme].join('-') + '.png'),
+      Buffer.from(promptImage.data, 'base64'),
+    );
+    await evaluate(
+      client,
+      "document.querySelector('#quick-tab-protection').click(); document.querySelector('#quick-startup').checked=false; document.querySelector('#quick-tab-prompts').click()",
+    );
+    assert.equal(
+      await evaluate(
+        client,
+        "document.querySelector('#quick-preview').textContent==='Стартовые инструкции отключены.'",
       ),
       true,
     );
