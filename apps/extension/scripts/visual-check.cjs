@@ -563,13 +563,13 @@ async function capture(client, folder, prefix, page, state, theme, width, height
 async function verifySmartSettings(client) {
   await evaluate(
     client,
-    "document.querySelector('#automationMode').value='smart'; document.querySelector('#smartGuidance').value='Custom guidance'; document.querySelector('#smartWaitInitial').value='8'; document.querySelector('#smartWaitMax').value='30'; document.querySelector('#smartCompletedMarker').value='DONE'; document.querySelector('#smartStrategy').value='contextual'; document.querySelector('#smartContinuePrompt').value='Continue {{completed}}'; document.querySelector('#smartStartTemplate').value='Моя инструкция. '+document.querySelector('#smartStartTemplate').value; document.querySelector('#smartStartTemplate').dispatchEvent(new Event('input',{bubbles:true})); document.querySelector('#settings').requestSubmit()",
+    "document.querySelector('#automationMode').value='smart'; document.querySelector('#smartGuidance').value='Custom guidance'; document.querySelector('#smartWaitInitial').value='8'; document.querySelector('#smartWaitMax').value='30'; document.querySelector('#smartCompletedMarker').value='DONE'; document.querySelector('#smartStrategy').value='contextual'; document.querySelector('#smartContinuePrompt').value='Continue {{completed}}'; document.querySelector('#maxRunMinutes').value='90'; document.querySelector('#smartStartTemplate').value='Моя инструкция. '+document.querySelector('#smartStartTemplate').value; document.querySelector('#smartStartTemplate').dispatchEvent(new Event('input',{bubbles:true})); document.querySelector('#settings').requestSubmit()",
   );
   await until(
     () =>
       evaluate(
         client,
-        "globalThis.previewSaved?.automationMode==='smart' && previewSaved.smartGuidance==='Custom guidance' && previewSaved.smartWaitInitial===8 && previewSaved.smartWaitMax===30 && previewSaved.smartCompletedMarker==='DONE' && previewSaved.smartStrategy==='contextual' && previewSaved.smartContinuePrompt==='Continue {{completed}}'",
+        "globalThis.previewSaved?.automationMode==='smart' && previewSaved.smartGuidance==='Custom guidance' && previewSaved.smartWaitInitial===8 && previewSaved.smartWaitMax===30 && previewSaved.smartCompletedMarker==='DONE' && previewSaved.smartStrategy==='contextual' && previewSaved.smartContinuePrompt==='Continue {{completed}}' && previewSaved.maxRunMinutes===90",
       ),
     'saved Smart Task settings',
   );
@@ -589,7 +589,7 @@ async function verifySmartSettings(client) {
   assert.equal(
     await evaluate(
       client,
-      "document.querySelector('#automationMode').value==='classic' && document.querySelector('#smartWaitInitial').value==='15'",
+      "document.querySelector('#automationMode').value==='classic' && document.querySelector('#smartWaitInitial').value==='15' && document.querySelector('#maxRunMinutes').value==='0'",
     ),
     true,
   );
