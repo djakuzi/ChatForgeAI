@@ -78,10 +78,13 @@
       <div class="popup-scroll" tabindex="0" role="region" aria-label="Параметры и диагностика">
         <section class="parameters" aria-labelledby="parameters-title">
           <div class="section-heading">
-            <h2 id="parameters-title">Параметры</h2>
+            <div class="parameter-heading">
+              <h2 id="parameters-title">Параметры</h2>
+              <span id="settings-source" class="settings-source"></span>
+            </div>
             <button class="text-button" id="edit-settings" type="button">Изменить</button>
           </div>
-          <dl class="parameter-list">
+          <dl class="parameter-list" id="parameter-summary">
             <div>
               <dt id="param-message-label">Сообщение</dt>
               <dd id="param-message"></dd>
@@ -103,6 +106,47 @@
               <dd id="param-time-limit"></dd>
             </div>
           </dl>
+          <form id="quick-settings" hidden novalidate>
+            <div class="field">
+              <label for="quick-message">Сообщение продолжения</label>
+              <textarea id="quick-message" rows="2" maxlength="2000" required></textarea>
+            </div>
+            <div class="field">
+              <label id="quick-stop-label" for="quick-stop">Стоп-слово</label>
+              <input id="quick-stop" maxlength="200" required />
+            </div>
+            <div class="quick-grid">
+              <div class="field">
+                <label for="quick-delay">Задержка, сек.</label>
+                <input id="quick-delay" type="number" min="0" max="3600" step="0.001" required />
+              </div>
+              <div class="field">
+                <label for="quick-limit">Лимит отправок</label>
+                <input id="quick-limit" type="number" min="1" max="10000" required />
+              </div>
+              <div class="field">
+                <label for="quick-time">Время, мин.</label>
+                <input id="quick-time" type="number" min="0" max="10080" required />
+                <p class="field-help">0 — без ограничения</p>
+              </div>
+            </div>
+            <div id="quick-smart" hidden>
+              <label class="review-check">
+                <input id="quick-recovery" type="checkbox" />
+                Восстанавливать технические сбои
+              </label>
+              <label class="review-check">
+                <input id="quick-startup" type="checkbox" />
+                Отправлять стартовые инструкции
+              </label>
+            </div>
+            <p id="quick-error" class="quick-error" role="alert"></p>
+            <p class="field-help">Изменения действуют только для следующего запуска в этом окне.</p>
+            <div class="quick-actions">
+              <button class="button button-primary" type="submit">Применить</button>
+              <button id="quick-cancel" class="button button-secondary" type="button">Отмена</button>
+            </div>
+          </form>
         </section>
 
         <div class="disclosures">
