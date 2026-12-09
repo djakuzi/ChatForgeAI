@@ -177,10 +177,12 @@ test('Smart Task durable journal survives worker restart and forbids replay of a
   const fourth = { attemptId: 'attempt-4', turnKey: 'turn-4' };
   assert.equal((await call('SMART_ATTEMPT_RESERVE', fourth)).ok, true);
   assert.equal(
-    (await call('SMART_ATTEMPT_CONFIRM', {
-      ...fourth,
-      checkpoint: { ...checkpoint, turnKey: 'turn-5', iterations: 4 },
-    })).ok,
+    (
+      await call('SMART_ATTEMPT_CONFIRM', {
+        ...fourth,
+        checkpoint: { ...checkpoint, turnKey: 'turn-5', iterations: 4 },
+      })
+    ).ok,
     true,
   );
   assert.equal(
