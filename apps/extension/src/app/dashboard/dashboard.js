@@ -276,6 +276,21 @@
     controls();
   }
   function renderHistory() {
+    const stats = historyStats(data.history);
+    for (const key of ['total', 'completed', 'limit', 'attention'])
+      $('#history-' + key).textContent = stats[key];
+    const duration = stats.timed
+      ? runDuration({ startedAt: 0, endedAt: stats.duration }) + ' (' + stats.timed + ' запусков)'
+      : 'нет данных';
+    $('#history-summary').textContent =
+      'Подтверждённых отправок: ' +
+      stats.iterations +
+      ' · Прочие остановки: ' +
+      stats.other +
+      ' · Проверок восстановления: ' +
+      stats.recoveryChecks +
+      ' · Суммарное время: ' +
+      duration;
     const entries = data.history.map((item) =>
       element(
         'li',
@@ -596,17 +611,36 @@
       message(error.message);
     }
   });
+  function notifyRun(item, tone) {
+    const tab = data.tabs.find((tab) => tab.route === item.route);
+    showUiNotice(
+      $('#run-notice'),
+      item.reason || runStateLabel(item) || 'Проверьте состояние запуска.',
+      tone,
+      tab ? name(tab) : 'Автоматизация чата',
+    );
+  }
   chrome.storage.onChanged.addListener((changes, area) => {
     if (
       area === 'session' &&
       changes.manager?.newValue &&
       (changes.manager.newValue.revision || 0) >= (data.revision || 0)
     ) {
+      const previous = changes.manager.oldValue?.sessions || {};
+      for (const [id, item] of Object.entries(changes.manager.newValue.sessions || {})) {
+        if (item.mode === 'paused' && item.smartHold && !previous[id]?.smartHold)
+          notifyRun(item, 'warning');
+      }
       Object.assign(data, changes.manager.newValue);
       render();
     }
     if (area === 'local' && changes.chatHistory) {
       data.history = changes.chatHistory.newValue || [];
+      const item = data.history[0];
+      if (item && JSON.stringify(item) !== JSON.stringify(changes.chatHistory.oldValue?.[0])) {
+        const outcome = runOutcome(item);
+        if (outcome !== 'other') notifyRun(item, outcome === 'completed' ? 'success' : 'warning');
+      }
       renderHistory();
     }
     if (
