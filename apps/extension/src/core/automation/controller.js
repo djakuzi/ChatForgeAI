@@ -9,6 +9,8 @@
     settings = { ...DEFAULTS };
   let scheduledAt = null;
   let smartStartupPending = false;
+  let recovery = null;
+  let recoveryChecks = 0;
   let smartState = smartTaskInitialState(),
     smartHold = false;
   let moving = false,
@@ -46,6 +48,7 @@
     checks,
     readFinalResponse,
     readSmartTaskStatus,
+    retryControl,
     rememberLocal,
   } = createChatGptAdapter({ localThreads, getCreation: () => creation });
   function keyFor(r) {
@@ -420,6 +423,7 @@
     clock();
     pending = generation = manual = creation = null;
     smartStartupPending = false;
+    recovery = null;
     smartHold = false;
     attemptUncertain = Boolean(attempt?.phase === 'submitted' || attempt?.reservationStarted);
     releaseAttempt();
@@ -449,6 +453,18 @@
       },
     };
   }
+  function recoveryStatus() {
+    return mode === 'running' && recovery
+      ? {
+          technicalRecovery: {
+            reason: recovery.reason,
+            dueAt: recovery.dueAt,
+            check: recovery.check,
+            limit: settings.smartRecoveryChecks,
+          },
+        }
+      : {};
+  }
   function snapshot() {
     return {
       mode,
@@ -459,6 +475,7 @@
       route: boundPath || path().path,
       attemptUncertain: attemptUncertain || attempt?.phase === 'submitted',
       ...smartWaiting(),
+      ...recoveryStatus(),
       ...(smartHold ? { smartHold: true, canResume: Boolean(pending || generation) } : {}),
     };
   }
@@ -523,6 +540,7 @@
       },
       attemptUncertain: attemptUncertain || attempt?.phase === 'submitted',
       ...smartWaiting(),
+      ...recoveryStatus(),
       ...(smartHold ? { smartHold: true, canResume: Boolean(pending || generation) } : {}),
     };
   }
@@ -617,6 +635,8 @@
     )
       pending = { ...fresh, text: '', readyAt: null, expires: Date.now() + settings.uiTimeout };
     smartState = smartTaskInitialState();
+    recovery = null;
+    recoveryChecks = 0;
     smartHold = false;
     phase = 'Ожидание генерации';
     unsubscribe = observeChatGptPage({
@@ -642,6 +662,10 @@
   function manualSubmit(form) {
     const ctx = context();
     if (form !== ctx.form) return;
+    if (recovery) {
+      stop('Обнаружена ручная отправка во время восстановления.');
+      return;
+    }
     clock();
     pending = null;
     manual = {
@@ -665,6 +689,10 @@
       return;
     }
     const form = target.closest(S.form);
+    if (recovery && target === retryControl(context())) {
+      stop('Пользователь самостоятельно повторил генерацию.');
+      return;
+    }
     if (target.matches(S.stop) && form && (form === context().form || creation))
       stop('Генерация остановлена пользователем.');
     else if (form && target.matches(S.send)) manualSubmit(form);
@@ -672,7 +700,7 @@
   function edit(e) {
     if (!e.isTrusted || !e.target.closest?.(S.editor)) return;
     if (attempt?.phase === 'editing') attempt.userEdited = true;
-    if (attempt?.phase === 'editing' || pending)
+    if (attempt?.phase === 'editing' || pending || recovery)
       stop('Вы начали редактировать сообщение. Черновик сохранён.');
   }
   async function moveRoute(next) {
@@ -911,6 +939,107 @@
     else schedule(attempt.expires);
     return true;
   }
+  function recoverTechnical(ctx, now, barrier) {
+    if (settings.automationMode !== 'smart' || !settings.smartRecoveryEnabled) return false;
+    const offline = window.navigator?.onLine === false;
+    // Never recover by sending again while any prior submission is unresolved.
+    if (attempt) {
+      if (offline) {
+        stop('Соединение потеряно во время отправки. Проверьте чат.');
+        return true;
+      }
+      return false;
+    }
+    if (smartHold) return false;
+    if (recovery && (!ctx.thread || !sameTurn(recovery.anchor, ctx))) {
+      stop('Диалог изменился во время восстановления. Проверьте чат.');
+      return true;
+    }
+    if (ctx.editor && draft(ctx.editor) && recovery) {
+      stop('Обнаружен черновик во время восстановления. Черновик сохранён.');
+      return true;
+    }
+    const retry =
+      generation && sameTurn(generation, ctx) && durableSmartRoute(ctx)
+        ? retryControl(ctx)
+        : null;
+    // A visible confirmation, service limit or explicit cancellation always wins.
+    if ((barrier && !retry) || (interrupted.has(ctx.state) && !retry)) {
+      if (!(recovery?.retrying && !barrier && ['error', 'failed'].includes(ctx.state)))
+        return false;
+    }
+    if (recovery?.retrying) {
+      if (ctx.state === 'in_progress' || ctx.state === 'complete') {
+        add('Повторная генерация подтверждена интерфейсом.', false, 'success');
+        recovery = null;
+        clock();
+      } else {
+        if (mode === 'paused') return true;
+        if (now >= recovery.dueAt)
+          stop('Повторная генерация не подтверждена. Проверьте чат.');
+        else schedule(recovery.dueAt);
+        return true;
+      }
+    }
+    const signal = offline
+      ? 'Нет соединения'
+      : retry
+        ? 'Ошибка генерации'
+        : !ctx.editor && (pending || generation || smartStartupPending)
+          ? 'Редактор временно недоступен'
+          : null;
+    if (!signal) {
+      if (recovery) {
+        recovery = null;
+        clock();
+        if (pending) {
+          pending.expires = now + settings.uiTimeout;
+          pending.readyAt = null;
+        }
+        add('Технический сбой устранён.', false, 'success');
+      }
+      return false;
+    }
+    // Only resume an identified, unchanged canonical turn with no user draft.
+    if (!durableSmartRoute(ctx) || !ctx.key || (ctx.editor && draft(ctx.editor))) return false;
+    if (mode === 'paused') return true;
+    if (recovery && now < recovery.dueAt) {
+      schedule(recovery.dueAt);
+      return true;
+    }
+    if (recovery && retry && !offline) {
+      if (iterations >= settings.maxIterations) {
+        stop('Достигнут лимит автоматических отправок.');
+        return true;
+      }
+      recovery.retrying = true;
+      recovery.dueAt = now + settings.uiTimeout;
+      add('Повтор генерации через кнопку Retry.', false, 'warning');
+      retry.click();
+      schedule(recovery.dueAt);
+      return true;
+    }
+    if (recoveryChecks >= settings.smartRecoveryChecks) {
+      stop('Исчерпаны проверки восстановления: ' + signal + '.');
+      return true;
+    }
+    const delay =
+      Math.min(
+        600,
+        settings.smartRecoveryDelay * (settings.smartRecoveryBackoff ? 2 ** recoveryChecks : 1),
+      ) * 1000;
+    recovery = {
+      anchor: ctx,
+      reason: signal,
+      check: ++recoveryChecks,
+      dueAt: now + delay,
+      retrying: false,
+    };
+    setPhase('Восстановление');
+    add(signal + ': проверка через ' + delay / 1000 + ' сек.', false, 'warning');
+    schedule(recovery.dueAt);
+    return true;
+  }
   function inspect() {
     if (!['running', 'paused'].includes(mode) || moving) return;
     try {
@@ -927,6 +1056,7 @@
     const ctx = context(),
       now = Date.now();
     const barrier = blocked(ctx);
+    if (recoverTechnical(ctx, now, barrier)) return;
     if (barrier) {
       stop(barrier);
       return;
