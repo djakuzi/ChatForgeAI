@@ -8,6 +8,10 @@ const test = require('node:test');
 
 const source = path.join(__dirname, '../src/core/automation/smart');
 const context = vm.createContext({});
+vm.runInContext(
+  fs.readFileSync(path.join(source, '../../settings/settings.js'), 'utf8'),
+  context,
+);
 for (const name of ['protocol', 'prompts', 'state-machine']) {
   vm.runInContext(fs.readFileSync(path.join(source, name + '.js'), 'utf8'), context);
 }
@@ -116,4 +120,21 @@ test('Smart Task applies custom backoff and zero retry budgets', () => {
   assert.equal(decide(null, initial(), options).reason, 'unknown_status');
   assert.match(startPrompt('Custom'), /Самостоятельно принимай/);
   assert.match(startPrompt('Custom'), /Custom/);
+});
+
+test('Smart Task custom markers map to stable statuses and reject conflicts', () => {
+  const settings = { smartCompletedMarker: 'DONE', smartBlockedMarker: 'BLOCKED' };
+  const validate = vm.runInContext('validateSettings', context);
+  assert.equal(validate(settings), null);
+  assert.equal(parse('Finished\nDONE', settings), 'TASK_COMPLETED');
+  assert.equal(parse('BLOCKED', settings), 'TASK_BLOCKED');
+  assert.equal(parse('TASK_COMPLETED', settings), null);
+  assert.equal(parse('DONE\nBLOCKED', settings), null);
+  assert.equal(parse('```\nDONE\n```', settings), null);
+  assert.ok(startPrompt('', settings).includes('DONE —'));
+  assert.ok(startPrompt('', settings).includes('BLOCKED —'));
+  assert.ok(!startPrompt('', settings).includes('TASK_COMPLETED —'));
+  assert.ok(validate({ ...settings, smartBlockedMarker: 'DONE' }));
+  assert.ok(validate({ smartCompletedMarker: 'TASK_BLOCKED' }));
+  assert.ok(validate({ smartCompletedMarker: 'two words' }));
 });
