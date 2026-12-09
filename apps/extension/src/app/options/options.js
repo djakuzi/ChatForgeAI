@@ -28,11 +28,19 @@ function fill(settings) {
     else field.value = ['delay', 'uiTimeout'].includes(key) ? value / 1000 : value;
   }
   applyTheme(form.elements.theme.value);
+  updateSmartPreview();
 }
 function read() {
   return {
     automationMode: form.elements.automationMode.value,
     smartGuidance: form.elements.smartGuidance.value,
+    smartStartEnabled: form.elements.smartStartEnabled.checked,
+    ...Object.fromEntries(
+      [...SMART_TASK_TEMPLATE_FIELDS, 'smartStrategy', 'smartMissingStatus'].map((key) => [
+        key,
+        form.elements[key].value,
+      ]),
+    ),
     ...Object.fromEntries(
       Object.values(SMART_TASK_MARKER_FIELDS).map((key) => [key, form.elements[key].value]),
     ),
@@ -53,6 +61,15 @@ function read() {
     logLimit: Number(form.elements.logLimit.value),
     theme: form.elements.theme.value,
   };
+}
+function updateSmartPreview() {
+  const settings = read();
+  const error = validateSettings(settings);
+  document.querySelector('#smart-start-preview').value =
+    error ||
+    (settings.smartStartEnabled
+      ? smartTaskStartPrompt(settings.smartGuidance, settings)
+      : 'Стартовые инструкции не будут отправлены.');
 }
 function fieldIsInvalid(field) {
   return (
@@ -78,6 +95,7 @@ async function load() {
   }
 }
 form.addEventListener('input', (event) => {
+  updateSmartPreview();
   const field = event.target;
   if (field.getAttribute('aria-invalid') !== 'true' || fieldIsInvalid(field)) return;
   field.removeAttribute('aria-invalid');
@@ -85,6 +103,7 @@ form.addEventListener('input', (event) => {
 });
 form.addEventListener('change', (event) => {
   if (event.target.name === 'theme') applyTheme(form.elements.theme.value);
+  updateSmartPreview();
 });
 form.addEventListener('submit', async (event) => {
   event.preventDefault();
@@ -134,6 +153,12 @@ form.addEventListener('submit', async (event) => {
       'inline',
     );
   }
+});
+document.querySelector('#reset-smart-prompts').addEventListener('click', () => {
+  for (const key of [...SMART_TASK_TEMPLATE_FIELDS, 'smartStrategy', 'smartMissingStatus'])
+    form.elements[key].value = DEFAULTS[key];
+  form.elements.smartStartEnabled.checked = DEFAULTS.smartStartEnabled;
+  updateSmartPreview();
 });
 document.querySelector('#reset').addEventListener('click', () => {
   fill(DEFAULTS);
