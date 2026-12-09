@@ -17,6 +17,9 @@
   let smartStartupPending = false;
   let recovery = null;
   let recoveryChecks = 0;
+  let checkpointId = null;
+  let checkpointClearing = null;
+  let restoredTurn = null;
   let smartState = smartTaskInitialState(),
     smartHold = false;
   let moving = false,
@@ -382,6 +385,22 @@
       return { ok: false, reason: 'Smart Task: журнал отправки недоступен.' };
     }
   }
+  function clearCheckpoint() {
+    if (checkpointClearing) return checkpointClearing;
+    if (!checkpointId || !token || !route?.id) return Promise.resolve(true);
+    const own = token;
+    const id = checkpointId;
+    checkpointClearing = smartJournal('SMART_CHECKPOINT_CLEAR', own, { route }, null, {
+      expectedAttemptId: id,
+    }).then((result) => {
+      if (token === own) {
+        checkpointClearing = null;
+        if (result?.ok && checkpointId === id) checkpointId = null;
+      }
+      return Boolean(result?.ok);
+    });
+    return checkpointClearing;
+  }
   async function reviewSmartAttempt(message) {
     if (mode !== 'stopped' || draftLease || message.acknowledged !== true)
       return { ok: false, reason: 'Smart Task: остановите запуск и подтвердите ручную проверку.' };
@@ -436,6 +455,9 @@
   function stop(why = 'Остановлено пользователем', code = 'error') {
     if (mode === 'stopped') return;
     const old = token;
+    // Keep an eligible checkpoint on pagehide only; all intentional stops invalidate it.
+    if (code !== 'page_closed') clearCheckpoint();
+    checkpointId = checkpointClearing = restoredTurn = null;
     moving = false;
     mode = 'stopped';
     reason = why;
@@ -585,11 +607,12 @@
       },
     };
   }
-  async function begin(s) {
+  async function begin(s, restoreId = null) {
     if (mode !== 'stopped' || draftLease) return status();
     startedAt = endedAt = deadlineAt = null;
     recoveryChecks = 0;
-    settings = { ...DEFAULTS, ...s };
+    settings = restoreId ? { ...DEFAULTS, automationMode: 'smart' } : { ...DEFAULTS, ...s };
+    checkpointId = checkpointClearing = restoredTurn = null;
     stateCode = 'attention';
     stopCode = null;
     const err = validateSettings(settings);
@@ -602,6 +625,10 @@
       return status();
     }
     const ctx = context();
+    if (restoreId && (!durableSmartRoute(ctx) || ctx.state !== 'complete' || ctx.busy)) {
+      reason = 'Для восстановления нужен тот же завершённый ход. Проверьте чат.';
+      return status();
+    }
     if (location.hostname !== 'chatgpt.com' || !allowed(ctx.route.path)) {
       reason = 'Откройте поддерживаемый чат на chatgpt.com.';
       return status();
@@ -646,17 +673,36 @@
       stop(lease?.reason || 'Не удалось получить блокировку чата.');
       return status();
     }
+    let checkpoint = null;
     if (
       settings.automationMode === 'smart' &&
       ctx.route.id &&
       !ctx.route.id.startsWith('local-chatgpt:')
     ) {
-      const journal = await smartJournal('SMART_ATTEMPT_CHECK', own, ctx);
+      const journal = restoreId
+        ? await smartJournal('SMART_CHECKPOINT_TAKE', own, ctx, null, {
+            expectedAttemptId: restoreId,
+            turnKey: ctx.key,
+          })
+        : await smartJournal('SMART_ATTEMPT_CHECK', own, ctx, null, { discardCheckpoint: true });
       if (token !== own || mode !== 'starting') return status();
       if (!journal?.ok) {
         stop(journal?.reason || 'Smart Task: не удалось проверить журнал отправки.');
         attemptUncertain = Boolean(journal?.uncertain);
         return status();
+      }
+      if (restoreId) {
+        checkpoint = journal.checkpoint;
+        if (!validSmartCheckpoint(checkpoint) || checkpoint.route !== ctx.route.path ||
+            checkpoint.turnKey !== ctx.key) {
+          stop('Сохранённая сессия недействительна.', 'blocked');
+          return status();
+        }
+        settings = { ...DEFAULTS, ...checkpoint.settings };
+        startedAt = checkpoint.startedAt;
+        deadlineAt = checkpoint.deadlineAt;
+        iterations = checkpoint.iterations;
+        armDeadline();
       }
     }
     if (timeExpired()) return status();
@@ -667,13 +713,14 @@
       !fresh.editor ||
       draft(fresh.editor) ||
       blocked(fresh) ||
-      (route.id && !fresh.thread)
+      (route.id && !fresh.thread) ||
+      (checkpoint && (!sameTurn(ctx, fresh) || fresh.state !== 'complete' || fresh.busy))
     ) {
       stop('Чат изменился во время запуска. Проверьте его и запустите снова.');
       return status();
     }
-    mode = 'running';
-    smartStartupPending = settings.automationMode === 'smart' && settings.smartStartEnabled;
+    mode = checkpoint ? 'paused' : 'running';
+    smartStartupPending = !checkpoint && settings.automationMode === 'smart' && settings.smartStartEnabled;
     // With pre-existing instructions, explicitly START from the current completed turn.
     // Classic still waits for a new generation.
     if (
@@ -685,11 +732,17 @@
       !fresh.busy
     )
       pending = { ...fresh, text: '', readyAt: null, expires: Date.now() + settings.uiTimeout };
-    smartState = smartTaskInitialState();
+    smartState = checkpoint ? { ...checkpoint.smartState } : smartTaskInitialState();
     recovery = null;
-    recoveryChecks = 0;
+    recoveryChecks = checkpoint?.recoveryChecks || 0;
     smartHold = false;
-    setPhase('Ожидание генерации', 'awaiting');
+    restoredTurn = checkpoint ? fresh : null;
+    if (checkpoint) {
+      pending = null;
+      verified = true;
+      setPhase('Пауза', 'paused');
+      reason = 'Сессия восстановлена. Проверьте ответ и нажмите «Продолжить».';
+    } else setPhase('Ожидание генерации', 'awaiting');
     unsubscribe = observeChatGptPage({
       selectors: S,
       draft,
@@ -703,8 +756,10 @@
       pageHide: () => stop('Страница закрыта или перезагружена.', 'page_closed'),
     });
     add(
-      smartStartupPending
-        ? 'Запуск Smart Task. Подготовка инструкций.'
+      checkpoint
+        ? reason
+        : smartStartupPending
+          ? 'Запуск Smart Task. Подготовка инструкций.'
         : 'Запуск. Ожидание генерации.',
     );
     refresh();
@@ -713,6 +768,11 @@
   function manualSubmit(form) {
     const ctx = context();
     if (form !== ctx.form) return;
+    if (restoredTurn) {
+      stop('Ручная отправка изменила восстановленный ход.', 'manual_stop');
+      return;
+    }
+    clearCheckpoint();
     if (recovery) {
       stop('Обнаружена ручная отправка во время восстановления.');
       return;
@@ -751,7 +811,7 @@
   function edit(e) {
     if (!e.isTrusted || !e.target.closest?.(S.editor)) return;
     if (attempt?.phase === 'editing') attempt.userEdited = true;
-    if (attempt?.phase === 'editing' || pending || recovery)
+    if (attempt?.phase === 'editing' || pending || recovery || restoredTurn)
       stop('Вы начали редактировать сообщение. Черновик сохранён.');
   }
   async function moveRoute(next) {
@@ -882,6 +942,7 @@
   function reserveSmart(owned) {
     const own = token;
     owned.reservationStarted = true;
+    checkpointId = null;
     setPhase('Smart Task: запись попытки', 'preparing');
     smartJournal('SMART_ATTEMPT_RESERVE', own, owned, owned.attemptId).then((result) => {
       if (token !== own || attempt !== owned || mode !== 'running') return;
@@ -893,10 +954,25 @@
       refresh();
     });
   }
-  function confirmSmart(owned) {
+  function confirmSmart(owned, ctx) {
     const own = token;
     owned.confirming = true;
-    smartJournal('SMART_ATTEMPT_CONFIRM', own, owned, owned.attemptId).then((result) => {
+    const checkpoint =
+      durableSmartRoute(ctx) && ctx.key !== owned.key && ['complete', 'in_progress'].includes(ctx.state)
+        ? {
+            version: 1,
+            route: ctx.route.path,
+            turnKey: ctx.key,
+            settings,
+            startedAt,
+            deadlineAt,
+            iterations: iterations + 1,
+            recoveryChecks,
+            smartState,
+          }
+        : null;
+    checkpointId = checkpoint ? owned.attemptId : null;
+    smartJournal('SMART_ATTEMPT_CONFIRM', own, owned, owned.attemptId, { checkpoint }).then((result) => {
       if (token !== own || attempt !== owned) return;
       if (!result?.ok) {
         stop(result?.reason || 'Smart Task: подтверждение не сохранено.');
@@ -918,7 +994,7 @@
             stop('Smart Task: истёк срок сохранения подтверждения отправки.');
             return true;
           }
-          if (!attempt.confirming) confirmSmart(attempt);
+          if (!attempt.confirming) confirmSmart(attempt, ctx);
           schedule(attempt.expires);
           return true;
         }
@@ -1058,6 +1134,16 @@
       schedule(recovery.dueAt);
       return true;
     }
+    if (checkpointId || checkpointClearing) {
+      const own = token;
+      if (!checkpointClearing)
+        clearCheckpoint().then((ok) => {
+          if (token !== own) return;
+          if (!ok) stop('Не удалось аннулировать сохранённую сессию.', 'blocked');
+          else refresh();
+        });
+      return true;
+    }
     if (recovery && retry && !offline && ctx.editor) {
       if (iterations >= settings.maxIterations) {
         stop('Достигнут лимит автоматических отправок.', 'iteration_limit');
@@ -1108,6 +1194,13 @@
     const ctx = context(),
       now = Date.now();
     const barrier = blocked(ctx);
+    if (restoredTurn) {
+      if (!sameTurn(restoredTurn, ctx) || barrier || ctx.state !== 'complete' || ctx.busy ||
+          !ctx.editor || draft(ctx.editor)) {
+        stop('Восстановленный ход изменился. Проверьте чат.', 'blocked');
+      }
+      return;
+    }
     if (recoverTechnical(ctx, now, barrier)) return;
     if (barrier) {
       stop(barrier, 'blocked');
@@ -1219,6 +1312,7 @@
     send(ctx);
   }
   function holdSmart(why) {
+    clearCheckpoint();
     smartHold = true;
     mode = 'paused';
     reason = why;
@@ -1336,6 +1430,16 @@
   function resume() {
     if (mode !== 'paused' || timeExpired()) return status();
     if (smartHold && !pending && !generation) return status();
+    if (restoredTurn) {
+      const ctx = context();
+      if (!sameTurn(restoredTurn, ctx) || ctx.state !== 'complete' || ctx.busy ||
+          blocked(ctx) || !ctx.editor || draft(ctx.editor)) {
+        stop('Восстановленный ход изменился. Проверьте чат.', 'blocked');
+        return status();
+      }
+      pending = { ...ctx, text: '', readyAt: null, expires: Date.now() + settings.uiTimeout };
+      restoredTurn = null;
+    }
     smartHold = false;
     reason = null;
     mode = 'running';
@@ -1394,6 +1498,18 @@
     ) {
       respond({ ...status(), rejected: true, reason: 'Чат изменился до выполнения команды.' });
       return;
+    }
+    if (m?.type === 'SMART_RESTORE') {
+      if (_sender.id !== chrome.runtime.id || _sender.url !== chrome.runtime.getURL('popup.html') ||
+          typeof m.expectedAttemptId !== 'string' || m.expectedRoute !== path().path) {
+        respond({ ...status(), rejected: true, reason: 'Недопустимый запрос восстановления.' });
+        return;
+      }
+      begin(null, m.expectedAttemptId).then(respond, () => {
+        stop('Не удалось восстановить сессию.');
+        respond(status());
+      });
+      return true;
     }
     if (m?.type === 'START') {
       begin(m.settings).then(respond, () => {
