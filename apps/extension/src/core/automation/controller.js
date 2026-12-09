@@ -426,7 +426,7 @@
     add(
       why,
       false,
-      /стоп-слово|лимит отправок|TASK_COMPLETED/i.test(why)
+      /стоп-слово|лимит отправок|Smart Task: задача завершена/i.test(why)
         ? 'success'
         : why === 'Остановлено пользователем'
           ? 'info'
@@ -514,6 +514,7 @@
         message: settings.message,
         delay: settings.delay,
         stopWord: settings.stopWord,
+        smartCompletedMarker: settings.smartCompletedMarker,
       },
       attemptUncertain: attemptUncertain || attempt?.phase === 'submitted',
       ...smartWaiting(),
@@ -857,7 +858,7 @@
         text(ctx.editor) !== attempt.message ||
         (attempt.waiting?.smartPlan &&
           (readFinalResponse(ctx.turn) !== attempt.waiting.text ||
-            readSmartTaskStatus(ctx.turn, attempt.waiting.text) !==
+            readSmartTaskStatus(ctx.turn, attempt.waiting.text, settings) !==
               attempt.waiting.smartPlan.status))
       ) {
         stop('Поле ввода или состояние диалога изменилось перед отправкой.');
@@ -1002,7 +1003,7 @@
       // Keep the existing single-line composer contract; multiline support is a separate step.
       send(
         ctx,
-        smartTaskStartPrompt(settings.smartGuidance).replace(/\s*\n\s*/g, ' '),
+        smartTaskStartPrompt(settings.smartGuidance, settings).replace(/\s*\n\s*/g, ' '),
         'smart-start',
       );
       return;
@@ -1030,7 +1031,7 @@
     add(why, false, 'warning');
   }
   function continueSmart(ctx, response, now) {
-    const status = readSmartTaskStatus(ctx.turn, response);
+    const status = readSmartTaskStatus(ctx.turn, response, settings);
     if (!pending.smartPlan || pending.smartPlan.status !== status) {
       const state =
         status === 'TASK_WAITING' && pending.smartWaitingSince !== undefined
@@ -1048,7 +1049,7 @@
     }
     const { decision, dueAt } = pending.smartPlan;
     const reasons = {
-      completed: 'Smart Task: задача завершена (TASK_COMPLETED).',
+      completed: `Smart Task: задача завершена (${settings.smartCompletedMarker}).`,
       blocked: 'Smart Task: задача заблокирована. Проверьте ответ.',
       confirmation: 'Smart Task: требуется явное подтверждение пользователя.',
       input: 'Smart Task: необходимы данные пользователя.',
