@@ -194,6 +194,14 @@
             Маркеры
           </button>
           <button
+            id="quick-tab-prompts"
+            type="button"
+            aria-pressed="false"
+            aria-controls="quick-prompts"
+          >
+            Промпты
+          </button>
+          <button
             id="quick-tab-limits"
             type="button"
             aria-pressed="false"
@@ -218,8 +226,27 @@
         >
           <section id="quick-main" class="quick-section">
             <h3>Продолжение</h3>
+            <div id="quick-strategy-fields" class="quick-stack" hidden>
+              <div class="field">
+                <label for="quick-strategy">Стратегия</label>
+                <select id="quick-strategy">
+                  <option value="minimal">Минимальная · короткое сообщение</option>
+                  <option value="contextual">Контекстная · шаблон продолжения</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="quick-missing">Ответ без активного маркера</label>
+                <select id="quick-missing">
+                  <option value="auto">По стратегии</option>
+                  <option value="continue">Продолжить</option>
+                  <option value="clarify">Уточнить статус</option>
+                  <option value="pause">Приостановить</option>
+                </select>
+                <p id="quick-policy-help" class="field-help"></p>
+              </div>
+            </div>
             <div class="field">
-              <label for="quick-message">Сообщение продолжения</label>
+              <label for="quick-message">Короткое сообщение</label>
               <textarea id="quick-message" rows="2" maxlength="2000" required></textarea>
             </div>
             <div class="field" id="quick-classic-stop">
@@ -240,6 +267,49 @@
             </div>
             <div id="quick-marker-list"></div>
             <p id="quick-marker-warning" class="field-help" role="status"></p>
+          </section>
+          <section id="quick-prompts" class="quick-section" hidden>
+            <div class="field">
+              <label for="quick-prompt-select">Шаблон</label>
+              <select id="quick-prompt-select">
+                <option value="smartStartTemplate">Стартовые инструкции</option>
+                <option value="smartContinuePrompt">Контекстное продолжение</option>
+                <option value="smartWaitPrompt">Проверка события</option>
+                <option value="smartErrorPrompt">Восстановление после ошибки</option>
+                <option value="smartClarifyPrompt">Уточнение статуса</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="quick-prompt-text">Текст шаблона</label>
+              <textarea id="quick-prompt-text" rows="6" required></textarea>
+              <p id="quick-prompt-count" class="field-help"></p>
+            </div>
+            <div class="field">
+              <label for="quick-variable">Вставить переменную</label>
+              <select id="quick-variable">
+                <option value="">Выберите переменную</option>
+                <option value="statusRule">Правило статусов</option>
+                <option value="continue">Продолжение</option>
+                <option value="completed">Завершение</option>
+                <option value="waiting">Ожидание</option>
+                <option value="confirmation">Подтверждение</option>
+                <option value="input">Нужны данные</option>
+                <option value="error">Ошибка</option>
+                <option value="blocked">Блокировка</option>
+              </select>
+              <p class="field-help">Строки с переменными отключённых маркеров исключаются.</p>
+            </div>
+            <button id="quick-prompt-reset" class="button button-secondary" type="button">
+              Восстановить стандартный шаблон
+            </button>
+            <div class="field" id="quick-guidance-field">
+              <label for="quick-guidance">Дополнительные инструкции</label>
+              <textarea id="quick-guidance" rows="3" maxlength="4000"></textarea>
+            </div>
+            <div class="quick-stack">
+              <h3>Предпросмотр отправки</h3>
+              <p id="quick-preview" class="quick-preview"></p>
+            </div>
           </section>
           <section id="quick-limits" class="quick-section" hidden>
             <h3>Ограничения запуска</h3>

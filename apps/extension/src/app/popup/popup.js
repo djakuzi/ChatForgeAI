@@ -14,6 +14,8 @@ let tabId,
   runOverrides = {},
   editing = false,
   editorMode = null,
+  promptDraft = {},
+  promptKey = null,
   reviewAttemptId = null,
   currentRoute = null,
   settings = { ...DEFAULTS };
@@ -33,16 +35,19 @@ function resolveSettings() {
 function closeEditor() {
   editing = false;
   editorMode = null;
+  promptDraft = {};
+  promptKey = null;
   $('#quick-settings').hidden = true;
   $('#parameter-summary').hidden = false;
   $('#quick-error').textContent = '';
 }
 function activateEditorSection(section) {
-  for (const key of ['main', 'markers', 'limits', 'protection']) {
+  for (const key of ['main', 'markers', 'prompts', 'limits', 'protection']) {
     $('#quick-' + key).hidden = key !== section;
     $('#quick-tab-' + key).setAttribute('aria-pressed', String(key === section));
   }
   $('.quick-scroll').scrollTop = 0;
+  if (section === 'prompts') updatePromptPreview();
 }
 function updateMarkerWarning() {
   const count = $('#quick-marker-list').querySelectorAll('input[type="checkbox"]:checked').length;
@@ -85,15 +90,73 @@ function fillMarkers() {
   );
   updateMarkerWarning();
 }
+function rememberPrompt() {
+  if (promptKey) promptDraft[promptKey] = $('#quick-prompt-text').value;
+}
+function loadPrompt(key) {
+  rememberPrompt();
+  promptKey = key;
+  const start = key === 'smartStartTemplate';
+  const field = $('#quick-prompt-text');
+  field.maxLength = start ? 8000 : 2000;
+  field.value = promptDraft[key];
+  $('#quick-prompt-select').value = key;
+  $('#quick-guidance-field').hidden = !start;
+  updatePromptPreview();
+}
+function updatePolicyHelp() {
+  const policy = smartMissingPolicy({
+    smartStrategy: $('#quick-strategy').value,
+    smartMissingStatus: $('#quick-missing').value,
+  });
+  $('#quick-policy-help').textContent = {
+    continue: 'Обычный ответ без статуса вызывает продолжение.',
+    clarify: 'Обычный ответ без статуса вызывает ограниченное уточнение.',
+    pause: 'Обычный ответ без статуса приостанавливает запуск.',
+  }[policy];
+}
+function updatePromptPreview() {
+  if (!editing || !promptKey || $('#quick-prompts').hidden) return;
+  const draft = { ...settings, ...readEditorSettings() };
+  const field = $('#quick-prompt-text');
+  $('#quick-prompt-count').textContent = field.value.length + ' / ' + field.maxLength;
+  const status = {
+    smartContinuePrompt: 'TASK_CONTINUE',
+    smartWaitPrompt: 'TASK_WAITING',
+    smartErrorPrompt: 'TASK_ERROR',
+  }[promptKey];
+  let preview = validateSettings(draft);
+  if (!preview) {
+    if (promptKey === 'smartStartTemplate') {
+      preview = draft.smartStartEnabled
+        ? smartTaskStartPrompt(draft.smartGuidance, draft)
+        : 'Стартовые инструкции отключены.';
+    } else if (status !== 'TASK_CONTINUE' && draft.smartDisabledMarkers.includes(status)) {
+      preview = 'Маркер отключён. Этот шаблон по нему не отправляется.';
+    } else {
+      preview = smartTaskContinuationPrompt(status || null, draft);
+    }
+  }
+  $('#quick-preview').textContent = preview || 'Пустое сообщение не отправляется.';
+}
 function openEditor() {
   if (busy || latest?.mode !== 'stopped') return;
   const smart = settings.automationMode === 'smart';
-  const contextual = smart && settings.smartStrategy === 'contextual';
-  $('#quick-message').value = contextual ? settings.smartContinuePrompt : settings.message;
+  $('#quick-message').value = settings.message;
   $('#quick-stop').value = settings.stopWord;
   $('#quick-classic-stop').hidden = smart;
   $('#quick-tab-markers').hidden = !smart;
-  if (smart) fillMarkers();
+  $('#quick-tab-prompts').hidden = !smart;
+  $('#quick-strategy-fields').hidden = !smart;
+  if (smart) {
+    fillMarkers();
+    $('#quick-strategy').value = settings.smartStrategy;
+    $('#quick-missing').value = settings.smartMissingStatus;
+    $('#quick-guidance').value = settings.smartGuidance;
+    promptDraft = Object.fromEntries(SMART_TASK_TEMPLATE_FIELDS.map((key) => [key, settings[key]]));
+    loadPrompt('smartStartTemplate');
+    updatePolicyHelp();
+  }
   $('#quick-delay').value = settings.delay / 1000;
   $('#quick-limit').value = settings.maxIterations;
   $('#quick-time').value = settings.maxRunMinutes;
@@ -319,7 +382,7 @@ $('#edit-settings').addEventListener('click', () => {
     render(latest);
   } else openEditor();
 });
-for (const section of ['main', 'markers', 'limits', 'protection']) {
+for (const section of ['main', 'markers', 'prompts', 'limits', 'protection']) {
   $('#quick-tab-' + section).addEventListener('click', () => activateEditorSection(section));
 }
 function cancelEditor() {
@@ -348,13 +411,11 @@ $('#quick-reset').addEventListener('click', () => {
   closeEditor();
   render(latest);
 });
-$('#quick-settings').addEventListener('submit', (event) => {
-  event.preventDefault();
-  if (busy || !editing || latest?.mode !== 'stopped') return;
+function readEditorSettings() {
   const smart = settings.automationMode === 'smart';
-  const contextual = smart && settings.smartStrategy === 'contextual';
-  const next = {
-    [contextual ? 'smartContinuePrompt' : 'message']: $('#quick-message').value,
+  rememberPrompt();
+  return {
+    message: $('#quick-message').value,
     stopWord: $('#quick-stop').value,
     delay: Math.round($('#quick-delay').valueAsNumber * 1000),
     maxIterations: $('#quick-limit').valueAsNumber,
@@ -370,20 +431,55 @@ $('#quick-settings').addEventListener('submit', (event) => {
           smartDisabledMarkers: Object.keys(SMART_TASK_MARKER_FIELDS).filter(
             (id) => !$('#quick-enabled-' + id).checked,
           ),
+          ...promptDraft,
+          smartStrategy: $('#quick-strategy').value,
+          smartMissingStatus: $('#quick-missing').value,
+          smartGuidance: $('#quick-guidance').value,
           smartRecoveryEnabled: $('#quick-recovery').checked,
           smartStartEnabled: $('#quick-startup').checked,
         }
       : {}),
   };
+}
+$('#quick-strategy').addEventListener('change', updatePolicyHelp);
+$('#quick-missing').addEventListener('change', updatePolicyHelp);
+$('#quick-prompt-select').addEventListener('change', () => loadPrompt($('#quick-prompt-select').value));
+$('#quick-prompt-reset').addEventListener('click', () => {
+  $('#quick-prompt-text').value = DEFAULTS[promptKey];
+  updatePromptPreview();
+});
+$('#quick-variable').addEventListener('change', () => {
+  const select = $('#quick-variable');
+  const field = $('#quick-prompt-text');
+  const token = '{{' + select.value + '}}';
+  if (
+    select.value &&
+    field.value.length - (field.selectionEnd - field.selectionStart) + token.length <=
+      field.maxLength
+  ) {
+    field.setRangeText(token, field.selectionStart, field.selectionEnd, 'end');
+    field.focus();
+  }
+  select.value = '';
+  updatePromptPreview();
+});
+$('#quick-settings').addEventListener('input', updatePromptPreview);
+$('#quick-settings').addEventListener('submit', (event) => {
+  event.preventDefault();
+  if (busy || !editing || latest?.mode !== 'stopped') return;
+  const next = readEditorSettings();
+  const smart = settings.automationMode === 'smart';
   const error = validateSettings({ ...settings, ...next });
   $('#quick-error').textContent = error || '';
   if (error) {
     activateEditorSection(
-      smart && /маркер/i.test(error)
-        ? 'markers'
-        : /^(Задержка|Лимит отправок|Лимит времени)/.test(error)
-          ? 'limits'
-          : 'main',
+      smart && /шаблон|переменн|инструкци/i.test(error)
+        ? 'prompts'
+        : smart && /маркер/i.test(error)
+          ? 'markers'
+          : /^(Задержка|Лимит отправок|Лимит времени)/.test(error)
+            ? 'limits'
+            : 'main',
     );
     return;
   }

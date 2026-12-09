@@ -343,7 +343,26 @@ async function capture(client, folder, prefix, page, state, theme, width, height
     );
     await evaluate(
       client,
-      "document.querySelector('#quick-tab-markers').click(); document.querySelector('#quick-marker-TASK_COMPLETED').value='TASK_BLOCKED'; document.querySelector('#quick-settings').requestSubmit()",
+      "document.querySelector('#quick-tab-prompts').click(); document.querySelector('#quick-prompt-select').value='smartContinuePrompt'; document.querySelector('#quick-prompt-select').dispatchEvent(new Event('change')); document.querySelector('#quick-prompt-text').value='Контекстный шаг'; document.querySelector('#quick-tab-main').click(); document.querySelector('#quick-strategy').value='contextual'; document.querySelector('#quick-missing').value='pause'; document.querySelector('#quick-tab-prompts').click()",
+    );
+    assert.equal(
+      await evaluate(client, "document.querySelector('#quick-preview').textContent==='Контекстный шаг'"),
+      true,
+    );
+    await evaluate(
+      client,
+      "document.querySelector('#quick-prompt-select').value='smartStartTemplate'; document.querySelector('#quick-prompt-select').dispatchEvent(new Event('change')); document.querySelector('#quick-guidance').value='Проверяй тесты'; document.querySelector('#quick-tab-markers').click(); document.querySelector('#quick-enabled-TASK_WAITING').checked=false; document.querySelector('#quick-tab-prompts').click()",
+    );
+    assert.equal(
+      await evaluate(
+        client,
+        "document.querySelector('#quick-preview').textContent.includes('Проверяй тесты') && !document.querySelector('#quick-preview').textContent.includes('TASK_WAITING')",
+      ),
+      true,
+    );
+    await evaluate(
+      client,
+      "document.querySelector('#quick-prompt-select').value='smartContinuePrompt'; document.querySelector('#quick-prompt-select').dispatchEvent(new Event('change')); document.querySelector('#quick-tab-main').click(); document.querySelector('#quick-strategy').value='minimal'; document.querySelector('#quick-tab-markers').click(); document.querySelector('#quick-marker-TASK_COMPLETED').value='TASK_BLOCKED'; document.querySelector('#quick-settings').requestSubmit()",
     );
     assert.equal(
       await evaluate(client, "document.querySelector('#quick-error').textContent.length > 0"),
@@ -368,7 +387,7 @@ async function capture(client, folder, prefix, page, state, theme, width, height
     assert.equal(
       await evaluate(
         client,
-        "document.querySelector('#run-mode').disabled && document.querySelector('#run-mode').value==='smart' && document.querySelector('#reason').textContent.includes('1 из 5') && smartPopup.calls.some(m=>m.type==='START'&&m.settings.automationMode==='smart'&&m.settings.message==='Ещё'&&m.settings.smartCompletedMarker==='DONE'&&m.settings.smartDisabledMarkers.includes('TASK_WAITING')&&m.settings.delay===2500&&m.settings.maxIterations===40&&m.settings.maxRunMinutes===90&&!m.settings.smartRecoveryEnabled&&!m.settings.smartStartEnabled&&m.expectedRoute==='/c/test') && smartPopup.stored.settings.automationMode==='classic' && smartPopup.stored.settings.message==='Дальше' && document.querySelector('#edit-settings').disabled",
+        "document.querySelector('#run-mode').disabled && document.querySelector('#run-mode').value==='smart' && document.querySelector('#reason').textContent.includes('1 из 5') && smartPopup.calls.some(m=>m.type==='START'&&m.settings.automationMode==='smart'&&m.settings.message==='Ещё'&&m.settings.smartCompletedMarker==='DONE'&&m.settings.smartDisabledMarkers.includes('TASK_WAITING')&&m.settings.smartContinuePrompt==='Контекстный шаг'&&m.settings.smartGuidance==='Проверяй тесты'&&m.settings.smartMissingStatus==='pause'&&m.settings.smartStrategy==='minimal'&&m.settings.delay===2500&&m.settings.maxIterations===40&&m.settings.maxRunMinutes===90&&!m.settings.smartRecoveryEnabled&&!m.settings.smartStartEnabled&&m.expectedRoute==='/c/test') && smartPopup.stored.settings.automationMode==='classic' && smartPopup.stored.settings.message==='Дальше' && document.querySelector('#edit-settings').disabled",
       ),
       true,
     );
