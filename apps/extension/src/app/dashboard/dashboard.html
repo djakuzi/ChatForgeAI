@@ -260,9 +260,30 @@
                 <input id="chat-wait-minutes" type="number" min="1" max="60" required />
               </div>
             </div>
+            <details>
+              <summary>Техническое восстановление</summary>
+              <label class="check">
+                <input id="smartRecoveryEnabled" type="checkbox" />
+                Автоматически восстанавливаться
+              </label>
+              <div class="field-row">
+                <div class="field">
+                  <label for="smartRecoveryChecks">Проверок за запуск</label>
+                  <input id="smartRecoveryChecks" type="number" min="1" max="10" required />
+                </div>
+                <div class="field">
+                  <label for="smartRecoveryDelay">Первый интервал, сек.</label>
+                  <input id="smartRecoveryDelay" type="number" min="5" max="600" required />
+                </div>
+              </div>
+              <label class="check">
+                <input id="smartRecoveryBackoff" type="checkbox" />
+                Удваивать интервал
+              </label>
+            </details>
             <div class="field-row">
               <div class="field">
-                <label for="chat-error-retries">Попыток восстановления</label>
+                <label for="chat-error-retries">Попыток исправления ошибки модели</label>
                 <input id="chat-error-retries" type="number" min="0" max="5" required />
               </div>
               <div class="field">
