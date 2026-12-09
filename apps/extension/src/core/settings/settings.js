@@ -273,6 +273,12 @@ function validSmartCheckpoint(value) {
   const state = value.smartState;
   return Boolean(
     state &&
+    (state.responseHistory === undefined ||
+      (Array.isArray(state.responseHistory) &&
+        state.responseHistory.length <= 6 &&
+        state.responseHistory.every(
+          (hash) => Number.isInteger(hash) && hash >= 0 && hash <= 4294967295,
+        ))) &&
     (state.waitingSince === null ||
       (Number.isSafeInteger(state.waitingSince) &&
         state.waitingSince >= value.startedAt &&
