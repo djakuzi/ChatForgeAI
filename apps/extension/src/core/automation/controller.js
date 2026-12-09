@@ -546,6 +546,7 @@
       ...smartWaiting(),
       ...recoveryStatus(),
       ...(smartHold ? { smartHold: true, canResume: Boolean(pending || generation) } : {}),
+      ...(restoredTurn ? { restored: true } : {}),
     };
   }
   function report() {
@@ -582,6 +583,7 @@
     } catch {}
     return {
       ...snapshot(),
+      currentTurnKey: ctx?.key || null,
       instanceId,
       reportSequence,
       verified,
@@ -942,7 +944,6 @@
   function reserveSmart(owned) {
     const own = token;
     owned.reservationStarted = true;
-    checkpointId = null;
     setPhase('Smart Task: запись попытки', 'preparing');
     smartJournal('SMART_ATTEMPT_RESERVE', own, owned, owned.attemptId).then((result) => {
       if (token !== own || attempt !== owned || mode !== 'running') return;
@@ -951,6 +952,7 @@
         return;
       }
       owned.reserved = true;
+      checkpointId = null;
       refresh();
     });
   }
@@ -1501,7 +1503,8 @@
     }
     if (m?.type === 'SMART_RESTORE') {
       if (_sender.id !== chrome.runtime.id || _sender.url !== chrome.runtime.getURL('popup.html') ||
-          typeof m.expectedAttemptId !== 'string' || m.expectedRoute !== path().path) {
+          typeof m.expectedAttemptId !== 'string' || !m.expectedAttemptId ||
+          m.expectedAttemptId.length > 100 || m.expectedRoute !== path().path) {
         respond({ ...status(), rejected: true, reason: 'Недопустимый запрос восстановления.' });
         return;
       }
