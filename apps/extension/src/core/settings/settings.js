@@ -76,6 +76,7 @@ var DEFAULTS = Object.freeze({
   delay: 3000,
   stopWord: 'TASK_COMPLETED',
   maxIterations: 20,
+  maxRunMinutes: 0,
   debug: true,
   caseSensitive: true,
   matchMode: 'contains',
@@ -190,6 +191,8 @@ function validateSettings(input) {
     return 'Задержка должна быть от 0 до 3600 секунд';
   if (!Number.isSafeInteger(s.maxIterations) || s.maxIterations < 1 || s.maxIterations > 10000)
     return 'Лимит отправок должен быть от 1 до 10000';
+  if (!Number.isInteger(s.maxRunMinutes) || s.maxRunMinutes < 0 || s.maxRunMinutes > 10080)
+    return 'Лимит времени должен быть от 0 до 10080 минут';
   if (!Number.isInteger(s.uiTimeout) || s.uiTimeout < 3000 || s.uiTimeout > 120000)
     return 'Тайм-аут должен быть от 3 до 120 секунд';
   if (!Number.isInteger(s.logLimit) || s.logLimit < 20 || s.logLimit > 1000)
@@ -212,4 +215,35 @@ function matchesStop(text, settings) {
     word = word.toLocaleLowerCase();
   }
   return settings.matchMode === 'equals' ? line === word : line.includes(word);
+}
+
+var RUN_STATE_LABELS = Object.freeze({
+  ready: 'Готов к запуску',
+  preparing: 'Подготовка',
+  sending: 'Отправка',
+  generating: 'Генерация',
+  awaiting: 'Ожидание генерации',
+  delay: 'Задержка',
+  waiting: 'Ожидание события',
+  recovery: 'Восстановление',
+  paused: 'Пауза',
+  attention: 'Требуется внимание',
+  completed: 'Задача завершена',
+  limit: 'Достигнут лимит',
+  stopped: 'Остановлено',
+  error: 'Ошибка',
+});
+function runStateLabel(status) {
+  return RUN_STATE_LABELS[status?.stateCode] || status?.phase || '';
+}
+function runDuration(status, now = Date.now()) {
+  if (!Number.isFinite(status?.startedAt)) return '';
+  const seconds = Math.max(0, Math.floor(((status.endedAt ?? now) - status.startedAt) / 1000));
+  return (
+    Math.floor(seconds / 3600) +
+    ':' +
+    String(Math.floor((seconds % 3600) / 60)).padStart(2, '0') +
+    ':' +
+    String(seconds % 60).padStart(2, '0')
+  );
 }
