@@ -135,3 +135,49 @@ test('Smart Task custom markers map to stable statuses and reject conflicts', ()
   assert.ok(validate({ smartCompletedMarker: 'TASK_BLOCKED' }));
   assert.ok(validate({ smartCompletedMarker: 'two words' }));
 });
+
+test('Smart Task templates expand configured markers and validate variables', () => {
+  const validate = vm.runInContext('validateSettings', context);
+  const defaults = vm.runInContext('DEFAULTS', context);
+  const settings = {
+    smartCompletedMarker: 'DONE',
+    smartErrorPrompt: 'Исправь ошибку; если готово, напиши {{completed}}.',
+  };
+  assert.equal(validate(settings), null);
+  assert.match(startPrompt('', settings), /DONE —/);
+  assert.doesNotMatch(startPrompt('', settings), /\{\{/);
+  assert.equal(continuation('TASK_ERROR', settings), 'Исправь ошибку; если готово, напиши DONE.');
+  assert.equal(continuation('TASK_CONTINUE'), 'Дальше');
+  assert.equal(continuation('TASK_CONTINUE', { message: 'Ещё' }), 'Ещё');
+  assert.equal(
+    continuation('TASK_CONTINUE', {
+      smartStrategy: 'contextual',
+      smartContinuePrompt: 'Проверь результат.',
+    }),
+    'Проверь результат.',
+  );
+  assert.ok(validate({ smartErrorPrompt: '{{unknown}}' }));
+  assert.ok(validate({ smartStartTemplate: defaults.smartStartTemplate.replace('{{blocked}}', '') }));
+  assert.ok(validate({ smartCompletedMarker: null }));
+  assert.ok(validate({ smartCompletedMarker: 'DONE', smartBlockedMarker: 'done' }));
+});
+
+test('marker-free policy never treats malformed status as ordinary continuation', () => {
+  const hasMarker = vm.runInContext('smartTaskHasMarker', context);
+  assert.equal(hasMarker('Работа продолжается.'), false);
+  assert.equal(hasMarker('**task_completed**'), true);
+  assert.equal(hasMarker('TASK_COMPLETED', { smartCompletedMarker: 'DONE' }), true);
+  assert.equal(hasMarker('> DONE', { smartCompletedMarker: 'DONE' }), true);
+  assert.equal(parse('TASK_BLOCKED\nNEXT', { smartContinueMarker: 'NEXT', smartBlockedMarker: 'BLOCKED' }), null);
+  assert.equal(decision('NO_STATUS').reason, 'continue');
+  assert.equal(decision(null).reason, 'clarify');
+  const options = { now: 0, iterations: 0, maxIterations: 20 };
+  assert.equal(
+    decide('NO_STATUS', initial(), { ...options, settings: { smartStrategy: 'contextual' } }).reason,
+    'clarify',
+  );
+  assert.equal(
+    decide('NO_STATUS', initial(), { ...options, settings: { smartMissingStatus: 'pause' } }).action,
+    'pause',
+  );
+});
