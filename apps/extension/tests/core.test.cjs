@@ -1025,3 +1025,79 @@ test('Smart Task does not recover by replaying a disconnected uncertain submissi
   f.advanceTime(60000);
   assert.equal(f.clicks, 1);
 });
+
+test('run deadline stops idle or paused automation without waiting for a DOM mutation', async () => {
+  for (const paused of [false, true]) {
+    const f = fixture(true);
+    const started = await f.message('START', { maxRunMinutes: 1 });
+    assert.equal(started.stateCode, 'awaiting');
+    assert.equal(started.deadlineAt - started.startedAt, 60000);
+    if (paused) assert.equal((await f.message('PAUSE')).stateCode, 'paused');
+    f.advanceTime(59999);
+    assert.notEqual((await f.message('STATUS')).mode, 'stopped');
+    f.advanceTime(1);
+    const stopped = await f.message('STATUS');
+    assert.equal(stopped.stateCode, 'limit');
+    assert.equal(stopped.stopCode, 'time_limit');
+    assert.equal(stopped.endedAt - stopped.startedAt, 60000);
+    assert.equal(f.clicks, 0);
+    f.advanceTime(60000);
+    assert.equal((await f.message('STATUS')).endedAt, stopped.endedAt);
+  }
+});
+
+test('run deadline preempts a delayed send and preserves an uncertain submitted attempt', async () => {
+  const f = fixture(true);
+  await f.message('START', { maxRunMinutes: 1, delay: 120000 });
+  f.setState('in_progress');
+  f.tick();
+  f.setBody('Продолжение');
+  f.setState('complete');
+  f.tick();
+  assert.equal((await f.message('STATUS')).stateCode, 'delay');
+  f.advanceTime(60000);
+  assert.equal((await f.message('STATUS')).stopCode, 'time_limit');
+  f.advanceTime(120000);
+  assert.equal(f.clicks, 0);
+
+  const g = fixture(true);
+  g.setConfirmSend(false);
+  await g.message('START', {
+    automationMode: 'smart',
+    delay: 0,
+    maxRunMinutes: 1,
+    uiTimeout: 120000,
+  });
+  await settleSmart(g);
+  assert.equal(g.clicks, 1);
+  g.advanceTime(60000);
+  const stopped = await g.message('STATUS');
+  assert.equal(stopped.stopCode, 'time_limit');
+  assert.equal(stopped.stateCode, 'attention');
+  assert.equal(stopped.attemptUncertain, true);
+  assert.equal(g.clicks, 1);
+});
+
+test('completion and send limit are distinct terminal states in classic mode', async () => {
+  const f = fixture(true);
+  await f.message('START', { delay: 0, maxIterations: 1 });
+  f.setState('in_progress');
+  f.tick();
+  f.setBody('Продолжение');
+  f.setState('complete');
+  f.tick();
+  await settleSmart(f);
+  assert.equal(f.clicks, 1);
+  f.setState('complete');
+  f.tick();
+  assert.equal((await f.message('STATUS')).stopCode, 'iteration_limit');
+  const g = fixture(true);
+  await g.message('START', { delay: 0 });
+  g.setState('in_progress');
+  g.tick();
+  g.setBody('TASK_COMPLETED');
+  g.setState('complete');
+  g.tick();
+  assert.equal((await g.message('STATUS')).stateCode, 'completed');
+  assert.equal(g.clicks, 0);
+});
