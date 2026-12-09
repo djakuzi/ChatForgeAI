@@ -308,10 +308,14 @@ module.exports = async function checkOrchestrator(browser, origin, output) {
     );
     const handoffFeedback = await page.$eval('#handoff-result', (input) => ({
       invalid: input.hasAttribute('aria-invalid'),
-      described: input.hasAttribute('aria-describedby'),
+      described: input.getAttribute('aria-describedby'),
       errors: input.closest('.field').querySelectorAll('.field-error').length,
     }));
-    assert.deepEqual(handoffFeedback, { invalid: false, described: false, errors: 0 });
+    assert.deepEqual(handoffFeedback, {
+      invalid: false,
+      described: 'handoff-result-help',
+      errors: 0,
+    });
     await page.type('#handoff-result', envelope);
     await page.click('#handoff-form button[type="submit"]');
     await page.waitForFunction(() =>
