@@ -71,7 +71,8 @@
     if (session.route !== tab.route && !activeMode(session.mode)) return 'ready';
     if (
       session.mode === 'stopped' &&
-      /стоп-слово|лимит отправок|Smart Task: задача завершена/i.test(session.reason || '')
+      (session.stateCode === 'completed' ||
+        (!session.stateCode && /стоп-слово|Smart Task: задача завершена/i.test(session.reason || '')))
     )
       return 'complete';
     return session.mode;
@@ -138,7 +139,18 @@
       controls();
     });
     label.append(check, element('h3', name(tab)));
-    heading.append(label, element('span', labels[state] || state, 'chat-state'));
+    heading.append(
+      label,
+      element(
+        'span',
+        state === 'queued' || state === 'ready'
+          ? labels[state]
+          : session?.stateCode
+            ? runStateLabel(session)
+            : labels[state] || state,
+        'chat-state',
+      ),
+    );
     const detail = element(
       'p',
       state === 'queued'
@@ -158,6 +170,8 @@
     }
     if (session?.attemptUncertain)
       detail.textContent += ' Отправка не подтверждена; проверьте чат через Popup.';
+    if (activeMode(state) && session?.deadlineAt)
+      detail.textContent += ' · до ' + new Date(session.deadlineAt).toLocaleTimeString();
     const count =
       activeMode(state) || state === 'complete' || state === 'stopped'
         ? session?.iterations || 0
@@ -268,7 +282,8 @@
           ' · ' +
           item.iterations +
           ' отправок · ' +
-          (item.reason || item.phase),
+          (runDuration(item) ? runDuration(item) + ' · ' : '') +
+          (item.reason || runStateLabel(item)),
       ),
     );
     $('#history-list').replaceChildren(
@@ -376,6 +391,7 @@
     $('#chat-message').value = settings.message;
     $('#chat-delay').value = settings.delay / 1000;
     $('#chat-limit').value = settings.maxIterations;
+    $('#chat-time-limit').value = settings.maxRunMinutes;
     $('#chat-stop').value = settings.stopWord;
     $('#chat-match').value = settings.matchMode;
     $('#chat-case').checked = settings.caseSensitive;
@@ -407,6 +423,7 @@
       message: $('#chat-message').value,
       delay: Math.round(Number($('#chat-delay').value) * 1000),
       maxIterations: Number($('#chat-limit').value),
+      maxRunMinutes: Number($('#chat-time-limit').value),
       stopWord: $('#chat-stop').value,
       matchMode: $('#chat-match').value,
       caseSensitive: $('#chat-case').checked,
