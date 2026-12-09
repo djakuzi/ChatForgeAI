@@ -515,6 +515,9 @@
         delay: settings.delay,
         stopWord: settings.stopWord,
         smartCompletedMarker: settings.smartCompletedMarker,
+        smartStrategy: settings.smartStrategy,
+        smartStartEnabled: settings.smartStartEnabled,
+        smartContinuation: smartTaskContinuationPrompt('TASK_CONTINUE', settings),
       },
       attemptUncertain: attemptUncertain || attempt?.phase === 'submitted',
       ...smartWaiting(),
@@ -599,7 +602,18 @@
       return status();
     }
     mode = 'running';
-    smartStartupPending = settings.automationMode === 'smart';
+    smartStartupPending = settings.automationMode === 'smart' && settings.smartStartEnabled;
+    // With pre-existing instructions, explicitly START from the current completed turn.
+    // Classic still waits for a new generation.
+    if (
+      settings.automationMode === 'smart' &&
+      !smartStartupPending &&
+      fresh.route.id &&
+      fresh.key &&
+      fresh.state === 'complete' &&
+      !fresh.busy
+    )
+      pending = { ...fresh, text: '', readyAt: null, expires: Date.now() + settings.uiTimeout };
     smartState = smartTaskInitialState();
     smartHold = false;
     phase = 'Ожидание генерации';
@@ -1000,12 +1014,8 @@
         return;
       }
       setPhase('Подготовка стартовых инструкций');
-      // Keep the existing single-line composer contract; multiline support is a separate step.
-      send(
-        ctx,
-        smartTaskStartPrompt(settings.smartGuidance, settings).replace(/\s*\n\s*/g, ' '),
-        'smart-start',
-      );
+      // Preview and outgoing prompt use the same single-line renderer.
+      send(ctx, smartTaskStartPrompt(settings.smartGuidance, settings), 'smart-start');
       return;
     }
     const stopReason = continuationStopReason(response, settings, iterations);
@@ -1045,7 +1055,15 @@
         settings,
       });
       pending.smartPlan = { status, decision, dueAt: now + decision.delay };
-      add('Smart Task: ' + (status || 'статус не распознан'), true);
+      add(
+        'Smart Task: ' +
+          (status === 'NO_STATUS'
+            ? 'ответ без маркера'
+            : status
+              ? smartMarker(status, settings)
+              : 'статус не распознан'),
+        true,
+      );
     }
     const { decision, dueAt } = pending.smartPlan;
     const reasons = {
@@ -1082,7 +1100,9 @@
       else schedule(pending.expires);
       return;
     }
-    const message = smartTaskContinuationPrompt(status);
+    const nextStatus =
+      decision.reason === 'continue' ? 'TASK_CONTINUE' : status === 'NO_STATUS' ? null : status;
+    const message = smartTaskContinuationPrompt(nextStatus, settings);
     if (!message) {
       holdSmart(reasons.unknown_status);
       return;
