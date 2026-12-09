@@ -342,6 +342,7 @@ async function capture(client, folder, prefix, page, state, theme, width, height
           const before = footer.getBoundingClientRect();
           scroll.scrollTop = scroll.scrollHeight;
           const after = footer.getBoundingClientRect();
+          scroll.scrollTop = 0;
           const visible = [...form.querySelectorAll('.quick-section')].filter(s => !s.hidden);
           const controls = [...visible[0].querySelectorAll('input:not([type=checkbox]), select, textarea, button')].filter(el => el.getClientRects().length);
           const result = {
@@ -350,6 +351,10 @@ async function capture(client, folder, prefix, page, state, theme, width, height
             noOverflow: scroll.scrollWidth <= scroll.clientWidth + 1,
             footerFixed: before.top === after.top && after.bottom <= innerHeight + 1,
             contentHeight: scroll.clientHeight,
+            markersVisible: [...form.querySelectorAll('.quick-marker > input')].filter(el => {
+              const rect = el.getBoundingClientRect();
+              return rect.height > 0 && rect.top >= scroll.getBoundingClientRect().top && rect.bottom <= scroll.getBoundingClientRect().bottom;
+            }).length,
             controlsSized: controls.every(el => el.getBoundingClientRect().height >= 35),
             horizontal: controls.every(el => el.getBoundingClientRect().left >= 0 && el.getBoundingClientRect().right <= innerWidth + 1),
           };
@@ -362,7 +367,8 @@ async function capture(client, folder, prefix, page, state, theme, width, height
           layout.active &&
           layout.noOverflow &&
           layout.footerFixed &&
-          layout.contentHeight >= 200 &&
+          layout.contentHeight >= 310 &&
+          (section !== 'markers' || layout.markersVisible >= 3) &&
           layout.controlsSized &&
           layout.horizontal,
         section + ': ' + JSON.stringify(layout),

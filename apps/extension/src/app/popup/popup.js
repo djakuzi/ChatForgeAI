@@ -62,7 +62,7 @@ function updateMarkerWarning() {
     count +
     ' из 7 активны. ' +
     ($('#quick-enabled-TASK_COMPLETED').checked ? '' : 'Завершение по метке выключено. ') +
-    'Запросы разрешения, данных и блокировки требуют внимания независимо от выбора.';
+    'Подтверждение, ввод и блокировка всегда ставят задачу на паузу.';
 }
 function fillMarkers(source) {
   const list = $('#quick-marker-list');

@@ -542,7 +542,7 @@ body.popup {
   flex: 1;
   flex-direction: column;
   min-height: 0;
-  gap: var(--space-3);
+  gap: var(--space-2);
 }
 .popup-shell:has(#quick-settings:not([hidden])) > :not(#quick-settings) {
   display: none;
@@ -550,10 +550,11 @@ body.popup {
 .quick-header {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-2);
 }
 .quick-header h2 {
-  font-size: 17px;
+  flex: 1;
+  font-size: 16px;
   font-weight: 600;
 }
 .quick-nav {
@@ -595,9 +596,6 @@ body.popup {
   flex: 0 0 auto;
   padding: var(--space-3) 0;
   border-top: 1px solid var(--line);
-}
-.quick-footer .text-button {
-  justify-self: start;
 }
 .quick-footer .quick-error {
   max-height: 72px;
@@ -673,15 +671,23 @@ body.popup {
 .popup .run-progress {
   height: 3px;
 }
+#quick-markers {
+  gap: var(--space-3);
+}
 #quick-marker-list {
   display: grid;
-  gap: var(--space-3);
+  gap: var(--space-2);
 }
 .quick-marker {
   display: grid;
+  grid-template-columns: 144px minmax(0, 1fr);
+  align-items: center;
   gap: var(--space-2);
-  padding-bottom: var(--space-3);
+  padding-bottom: var(--space-2);
   border-bottom: 1px solid var(--line);
+}
+.quick-marker .field-error {
+  grid-column: 1 / -1;
 }
 .quick-marker .review-check,
 #quick-smart .review-check {
@@ -712,7 +718,11 @@ body.popup {
   padding-top: var(--space-2);
 }
 
-.quick-footer .field select {
+#quick-settings .quick-footer .field {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+}
+.quick-footer select {
   font-size: 13px;
 }
 

@@ -179,6 +179,15 @@
             Назад
           </button>
           <h2 id="quick-title">Параметры чата</h2>
+          <button
+            id="quick-reset"
+            class="text-button"
+            type="button"
+            aria-label="Вернуть исходные параметры"
+            title="Вернуть исходные параметры"
+          >
+            Сброс
+          </button>
         </header>
         <p id="quick-source" class="field-help"></p>
         <nav class="quick-nav" aria-label="Разделы параметров">
@@ -270,8 +279,7 @@
             </div>
           </section>
           <section id="quick-markers" class="quick-section" hidden>
-            <h3>Отслеживаемые маркеры</h3>
-            <p class="field-help">Отключённые статусы не запускают своё обычное действие.</p>
+            <p id="quick-marker-warning" class="field-help" role="status"></p>
             <div class="quick-actions">
               <button id="quick-markers-all" class="button button-secondary" type="button">
                 Включить все
@@ -280,8 +288,8 @@
                 Отключить все
               </button>
             </div>
-            <p id="quick-marker-warning" class="field-help" role="status"></p>
             <div id="quick-marker-list"></div>
+            <p class="field-help">Отключённые обычные статусы обрабатываются как ответ без метки.</p>
           </section>
           <section id="quick-prompts" class="quick-section" hidden>
             <div class="field">
@@ -413,19 +421,16 @@
             </div>
           </div>
           <div class="field">
-            <label for="quick-scope">Область применения</label>
+            <label for="quick-scope">Применить для</label>
             <select id="quick-scope">
-              <option value="once">Следующий запуск в этом окне</option>
-              <option value="chat">Сохранить для текущего чата</option>
+              <option value="once">Следующий запуск</option>
+              <option value="chat">Текущий чат · сохранить</option>
             </select>
           </div>
           <div class="quick-actions">
             <button class="button button-primary" type="submit">Применить</button>
             <button id="quick-cancel" class="button button-secondary" type="button">Отмена</button>
           </div>
-          <button id="quick-reset" class="text-button" type="button">
-            Вернуть исходные параметры
-          </button>
         </footer>
       </form>
     </main>
