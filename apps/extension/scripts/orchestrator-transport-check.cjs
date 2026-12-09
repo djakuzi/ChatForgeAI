@@ -354,6 +354,7 @@ module.exports = async function checkDraftTransport(dist) {
           });
         return request.abort();
       });
+      fixture.on('pageerror', (error) => console.error(id + ': ' + error.message));
       await fixture.goto(url);
       await fixture.evaluate(
         (steps, role) => {
@@ -363,16 +364,25 @@ module.exports = async function checkDraftTransport(dist) {
           document.body.dataset.submits = '0';
           // Reproduce a paragraph-based rich editor, where innerText inserts
           // extra visual newlines between paragraphs.
+          const send = form.querySelector('button[type="submit"]');
+          let normalizeTimer;
           editor.addEventListener('input', () => {
-            const lines = editor.innerText.split('\n');
-            editor.replaceChildren(
-              ...lines.map((line) => {
-                const paragraph = document.createElement('p');
-                if (line) paragraph.textContent = line;
-                else paragraph.append(document.createElement('br'));
-                return paragraph;
-              }),
-            );
+            // execCommand emits multiple input events during a multiline insert.
+            // Normalize only after the native edit has completed.
+            send.disabled = true;
+            clearTimeout(normalizeTimer);
+            normalizeTimer = setTimeout(() => {
+              const lines = editor.innerText.split('\n');
+              editor.replaceChildren(
+                ...lines.map((line) => {
+                  const paragraph = document.createElement('p');
+                  if (line) paragraph.textContent = line;
+                  else paragraph.append(document.createElement('br'));
+                  return paragraph;
+                }),
+              );
+              send.disabled = false;
+            }, 50);
           });
           form.addEventListener('submit', (event) => {
             event.preventDefault();
@@ -458,10 +468,14 @@ module.exports = async function checkDraftTransport(dist) {
     ui.on('dialog', (dialog) => dialog.accept());
     await ui.click('#auto-run');
     await ui.waitForFunction(
-      () =>
-        !document.querySelector('#verification-form').hidden &&
-        document.querySelector('main').getAttribute('aria-busy') === 'false',
+      () => document.querySelector('main').getAttribute('aria-busy') === 'false',
       { timeout: 90000, polling: 300 },
+    );
+    const automaticError = await ui.$eval('#notice', (notice) => notice.textContent);
+    assert.equal(
+      await ui.$eval('#verification-form', (form) => form.hidden),
+      false,
+      automaticError,
     );
     const automatic = await ui.evaluate(async () => {
       const store = await openOrchestratorStore();
