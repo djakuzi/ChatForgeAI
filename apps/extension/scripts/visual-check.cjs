@@ -331,6 +331,45 @@ async function capture(client, folder, prefix, page, state, theme, width, height
       ),
       true,
     );
+    for (const section of ['main', 'markers', 'prompts', 'limits', 'protection', 'profiles']) {
+      const layout = await evaluate(
+        client,
+        `(() => {
+          document.querySelector('#quick-tab-${section}').click();
+          const form = document.querySelector('#quick-settings');
+          const scroll = document.querySelector('.quick-scroll');
+          const footer = document.querySelector('.quick-footer');
+          const before = footer.getBoundingClientRect();
+          scroll.scrollTop = scroll.scrollHeight;
+          const after = footer.getBoundingClientRect();
+          const visible = [...form.querySelectorAll('.quick-section')].filter(s => !s.hidden);
+          const controls = [...visible[0].querySelectorAll('input:not([type=checkbox]), select, textarea, button')].filter(el => el.getClientRects().length);
+          const result = {
+            single: visible.length === 1,
+            active: form.querySelectorAll('.quick-nav [aria-pressed=true]').length === 1,
+            noOverflow: scroll.scrollWidth <= scroll.clientWidth + 1,
+            footerFixed: before.top === after.top && after.bottom <= innerHeight + 1,
+            contentHeight: scroll.clientHeight,
+            controlsSized: controls.every(el => el.getBoundingClientRect().height >= 35),
+            horizontal: controls.every(el => el.getBoundingClientRect().left >= 0 && el.getBoundingClientRect().right <= innerWidth + 1),
+          };
+          scroll.scrollTop = 0;
+          return result;
+        })()`,
+      );
+      assert.ok(
+        layout.single && layout.active && layout.noOverflow && layout.footerFixed &&
+          layout.contentHeight >= 200 && layout.controlsSized && layout.horizontal,
+        section + ': ' + JSON.stringify(layout),
+      );
+      const image = await client.send('Page.captureScreenshot', { format: 'png' });
+      fs.writeFileSync(
+        path.join(output, [prefix, page, 'editor', section, theme].join('-') + '.png'),
+        Buffer.from(image.data, 'base64'),
+      );
+      console.log('POPUP_EDITOR ' + JSON.stringify({ section, theme, ...layout }));
+    }
+    await evaluate(client, "document.querySelector('#quick-tab-main').click()");
     await evaluate(
       client,
       "document.querySelector('#quick-message').value='Черновик'; document.querySelector('#quick-tab-limits').click(); document.querySelector('#quick-limit').value='40'; document.querySelector('#quick-tab-main').click()",

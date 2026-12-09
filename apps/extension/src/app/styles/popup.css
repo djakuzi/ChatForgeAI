@@ -557,13 +557,12 @@ body.popup {
   font-weight: 600;
 }
 .quick-nav {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--space-1);
   border-bottom: 1px solid var(--line);
 }
 .quick-nav button {
-  flex: 1 1 30%;
   min-width: 0;
   min-height: 36px;
   padding: 6px 4px;
@@ -573,8 +572,11 @@ body.popup {
   background: transparent;
   font-size: 13px;
 }
+.quick-nav button:hover {
+  background: var(--panel);
+}
 .quick-nav button[aria-pressed='true'] {
-  color: var(--text);
+  color: var(--accent);
   border-color: var(--accent);
   font-weight: 600;
 }
@@ -606,7 +608,9 @@ body.popup {
   display: none;
 }
 #quick-settings .field {
+  display: grid;
   min-width: 0;
+  gap: 6px;
   margin: 0;
 }
 #quick-settings label {
@@ -615,6 +619,8 @@ body.popup {
 }
 #quick-settings .field-help {
   margin-top: 0;
+  font-size: 12px;
+  overflow-wrap: anywhere;
 }
 .quick-stack {
   display: grid;
@@ -628,21 +634,6 @@ body.popup {
   font-size: 13px;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
-}
-#quick-settings .field {
-  display: grid;
-  gap: 6px;
-}
-#quick-message {
-  width: 100%;
-  min-height: 48px;
-  resize: vertical;
-  padding: 8px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-control);
-  background: var(--surface);
-  color: var(--text);
-  font: inherit;
 }
 .quick-grid {
   display: grid;
@@ -682,28 +673,37 @@ body.popup {
 .popup .run-progress {
   height: 3px;
 }
-#quick-settings .field-help {
-  font-size: 12px;
-}
-
 #quick-marker-list {
   display: grid;
   gap: var(--space-3);
 }
 .quick-marker {
   display: grid;
-  gap: 6px;
+  gap: var(--space-2);
   padding-bottom: var(--space-3);
   border-bottom: 1px solid var(--line);
 }
-.quick-marker input:not([type='checkbox']) {
-  width: 100%;
-  min-width: 0;
+.quick-marker .review-check,
+#quick-smart .review-check {
+  align-items: center;
+  min-height: 28px;
+}
+#quick-settings .review-check input {
+  margin: 0;
+  width: 16px;
+  height: 16px;
 }
 
 #quick-preset-manage {
   border-block: 1px solid var(--line);
   padding: var(--space-3) 0;
+}
+#quick-preset-manage summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 36px;
+  gap: var(--space-2);
 }
 #quick-preset-manage[open] > .quick-stack {
   margin-top: var(--space-4);
@@ -726,4 +726,7 @@ body.popup {
 }
 #quick-discard .quick-actions {
   flex-wrap: wrap;
+}
+#quick-settings button:disabled {
+  opacity: 0.6;
 }
