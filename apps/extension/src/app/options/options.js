@@ -33,6 +33,9 @@ function read() {
   return {
     automationMode: form.elements.automationMode.value,
     smartGuidance: form.elements.smartGuidance.value,
+    ...Object.fromEntries(
+      Object.values(SMART_TASK_MARKER_FIELDS).map((key) => [key, form.elements[key].value]),
+    ),
     smartWaitInitial: Number(form.elements.smartWaitInitial.value),
     smartWaitMax: Number(form.elements.smartWaitMax.value),
     smartWaitChecks: Number(form.elements.smartWaitChecks.value),
