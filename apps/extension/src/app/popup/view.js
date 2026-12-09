@@ -163,6 +163,7 @@ function createPopupView() {
     $('#param-stop').textContent = stop;
     $('#param-stop').title = stop;
     $('#param-limit').textContent = `${shown.maxIterations} отправок`;
+    $('#time-limit-field').hidden = !shown.maxRunMinutes;
     setText(
       '#param-time-limit',
       shown.maxRunMinutes ? shown.maxRunMinutes + ' мин.' : 'Без ограничения',
