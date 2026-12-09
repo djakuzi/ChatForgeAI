@@ -358,8 +358,13 @@ async function capture(client, folder, prefix, page, state, theme, width, height
         })()`,
       );
       assert.ok(
-        layout.single && layout.active && layout.noOverflow && layout.footerFixed &&
-          layout.contentHeight >= 200 && layout.controlsSized && layout.horizontal,
+        layout.single &&
+          layout.active &&
+          layout.noOverflow &&
+          layout.footerFixed &&
+          layout.contentHeight >= 200 &&
+          layout.controlsSized &&
+          layout.horizontal,
         section + ': ' + JSON.stringify(layout),
       );
       const image = await client.send('Page.captureScreenshot', { format: 'png' });
