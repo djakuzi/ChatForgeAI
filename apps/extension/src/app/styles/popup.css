@@ -212,6 +212,9 @@ body.popup {
   display: grid;
   gap: 2px;
 }
+.parameter-list div[hidden] {
+  display: none;
+}
 .parameter-list dt {
   color: var(--muted);
   font-size: 14px;
