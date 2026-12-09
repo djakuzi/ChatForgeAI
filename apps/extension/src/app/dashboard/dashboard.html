@@ -44,6 +44,7 @@
           <a href="#history-section">История</a>
           <a href="#saved-section">Сохранённые</a>
         </nav>
+        <p id="run-notice" role="status" aria-live="polite"></p>
         <section id="permission-panel" class="manager-panel" hidden>
           <h2>Подключите ChatGPT</h2>
           <p>Разрешите доступ только к chatgpt.com для поиска и запуска открытых чатов.</p>
@@ -114,7 +115,14 @@
           </section>
           <section class="manager-panel" id="history-section" aria-labelledby="history-title">
             <h2 id="history-title">История запусков</h2>
-            <p>До 50 результатов, без содержимого диалогов.</p>
+            <p>Последние 50 результатов, без содержимого диалогов.</p>
+            <div class="manager-metrics" aria-label="Статистика сохранённых запусков">
+              <div><span>Запусков</span><strong id="history-total">0</strong></div>
+              <div><span>Завершено</span><strong id="history-completed">0</strong></div>
+              <div><span>Достигнут лимит</span><strong id="history-limit">0</strong></div>
+              <div><span>Требуют внимания</span><strong id="history-attention">0</strong></div>
+            </div>
+            <p id="history-summary"></p>
             <ul id="history-list" class="manager-history"></ul>
             <button id="clear-history" class="button button-quiet" type="button">
               Очистить историю
