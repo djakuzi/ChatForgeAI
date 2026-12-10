@@ -254,18 +254,35 @@ async function main() {
         });
       } finally { db.close(); }
     }
+    // Test-only bounded collector; production reads exclusively through paged source access.
+    async function snapshot(revision, byteLimit = 32 * 1024 * 1024) {
+      const result = {};
+      let bytes = 0;
+      const encoder = new TextEncoder();
+      const reader = source(revision);
+      for (const kind of ['projects', 'tasks', 'summaries']) {
+        result[kind] = [];
+        let after = null;
+        do {
+          const page = await reader.page(kind, after);
+          for (const row of page.rows) {
+            bytes += encoder.encode(JSON.stringify(row)).byteLength;
+            if (bytes > byteLimit) throw Error('Orchestrator snapshot exceeds safe migration limit');
+            result[kind].push(row);
+          }
+          after = page.next;
+        } while (after !== null);
+      }
+      return result;
+    }
     async function execute(message) {
       switch (message.action) {
         case 'orchestrator-seed': return seedLegacyOrchestrator(message.data);
-        case 'orchestrator-source': return source(message.revision).snapshot();
+        case 'orchestrator-source': return snapshot(message.revision);
         case 'orchestrator-page': return source(message.revision).page(
           message.kind, message.after, message.limit, message.byteTarget
         );
-        case 'orchestrator-limited-source': return createOrchestratorLegacySource({
-          authorize: () => lifecycle.authorize(message.revision),
-          snapshotByteLimit: 16,
-        }).snapshot();
-        case 'orchestrator-clear': return source(message.revision).clearVerified(message.data, async () => {});
+        case 'orchestrator-limited-source': return snapshot(message.revision, 16);
         case 'orchestrator-clear-hashed': {
           const hashRow = async row => {
             const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(row)));
@@ -742,15 +759,6 @@ async function main() {
     await assert.rejects(readPage('tasks', null, 0), /Invalid Orchestrator source page/);
     // Version 1 cannot reopen after the source fence is installed.
     await assert.rejects(send(page, { action: 'orchestrator-seed', data: {} }), /version/i);
-    await assert.rejects(
-      send(page, {
-        action: 'orchestrator-clear',
-        revision: 3,
-        data: { ...legacyOrchestrator, tasks: [{ ...task, step: 4 }] },
-      }),
-      /source changed/,
-    );
-    assert.deepEqual(await readSource(3), legacyOrchestrator);
     await assert.rejects(
       send(page, {
         action: 'orchestrator-clear-hashed',

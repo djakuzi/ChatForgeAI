@@ -5,15 +5,11 @@ function createOrchestratorLegacySource({
   authorize,
   databaseApi = indexedDB,
   keyRange = IDBKeyRange,
-  snapshotByteLimit = 32 * 1024 * 1024,
 }) {
   const name = 'auto-continue-orchestrator';
   const stores = ['projects', 'tasks', 'summaries'];
   const metadata = 'migration';
   const transactionStores = [...stores, metadata];
-  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-  if (!Number.isSafeInteger(snapshotByteLimit) || snapshotByteLimit <= 0)
-    throw Error('Invalid Orchestrator snapshot limit');
   const encoder = new TextEncoder();
 
   async function check() {
@@ -157,35 +153,6 @@ function createOrchestratorLegacySource({
         };
       });
     },
-    snapshot() {
-      return run('readonly', (tx, finish, abort) => {
-        const result = { projects: [], tasks: [], summaries: [] };
-        let remaining = stores.length;
-        let bytes = 0;
-        let failed = false;
-        for (const key of stores) {
-          const request = tx.objectStore(key).openCursor();
-          request.onsuccess = () => {
-            if (failed) return;
-            try {
-              const cursor = request.result;
-              if (cursor) {
-                bytes += encoder.encode(JSON.stringify(cursor.value)).byteLength;
-                if (bytes > snapshotByteLimit)
-                  throw Error('Orchestrator snapshot exceeds safe migration limit');
-                result[key].push(cursor.value);
-                cursor.continue();
-                return;
-              }
-              if (--remaining === 0) finish(result);
-            } catch (error) {
-              failed = true;
-              abort(error);
-            }
-          };
-        }
-      });
-    },
     // A pending IDB request keeps the strict transaction alive while WebCrypto runs.
     // The continuation always executes in an IDB callback, never in the crypto promise.
     async clearHashed(expected, beforeClear, hashRow) {
@@ -298,47 +265,6 @@ function createOrchestratorLegacySource({
           };
         }
         scan(0);
-      });
-    },
-    async clearVerified(expected, beforeClear) {
-      // No async work inside the IDB transaction; every comparison and clear happens
-      // while the same readwrite transaction holds all three stores.
-      await beforeClear();
-      return run('readwrite', (tx, finish, abort) => {
-        const expectedRows = new Map(
-          stores.map((key) => [key, new Map(expected[key].map((row) => [row.id, row]))]),
-        );
-        let remaining = stores.length;
-        let failed = false;
-        for (const key of stores) {
-          const rows = expectedRows.get(key);
-          if (rows.size !== expected[key].length) throw Error('Duplicate expected legacy record');
-          const request = tx.objectStore(key).openCursor();
-          request.onsuccess = () => {
-            if (failed) return;
-            try {
-              const cursor = request.result;
-              if (cursor) {
-                if (
-                  !rows.has(cursor.primaryKey) ||
-                  !same(rows.get(cursor.primaryKey), cursor.value)
-                )
-                  throw Error('Legacy Orchestrator source changed during cleanup');
-                rows.delete(cursor.primaryKey);
-                cursor.continue();
-                return;
-              }
-              if (rows.size) throw Error('Legacy Orchestrator source changed during cleanup');
-              if (--remaining === 0) {
-                for (const store of stores) tx.objectStore(store).clear();
-                finish(true);
-              }
-            } catch (error) {
-              failed = true;
-              abort(error);
-            }
-          };
-        }
       });
     },
   });
