@@ -58,7 +58,8 @@ function fixture(fakeClock = false) {
     retryPresent = false,
     retryChangesState = true,
     retryClicks = 0,
-    noticeText = '';
+    noticeText = '',
+    noticeUrgent = true;
   const sel = { removeAllRanges() {}, addRange() {} };
   const base = { isConnected: true, getClientRects: () => [1], closest: () => null };
   const editor = {
@@ -103,6 +104,7 @@ function fixture(fakeClock = false) {
   };
   const notice = {
     ...base,
+    matches: () => noticeUrgent,
     get innerText() {
       return noticeText;
     },
@@ -318,8 +320,9 @@ function fixture(fakeClock = false) {
       retryPresent = v;
       retryChangesState = changesState;
     },
-    setNotice(v) {
+    setNotice(v, urgent = true) {
       noticeText = v;
+      noticeUrgent = urgent;
     },
     get retryClicks() {
       return retryClicks;
@@ -1026,6 +1029,7 @@ test('Smart Task never repeats an unconfirmed retry or bypasses a service limit'
   await settleSmart(f);
   f.setBody('');
   f.setRetryPresent(true, false);
+  f.setNotice('Network error.');
   f.setState('error');
   f.tick();
   await settleSmart(f);
@@ -1076,6 +1080,44 @@ test('Smart Task stops on explicit challenge and authentication notices', async 
   }
 });
 
+test('Smart Task does not retry unknown or ambiguous failures', async () => {
+  for (const notice of [
+    '',
+    'Unrecognized service warning',
+    'Something went wrong',
+    'Error generating a response',
+  ]) {
+    const f = fixture(true);
+    await f.message('START', { automationMode: 'smart', delay: 0 });
+    await settleSmart(f);
+    f.setBody('');
+    f.setRetryPresent(true);
+    f.setNotice(notice);
+    f.setState('error');
+    f.tick();
+    f.advanceTime(60000);
+    assert.equal((await f.message('STATUS')).mode, 'stopped', notice);
+    assert.equal(f.retryClicks, 0, notice);
+    assert.equal(f.clicks, 1, notice);
+  }
+});
+
+test('Classic stops on unknown urgent notices but not unrelated status text', async () => {
+  const f = fixture();
+  await f.message('START', { delay: 0 });
+  f.setNotice('Unrecognized service warning');
+  f.tick();
+  assert.equal((await f.message('STATUS')).mode, 'stopped');
+  assert.equal(f.clicks, 0);
+  const g = fixture();
+  await g.message('START', { delay: 0 });
+  g.setNotice('Ordinary status update', false);
+  g.tick();
+  assert.equal((await g.message('STATUS')).mode, 'running');
+  assert.equal(g.clicks, 0);
+  await g.message('STOP');
+});
+
 test('Smart Task recovery has a fixed budget and respects explicit stop', async () => {
   const f = fixture(true);
   await f.message('START', {
@@ -1096,6 +1138,7 @@ test('Smart Task recovery has a fixed budget and respects explicit stop', async 
   await settleSmart(g);
   g.setBody('');
   g.setRetryPresent(true);
+  g.setNotice('Network error.');
   g.setState('error');
   g.tick();
   await g.message('STOP');
@@ -1271,6 +1314,7 @@ test('Smart Task waits for checkpoint invalidation before retrying a failed turn
   await settleSmart(f);
   f.setBody('');
   f.setRetryPresent(true);
+  f.setNotice('Network error.');
   f.setState('error');
   f.tick();
   await settleSmart(f);
@@ -1441,6 +1485,7 @@ test('technical retry checks current consent after the recovery delay', async ()
   await settleSmart(f);
   f.setBody('');
   f.setRetryPresent(true);
+  f.setNotice('Network error.');
   f.setState('error');
   f.tick();
   await settleSmart(f);

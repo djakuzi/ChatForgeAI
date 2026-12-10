@@ -156,7 +156,13 @@ function createChatGptAdapter({ localThreads, getCreation }) {
   function blocked(ctx) {
     if (all(document, S.modal).length)
       return 'Открыто окно, требующее внимания. Закройте его и запустите снова.';
-    if (all(document, S.notice).some((n) => serviceNotice.test(n.innerText)))
+    if (
+      all(document, S.notice).some(
+        (n) =>
+          serviceNotice.test(n.innerText) ||
+          (n.innerText.trim() && n.matches('[role="alert"], [aria-live="assertive"]')),
+      )
+    )
       return 'Обнаружена ошибка, ограничение сервиса или запрос подтверждения. Проверьте чат.';
     if (
       ctx.turn &&
@@ -180,10 +186,12 @@ function createChatGptAdapter({ localThreads, getCreation }) {
       all(document, S.modal).length
     )
       return null;
-    const notices = all(document, S.notice).filter((node) => serviceNotice.test(node.innerText));
+    const notices = all(document, S.notice).filter((node) => node.innerText.trim());
     const transient =
-      /^(?:network error|error generating(?: a response)?|something went wrong|ошибка (?:сети|генерации)|произошла ошибка)[.!]?(?:\s+(?:please try again|попробуйте снова)[.!]?)?$/i;
-    if (notices.some((node) => !transient.test(node.innerText.trim()))) return null;
+      /^(?:network error|ошибка сети)[.!]?(?:\s+(?:please try again|попробуйте снова)[.!]?)?$/i;
+    // A generic failure or an unclassified notice is not evidence of a transient network error.
+    if (!notices.length || notices.some((node) => !transient.test(node.innerText.trim())))
+      return null;
     const controls = all(ctx.turn, 'button, input, select, textarea, [role="button"]').filter(
       (node) =>
         node.matches('input, select, textarea, button[type="submit"]') ||

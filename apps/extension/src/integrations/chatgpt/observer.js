@@ -86,6 +86,7 @@ function observeChatGptPage({
       'data-app-shell-active-page',
       'data-state',
       'aria-modal',
+      'aria-live',
       'aria-disabled',
       'aria-hidden',
       'aria-label',
