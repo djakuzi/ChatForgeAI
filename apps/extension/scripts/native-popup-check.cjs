@@ -40,7 +40,8 @@ async function main() {
     await privacy.goto(origin + '/privacy.html');
     await privacy.waitForFunction(
       () =>
-        document.querySelector('#privacy-status')?.textContent === 'Политика ещё не вступила в силу',
+        document.querySelector('#privacy-status')?.textContent ===
+        'Политика ещё не вступила в силу',
     );
     assert.equal(await privacy.$eval('#privacy-accept', (node) => node.disabled), true);
     assert.equal(await privacy.$eval('#privacy-decline', (node) => node.disabled), true);
