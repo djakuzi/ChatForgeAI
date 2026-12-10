@@ -126,7 +126,11 @@ test('rejects invalid page order, phase, cursor, consent and corrupt checkpoint'
     page('projects', null, [{ id: 'a' }, { id: 'a' }]),
     page('projects', null, [], 'x'),
     page('projects', null, [{ id: 'a' }], 'b'),
-    page('projects', null, Array.from({ length: 17 }, (_, index) => ({ id: String(index) }))),
+    page(
+      'projects',
+      null,
+      Array.from({ length: 17 }, (_, index) => ({ id: String(index) })),
+    ),
   ])
     await assert.rejects(api.append(1, initial, invalid), /Invalid/);
   f.revision(2);

@@ -33,11 +33,12 @@ function createOrchestratorMigrationCheckpoint({ admission, lifecycle, vault, lo
       (value.after !== null && (!id(value.after) || value.phase === 3)) ||
       !Array.isArray(value.counts) ||
       value.counts.length !== 3 ||
-      !value.counts.every((count, index) =>
-        Number.isSafeInteger(count) &&
-        count >= 0 &&
-        count <= limits[index] &&
-        (index <= value.phase || count === 0)
+      !value.counts.every(
+        (count, index) =>
+          Number.isSafeInteger(count) &&
+          count >= 0 &&
+          count <= limits[index] &&
+          (index <= value.phase || count === 0),
       ) ||
       value.generation > value.counts.reduce((sum, count) => sum + count, 0) + value.phase ||
       (value.after !== null && value.counts[value.phase] === 0) ||
