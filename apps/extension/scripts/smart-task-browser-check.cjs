@@ -228,6 +228,15 @@ module.exports = async function checkSmartTask(dist) {
     const denied = await start(id);
     assert.equal(denied.rejected, true);
     assert.equal(await chat.evaluate(() => document.body.dataset.submits), '1');
+    // A reloaded controller must ask the worker before reading any status fields.
+    id = await prepare(true, 'privacy-reload');
+    const blockedStatus = await status(id);
+    assert.equal(blockedStatus.rejected, true);
+    assert.equal(blockedStatus.checks, undefined);
+    assert.equal(blockedStatus.settings, undefined);
+    assert.equal((await start(id)).rejected, true);
+    assert.equal(await chat.evaluate(() => document.body.dataset.submits), '0');
+    console.log('PRIVACY_CONTENT reloadBlocked=true noStatusData=true');
     console.log('PRIVACY_RUNTIME_STOP reservedPreserved=true restartBlocked=true admission=false');
     console.log(
       'SMART_TASK_BROWSER ' +

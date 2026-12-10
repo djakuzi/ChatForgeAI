@@ -15,5 +15,6 @@
   // This unpublished branch still exercises legacy UI regressions. Remove draftPreview
   // before release; it never grants access after a recorded decision or pending stop.
   globalThis.privacyAdmission = createPrivacyAdmission(lifecycle, { draftPreview: true });
+  registerPrivacyAdmissionMessages(chrome.runtime, globalThis.privacyAdmission);
   registerPrivacyConsentMessages(chrome.runtime, lifecycle, null);
 })();

@@ -38,6 +38,7 @@ write(
     'src/core/automation/policy.js',
     'src/core/automation/smart/protocol.js',
     'src/core/automation/smart/state-machine.js',
+    'src/platform/chrome/privacy-client.js',
     'src/core/automation/controller.js',
   ]
     .map(read)

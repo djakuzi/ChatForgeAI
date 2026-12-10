@@ -83,3 +83,37 @@ test('missing or malformed state and storage errors fail closed', async () => {
   f.fail();
   assert.equal(await gate.authorize(), false);
 });
+
+test('admission messages accept only own top-level active pages or ChatGPT content scripts', async () => {
+  const f = fixture();
+  f.set({ status: 'accepted', revision: 3 });
+  const register = vm.runInNewContext(source + '\nregisterPrivacyAdmissionMessages', { URL });
+  let listener;
+  const runtime = {
+    id: 'test',
+    getURL: (file) => 'chrome-extension://test/' + file,
+    onMessage: { addListener: (fn) => (listener = fn) },
+  };
+  register(runtime, f.create());
+  const page = { id: 'test', url: runtime.getURL('options.html') + '#general' };
+  const chat = { id: 'test', tab: { id: 2 }, frameId: 0, url: 'https://chatgpt.com/c/abc' };
+  const ask = (sender, extra = {}) =>
+    new Promise((resolve) => {
+      if (!listener({ type: 'PRIVACY_ADMISSION', ...extra }, sender, resolve)) resolve(null);
+    });
+  assert.equal((await ask(page)).revision, 3);
+  assert.equal((await ask(chat)).revision, 3);
+  assert.equal((await ask(chat, { expectedRevision: 2 })).ok, false);
+  assert.equal((await ask(chat, { expectedRevision: '3' })).ok, false);
+  for (const sender of [
+    { ...chat, id: 'other' },
+    { ...chat, frameId: 1 },
+    { ...chat, url: 'https://chatgpt.com.example.org/c/abc' },
+    { ...chat, documentLifecycle: 'cached' },
+    { ...page, url: runtime.getURL('privacy.html') },
+  ]) {
+    assert.equal(await ask(sender), null);
+  }
+  f.set({ stopPending: true });
+  assert.equal((await ask(chat)).ok, false);
+});

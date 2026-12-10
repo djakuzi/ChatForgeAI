@@ -154,18 +154,24 @@ function fixture(fakeClock = false) {
           ? [button]
           : [],
   };
+  let domReads = 0;
   const doc = {
     documentElement: {},
     activeElement: null,
-    querySelector: (s) => (s === '[data-app-shell-active-page]' ? null : null),
-    querySelectorAll: (s) =>
-      s === 'form[data-chatgpt-composer]'
+    querySelector: () => {
+      domReads++;
+      return null;
+    },
+    querySelectorAll: (s) => {
+      domReads++;
+      return s === 'form[data-chatgpt-composer]'
         ? [form]
         : s === '[data-chatgpt-conversation-selection-target]'
           ? [thread]
           : s.includes('[role="alert"]') && noticeText
             ? [notice]
-            : [],
+            : [];
+    },
     createRange: () => ({ selectNodeContents() {}, collapse() {} }),
     execCommand(cmd, _b, txt) {
       if (cmd === 'insertText') value = txt;
@@ -182,6 +188,8 @@ function fixture(fakeClock = false) {
     disconnect() {}
   }
   let leaseHandler;
+  let privacyRevision = 0;
+  let privacyChanged;
   const c = vm.createContext({
     console,
     document: doc,
@@ -225,8 +233,15 @@ function fixture(fakeClock = false) {
         getURL: (file) => 'chrome-extension://fixture-extension/' + file,
         getManifest: () => ({}),
         onMessage: { addListener: (fn) => (runtime.listener = fn) },
-        sendMessage: async (message) => (leaseHandler ? leaseHandler(message) : { ok: true }),
+        sendMessage: async (message) => {
+          if (message.type === 'PRIVACY_ADMISSION')
+            return privacyRevision === null
+              ? { ok: false }
+              : { ok: true, revision: privacyRevision };
+          return leaseHandler ? leaseHandler(message) : { ok: true };
+        },
       },
+      storage: { onChanged: { addListener: (fn) => (privacyChanged = fn) } },
     },
   });
   vm.runInContext(shared, c);
@@ -309,12 +324,19 @@ function fixture(fakeClock = false) {
     get clicks() {
       return clicks;
     },
+    get domReads() {
+      return domReads;
+    },
     sent,
     get value() {
       return value;
     },
     setLeaseHandler(handler) {
       leaseHandler = handler;
+    },
+    setPrivacyRevision(revision, notify = false) {
+      privacyRevision = revision;
+      if (notify) privacyChanged({ privacyStopPending: { newValue: {} } }, 'local');
     },
     event: (n, e) => events[n]?.(e),
   };
@@ -1275,4 +1297,39 @@ test('Smart Task disabled completion follows explicit pause policy', async () =>
   assert.equal(status.mode, 'paused');
   assert.equal(f.clicks, 1);
   await f.message('STOP');
+});
+
+test('content admission denies a fresh command before accessing the chat', async () => {
+  const f = fixture();
+  f.setPrivacyRevision(null);
+  const reads = f.domReads;
+  const denied = await f.message('STATUS');
+  assert.equal(denied.rejected, true);
+  assert.equal(denied.checks, undefined);
+  assert.equal(denied.settings, undefined);
+  assert.equal((await f.message('START', { delay: 0 })).rejected, true);
+  assert.equal(f.domReads, reads);
+  assert.equal(f.clicks, 0);
+});
+
+test('a consent change stops a live controller and a later revision does not revive it', async () => {
+  const f = fixture();
+  assert.equal((await f.message('START', { delay: 1000 })).mode, 'running');
+  f.setState('in_progress');
+  f.tick();
+  f.setPrivacyRevision(null, true);
+  f.setState('complete');
+  f.tick();
+  f.setPrivacyRevision(2);
+  assert.equal((await f.message('RESUME')).rejected, true);
+  assert.equal((await f.message('START', { delay: 0 })).rejected, true);
+  assert.equal(f.clicks, 0);
+});
+
+test('content rejects a changed consent revision even without a storage event', async () => {
+  const f = fixture();
+  assert.equal((await f.message('STATUS')).mode, 'stopped');
+  f.setPrivacyRevision(1);
+  assert.equal((await f.message('START', { delay: 0 })).rejected, true);
+  assert.equal(f.clicks, 0);
 });
