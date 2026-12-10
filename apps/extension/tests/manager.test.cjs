@@ -15,6 +15,8 @@ function fixture(size, limit = 3) {
   let listener;
   let nextTimer;
   let permitted = true;
+  let privacyRevision = 0;
+  let localReads = 0;
   const local = { managerConfig: { limit, stagger: 0 } };
   const session = {};
   const records = new Map(
@@ -31,7 +33,10 @@ function fixture(size, limit = 3) {
   const clone = (value) => structuredClone(value);
   function storage(object) {
     return {
-      get: async () => clone(object),
+      get: async () => {
+        if (object === local) localReads++;
+        return clone(object);
+      },
       set: async (value) => Object.assign(object, clone(value)),
     };
   }
@@ -102,6 +107,11 @@ function fixture(size, limit = 3) {
   };
   const context = {
     chrome,
+    privacyAdmission: {
+      capture: async () => privacyRevision,
+      authorize: async (expected) =>
+        privacyRevision !== null && (expected === undefined || expected === privacyRevision),
+    },
     URL,
     structuredClone,
     setTimeout: (fn) => {
@@ -137,6 +147,8 @@ function fixture(size, limit = 3) {
   return {
     call,
     drainPrivacy: () => context.drainPrivacyManager(),
+    setPrivacyRevision: (revision) => (privacyRevision = revision),
+    localReads: () => localReads,
     report,
     flush,
     records,
@@ -427,4 +439,28 @@ test('privacy drain cancels queued starts without evicting active session metada
   await f.flush();
   assert.equal(f.starts.length, 1);
   assert.match((await f.call('START', { ids: [2] })).error, /остановлена/);
+});
+
+test('privacy admission rejects manager requests before reading preferences', async () => {
+  const f = fixture(2);
+  f.setPrivacyRevision(null);
+  const reads = f.localReads();
+  assert.match((await f.call('LIST')).error, /остановлена/);
+  assert.match((await f.call('START', { ids: [1, 2] })).error, /остановлена/);
+  await f.flush();
+  assert.equal(f.localReads(), reads);
+  assert.equal(f.starts.length, 0);
+});
+
+test('queued starts from an older consent revision are never replayed', async () => {
+  const f = fixture(3, 1);
+  await f.call('START', { ids: [1, 2, 3] });
+  await f.flush();
+  assert.equal(f.starts.length, 1);
+  assert.equal(f.session.manager.queue.length, 2);
+  f.setPrivacyRevision(1);
+  await f.call('STOP', { ids: [1] });
+  await f.flush();
+  assert.equal(f.starts.length, 1);
+  assert.equal(f.session.manager.queue.length, 0);
 });

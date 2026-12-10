@@ -157,7 +157,7 @@
     return true;
   }
   async function arm(state) {
-    if (privacyStopping) return;
+    if (privacyStopping || !(await globalThis.privacyAdmission.authorize())) return;
     if (!state.queue.length && alarmKnown && timerAt === null) return;
     const config = state.queue.length
       ? managerConfig((await chrome.storage.local.get('managerConfig')).managerConfig)
@@ -181,8 +181,14 @@
     }, delay);
   }
   async function pump() {
-    if (privacyStopping) return;
+    const revision = await globalThis.privacyAdmission.capture();
+    if (privacyStopping || revision === null) return;
     const state = await load();
+    const currentQueue = state.queue.filter((item) => item.privacyRevision === revision);
+    if (currentQueue.length !== state.queue.length) {
+      state.queue = currentQueue;
+      await save(state);
+    }
     const prefs = await preferences();
     const item = queueCandidate(state.queue, state.sessions, prefs.config.limit);
     if (!item || Date.now() < state.nextAt) {
@@ -199,7 +205,8 @@
       await target(item.id, item.route);
       await connect(item.id);
       await target(item.id, item.route);
-      if (privacyStopping) throw Error('Обработка данных остановлена.');
+      if (privacyStopping || !(await globalThis.privacyAdmission.authorize(revision)))
+        throw Error('Обработка данных остановлена.');
       const status = await send(item.id, 'START', {
         expectedRoute: item.route,
         settings: item.settings,
@@ -282,7 +289,8 @@
     };
   }
   async function command(message) {
-    if (privacyStopping) throw Error('Обработка данных остановлена.');
+    const revision = await globalThis.privacyAdmission.capture();
+    if (privacyStopping || revision === null) throw Error('Обработка данных остановлена.');
     const state = await load();
     const prefs = await preferences();
     if (message.action === 'LIST') return list();
@@ -381,7 +389,7 @@
         const error = validateSettings(settings);
         if (error) throw Error(error);
         if (state.queue.length >= 100) throw Error('Очередь заполнена.');
-        state.queue.push({ id, route: tab.route, settings });
+        state.queue.push({ id, route: tab.route, settings, privacyRevision: revision });
       }
     } else if (['PAUSE', 'RESUME', 'STOP', 'STOP_ALL'].includes(message.action)) {
       const type = message.action === 'STOP_ALL' ? 'STOP' : message.action;
@@ -391,11 +399,15 @@
           : [...new Set(message.ids || [])];
       if (message.action === 'STOP_ALL') state.queue = [];
       else if (type === 'STOP') state.queue = state.queue.filter((item) => !ids.includes(item.id));
+      if (type !== 'STOP' && !(await globalThis.privacyAdmission.authorize(revision)))
+        throw Error('Обработка данных остановлена.');
       await save(state);
       for (const id of ids) {
         const session = state.sessions[id];
         if (!session || !activeMode(session.mode)) continue;
         try {
+          if (type !== 'STOP' && !(await globalThis.privacyAdmission.authorize(revision)))
+            throw Error('Обработка данных остановлена.');
           const status = await send(
             id,
             type,
@@ -441,6 +453,8 @@
     if (message?.type === 'SESSION_REPORT' && sender.tab?.id && sender.frameId === 0) {
       serial(async () => {
         if (privacyStopping) return;
+        if (!(await globalThis.privacyAdmission.authorize()))
+          throw Error('Обработка данных остановлена.');
         const state = await load();
         const snapshot = summary(message.snapshot || {});
         if (sender.documentLifecycle && sender.documentLifecycle !== 'active') return;
@@ -481,7 +495,7 @@
   });
   function remove(id) {
     serial(async () => {
-      if (privacyStopping) return;
+      if (privacyStopping || !(await globalThis.privacyAdmission.authorize())) return;
       const state = await load();
       if (
         !state.sessions[id] &&
@@ -512,7 +526,7 @@
     if (change.status === 'loading' || change.discarded === true) remove(id);
     else if (change.url) {
       serial(async () => {
-        if (privacyStopping) return;
+        if (privacyStopping || !(await globalThis.privacyAdmission.authorize())) return;
         const state = await load();
         const route = chatRoute(change.url);
         const next = state.queue.filter((item) => item.id !== id || item.route === route);

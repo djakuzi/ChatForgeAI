@@ -40,6 +40,7 @@ test('serializes competing tabs, moves and releases leases', async () => {
   };
   vm.runInNewContext(fs.readFileSync('src/platform/chrome/background.js', 'utf8'), {
     chrome,
+    privacyAdmission: { capture: async () => 0, authorize: async () => true },
     managerConfig: (input) => input,
     Promise,
     Object,
@@ -82,6 +83,7 @@ test('Smart Task durable journal survives worker restart and forbids replay of a
   });
   let listeners;
   let defaults;
+  let revision = 0;
   function boot() {
     listeners = [];
     const chrome = {
@@ -96,7 +98,14 @@ test('Smart Task durable journal survives worker restart and forbids replay of a
     ]
       .map((file) => fs.readFileSync(file, 'utf8'))
       .join('\n');
-    defaults = vm.runInNewContext(source + '\nDEFAULTS', { chrome, URL });
+    defaults = vm.runInNewContext(source + '\nDEFAULTS', {
+      chrome,
+      URL,
+      privacyAdmission: {
+        capture: async () => revision,
+        authorize: async (expected) => revision !== null && expected === revision,
+      },
+    });
   }
   const sender = { tab: { id: 1, url: 'https://chatgpt.com/c/abc' }, frameId: 0 };
   const call = (type, extra = {}, from = sender) =>
@@ -113,6 +122,15 @@ test('Smart Task durable journal survives worker restart and forbids replay of a
   assert.equal((await call('SMART_ATTEMPT_RESERVE', first)).ok, false);
   assert.equal((await call('SMART_ATTEMPT_RESERVE', { ...first, key: 'chat:other' })).ok, false);
   boot();
+  revision = null;
+  assert.equal((await call('SMART_ATTEMPT_CHECK')).ok, false);
+  assert.equal((await call('LOCK_ACQUIRE')).ok, false);
+  assert.equal(local.smartAttempts['chat:abc'].state, 'reserved');
+  revision = 1;
+  assert.equal((await call('SMART_ATTEMPT_CHECK')).ok, false);
+  // A new explicit run would obtain a new lease; the existing journal is not reset.
+  assert.equal((await call('LOCK_RELEASE')).ok, true);
+  assert.equal((await call('LOCK_ACQUIRE')).ok, true);
   assert.equal((await call('SMART_ATTEMPT_CHECK')).uncertain, true);
   assert.equal((await call('SMART_ATTEMPT_REVIEW')).ok, false);
   assert.equal((await call('SMART_ATTEMPT_REVIEW', { acknowledged: true })).ok, false);
@@ -200,6 +218,7 @@ test('privacy stop requires owner acknowledgement, lease release and idle Orches
   let listener;
   const calls = [];
   const context = {
+    privacyAdmission: { capture: async () => 0, authorize: async () => true },
     drainPrivacyManager: async () => {
       calls.push('drain');
       return [1];

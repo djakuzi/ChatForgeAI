@@ -27,13 +27,25 @@ async function isAlive(tabId, token) {
 }
 // Durable metadata only. Unconfirmed records must never be silently evicted.
 async function smartAttempt(message, sender) {
+  // Checkpoint removal is narrowly scoped safety cleanup, never a data-returning operation.
+  const cleanup = message.type === 'SMART_CHECKPOINT_CLEAR';
+  const revision = cleanup ? null : await globalThis.privacyAdmission.capture();
+  if (!cleanup && (privacyRuntimeStopping || revision === null))
+    return { ok: false, reason: 'Обработка данных остановлена.' };
   const route = chatRoute(sender.url || sender.tab.url);
   const key = sessionKey(route, sender.tab.id);
   if (!route || !key.startsWith('chat:') || key.length > 500 || message.key !== key)
     return { ok: false, reason: 'Smart Task: дождитесь постоянного адреса чата.' };
   const lease = (await locks())[key];
-  if (lease?.tabId !== sender.tab.id || lease.token !== message.token)
+  if (
+    lease?.tabId !== sender.tab.id ||
+    lease.token !== message.token ||
+    (!cleanup && lease.privacyRevision !== revision)
+  )
     return { ok: false, reason: 'Smart Task: блокировка чата потеряна.' };
+  const allowed = () =>
+    cleanup || (!privacyRuntimeStopping && globalThis.privacyAdmission.authorize(revision));
+  if (!(await allowed())) return { ok: false, reason: 'Обработка данных остановлена.' };
   const stored = (await chrome.storage.local.get('smartAttempts')).smartAttempts || {};
   const record = Object.hasOwn(stored, key) ? stored[key] : null;
   if (record && !['reserved', 'confirmed', 'reviewed'].includes(record.state))
@@ -46,6 +58,7 @@ async function smartAttempt(message, sender) {
         reason: 'Smart Task: предыдущая отправка не подтверждена. Проверьте чат вручную.',
       };
     if (message.discardCheckpoint && record?.checkpoint) {
+      if (!(await allowed())) return { ok: false, reason: 'Обработка данных остановлена.' };
       delete record.checkpoint;
       await chrome.storage.local.set({ smartAttempts: stored });
     }
@@ -64,6 +77,7 @@ async function smartAttempt(message, sender) {
       )
         return { ok: false, reason: 'Сохранённый ход изменился или срок запуска истёк.' };
     }
+    if (!(await allowed())) return { ok: false, reason: 'Обработка данных остановлена.' };
     delete record.checkpoint;
     await chrome.storage.local.set({ smartAttempts: stored });
     return { ok: true, ...(message.type === 'SMART_CHECKPOINT_TAKE' ? { checkpoint } : {}) };
@@ -74,6 +88,7 @@ async function smartAttempt(message, sender) {
     if (message.expectedAttemptId !== expected)
       return { ok: false, reason: 'Smart Task: попытка изменилась. Проверьте чат заново.' };
     if (record?.state === 'reserved') {
+      if (!(await allowed())) return { ok: false, reason: 'Обработка данных остановлена.' };
       stored[key] = { ...record, state: 'reviewed' };
       await chrome.storage.local.set({ smartAttempts: stored });
     }
@@ -137,6 +152,7 @@ async function smartAttempt(message, sender) {
       at: Date.now(),
     };
   }
+  if (!(await allowed())) return { ok: false, reason: 'Обработка данных остановлена.' };
   await chrome.storage.local.set({ smartAttempts: stored });
   return { ok: true };
 }
@@ -172,10 +188,14 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
   )
     return;
   serialized(async () => {
-    const tabId = sender.tab.id,
-      all = await locks(),
-      token = message.token;
+    const tabId = sender.tab.id;
+    const token = message.token;
     if (typeof token !== 'string') return { ok: false };
+    const cleanup = message.type === 'LOCK_RELEASE';
+    const revision = cleanup ? null : await globalThis.privacyAdmission.capture();
+    if (!cleanup && (privacyRuntimeStopping || revision === null))
+      return { ok: false, reason: 'Обработка данных остановлена.' };
+    const all = await locks();
     if (message.type === 'LOCK_RELEASE') {
       let changed = false;
       for (const [key, lease] of Object.entries(all)) {
@@ -187,10 +207,24 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
       if (changed) await chrome.storage.session.set({ locks: all });
       return { ok: true };
     }
-    if (privacyRuntimeStopping) return { ok: false, reason: 'Обработка данных остановлена.' };
+    if (
+      message.type === 'LOCK_MOVE' &&
+      !Object.values(all).some(
+        (lease) =>
+          lease.tabId === tabId && lease.token === token && lease.privacyRevision === revision,
+      )
+    )
+      return { ok: false, reason: 'Блокировка чата больше не актуальна.' };
     if (typeof message.key !== 'string' || !message.key || message.key.length > 500)
       return { ok: false };
     const current = all[message.key];
+    if (
+      Object.values(all).some(
+        (lease) =>
+          lease.tabId === tabId && lease.token === token && lease.privacyRevision !== revision,
+      )
+    )
+      return { ok: false, reason: 'Блокировка чата больше не актуальна.' };
     if (current && !(current.tabId === tabId && current.token === token)) {
       if (await isAlive(current.tabId, current.token))
         return { ok: false, reason: 'Этот чат уже запущен в другой вкладке' };
@@ -211,7 +245,9 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
     if (message.type === 'LOCK_MOVE')
       for (const [key, lease] of Object.entries(all))
         if (lease.tabId === tabId && lease.token === token) delete all[key];
-    all[message.key] = { tabId, token };
+    if (privacyRuntimeStopping || !(await globalThis.privacyAdmission.authorize(revision)))
+      return { ok: false, reason: 'Обработка данных остановлена.' };
+    all[message.key] = { tabId, token, privacyRevision: revision };
     await chrome.storage.session.set({ locks: all });
     return { ok: true };
   }).then(respond, () => respond({ ok: false, reason: 'Не удалось проверить блокировку чата' }));
