@@ -12,6 +12,11 @@ vm.runInContext(
   context,
 );
 const create = vm.runInContext('createOrchestratorMigrationCheckpoint', context);
+vm.runInContext(
+  fs.readFileSync('src/platform/chrome/orchestrator-migration-coordinator.js', 'utf8'),
+  context,
+);
+const coordinate = vm.runInContext('createOrchestratorMigrationCoordinator', context);
 const ns = 'orchestrator-migration-v3';
 const clone = (value) => structuredClone(value);
 
@@ -19,7 +24,10 @@ function fixture() {
   const disk = new Map();
   let revision = 1;
   let fail = false;
-  let tail = Promise.resolve();
+  const locks = new Map();
+  const flags = {};
+  let failMarker = '';
+  let legacyCalls = 0;
   const pages = new Map();
   const reads = [];
   const cleared = [];
@@ -30,6 +38,19 @@ function fixture() {
   const options = {
     admission,
     lifecycle: admission,
+    legacy: {
+      get: async () => clone(flags),
+      async set(value) {
+        if (value.orchestratorVaultState === failMarker) throw Error('Fixture marker interrupted');
+        Object.assign(flags, value);
+      },
+    },
+    legacyMigration: {
+      async migrate() {
+        legacyCalls++;
+        throw Error('Unexpected legacy migration');
+      },
+    },
     source: () => ({
       async page(kind, after) {
         const key = JSON.stringify([kind, after]);
@@ -59,13 +80,16 @@ function fixture() {
       },
     }),
     lockApi: {
-      request(_name, action) {
-        const next = tail.then(action);
-        tail = next.catch(() => {});
+      request(name, action) {
+        const next = (locks.get(name) || Promise.resolve()).then(action);
+        locks.set(name, next.catch(() => {}));
         return next;
       },
     },
     vault: (authorize) => ({
+      async initialize() {
+        if (!(await authorize())) throw Error('Vault not authorized');
+      },
       async get(namespace, id) {
         if (!(await authorize())) throw Error('Vault not authorized');
         return clone(disk.get(namespace + ':' + id));
@@ -87,6 +111,10 @@ function fixture() {
   };
   return {
     api: () => create(options),
+    coordinator: () => coordinate({ ...options, checkpoint: create(options) }),
+    flags,
+    failMarker: (value) => (failMarker = value),
+    legacyCalls: () => legacyCalls,
     disk,
     pages,
     reads,
@@ -508,4 +536,106 @@ test('completed migration rejects damaged root and stale consent', async () => {
   await assert.rejects(api.finalize(1), /Invalid completed/);
   f.revision(2);
   await assert.rejects(api.finalize(1), /not authorized/);
+});
+
+function seedCoordinator(f) {
+  const projects = [{ id: 'empty' }, { id: 'p' }];
+  const tasks = [
+    { id: 'a', projectId: 'p', prompt: 'first', order: 1 },
+    { id: 'b', projectId: 'p', prompt: 'second', order: 2 },
+  ];
+  const summaries = tasks.map(({ id, projectId, prompt, order }) => ({
+    id,
+    projectId,
+    title: prompt,
+    order,
+  }));
+  for (const item of [
+    page('projects', null, projects),
+    page('tasks', null, [tasks[0]], 'a'),
+    page('tasks', 'a', [tasks[1]]),
+    page('summaries', null, [summaries[0]], 'a'),
+    page('summaries', 'a', [summaries[1]]),
+  ])
+    f.pages.set(JSON.stringify([item.kind, item.after]), { rows: item.rows, next: item.next });
+  return { projects, tasks, summaries };
+}
+
+test('actual coordinator and checkpoint complete all phases across repeated recreation', async () => {
+  const f = fixture();
+  const archive = seedCoordinator(f);
+  const marker = 'orchestratorVaultState';
+  assert.deepEqual(clone(await f.coordinator().advance(1)), { phase: 'copying', ready: false });
+  for (const phase of ['copying', 'verifying', 'cleaning']) {
+    for (let index = 0; index < 5; index++) {
+      const status = await f.coordinator().advance(1);
+      assert.deepEqual(clone(status), { phase, ready: false });
+      assert.equal(f.flags[marker], 'v3');
+      assert.equal(f.disk.has('orchestrator-control:root'), false);
+      if (phase !== 'cleaning') assert.equal(f.pages.size, 5);
+    }
+  }
+  assert.equal(f.pages.size, 0);
+  assert.deepEqual(f.cleared, [1, 2, 3, 4, 5]);
+  assert.deepEqual(clone(await f.coordinator().advance(1)), { phase: 'ready', ready: true });
+  assert.equal(f.flags[marker], 'ready');
+  assert.equal(f.finalReceipt(), 5);
+  assert.equal(f.legacyCalls(), 0);
+  for (const row of archive.projects)
+    assert.deepEqual(f.disk.get('orchestrator-project:' + row.id), row);
+  for (const row of archive.tasks)
+    assert.deepEqual(f.disk.get('orchestrator-task:' + row.id), row);
+  assert.deepEqual(f.disk.get('orchestrator-summaries:p'), archive.summaries);
+  assert.deepEqual(f.disk.get('orchestrator-summaries:empty'), []);
+  assert.deepEqual(f.disk.get('orchestrator-control:root'), {
+    version: 1,
+    generation: 0,
+    projectIds: ['empty', 'p'],
+  });
+  assert.deepEqual(
+    [...f.disk.keys()].filter((key) => key.startsWith(ns)),
+    [ns + ':completed'],
+  );
+  assert.equal((await f.coordinator().advance(1)).ready, true);
+});
+
+test('actual coordinator recovers from interrupted markers, copy and cross-store cleanup', async () => {
+  const f = fixture();
+  seedCoordinator(f);
+  const marker = 'orchestratorVaultState';
+  f.failMarker('v3');
+  await assert.rejects(f.coordinator().advance(1), /marker interrupted/);
+  assert.equal(f.flags[marker], 'v3-initializing');
+  f.failMarker('');
+  await f.coordinator().advance(1);
+
+  f.fail(true);
+  await assert.rejects(f.coordinator().advance(1), /transaction interrupted/);
+  assert.equal((await f.api().load(1)).generation, 0);
+  f.fail(false);
+  for (let index = 0; index < 10; index++) await f.coordinator().advance(1);
+  assert.equal((await f.api().loadVerification(1)).position.phase, 3);
+
+  f.fail(true);
+  await assert.rejects(f.coordinator().advance(1), /transaction interrupted/);
+  assert.deepEqual(f.cleared, [1]);
+  assert.equal((await f.api().loadCleanup(1)).generation, 0);
+  f.fail(false);
+  f.revision(2);
+  await assert.rejects(f.coordinator().advance(1), /not authorized/);
+  assert.deepEqual(f.cleared, [1]);
+  for (let index = 0; index < 5; index++) await f.coordinator().advance(2);
+  assert.deepEqual(f.cleared, [1, 2, 3, 4, 5]);
+  assert.equal(f.disk.has('orchestrator-control:root'), false);
+
+  f.failMarker('ready');
+  await assert.rejects(f.coordinator().advance(2), /marker interrupted/);
+  assert.equal(f.flags[marker], 'v3');
+  assert.equal(f.disk.has(ns + ':completed'), true);
+  f.failMarker('');
+  assert.equal((await f.coordinator().advance(2)).ready, true);
+  assert.equal(f.flags[marker], 'ready');
+  assert.equal(f.finalReceipt(), 5);
+  assert.deepEqual(f.cleared, [1, 2, 3, 4, 5]);
+  assert.equal(f.legacyCalls(), 0);
 });
