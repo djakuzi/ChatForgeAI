@@ -194,7 +194,10 @@ test('migration advance counts as pending work and suppresses late status on rev
 test('migration errors disclose only fixed resource codes, never raw storage details', async () => {
   const f = fixture();
   for (const [error, code] of [
-    [Object.assign(Error('private quota detail'), { name: 'QuotaExceededError' }), 'migration_quota'],
+    [
+      Object.assign(Error('private quota detail'), { name: 'QuotaExceededError' }),
+      'migration_quota',
+    ],
     [Error('Vault encryption budget exhausted'), 'migration_budget'],
     [Error('Close legacy Orchestrator tabs before migration'), 'migration_blocked'],
     [Error('private fixture detail'), 'migration_failed'],
