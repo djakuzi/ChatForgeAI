@@ -472,9 +472,10 @@ module.exports = async function checkOrchestrator(browser, origin, output) {
         });
       }, theme);
       assert.equal(changed.ok, true);
+      await page.bringToFront();
       await page.waitForFunction(
         (theme) => document.documentElement.dataset.theme === theme,
-        {},
+        { polling: 100 },
         theme,
       );
       const geometry = await page.evaluate(() => ({
