@@ -108,3 +108,52 @@ test('vault rejects extractable replacement keys', async () => {
   ]);
   await assert.rejects(vault.restore({ ...keyset, dataKey }), /Invalid vault keys/);
 });
+
+test('chunked encoding preserves canonical Base64 and existing AES-GCM record format', async () => {
+  const { keyset, session } = await fixture;
+  const encoder = new TextEncoder();
+  const context = encoder.encode(
+    JSON.stringify(['auto-continue-vault', 2, 'record', keyset.vaultId, 'tasks', 'large']),
+  );
+  for (const size of [0, 1, 24557, 24558, 24559, 49152, 1048576]) {
+    const value = 'x'.repeat(size);
+    const record = await session.seal('tasks', 'large', value);
+    const bytes = Buffer.from(record.ciphertext, 'base64');
+    assert.equal(bytes.toString('base64'), record.ciphertext);
+    const iv = Buffer.from(record.iv, 'base64');
+    const algorithm = { name: 'AES-GCM', iv, additionalData: context, tagLength: 128 };
+    const plaintext = encoder.encode(JSON.stringify(value));
+    const previous = await webcrypto.subtle.encrypt(algorithm, keyset.dataKey, plaintext);
+    assert.equal(Buffer.from(previous).toString('base64'), record.ciphertext);
+    assert.equal(await session.open('tasks', 'large', record), value);
+  }
+});
+
+test('vault round-trips a large single task record with Unicode artifacts', async () => {
+  const { session } = await fixture;
+  const input = {
+    artifacts: Array.from({ length: 300 }, (_, index) => ({
+      index,
+      output: 'Ж'.repeat(32000),
+    })),
+  };
+  const record = await session.seal('tasks', 'large-task', input);
+  assert.ok(record.ciphertext.length > 24 * 1024 * 1024);
+  assert.equal(
+    JSON.stringify(await session.open('tasks', 'large-task', record)),
+    JSON.stringify(input),
+  );
+});
+
+test('vault rejects noncanonical and internally padded Base64 chunks', async () => {
+  const { session } = await fixture;
+  const record = await session.seal('tasks', 'large', 'x'.repeat(50000));
+  const split = 32768;
+  const invalid = [
+    record.ciphertext.slice(0, split - 1) + '=' + record.ciphertext.slice(split),
+    record.ciphertext + '\n',
+    record.ciphertext.slice(1),
+  ];
+  for (const ciphertext of invalid)
+    await assert.rejects(session.open('tasks', 'large', { ...record, ciphertext }));
+});
