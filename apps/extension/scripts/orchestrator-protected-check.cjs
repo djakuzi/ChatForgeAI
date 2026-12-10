@@ -20,10 +20,21 @@ module.exports = async function checkProtectedOrchestrator(dist) {
     assert.equal([...original.matchAll(policy)].length, 1, 'Fixture policy switch not unique');
     const fetchFixture = `
       ;(() => {
-        const originalFetch = globalThis.fetch;
         globalThis.fetch = async (url, options) => {
-          if (!String(url).startsWith('https://api.github.com/repos/fixture/cancellation/'))
-            return originalFetch(url, options);
+          const { fixtureNetworkRequests: previous = [] } =
+            await chrome.storage.session.get('fixtureNetworkRequests');
+          const entry = {
+            url: String(url),
+            method: options?.method,
+            credentials: options?.credentials,
+            redirect: options?.redirect,
+            cache: options?.cache,
+            hasBody: options?.body !== undefined && options.body !== null,
+            hasHeaders: options?.headers !== undefined,
+          };
+          await chrome.storage.session.set({ fixtureNetworkRequests: [...previous, entry] });
+          if (entry.url !== 'https://api.github.com/repos/fixture/cancellation/releases/tags/v1.0.0')
+            throw Error('Unexpected fixture network destination');
           await chrome.storage.session.set({ fixtureGitHubStarted: true });
           return new Promise((resolve, reject) => {
             const abort = () => {
@@ -338,12 +349,33 @@ module.exports = async function checkProtectedOrchestrator(dist) {
     assert.equal(queued.result.length, 2);
     assert.equal(queued.result.find((row) => row.title === 'Private queued task').state, 'queued');
 
+    const readNetwork = () =>
+      privacy.evaluate(async () => {
+        const { fixtureNetworkRequests = [] } =
+          await chrome.storage.session.get('fixtureNetworkRequests');
+        return fixtureNetworkRequests;
+      });
+    assert.deepEqual(await readNetwork(), []);
+    assert.equal((await call('verifyGitHub', ['verify-task', 1], 0)).ok, false);
+    assert.deepEqual(await readNetwork(), []);
     const verification = call('verifyGitHub', ['verify-task', 1]);
     await privacy.bringToFront();
     await privacy.waitForFunction(async () => {
       const flags = await chrome.storage.session.get('fixtureGitHubStarted');
       return flags.fixtureGitHubStarted === true;
     });
+    const requests = await readNetwork();
+    assert.deepEqual(requests, [
+      {
+        url: 'https://api.github.com/repos/fixture/cancellation/releases/tags/v1.0.0',
+        method: 'GET',
+        credentials: 'omit',
+        redirect: 'error',
+        cache: 'no-store',
+        hasBody: false,
+        hasHeaders: false,
+      },
+    ]);
     let revoked = await decide('revoked', 3);
     assert.equal((await verification).ok, false);
     await privacy.waitForFunction(async () => {
@@ -374,6 +406,9 @@ module.exports = async function checkProtectedOrchestrator(dist) {
     assert.equal(await page.$eval('main', (node) => node.childElementCount), 0);
     assert.equal(await page.evaluate(() => uiNoticeHistory.length), 0);
     assert.equal((await call('task', ['legacy-task'])).ok, false);
+    assert.equal((await call('verifyGitHub', ['verify-task', 1])).ok, false);
+    assert.deepEqual(await readNetwork(), requests);
+    console.log('ORCHESTRATOR_NETWORK_BOUNDARY getOnly=true noBody=true deniedBeforeAfter=true');
 
     await browser.close();
     browser = null;
