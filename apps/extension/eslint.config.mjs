@@ -78,6 +78,8 @@ export default [
         orchestratorReport: 'readonly',
         orchestratorPrompt: 'readonly',
         openOrchestratorStore: 'readonly',
+        createPrivacyConsentRepository: 'readonly',
+        registerPrivacyConsentMessages: 'readonly',
         orchestratorTerminal: 'readonly',
       },
     },

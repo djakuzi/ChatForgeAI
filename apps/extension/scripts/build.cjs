@@ -48,14 +48,18 @@ write(
   [
     "'use strict';",
     "importScripts('settings.js', 'session-model.js');",
+    read('src/platform/chrome/privacy-consent.js'),
+    read('src/platform/chrome/privacy-bridge.js'),
+    read('src/platform/chrome/privacy-bootstrap.js'),
     read('src/platform/chrome/background.js'),
     read('src/platform/chrome/sessions.js'),
   ].join('\n'),
 );
-for (const view of ['popup', 'options', 'dashboard', 'orchestrator']) {
+for (const view of ['popup', 'options', 'dashboard', 'orchestrator', 'privacy']) {
   write(`${view}.html`, read(`src/app/${view}/${view}.html`).replace('shared.js', 'settings.js'));
   write(`${view}.js`, read(`src/app/${view}/${view}.js`));
 }
+write('privacy.css', read('src/app/privacy/privacy.css'));
 write('session-model.js', read('src/core/sessions/model.js'));
 write('orchestrator-model.js', read('src/core/orchestrator/model.js'));
 write(

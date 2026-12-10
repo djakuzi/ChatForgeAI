@@ -23,7 +23,7 @@ test('ZIP size limit is enforced', () => {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'auto-continue-zip-'));
   try {
     const file = path.join(folder, 'test.zip');
-    fs.writeFileSync(file, Buffer.alloc(100 * 1024 + 1));
+    fs.writeFileSync(file, Buffer.alloc(120 * 1024 + 1));
     assert.throws(() => verifyZip(file), /ZIP exceeds budget/);
   } finally {
     fs.rmSync(folder, { recursive: true, force: true });

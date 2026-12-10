@@ -8,6 +8,7 @@
   const refresh = $('privacy-refresh');
   const status = $('privacy-status');
   const error = $('privacy-error');
+  const draft = $('privacy-draft');
   const link = $('privacy-policy');
   let state = null;
   let busy = false;
@@ -30,6 +31,7 @@
     decline.disabled = busy || !available || state.status === 'declined';
     revoke.disabled = busy || !available || !accepted;
     refresh.disabled = busy;
+    draft.hidden = state?.active !== false;
     link.hidden = true;
     link.removeAttribute('href');
     if (available && typeof state.policyUrl === 'string') {

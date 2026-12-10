@@ -36,6 +36,33 @@ async function main() {
     const url = new URL(workerTarget.url());
     const origin = url.protocol + '//' + url.host;
     const popupUrl = origin + '/popup.html';
+    const privacy = await browser.newPage();
+    await privacy.goto(origin + '/privacy.html');
+    await privacy.waitForFunction(
+      () =>
+        document.querySelector('#privacy-status')?.textContent === 'Политика ещё не вступила в силу',
+    );
+    assert.equal(await privacy.$eval('#privacy-accept', (node) => node.disabled), true);
+    assert.equal(await privacy.$eval('#privacy-decline', (node) => node.disabled), true);
+    const rejected = await privacy.evaluate(() =>
+      chrome.runtime.sendMessage({
+        type: 'PRIVACY_CONSENT',
+        action: 'decide',
+        decision: 'accepted',
+        version: '0.1',
+        expectedRevision: 0,
+      }),
+    );
+    assert.equal(rejected.ok, false);
+    assert.equal(
+      await worker.evaluate(
+        async () => (await chrome.storage.local.get('privacyConsent')).privacyConsent,
+      ),
+      undefined,
+    );
+    await privacy.screenshot({ path: path.join(output, 'privacy-production-inactive.png') });
+    await privacy.close();
+    console.log('PRIVACY_PRODUCTION draft=blocked storedConsent=false');
     const [tab] = await browser.pages();
     await tab.goto('about:blank');
     for (const theme of ['light', 'dark']) {
