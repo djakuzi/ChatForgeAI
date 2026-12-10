@@ -21,6 +21,8 @@ async function main() {
     'smart-journal-storage',
     'orchestrator-legacy-source',
     'orchestrator-migration',
+    'orchestrator-migration-checkpoint',
+    'orchestrator-migration-coordinator',
     'privacy-admission',
     'background',
     'privacy-consent',
@@ -79,7 +81,7 @@ async function main() {
   );
   fs.writeFileSync(
     path.join(extension, 'worker.js'),
-    `importScripts('vault-crypto.js', 'vault-keys.js', 'secure-storage.js', 'settings.js', 'settings-migration.js', 'settings-access.js', 'manager-storage.js', 'smart-journal-storage.js', 'orchestrator-legacy-source.js', 'orchestrator-migration.js', 'privacy-consent.js', 'privacy-lifecycle.js', 'privacy-admission.js', 'privacy-bridge.js', 'sessions-model.js', 'background.js');
+    `importScripts('vault-crypto.js', 'vault-keys.js', 'secure-storage.js', 'settings.js', 'settings-migration.js', 'settings-access.js', 'manager-storage.js', 'smart-journal-storage.js', 'orchestrator-legacy-source.js', 'orchestrator-migration.js', 'orchestrator-migration-checkpoint.js', 'orchestrator-migration-coordinator.js', 'privacy-consent.js', 'privacy-lifecycle.js', 'privacy-admission.js', 'privacy-bridge.js', 'sessions-model.js', 'background.js');
     chrome.runtime.onInstalled.addListener(() => {});
     const consent = createPrivacyConsentRepository({
       storage: chrome.storage.local, policy: { version: 'fixture-1', active: true },
@@ -195,6 +197,35 @@ async function main() {
         };
       },
     });
+    const v3Namespace = 'orchestrator-migration-v3';
+    function coordinator(revision, interrupt) {
+      const options = {
+        admission: globalThis.privacyAdmission, lifecycle, source,
+        legacy: chrome.storage.local, lockApi: navigator.locks,
+        vault: authorize => {
+          const protectedStorage = createSecureStorage(createVaultKeyRepository(createVaultCrypto()), authorize);
+          return {
+            ...protectedStorage,
+            async batch(changes) {
+              const pauseCopy = interrupt === 'copy' && changes.some(change =>
+                change.namespace === 'orchestrator-task' && change.id === 'archive-20');
+              const pauseCleanup = interrupt === 'cleanup' && changes.some(change =>
+                change.namespace === v3Namespace && change.id === 'cleanup');
+              if (pauseCopy || pauseCleanup) {
+                await chrome.storage.local.set({ fixtureV3Paused: interrupt });
+                await new Promise(() => {});
+              }
+              return protectedStorage.batch(changes);
+            },
+          };
+        },
+      };
+      return createOrchestratorMigrationCoordinator({
+        ...options,
+        checkpoint: createOrchestratorMigrationCheckpoint(options),
+        legacyMigration: migration(revision),
+      });
+    }
     function largeArchiveTask(index) {
       const id = 'archive-' + String(index).padStart(2, '0');
       return {
@@ -318,6 +349,46 @@ async function main() {
         }
         case 'orchestrator-migrate': return migration(message.revision, message.interrupt).migrate(message.revision);
         case 'orchestrator-receipt': return source(message.revision).cleanupReceipt();
+        case 'orchestrator-v3-advance': {
+          const started = performance.now();
+          const status = await coordinator(message.revision, message.interrupt).advance(message.revision);
+          return { ...status, elapsedMs: Math.round(performance.now() - started) };
+        }
+        case 'orchestrator-v3-progress': return {
+          counts: await sourceCounts(),
+          writes: await vaultWrites(),
+          copy: await storage.get(v3Namespace, 'checkpoint') || null,
+          verification: (await storage.get(v3Namespace, 'verification'))?.position || null,
+          cleanup: await storage.get(v3Namespace, 'cleanup') || null,
+          root: await storage.get('orchestrator-control', 'root') || null,
+        };
+        case 'orchestrator-v3-verify': {
+          const expected = Array.from({length: 40}, (_, index) => largeArchiveTask(index));
+          for (const task of expected) {
+            const actual = await storage.get('orchestrator-task', task.id);
+            if (JSON.stringify(actual) !== JSON.stringify(task)) throw Error('V3 task mismatch');
+          }
+          const summaries = expected.map(({id, projectId, order, createdAt, prompt, state, agentId, step}) =>
+            ({id, projectId, order, createdAt, title: prompt, state, agentId, step}));
+          if (JSON.stringify(await storage.get('orchestrator-summaries', 'large-archive')) !== JSON.stringify(summaries))
+            throw Error('V3 summaries mismatch');
+          const root = await storage.get('orchestrator-control', 'root');
+          const completed = await storage.get(v3Namespace, 'completed');
+          if (root?.generation !== 0 || root.projectIds.length !== 1 || root.projectIds[0] !== 'large-archive' || completed?.version !== 3)
+            throw Error('V3 catalog mismatch');
+          for (const key of ['checkpoint', 'verification', 'cleanup'])
+            if ((await storage.get(v3Namespace, key)) !== undefined) throw Error('V3 staging remains');
+          for (let generation = 1; generation <= completed.generation; generation++)
+            if ((await storage.get(v3Namespace, 'page:' + generation)) !== undefined) throw Error('V3 proof remains');
+          for (const task of expected)
+            if ((await storage.get('orchestrator-migration-summary', task.id)) !== undefined) throw Error('V3 temporary summary remains');
+          const { values, keys } = await inspect('auto-continue-vault-data', 'vault');
+          if (keys.length !== 45) throw Error('Unexpected V3 record count');
+          const serialized = JSON.stringify({values, keys});
+          if (serialized.includes('Private large archive task') || serialized.includes('large-archive'))
+            throw Error('V3 plaintext retained');
+          return { counts: await sourceCounts(), tasks: expected.length, pages: completed.generation, writes: await vaultWrites() };
+        }
         case 'orchestrator-large-seed': {
           const tasks = Array.from({length: 40}, (_, index) => largeArchiveTask(index));
           const summaries = tasks.map(({id, projectId, order, createdAt, prompt, state, agentId, step}) =>
@@ -1171,6 +1242,108 @@ async function main() {
       'ORCHESTRATOR_FINAL_PAGED_RECEIPT empty=true generation=true restart=true consent=true',
     );
     console.log('ORCHESTRATOR_PAGED_CLEANUP rollback=true replay=true sequence=true consent=true');
+
+    await browser.close();
+    browser = undefined;
+    page = await launch('v3-migration-profile');
+    await decide(page, 'accepted', 0);
+    const v3Archive = await send(page, { action: 'orchestrator-large-seed' });
+    const advance = (interrupt) =>
+      send(page, { action: 'orchestrator-v3-advance', revision: 1, interrupt });
+    const v3Progress = () => send(page, { action: 'orchestrator-v3-progress' });
+    const timings = [];
+    async function terminateV3(phase, request) {
+      const old = await send(page, { action: 'orchestrator-worker-identity' });
+      const pending = request().then(
+        () => false,
+        () => true,
+      );
+      await page.waitForFunction(
+        async (expected) =>
+          (await globalThis.chrome.storage.local.get('fixtureV3Paused')).fixtureV3Paused === expected,
+        { polling: 100, timeout: 60000 },
+        phase,
+      );
+      const cdp = await page.createCDPSession();
+      try {
+        await cdp.send('ServiceWorker.enable');
+        await cdp.send('ServiceWorker.stopAllWorkers');
+        assert.equal(
+          await Promise.race([
+            pending,
+            new Promise((resolve) => setTimeout(() => resolve(false), 10000)),
+          ]),
+          true,
+        );
+      } finally {
+        await cdp.detach();
+      }
+      assert.notEqual(await send(page, { action: 'orchestrator-worker-identity' }), old);
+    }
+    timings.push((await advance()).elapsedMs); // initialize
+    while ((await v3Progress()).copy.counts[1] < 20) {
+      timings.push((await advance()).elapsedMs);
+    }
+    const beforeCopy = await v3Progress();
+    assert.equal(beforeCopy.copy.counts[1], 20);
+    await terminateV3('copy', () => advance('copy'));
+    assert.deepEqual(await v3Progress(), beforeCopy);
+    const copyResume = await advance();
+    timings.push(copyResume.elapsedMs);
+    assert.ok((await v3Progress()).copy.counts[1] > 20);
+    // Complete copy and verification, but do not delete any source data yet.
+    for (let index = 0; index < 100; index++) {
+      const state = await v3Progress();
+      if (state.verification?.phase === 3) break;
+      const result = await advance();
+      assert.ok(['copying', 'verifying'].includes(result.phase));
+      timings.push(result.elapsedMs);
+    }
+    const beforeCleanup = await v3Progress();
+    assert.equal(beforeCleanup.verification.phase, 3);
+    assert.deepEqual(beforeCleanup.counts, [1, 40, 40]);
+    assert.equal(beforeCleanup.root, null);
+    await terminateV3('cleanup', () => advance('cleanup'));
+    const afterDeletion = await v3Progress();
+    assert.deepEqual(afterDeletion.counts, [0, 40, 40]);
+    assert.equal(afterDeletion.cleanup, null);
+    assert.equal(afterDeletion.writes, beforeCleanup.writes);
+    const cleanupResume = await advance();
+    timings.push(cleanupResume.elapsedMs);
+    const afterReplay = await v3Progress();
+    assert.equal(afterReplay.cleanup.generation, 1);
+    assert.deepEqual(afterReplay.counts, afterDeletion.counts);
+    let status;
+    for (let index = 0; index < 100; index++) {
+      status = await advance();
+      timings.push(status.elapsedMs);
+      if (status.ready) break;
+      assert.equal(status.phase, 'cleaning');
+    }
+    assert.equal(status.ready, true);
+    assert.deepEqual(await send(page, { action: 'orchestrator-marker' }), {
+      orchestratorVaultState: 'ready',
+    });
+    const v3Result = await send(page, { action: 'orchestrator-v3-verify' });
+    assert.deepEqual(v3Result.counts, [0, 0, 0]);
+    assert.equal(v3Result.tasks, 40);
+    assert.equal(v3Result.pages, beforeCleanup.copy.generation);
+    await browser.close();
+    browser = undefined;
+    page = await launch('v3-migration-profile');
+    assert.equal((await advance()).ready, true);
+    assert.deepEqual(await send(page, { action: 'orchestrator-v3-verify' }), v3Result);
+    console.log(
+      'ORCHESTRATOR_V3_BROWSER ' +
+        JSON.stringify({
+          ...v3Archive,
+          ...v3Result,
+          maxAdvanceMs: Math.max(...timings),
+          copyResumeMs: copyResume.elapsedMs,
+          cleanupResumeMs: cleanupResume.elapsedMs,
+          workerTerminations: 2,
+        }),
+    );
   } finally {
     if (browser) await browser.close();
     fs.rmSync(temp, { recursive: true, force: true });
