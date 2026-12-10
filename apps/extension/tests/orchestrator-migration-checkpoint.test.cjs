@@ -20,10 +20,19 @@ function fixture() {
   let revision = 1;
   let fail = false;
   let tail = Promise.resolve();
+  const pages = new Map();
+  const reads = [];
   const admission = { authorize: async (value) => value === revision };
   const options = {
     admission,
     lifecycle: admission,
+    source: () => ({
+      async page(kind, after) {
+        const key = JSON.stringify([kind, after]);
+        reads.push(key);
+        return clone(pages.get(key));
+      },
+    }),
     lockApi: {
       request(_name, action) {
         const next = tail.then(action);
@@ -51,6 +60,8 @@ function fixture() {
   return {
     api: () => create(options),
     disk,
+    pages,
+    reads,
     revision: (value) => (revision = value),
     fail: (value) => (fail = value),
   };
@@ -149,4 +160,99 @@ test('existing protected record cannot be overwritten by a fresh copy page', asy
   assert.deepEqual(clone(await api.load(1)), clone(initial));
   assert.equal(f.disk.get('orchestrator-project:p').context, 'existing');
   assert.equal(f.disk.has(ns + ':page:1'), false);
+});
+
+async function copied(f) {
+  const api = f.api();
+  let state = await api.begin(1);
+  const task = { id: 't', projectId: 'p', prompt: 'private task', order: 1 };
+  const rows = [
+    page('projects', null, [{ id: 'p' }], 'p'),
+    page('projects', 'p', []),
+    page('tasks', null, [task]),
+    page('summaries', null, [{ id: 't', projectId: 'p', title: task.prompt, order: 1 }]),
+  ];
+  for (const item of rows) {
+    f.pages.set(JSON.stringify([item.kind, item.after]), { rows: item.rows, next: item.next });
+    state = await api.append(1, state, item);
+  }
+  return state;
+}
+
+test('verification resumes from the committed page and checks all relationships', async () => {
+  const f = fixture();
+  const copy = await copied(f);
+  const api = f.api();
+  let progress = await api.loadVerification(1);
+  progress = await api.verifyNext(1, progress);
+  const restarted = f.api();
+  progress = await restarted.loadVerification(1);
+  assert.equal(progress.position.after, 'p');
+  f.reads.length = 0;
+  while (progress.position.phase < 3) progress = await restarted.verifyNext(1, progress);
+  assert.deepEqual(clone(progress.position), clone(copy));
+  assert.deepEqual(clone(progress.projects), [{ id: 'p', tasks: 1, summaries: 1 }]);
+  assert.deepEqual(f.reads, [
+    JSON.stringify(['projects', 'p']),
+    JSON.stringify(['tasks', null]),
+    JSON.stringify(['summaries', null]),
+  ]);
+  assert.equal(f.disk.has('orchestrator-control:root'), false);
+  await assert.rejects(restarted.verifyNext(1, progress), /already complete/);
+});
+
+test('verification cannot advance with changed source, proof or protected record', async () => {
+  const f = fixture();
+  await copied(f);
+  const api = f.api();
+  const initial = await api.loadVerification(1);
+  const key = JSON.stringify(['projects', null]);
+  const original = f.pages.get(key);
+  f.pages.set(key, { rows: [{ id: 'p', changed: true }], next: 'p' });
+  await assert.rejects(api.verifyNext(1, initial), /source proof mismatch/);
+  f.pages.set(key, original);
+  const proof = f.disk.get(ns + ':page:1');
+  f.disk.delete(ns + ':page:1');
+  await assert.rejects(api.verifyNext(1, initial), /source proof mismatch/);
+  f.disk.set(ns + ':page:1', proof);
+  f.disk.set('orchestrator-project:p', { id: 'p', changed: true });
+  await assert.rejects(api.verifyNext(1, initial), /protected record mismatch/);
+  assert.deepEqual(clone(await api.loadVerification(1)), clone(initial));
+  assert.equal(f.disk.has(ns + ':verification'), false);
+});
+
+test('verification progress commit failure, stale checkpoint and consent deny advancement', async () => {
+  const f = fixture();
+  await copied(f);
+  const api = f.api();
+  const initial = await api.loadVerification(1);
+  f.fail(true);
+  await assert.rejects(api.verifyNext(1, initial), /interrupted/);
+  assert.deepEqual(clone(await api.loadVerification(1)), clone(initial));
+  f.fail(false);
+  const next = await api.verifyNext(1, initial);
+  await assert.rejects(api.verifyNext(1, initial), /conflict/);
+  f.revision(2);
+  await assert.rejects(api.verifyNext(1, next), /not authorized/);
+  assert.deepEqual(clone(await api.loadVerification(2)), clone(next));
+});
+
+test('verification rejects a copied archive with missing summaries', async () => {
+  const f = fixture();
+  const api = f.api();
+  let state = await api.begin(1);
+  await assert.rejects(api.loadVerification(1), /copy incomplete/);
+  for (const item of [
+    page('projects', null, [{ id: 'p' }]),
+    page('tasks', null, [{ id: 't', projectId: 'p', prompt: 'task' }]),
+    page('summaries', null, []),
+  ]) {
+    f.pages.set(JSON.stringify([item.kind, item.after]), { rows: item.rows, next: item.next });
+    state = await api.append(1, state, item);
+  }
+  let progress = await api.loadVerification(1);
+  progress = await api.verifyNext(1, progress);
+  progress = await api.verifyNext(1, progress);
+  await assert.rejects(api.verifyNext(1, progress), /verification incomplete/);
+  assert.deepEqual(clone(await api.loadVerification(1)), clone(progress));
 });

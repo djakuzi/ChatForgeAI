@@ -2,7 +2,7 @@
 
 // Staged internal API for a fresh v3 migration. The coordinator must initialize the vault,
 // fence legacy writers and select the protocol before calling begin. Not a runtime RPC.
-function createOrchestratorMigrationCheckpoint({ admission, lifecycle, vault, lockApi }) {
+function createOrchestratorMigrationCheckpoint({ admission, lifecycle, vault, lockApi, source }) {
   const namespace = 'orchestrator-migration-v3';
   const kinds = ['projects', 'tasks', 'summaries'];
   const recordNamespaces = [
@@ -70,6 +70,99 @@ function createOrchestratorMigrationCheckpoint({ admission, lifecycle, vault, lo
       '',
     );
   }
+  async function describe(previous, page, check) {
+    if (
+      previous.phase === 3 ||
+      page?.kind !== kinds[previous.phase] ||
+      page.after !== previous.after ||
+      !Array.isArray(page.rows) ||
+      page.rows.length > 16 ||
+      (page.next !== null && (!page.rows.length || page.next !== page.rows.at(-1)?.id))
+    )
+      throw Error('Invalid Orchestrator migration page');
+
+    const hashes = [];
+    let last = previous.after;
+    let size = 0;
+    for (const row of page.rows) {
+      if (!id(row?.id) || (last !== null && row.id <= last))
+        throw Error('Invalid Orchestrator migration row order');
+      last = row.id;
+      const bytes = encoder.encode(JSON.stringify(row));
+      size += bytes.byteLength;
+      if (page.rows.length > 1 && size > 4 * 1024 * 1024)
+        throw Error('Orchestrator migration page exceeds byte target');
+      await check();
+      hashes.push({ id: row.id, hash: await hash(bytes) });
+    }
+    const counts = [...previous.counts];
+    counts[previous.phase] += page.rows.length;
+    const next = validate({
+      version: 3,
+      generation: previous.generation + 1,
+      phase: previous.phase + (page.next === null ? 1 : 0),
+      after: page.next,
+      counts,
+    });
+    const proof = {
+      version: 3,
+      generation: next.generation,
+      kind: page.kind,
+      after: page.after,
+      next: page.next,
+      hashes,
+    };
+    return { next, proof };
+  }
+
+  async function verification(storage) {
+    const copy = validate(await storage.get(namespace, 'checkpoint'));
+    if (copy.phase !== 3) throw Error('Orchestrator migration copy incomplete');
+    const saved = await storage.get(namespace, 'verification');
+    const value = saved ?? {
+      version: 3,
+      copyGeneration: copy.generation,
+      position: initial(),
+      projects: [],
+    };
+    const position = validate(value.position);
+    if (
+      value.version !== 3 ||
+      value.copyGeneration !== copy.generation ||
+      position.generation > copy.generation ||
+      position.counts.some((count, index) => count > copy.counts[index]) ||
+      (position.phase === 3 && !same(position, copy)) ||
+      !Array.isArray(value.projects) ||
+      value.projects.length !== position.counts[0] ||
+      new Set(value.projects.map((row) => row.id)).size !== value.projects.length ||
+      value.projects.some(
+        (row) =>
+          !id(row.id) ||
+          !Number.isSafeInteger(row.tasks) ||
+          row.tasks < 0 ||
+          row.tasks > 1000 ||
+          !Number.isSafeInteger(row.summaries) ||
+          row.summaries < 0 ||
+          row.summaries > row.tasks,
+      ) ||
+      value.projects.reduce((sum, row) => sum + row.tasks, 0) !== position.counts[1] ||
+      value.projects.reduce((sum, row) => sum + row.summaries, 0) !== position.counts[2]
+    )
+      throw Error('Invalid Orchestrator verification checkpoint');
+    return { copy, saved, value };
+  }
+
+  const summary = (row) => ({
+    id: row.id,
+    projectId: row.projectId,
+    order: row.order,
+    createdAt: row.createdAt,
+    title: row.title,
+    state: row.state,
+    agentId: row.agentId,
+    step: row.step,
+  });
+
   return Object.freeze({
     load(revision) {
       return run(revision, async (storage) => validate(await storage.get(namespace, 'checkpoint')));
@@ -84,58 +177,76 @@ function createOrchestratorMigrationCheckpoint({ admission, lifecycle, vault, lo
         return next;
       });
     },
+    loadVerification(revision) {
+      return run(revision, async (storage) => (await verification(storage)).value);
+    },
+    verifyNext(revision, expected) {
+      return run(revision, async (storage, check) => {
+        const { copy, saved, value } = await verification(storage);
+        if (!same(value, expected)) throw Error('Orchestrator verification checkpoint conflict');
+        const previous = value.position;
+        if (previous.phase === 3) throw Error('Orchestrator verification already complete');
+        const kind = kinds[previous.phase];
+        const page = await source(revision).page(kind, previous.after);
+        const { next, proof } = await describe(
+          previous,
+          { kind, after: previous.after, ...page },
+          check,
+        );
+        if (!same(await storage.get(namespace, 'page:' + next.generation), proof))
+          throw Error('Orchestrator migration source proof mismatch');
+        if (
+          next.generation > copy.generation ||
+          next.counts.some((count, index) => count > copy.counts[index])
+        )
+          throw Error('Orchestrator verification exceeds copy');
+        const projects = value.projects.map((row) => ({ ...row }));
+        for (const row of page.rows) {
+          await check();
+          const protectedRow = await storage.get(recordNamespaces[previous.phase], row.id);
+          if (!same(protectedRow, row)) throw Error('Orchestrator protected record mismatch');
+          if (previous.phase === 0) {
+            projects.push({ id: row.id, tasks: 0, summaries: 0 });
+          } else {
+            const project = projects.find((item) => item.id === row.projectId);
+            if (!project) throw Error('Orchestrator migration project missing');
+            if (previous.phase === 1) {
+              if (typeof row.prompt !== 'string' || ++project.tasks > 1000)
+                throw Error('Invalid Orchestrator task history');
+            } else {
+              const task = await storage.get(recordNamespaces[1], row.id);
+              if (
+                !task ||
+                typeof task.prompt !== 'string' ||
+                !same(summary({ ...task, title: task.prompt.slice(0, 160) }), summary(row)) ||
+                ++project.summaries > project.tasks
+              )
+                throw Error('Orchestrator migration summary mismatch');
+            }
+          }
+        }
+        if (
+          next.phase === 3 &&
+          (!same(next, copy) || projects.some((row) => row.tasks !== row.summaries))
+        )
+          throw Error('Orchestrator migration verification incomplete');
+        const result = { ...value, position: next, projects };
+        await check();
+        await storage.batch([{ namespace, id: 'verification', expected: saved, value: result }]);
+        return result;
+      });
+    },
     append(revision, expected, page) {
       return run(revision, async (storage, check) => {
         const previous = validate(await storage.get(namespace, 'checkpoint'));
         if (!same(previous, expected)) throw Error('Orchestrator migration checkpoint conflict');
-        if (
-          previous.phase === 3 ||
-          page?.kind !== kinds[previous.phase] ||
-          page.after !== previous.after ||
-          !Array.isArray(page.rows) ||
-          page.rows.length > 16 ||
-          (page.next !== null && (!page.rows.length || page.next !== page.rows.at(-1)?.id))
-        )
-          throw Error('Invalid Orchestrator migration page');
-
-        const hashes = [];
-        const changes = [];
-        let last = previous.after;
-        let size = 0;
-        for (const row of page.rows) {
-          if (!id(row?.id) || (last !== null && row.id <= last))
-            throw Error('Invalid Orchestrator migration row order');
-          last = row.id;
-          const bytes = encoder.encode(JSON.stringify(row));
-          size += bytes.byteLength;
-          if (page.rows.length > 1 && size > 4 * 1024 * 1024)
-            throw Error('Orchestrator migration page exceeds byte target');
-          await check();
-          hashes.push({ id: row.id, hash: await hash(bytes) });
-          changes.push({
-            namespace: recordNamespaces[previous.phase],
-            id: row.id,
-            expected: undefined,
-            value: row,
-          });
-        }
-        const counts = [...previous.counts];
-        counts[previous.phase] += page.rows.length;
-        const next = validate({
-          version: 3,
-          generation: previous.generation + 1,
-          phase: previous.phase + (page.next === null ? 1 : 0),
-          after: page.next,
-          counts,
-        });
-        const proof = {
-          version: 3,
-          generation: next.generation,
-          kind: page.kind,
-          after: page.after,
-          next: page.next,
-          hashes,
-        };
+        const { next, proof } = await describe(previous, page, check);
+        const changes = page.rows.map((row) => ({
+          namespace: recordNamespaces[previous.phase],
+          id: row.id,
+          expected: undefined,
+          value: row,
+        }));
         changes.push(
           { namespace, id: 'page:' + next.generation, expected: undefined, value: proof },
           { namespace, id: 'checkpoint', expected: previous, value: next },
