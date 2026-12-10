@@ -24,7 +24,7 @@ function createChatGptAdapter({ localThreads, getCreation }) {
     'incomplete',
   ]);
   const serviceNotice =
-    /rate limit|usage limit|message limit|try again|something went wrong|network error|error generating|confirm (?:this|the) action|лимит|попробуйте (?:снова|позже|ещё раз)|произошла ошибка|ошибка (?:сети|генерации)|подтвердите действие/i;
+    /rate limit|usage limit|message limit|too many requests|quota exceeded|captcha|verify (?:that )?you(?: are|'re) human|human verification|security check|sign in (?:again|to continue)|log in (?:again|to continue)|session expired|authentication required|проверка безопасности|подтвердите,? что вы человек|войдите (?:снова|в аккаунт|чтобы продолжить)|сессия истекла|try again|something went wrong|network error|error generating|confirm (?:this|the) action|лимит|попробуйте (?:снова|позже|ещё раз)|произошла ошибка|ошибка (?:сети|генерации)|подтвердите действие/i;
   const action =
     /^(?:allow(?: once| always)?|always allow|deny|approve|reject|confirm|retry|try again|разрешить(?: один раз| всегда)?|отклонить|подтвердить|повторить попытку)(?:[.!…])?$/i;
   const visible = (el) =>

@@ -1048,6 +1048,34 @@ test('Smart Task never repeats an unconfirmed retry or bypasses a service limit'
   assert.equal(g.retryClicks, 0);
 });
 
+test('Smart Task stops on explicit challenge and authentication notices', async () => {
+  for (const notice of [
+    'CAPTCHA required',
+    'Verify you are human',
+    'Security check',
+    'Sign in again',
+    'Session expired',
+    'Authentication required',
+    'Too many requests',
+    'Quota exceeded',
+    'Подтвердите, что вы человек',
+    'Войдите снова',
+  ]) {
+    const f = fixture(true);
+    await f.message('START', { automationMode: 'smart', delay: 0 });
+    await settleSmart(f);
+    f.setBody('');
+    f.setRetryPresent(true);
+    f.setNotice(notice);
+    f.setState('error');
+    f.tick();
+    f.advanceTime(60000);
+    assert.equal((await f.message('STATUS')).mode, 'stopped', notice);
+    assert.equal(f.retryClicks, 0, notice);
+    assert.equal(f.clicks, 1, notice);
+  }
+});
+
 test('Smart Task recovery has a fixed budget and respects explicit stop', async () => {
   const f = fixture(true);
   await f.message('START', {
