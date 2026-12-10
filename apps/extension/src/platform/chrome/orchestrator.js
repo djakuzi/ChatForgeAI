@@ -103,7 +103,7 @@ function orchestratorStoreApi(db) {
 }
 
 // Staged worker-owned adapter. Migration must finish before this API is exposed.
-function protectedOrchestratorStoreApi(records, revision, authorize) {
+function protectedOrchestratorStoreApi(records, revision, authorize, request = fetch) {
   let closed = false;
   async function check() {
     if (closed || !(await authorize(revision))) throw Error('Orchestrator access not authorized');
@@ -185,10 +185,17 @@ function protectedOrchestratorStoreApi(records, revision, authorize) {
     write: (action) => run('write', action),
     close: () => (closed = true),
     checkExternal: check,
+    request,
   });
 }
 
-function orchestratorBusinessApi({ read, write, close, checkExternal = async () => {} }) {
+function orchestratorBusinessApi({
+  read,
+  write,
+  close,
+  checkExternal = async () => {},
+  request = (...args) => fetch(...args),
+}) {
   async function listTasks(tx, projectId) {
     const rows = await tx.summaries(projectId);
     return rows.sort((a, b) => a.order - b.order);
@@ -309,7 +316,7 @@ function orchestratorBusinessApi({ read, write, close, checkExternal = async () 
       if (initial.step !== expectedStep || !orchestratorNeedsPreflight(initial))
         throw Error('CI preflight is not applicable');
       await checkExternal();
-      const evidence = await orchestratorVerifyPreflight(initial);
+      const evidence = await orchestratorVerifyPreflight(initial, request);
       return write(async (tx) => {
         const current = await getTask(tx, id);
         if (
@@ -373,7 +380,7 @@ function orchestratorBusinessApi({ read, write, close, checkExternal = async () 
         initial.config.githubRepo;
       if (checkBaseline) await checkExternal();
       const baseline = checkBaseline
-        ? await orchestratorVerifyBaseline(initial.config.githubRepo, candidate.releasePlan)
+        ? await orchestratorVerifyBaseline(initial.config.githubRepo, candidate.releasePlan, request)
         : null;
       const checkPreflight =
         candidate.state === 'running' &&
@@ -381,7 +388,7 @@ function orchestratorBusinessApi({ read, write, close, checkExternal = async () 
         orchestratorNode(candidate).kind === 'release' &&
         candidate.config.githubWorkflows?.length;
       if (checkPreflight) await checkExternal();
-      const preflight = checkPreflight ? await orchestratorVerifyPreflight(candidate) : null;
+      const preflight = checkPreflight ? await orchestratorVerifyPreflight(candidate, request) : null;
       return write(async (tx) => {
         const current = await getTask(tx, id);
         checkClaim(current);
@@ -482,7 +489,7 @@ function orchestratorBusinessApi({ read, write, close, checkExternal = async () 
       let error;
       try {
         await checkExternal();
-        verification = await orchestratorVerifyGitHub(claimed);
+        verification = await orchestratorVerifyGitHub(claimed, request);
       } catch (failure) {
         error = failure;
       }

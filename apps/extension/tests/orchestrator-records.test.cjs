@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const { test } = require('node:test');
-const context = vm.createContext({ structuredClone });
+const context = vm.createContext({ structuredClone, fetch });
 vm.runInContext(fs.readFileSync('src/platform/chrome/orchestrator-records.js', 'utf8'), context);
 const create = vm.runInContext('createOrchestratorRecords', context);
 for (const file of ['src/core/orchestrator/model.js', 'src/platform/chrome/orchestrator.js'])

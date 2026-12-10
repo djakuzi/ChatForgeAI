@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const { test } = require('node:test');
-const context = vm.createContext({});
+const context = vm.createContext({ AbortController });
 vm.runInContext(fs.readFileSync('src/platform/chrome/orchestrator-access.js', 'utf8'), context);
 const create = vm.runInContext('createOrchestratorAccess', context);
 const register = vm.runInContext('registerOrchestratorMessages', context);
@@ -16,11 +16,13 @@ function fixture() {
   let listener;
   let release;
   let entered;
+  let signal;
   const started = new Promise((resolve) => (entered = resolve));
   const pending = new Promise((resolve) => (release = resolve));
   const access = create({
     admission: { authorize: async (value) => value === revision },
-    async openStore() {
+    async openStore(_revision, requestSignal) {
+      signal = requestSignal;
       opened++;
       return {
         projects: async () => ['fixture'],
@@ -51,6 +53,7 @@ function fixture() {
     ask,
     started,
     release,
+    aborted: () => signal.aborted,
     opened: () => opened,
     closed: () => closed,
     revision: (value) => (revision = value),
@@ -97,6 +100,7 @@ test('stop rejects new calls and late data, reset waits for pending operation to
   await f.started;
   f.revision(2);
   assert.equal(f.access.stop(), false);
+  assert.equal(f.aborted(), true);
   assert.equal(f.access.reset(), false);
   assert.equal((await f.ask({ operation: 'projects', args: [], privacyRevision: 2 })).ok, false);
   f.release({ private: 'late result' });

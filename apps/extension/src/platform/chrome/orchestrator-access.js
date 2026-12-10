@@ -41,7 +41,7 @@ function createOrchestratorAccess({ admission, openStore }) {
     removeTask: [id],
     removeProject: [id, version],
   });
-  let active = 0;
+  const pending = new Set();
   let stopped = false;
 
   async function check(revision) {
@@ -64,12 +64,13 @@ function createOrchestratorAccess({ admission, openStore }) {
       !validators.every((validate, index) => validate(args[index]))
     )
       throw Error('Invalid Orchestrator arguments');
-    if (stopped || active >= 8) throw Error('Orchestrator unavailable');
-    active++;
+    if (stopped || pending.size >= 8) throw Error('Orchestrator unavailable');
+    const controller = new AbortController();
+    pending.add(controller);
     let store;
     try {
       await check(revision);
-      store = await openStore(revision);
+      store = await openStore(revision, controller.signal);
       await check(revision);
       const result = await store[operation](...args);
       await check(revision);
@@ -78,7 +79,7 @@ function createOrchestratorAccess({ admission, openStore }) {
       try {
         store?.close();
       } finally {
-        active--;
+        pending.delete(controller);
       }
     }
   }
@@ -88,10 +89,11 @@ function createOrchestratorAccess({ admission, openStore }) {
     // Stop admission immediately. Pending external work must settle before reset.
     stop() {
       stopped = true;
-      return active === 0;
+      for (const controller of pending) controller.abort();
+      return pending.size === 0;
     },
     reset() {
-      if (!stopped || active) return false;
+      if (!stopped || pending.size) return false;
       stopped = false;
       return true;
     },
