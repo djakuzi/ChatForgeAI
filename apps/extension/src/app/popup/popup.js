@@ -242,7 +242,7 @@ function render(status) {
     !review &&
     latest.canRestoreTurn &&
     record?.state === 'confirmed' &&
-    validSmartCheckpoint(checkpoint) &&
+    (privacyPage.revision() === 0 ? validSmartCheckpoint(checkpoint) : checkpoint?.valid === true) &&
     checkpoint.route === currentRoute &&
     checkpoint.turnKey === latest.currentTurnKey &&
     (checkpoint.deadlineAt === null || checkpoint.deadlineAt > Date.now()),
@@ -277,6 +277,22 @@ async function send(type, extra = {}) {
   if (!(await privacyPage.check())) throw Error('Обработка данных недоступна.');
   return chrome.tabs.sendMessage(tabId, { type, ...extra });
 }
+async function readSmartJournal(status) {
+  if (privacyPage.revision() === 0) return smartAttempts;
+  if (!status?.route || status.mode !== 'stopped') return {};
+  const key = sessionKey(status.route, tabId);
+  if (!key.startsWith('chat:')) return {};
+  if (!(await privacyPage.check())) throw Error('Обработка данных недоступна.');
+  const result = await chrome.runtime.sendMessage({
+    type: 'SMART_JOURNAL_VIEW',
+    tabId,
+    route: status.route,
+    privacyRevision: privacyPage.revision(),
+  });
+  if (!privacyPage.active() || result?.ok !== true)
+    throw Error('Не удалось получить журнал отправки.');
+  return result.record ? { [key]: result.record } : {};
+}
 async function update() {
   if (!initialized || !tabId || busy || updating || document.hidden) return;
   const version = requestVersion;
@@ -287,7 +303,11 @@ async function update() {
       logRevision: latest?.logRevision,
       logInstanceId: latest?.instanceId,
     });
-    if (version === requestVersion && !busy) render(status);
+    const journal = await readSmartJournal(status);
+    if (version === requestVersion && !busy && privacyPage.active()) {
+      smartAttempts = journal;
+      render(status);
+    }
   } catch {
     if (version === requestVersion && !busy)
       fail('Страница обновилась или расширение отключено. Откройте значок расширения снова.');
@@ -302,6 +322,7 @@ async function command(type, extra = {}) {
   if (latest) render(latest);
   try {
     const s = await send(type, extra);
+    smartAttempts = await readSmartJournal(s);
     busy = false;
     if (type === 'START' && s?.mode !== 'stopped' && !s?.rejected) {
       runMode = null;
@@ -319,7 +340,8 @@ async function init() {
   const global = await requestGlobalSettings(privacyPage);
   const stored = await requestManagerData(privacyPage);
   if (!(await privacyPage.check())) return;
-  const journal = await chrome.storage.local.get('smartAttempts');
+  const journal =
+    privacyPage.revision() === 0 ? await chrome.storage.local.get('smartAttempts') : {};
   if (!(await privacyPage.check())) return;
   globalSettings = global.settings;
   profiles = stored.chatProfiles || {};
@@ -344,7 +366,9 @@ async function init() {
       target: { tabId },
       files: ['settings.js', 'content.js'],
     });
-    render(await send('STATUS', { logLimit: 40 }));
+    const status = await send('STATUS', { logLimit: 40 });
+    smartAttempts = await readSmartJournal(status);
+    render(status);
     initialized = privacyPage.active();
   } catch {
     fail('Не удалось подключиться к странице. Обновите её и откройте расширение снова.');
@@ -374,8 +398,10 @@ $('#review-confirm').addEventListener('click', async () => {
     });
     if (!result?.ok) throw Error(result?.reason || 'Не удалось проверить отправку.');
     if (!(await privacyPage.check())) return;
-    smartAttempts = (await chrome.storage.local.get('smartAttempts')).smartAttempts || {};
+    if (privacyPage.revision() === 0)
+      smartAttempts = (await chrome.storage.local.get('smartAttempts')).smartAttempts || {};
     const status = await send('STATUS', { logLimit: 40 });
+    smartAttempts = await readSmartJournal(status);
     $('#review-ack').checked = false;
     busy = false;
     render(status);
@@ -721,10 +747,16 @@ chrome.storage.onChanged.addListener(async (changes, area) => {
     (changes.settingsChangeRevision ||
       changes.chatProfiles ||
       changes.smartAttempts ||
+      changes.smartJournalRevision ||
       changes.savedProfiles ||
       changes.managerDataRevision)
   ) {
-    if (changes.smartAttempts) smartAttempts = changes.smartAttempts.newValue || {};
+    if (changes.smartAttempts && privacyPage.revision() === 0)
+      smartAttempts = changes.smartAttempts.newValue || {};
+    if (changes.smartJournalRevision && privacyPage.revision() > 0) {
+      await update();
+      return;
+    }
     if (changes.settingsChangeRevision) {
       try {
         globalSettings = (await requestGlobalSettings(privacyPage)).settings;

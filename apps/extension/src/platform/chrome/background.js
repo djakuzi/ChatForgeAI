@@ -211,6 +211,60 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
   return true;
 });
 
+// The Popup receives only the selected chat's review and restore metadata.
+chrome.runtime.onMessage.addListener((message, sender, respond) => {
+  if (
+    message?.type !== 'SMART_JOURNAL_VIEW' ||
+    sender.id !== chrome.runtime.id ||
+    (sender.url || '').split('#')[0] !== chrome.runtime.getURL('popup.html') ||
+    (sender.frameId !== undefined && sender.frameId !== 0) ||
+    (sender.documentLifecycle && sender.documentLifecycle !== 'active')
+  )
+    return;
+  serialized(async () => {
+    const revision = message.privacyRevision;
+    const allowed = () =>
+      !privacyRuntimeStopping && globalThis.privacyAdmission.authorize(revision);
+    if (!Number.isSafeInteger(revision) || revision <= 0 || !(await allowed()))
+      return { ok: false };
+    if (!Number.isInteger(message.tabId) || typeof message.route !== 'string')
+      return { ok: false };
+    const tab = await chrome.tabs.get(message.tabId);
+    const route = chatRoute(tab.url);
+    if (!tab.active || route !== message.route) return { ok: false };
+    const key = sessionKey(route, tab.id);
+    if (!key.startsWith('chat:')) return { ok: true, record: null };
+    const { data } = await globalThis.smartJournalStorage.get(revision);
+    const record = Object.hasOwn(data, key) ? data[key] : null;
+    const checkpoint = record?.checkpoint;
+    const current = await chrome.tabs.get(message.tabId);
+    if (!current.active || chatRoute(current.url) !== route || !(await allowed()))
+      return { ok: false };
+    return {
+      ok: true,
+      record: record
+        ? {
+            state: record.state,
+            attemptId: record.attemptId,
+            checkpoint:
+              record.state === 'confirmed' &&
+              record.checkpointPrivacyRevision === revision &&
+              validSmartCheckpoint(checkpoint) &&
+              checkpoint.route === route
+                ? {
+                    valid: true,
+                    route,
+                    turnKey: checkpoint.turnKey,
+                    deadlineAt: checkpoint.deadlineAt,
+                  }
+                : null,
+          }
+        : null,
+    };
+  }).then(respond, () => respond({ ok: false }));
+  return true;
+});
+
 chrome.runtime.onMessage.addListener((message, sender, respond) => {
   if (
     !['LOCK_ACQUIRE', 'LOCK_MOVE', 'LOCK_RELEASE'].includes(message?.type) ||
