@@ -58,7 +58,10 @@ async function main() {
       '<script src="secure-storage.js"></script><script src="privacy-consent.js"></script>' +
       '<script src="privacy-lifecycle.js"></script>',
   );
-  fs.writeFileSync(path.join(extension, 'options.html'), '<!doctype html><title>Settings test</title>');
+  fs.writeFileSync(
+    path.join(extension, 'options.html'),
+    '<!doctype html><title>Settings test</title>',
+  );
   fs.writeFileSync(
     path.join(extension, 'worker.js'),
     `importScripts('vault-crypto.js', 'vault-keys.js', 'secure-storage.js', 'settings.js', 'settings-migration.js', 'settings-access.js', 'privacy-consent.js', 'privacy-lifecycle.js', 'privacy-bridge.js');
@@ -346,10 +349,11 @@ async function main() {
     const editor = await browser.newPage();
     await editor.goto('chrome-extension://' + extensionId + '/options.html');
     const askSettings = (request) =>
-      editor.evaluate(
-        (message) => globalThis.chrome.runtime.sendMessage(message),
-        { type: 'GLOBAL_SETTINGS', privacyRevision: 5, ...request },
-      );
+      editor.evaluate((message) => globalThis.chrome.runtime.sendMessage(message), {
+        type: 'GLOBAL_SETTINGS',
+        privacyRevision: 5,
+        ...request,
+      });
     const read = await askSettings({ action: 'get' });
     assert.equal(read.ok, true);
     assert.deepEqual(read.settings, updated.settings);

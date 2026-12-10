@@ -666,7 +666,9 @@
     }
     if (
       area === 'local' &&
-      ['settingsChangeRevision', 'managerConfig', 'chatProfiles', 'savedProfiles'].some((key) => changes[key])
+      ['settingsChangeRevision', 'managerConfig', 'chatProfiles', 'savedProfiles'].some(
+        (key) => changes[key],
+      )
     )
       refreshLater();
   });

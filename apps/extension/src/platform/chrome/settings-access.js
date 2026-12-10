@@ -13,7 +13,8 @@ function createSettingsAccess({ admission, lifecycle, legacy, protectedRepositor
     return lockApi.request('auto-continue-settings-migration', async () => {
       await check(revision);
       const stored = await legacy.get(['settings', 'settingsVaultState', signal]);
-      if (stored.settingsVaultState !== undefined) throw Error('Protected settings cannot use preview');
+      if (stored.settingsVaultState !== undefined)
+        throw Error('Protected settings cannot use preview');
       const current = stored[signal] ?? 0;
       if (!Number.isSafeInteger(current) || current < 0) throw Error('Invalid settings revision');
       if (action === 'get') {
