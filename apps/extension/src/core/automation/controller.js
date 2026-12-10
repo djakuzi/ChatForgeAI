@@ -1657,13 +1657,10 @@
         rejected: true,
         reason: 'Обработка данных остановлена.',
       });
-    privacy.check().then(
-      (allowed) => {
-        if (!allowed || privacyHalted) deny();
-        else handleCommand(m, sender, respond);
-      },
-      deny,
-    );
+    privacy.check().then((allowed) => {
+      if (!allowed || privacyHalted) deny();
+      else handleCommand(m, sender, respond);
+    }, deny);
     return true;
   });
   globalThis[INSTANCE] = true;
