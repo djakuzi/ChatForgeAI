@@ -229,3 +229,68 @@ test('exhausted budget rejects further encryption without deleting data', async 
   await assert.rejects(storage.set('tasks', 'one', 'new'), /budget exhausted/);
   assert.equal(await storage.get('tasks', 'one'), 'old');
 });
+
+test('batch commits related encrypted records atomically and rejects stale expectations', async () => {
+  const model = fixture();
+  const storage = model.storage();
+  await storage.initialize({ allowCreate: true });
+  const task = { prompt: 'private batch task', step: 1 };
+  const summary = { title: 'private batch title', step: 1 };
+  await storage.batch([
+    { namespace: 'tasks', id: 'one', expected: undefined, value: task },
+    { namespace: 'summaries', id: 'one', expected: undefined, value: summary },
+  ]);
+  assert.equal(model.data().get('meta').writes, 2);
+  assert.ok(!JSON.stringify([...model.data()]).includes(task.prompt));
+  assert.ok(!JSON.stringify([...model.data()]).includes(summary.title));
+  await assert.rejects(
+    storage.batch([
+      { namespace: 'tasks', id: 'one', expected: task, value: { ...task, step: 2 } },
+      { namespace: 'summaries', id: 'one', expected: undefined, remove: true },
+    ]),
+    /revision conflict/,
+  );
+  assert.equal((await storage.get('tasks', 'one')).step, 1);
+  assert.equal((await storage.get('summaries', 'one')).step, 1);
+  assert.equal(model.data().get('meta').writes, 2);
+  await storage.batch([
+    { namespace: 'tasks', id: 'one', expected: task, remove: true },
+    { namespace: 'summaries', id: 'one', expected: summary, remove: true },
+  ]);
+  assert.equal(await storage.get('tasks', 'one'), undefined);
+  assert.equal(await storage.get('summaries', 'one'), undefined);
+  assert.equal(model.data().get('meta').writes, 2);
+});
+
+test('batch abort preserves deleted and updated records while consuming write budget', async () => {
+  const model = fixture();
+  const storage = model.storage();
+  await storage.initialize({ allowCreate: true });
+  await storage.set('tasks', 'one', 'old task');
+  await storage.set('summaries', 'one', 'old summary');
+  model.failRecordWrite(true);
+  await assert.rejects(
+    storage.batch([
+      { namespace: 'tasks', id: 'one', expected: 'old task', remove: true },
+      { namespace: 'summaries', id: 'one', expected: 'old summary', value: 'new summary' },
+    ]),
+    /Write failed/,
+  );
+  assert.equal(await storage.get('tasks', 'one'), 'old task');
+  assert.equal(await storage.get('summaries', 'one'), 'old summary');
+  assert.equal(model.data().get('meta').writes, 3);
+});
+
+test('batch rejects duplicate records, missing expectations, exhausted budget and denied consent', async () => {
+  const model = fixture();
+  const storage = model.storage();
+  await storage.initialize({ allowCreate: true });
+  const change = { namespace: 'tasks', id: 'one', expected: undefined, value: 'new' };
+  await assert.rejects(storage.batch([change, change]), /Duplicate/);
+  await assert.rejects(storage.batch([{ namespace: 'tasks', id: 'one', value: 'new' }]), /Invalid/);
+  model.data().get('meta').writes = 1000000;
+  await assert.rejects(storage.batch([change]), /budget exhausted/);
+  model.setConsent(false);
+  await assert.rejects(storage.batch([change]), /not authorized/);
+  assert.equal(model.data().size, 1);
+});

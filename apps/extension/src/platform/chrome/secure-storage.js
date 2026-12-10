@@ -152,6 +152,68 @@ function createSecureStorage(
         await put(db, key, record);
       });
     },
+    // Atomic multi-record CAS. Crypto runs outside the IDB transaction; the shared
+    // vault Web Lock spans comparison, encryption budget reservation and durable commit.
+    batch(changes) {
+      return exclusive(async (db) => {
+        if (!Array.isArray(changes) || !changes.length || changes.length > 4096)
+          throw Error('Invalid vault batch size');
+        const { header, session } = await ready(db);
+        const entries = [];
+        const seen = new Set();
+        for (const change of changes) {
+          if (
+            !change ||
+            !Object.hasOwn(change, 'expected') ||
+            (change.remove === true
+              ? Object.hasOwn(change, 'value')
+              : change.remove !== undefined || change.value === undefined)
+          )
+            throw Error('Invalid vault batch change');
+          const key = await recordKey(session, change.namespace, change.id);
+          if (seen.has(key)) throw Error('Duplicate vault batch record');
+          seen.add(key);
+          entries.push({ ...change, key });
+        }
+        const previous = await transaction(db, 'readonly', (store) => {
+          const requests = entries.map((entry) => store.get(entry.key));
+          return () => requests.map((request) => request.result);
+        });
+        for (const [index, entry] of entries.entries()) {
+          const ciphertext = previous[index];
+          const value =
+            ciphertext === undefined
+              ? undefined
+              : await session.open(entry.namespace, entry.id, ciphertext);
+          if (JSON.stringify(value) !== JSON.stringify(entry.expected))
+            throw Error('Vault batch revision conflict');
+        }
+        const writes = entries.filter((entry) => entry.remove !== true).length;
+        if (header.writes + writes > writeLimit) throw Error('Vault encryption budget exhausted');
+        await checkConsent();
+        if (writes) await put(db, 'meta', { ...header, writes: header.writes + writes });
+        const prepared = [];
+        for (const entry of entries) {
+          await checkConsent();
+          prepared.push({
+            key: entry.key,
+            remove: entry.remove === true,
+            record:
+              entry.remove === true
+                ? undefined
+                : await session.seal(entry.namespace, entry.id, entry.value),
+          });
+        }
+        await checkConsent();
+        await transaction(db, 'readwrite', (store) => {
+          for (const entry of prepared) {
+            if (entry.remove) store.delete(entry.key);
+            else store.put(entry.record, entry.key);
+          }
+        });
+        await checkConsent();
+      });
+    },
     remove(namespace, id) {
       return exclusive(async (db) => {
         const { session } = await ready(db);
