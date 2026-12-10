@@ -18,8 +18,7 @@ function createVaultCrypto(cryptoApi = crypto) {
     return chunks.join('');
   };
   function decode(value, length) {
-    if (typeof value !== 'string' || value.length % 4 !== 0)
-      throw Error('Invalid vault encoding');
+    if (typeof value !== 'string' || value.length % 4 !== 0) throw Error('Invalid vault encoding');
     const padding = value.endsWith('==') ? 2 : value.endsWith('=') ? 1 : 0;
     const size = (value.length / 4) * 3 - padding;
     if (length !== undefined && size !== length) throw Error('Invalid vault encoding');

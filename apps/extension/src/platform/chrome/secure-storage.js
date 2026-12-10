@@ -154,8 +154,15 @@ function createSecureStorage(
     },
     // Atomic multi-record CAS. Crypto runs outside the IDB transaction; the shared
     // vault Web Lock spans comparison, encryption budget reservation and durable commit.
-    batch(changes) {
+    batch(changes, { beforeCommit, minimumWrites = 0 } = {}) {
       return exclusive(async (db) => {
+        if (
+          (beforeCommit !== undefined && typeof beforeCommit !== 'function') ||
+          !Number.isSafeInteger(minimumWrites) ||
+          minimumWrites < 0 ||
+          minimumWrites > writeLimit
+        )
+          throw Error('Invalid vault batch options');
         if (!Array.isArray(changes) || !changes.length || changes.length > 4096)
           throw Error('Invalid vault batch size');
         const { header, session } = await ready(db);
@@ -189,7 +196,8 @@ function createSecureStorage(
             throw Error('Vault batch revision conflict');
         }
         const writes = entries.filter((entry) => entry.remove !== true).length;
-        if (header.writes + writes > writeLimit) throw Error('Vault encryption budget exhausted');
+        if (header.writes + Math.max(writes, minimumWrites) > writeLimit)
+          throw Error('Vault encryption budget exhausted');
         await checkConsent();
         if (writes) await put(db, 'meta', { ...header, writes: header.writes + writes });
         const prepared = [];
@@ -204,6 +212,11 @@ function createSecureStorage(
                 : await session.seal(entry.namespace, entry.id, entry.value),
           });
         }
+        await checkConsent();
+        // Internal cross-store migration hook only; must not reenter the Vault lock.
+        // CAS, budget reservation and encryption have succeeded before source deletion.
+        // A subsequent failure is reconciled using the durable source receipt.
+        if (beforeCommit) await beforeCommit();
         await checkConsent();
         await transaction(db, 'readwrite', (store) => {
           for (const entry of prepared) {

@@ -24,6 +24,7 @@ function fixture() {
   const disk = new Map();
   let revision = 1;
   let fail = false;
+  let availableWrites = 1000000;
   const locks = new Map();
   const flags = {};
   let failMarker = '';
@@ -97,12 +98,17 @@ function fixture() {
         if (!(await authorize())) throw Error('Vault not authorized');
         return clone(disk.get(namespace + ':' + id));
       },
-      async batch(changes) {
+      async batch(changes, { beforeCommit, minimumWrites = 0 } = {}) {
         if (!(await authorize())) throw Error('Vault not authorized');
         for (const change of changes) {
           const key = change.namespace + ':' + change.id;
           assert.deepEqual(disk.get(key), clone(change.expected));
         }
+        const writes = changes.filter((change) => !change.remove).length;
+        if (availableWrites < Math.max(writes, minimumWrites))
+          throw Error('Vault encryption budget exhausted');
+        availableWrites -= writes;
+        if (beforeCommit) await beforeCommit();
         if (fail) throw Error('Fixture transaction interrupted');
         for (const change of changes) {
           const key = change.namespace + ':' + change.id;
@@ -126,6 +132,7 @@ function fixture() {
     badReceipt: (value) => (badReceipt = value),
     revision: (value) => (revision = value),
     fail: (value) => (fail = value),
+    limitWrites: (value) => (availableWrites = value),
   };
 }
 const page = (kind, after, rows, next = null) => ({ kind, after, rows, next });
@@ -640,4 +647,45 @@ test('actual coordinator recovers from interrupted markers, copy and cross-store
   assert.equal(f.finalReceipt(), 5);
   assert.deepEqual(f.cleared, [1, 2, 3, 4, 5]);
   assert.equal(f.legacyCalls(), 0);
+});
+
+test('cleanup requires capacity for remaining pages and finalization before deleting source', async () => {
+  const f = fixture();
+  const copy = await verifiedFixture(f);
+  const api = f.api();
+  const initial = await api.loadCleanup(1);
+  f.limitWrites(copy.generation + 1);
+  await assert.rejects(api.cleanupNext(1, initial), /budget exhausted/);
+  assert.deepEqual(f.cleared, []);
+  assert.equal(f.pages.size, copy.generation);
+  assert.deepEqual(clone(await api.loadCleanup(1)), clone(initial));
+  assert.equal(f.disk.has(ns + ':page:1'), true);
+  assert.equal(f.disk.has('orchestrator-control:root'), false);
+  f.limitWrites(copy.generation + 2);
+  let progress = initial;
+  while (progress.phase < 3) progress = await api.cleanupNext(1, progress);
+  assert.deepEqual(clone(await api.finalize(1)), {
+    version: 1,
+    generation: 0,
+    projectIds: ['p'],
+  });
+  assert.equal(f.finalReceipt(), copy.generation);
+});
+
+test('exhaustion after a source commit never advances or discards protected data', async () => {
+  const f = fixture();
+  await verifiedFixture(f);
+  const api = f.api();
+  const initial = await api.loadCleanup(1);
+  f.fail(true);
+  await assert.rejects(api.cleanupNext(1, initial), /interrupted/);
+  f.fail(false);
+  f.limitWrites(0);
+  await assert.rejects(f.api().cleanupNext(1, initial), /budget exhausted/);
+  assert.deepEqual(f.cleared, [1]);
+  assert.deepEqual(clone(await api.loadCleanup(1)), clone(initial));
+  assert.equal(f.disk.has(ns + ':page:1'), true);
+  assert.equal(f.disk.has('orchestrator-task:t'), true);
+  assert.equal(f.disk.has('orchestrator-project:p'), true);
+  assert.equal(f.disk.has('orchestrator-control:root'), false);
 });

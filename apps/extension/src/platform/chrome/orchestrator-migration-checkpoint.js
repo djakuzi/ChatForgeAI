@@ -370,15 +370,20 @@ function createOrchestratorMigrationCheckpoint({ admission, lifecycle, vault, lo
           (next.phase === 3 && !same(next, copy))
         )
           throw Error('Orchestrator cleanup proof mismatch');
-        await check();
-        const receipt = await source(revision).clearPage(proof, check, digest);
-        if (receipt !== next.generation) throw Error('Orchestrator cleanup receipt mismatch');
         changes.push(
           { namespace, id: proofId, expected: proof, remove: true },
           { namespace, id: 'cleanup', expected: saved, value: next },
         );
         await check();
-        await storage.batch(changes);
+        await storage.batch(changes, {
+          // Require enough remaining budget for the complete cleanup and root publication.
+          // This is a capacity check, not a reservation across future requests.
+          minimumWrites: copy.generation - position.generation + 2,
+          async beforeCommit() {
+            const receipt = await source(revision).clearPage(proof, check, digest);
+            if (receipt !== next.generation) throw Error('Orchestrator cleanup receipt mismatch');
+          },
+        });
         return next;
       });
     },
@@ -433,22 +438,27 @@ function createOrchestratorMigrationCheckpoint({ admission, lifecycle, vault, lo
           generation: 0,
           projectIds: verified.projects.map((project) => project.id),
         };
-        await check();
-        if ((await reader.finishPagedCleanup(copy.generation, check)) !== copy.generation)
-          throw Error('Orchestrator final cleanup receipt mismatch');
         const completion = {
           version: 3,
           generation: copy.generation,
           rootDigest: await digest(next),
         };
         await check();
-        await storage.batch([
-          { namespace: rootNamespace, id: 'root', expected: undefined, value: next },
-          { namespace, id: 'completed', expected: undefined, value: completion },
-          { namespace, id: 'checkpoint', expected: copy, remove: true },
-          { namespace, id: 'verification', expected: verified, remove: true },
-          { namespace, id: 'cleanup', expected: saved, remove: true },
-        ]);
+        await storage.batch(
+          [
+            { namespace: rootNamespace, id: 'root', expected: undefined, value: next },
+            { namespace, id: 'completed', expected: undefined, value: completion },
+            { namespace, id: 'checkpoint', expected: copy, remove: true },
+            { namespace, id: 'verification', expected: verified, remove: true },
+            { namespace, id: 'cleanup', expected: saved, remove: true },
+          ],
+          {
+            async beforeCommit() {
+              if ((await reader.finishPagedCleanup(copy.generation, check)) !== copy.generation)
+                throw Error('Orchestrator final cleanup receipt mismatch');
+            },
+          },
+        );
         return next;
       });
     },

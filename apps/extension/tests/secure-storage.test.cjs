@@ -25,6 +25,7 @@ function fixture() {
   let lockQueue = Promise.resolve();
   let consent = true;
   let failRecordWrite = false;
+  let quotaFailure = false;
   const databaseApi = {
     open(name) {
       const request = {};
@@ -49,6 +50,11 @@ function fixture() {
             const write = (value, key, add) => {
               pending.push((copy) => {
                 if (add && copy.has(key)) throw Error('Duplicate key');
+                if (quotaFailure && key.startsWith('record:')) {
+                  const error = Error('Fixture disk quota exceeded');
+                  error.name = 'QuotaExceededError';
+                  throw error;
+                }
                 if (failRecordWrite && key.startsWith('record:')) throw Error('Write failed');
                 copy.set(key, structuredClone(value));
               });
@@ -110,6 +116,9 @@ function fixture() {
       createStorage(createKeys(crypto, databaseApi), () => consent, databaseApi, lockApi),
     setConsent(value) {
       consent = value;
+    },
+    quotaFailure(value) {
+      quotaFailure = value;
     },
     failRecordWrite(value) {
       failRecordWrite = value;
@@ -293,4 +302,59 @@ test('batch rejects duplicate records, missing expectations, exhausted budget an
   model.setConsent(false);
   await assert.rejects(storage.batch([change]), /not authorized/);
   assert.equal(model.data().size, 1);
+});
+
+test('batch validates remaining budget and CAS before the cross-store hook', async () => {
+  const model = fixture();
+  const storage = model.storage();
+  await storage.initialize({ allowCreate: true });
+  await storage.set('tasks', 'one', 'old');
+  let calls = 0;
+  const beforeCommit = async () => {
+    calls++;
+  };
+  const change = { namespace: 'tasks', id: 'one', expected: 'old', value: 'new' };
+  await assert.rejects(
+    storage.batch([{ ...change, expected: 'wrong' }], { beforeCommit }),
+    /revision conflict/,
+  );
+  model.data().get('meta').writes = 999998;
+  await assert.rejects(
+    storage.batch([change], { beforeCommit, minimumWrites: 3 }),
+    /budget exhausted/,
+  );
+  assert.equal(calls, 0);
+  assert.equal(model.data().get('meta').writes, 999998);
+  await storage.batch([change], { beforeCommit, minimumWrites: 2 });
+  assert.equal(calls, 1);
+  assert.equal(model.data().get('meta').writes, 999999);
+  assert.equal(await storage.get('tasks', 'one'), 'new');
+});
+
+test('quota failure after source hook preserves all previous Vault records and reserved budget', async () => {
+  const model = fixture();
+  const storage = model.storage();
+  await storage.initialize({ allowCreate: true });
+  await storage.set('migration', 'proof', 'verified proof');
+  await storage.set('migration', 'checkpoint', 1);
+  const changes = [
+    { namespace: 'migration', id: 'proof', expected: 'verified proof', remove: true },
+    { namespace: 'migration', id: 'checkpoint', expected: 1, value: 2 },
+  ];
+  let sourceReceipt = 0;
+  const beforeCommit = async () => {
+    sourceReceipt = 2;
+  };
+  model.quotaFailure(true);
+  await assert.rejects(storage.batch(changes, { beforeCommit }), { name: 'QuotaExceededError' });
+  assert.equal(sourceReceipt, 2);
+  assert.equal(await storage.get('migration', 'proof'), 'verified proof');
+  assert.equal(await storage.get('migration', 'checkpoint'), 1);
+  assert.equal(model.data().get('meta').writes, 3);
+  model.quotaFailure(false);
+  await model.storage().batch(changes, { beforeCommit });
+  assert.equal(sourceReceipt, 2);
+  assert.equal(await storage.get('migration', 'proof'), undefined);
+  assert.equal(await storage.get('migration', 'checkpoint'), 2);
+  assert.equal(model.data().get('meta').writes, 4);
 });

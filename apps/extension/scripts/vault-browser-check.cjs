@@ -206,16 +206,24 @@ async function main() {
           const protectedStorage = createSecureStorage(createVaultKeyRepository(createVaultCrypto()), authorize);
           return {
             ...protectedStorage,
-            async batch(changes) {
+            async batch(changes, options) {
               const pauseCopy = interrupt === 'copy' && changes.some(change =>
                 change.namespace === 'orchestrator-task' && change.id === 'archive-20');
               const pauseCleanup = interrupt === 'cleanup' && changes.some(change =>
                 change.namespace === v3Namespace && change.id === 'cleanup');
-              if (pauseCopy || pauseCleanup) {
+              const pause = async () => {
                 await chrome.storage.local.set({ fixtureV3Paused: interrupt });
                 await new Promise(() => {});
-              }
-              return protectedStorage.batch(changes);
+              };
+              if (pauseCopy) await pause();
+              if (pauseCleanup) return protectedStorage.batch(changes, {
+                ...options,
+                async beforeCommit() {
+                  await options.beforeCommit();
+                  await pause();
+                },
+              });
+              return protectedStorage.batch(changes, options);
             },
           };
         },
@@ -1346,7 +1354,7 @@ async function main() {
     const afterDeletion = await v3Progress();
     assert.deepEqual(afterDeletion.counts, [0, 40, 40]);
     assert.equal(afterDeletion.cleanup, null);
-    assert.equal(afterDeletion.writes, beforeCleanup.writes);
+    assert.equal(afterDeletion.writes, beforeCleanup.writes + 1);
     const cleanupResume = await advance();
     timings.push(cleanupResume.elapsedMs);
     const afterReplay = await v3Progress();
