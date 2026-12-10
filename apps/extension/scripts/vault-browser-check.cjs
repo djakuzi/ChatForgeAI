@@ -167,14 +167,22 @@ async function main() {
       authorize: () => lifecycle.authorize(revision),
     });
     const migration = (revision, interrupt = false) => createOrchestratorMigration({
-      admission: globalThis.privacyAdmission, lifecycle, legacy: chrome.storage.local,
+      admission: globalThis.privacyAdmission, lifecycle,
+      legacy: {
+        get: keys => chrome.storage.local.get(keys),
+        set: value => {
+          if (interrupt === 'ready' && value.orchestratorVaultState === 'ready')
+            throw Error('Fixture ready marker interrupted');
+          return chrome.storage.local.set(value);
+        },
+      },
       source: source(revision), lockApi: navigator.locks,
       vault: authorize => {
         const protectedStorage = createSecureStorage(createVaultKeyRepository(createVaultCrypto()), authorize);
         return {
           ...protectedStorage,
           async batch(changes) {
-            if (interrupt && changes.some(change => change.namespace === 'orchestrator-task' && change.id === 'archive-20')) {
+            if ((interrupt === true || interrupt === 'terminate') && changes.some(change => change.namespace === 'orchestrator-task' && change.id === 'archive-20')) {
               if (interrupt === 'terminate') {
                 await chrome.storage.local.set({ fixtureMigrationPaused: true });
                 // Deliberately never resolve: the browser harness terminates this worker.
@@ -272,7 +280,8 @@ async function main() {
             if (!(await lifecycle.authorize(message.revision))) throw Error('not authorized');
           }, hashRow);
         }
-        case 'orchestrator-migrate': return migration(message.revision).migrate(message.revision);
+        case 'orchestrator-migrate': return migration(message.revision, message.interrupt).migrate(message.revision);
+        case 'orchestrator-receipt': return source(message.revision).cleanupReceipt();
         case 'orchestrator-large-seed': {
           const tasks = Array.from({length: 40}, (_, index) => largeArchiveTask(index));
           const summaries = tasks.map(({id, projectId, order, createdAt, prompt, state, agentId, step}) =>
@@ -751,8 +760,20 @@ async function main() {
       /source changed/,
     );
     assert.deepEqual(await readSource(3), legacyOrchestrator);
+    const receipt = () => send(page, { action: 'orchestrator-receipt', revision: 3 });
+    assert.equal(await receipt(), false);
+    await assert.rejects(
+      send(page, { action: 'orchestrator-migrate', revision: 3, interrupt: 'ready' }),
+      /Fixture ready marker interrupted/,
+    );
+    assert.deepEqual(await send(page, { action: 'orchestrator-marker' }), {
+      orchestratorVaultState: 'committing',
+    });
+    assert.deepEqual(await readSource(3), { projects: [], tasks: [], summaries: [] });
+    assert.equal(await receipt(), true);
     await send(page, { action: 'orchestrator-migrate', revision: 3 });
     assert.deepEqual(await readSource(3), { projects: [], tasks: [], summaries: [] });
+    console.log('ORCHESTRATOR_CLEANUP_RECEIPT mismatch=absent committed=true resume=true');
     await send(page, {
       action: 'orchestrator-clear-hashed',
       revision: 3,
