@@ -44,8 +44,8 @@ export default function verifyAudienceNavigation(baseUrl: string): Plugin {
           assert.ok(html.includes('href="' + baseUrl + entry + '"'), 'Missing audience entry link: ' + page);
 
         const sidebars = [...html.matchAll(/<aside\b[^>]*class="[^"]*\btheme-doc-sidebar-container\b[^"]*"[^>]*>[\s\S]*?<\/aside>/g)];
-        if (!route) {
-          assert.equal(sidebars.length, 0, 'Homepage must not have a documentation sidebar');
+        if (!route || route === 'search') {
+          assert.equal(sidebars.length, 0, 'Shared page must not have a documentation sidebar: ' + page);
           continue;
         }
         const expected = audienceFor(route);
