@@ -1,0 +1,120 @@
+'use strict';
+
+// Worker-only service. Never expose raw storage, transactions or arbitrary methods.
+function createOrchestratorAccess({ admission, openStore }) {
+  const text = (value, limit) =>
+    typeof value === 'string' && value.length > 0 && value.length <= limit;
+  const id = (value) => text(value, 100);
+  const step = (value) => Number.isSafeInteger(value) && value >= 1 && value <= 1001;
+  const version = (value) => Number.isSafeInteger(value) && value >= 0;
+  const token = (value) => text(value, 100);
+  const boolean = (value) => typeof value === 'boolean';
+  const project = (value) =>
+    value &&
+    typeof value === 'object' &&
+    !Array.isArray(value) &&
+    value.confirmedMembership === true &&
+    JSON.stringify(value).length <= 512000;
+  const optional = (validate) => (value) => value === undefined || validate(value);
+  const nullable = (validate) => (value) => value === null || validate(value);
+  const operations = Object.freeze({
+    projects: [],
+    tasks: [id],
+    task: [id],
+    saveProject: [project, optional(nullable(version))],
+    enqueue: [id, id, (value) => text(value, 16000)],
+    startNext: [id, optional(boolean)],
+    checkPreflight: [id, step],
+    claimAutoTurn: [id, step, token],
+    finishAutoTurn: [id, token],
+    accept: [id, (value) => text(value, 200000), optional(nullable(token))],
+    verify: [id, step, (value) => text(value, 2000)],
+    verifyGitHub: [id, step],
+    recover: [
+      id,
+      step,
+      (value) => ['resume', 'rotate', 'reject_release'].includes(value),
+      (value) => text(value, 2000),
+    ],
+    replaceSession: [id, step, (value) => text(value, 2000), (value) => value === true],
+    cancel: [id, step, (value) => text(value, 64)],
+    removeTask: [id],
+    removeProject: [id, version],
+  });
+  let active = 0;
+  let stopped = false;
+
+  async function check(revision) {
+    if (
+      stopped ||
+      !Number.isSafeInteger(revision) ||
+      revision <= 0 ||
+      !(await admission.authorize(revision)) ||
+      stopped
+    )
+      throw Error('Orchestrator access not authorized');
+  }
+
+  async function execute(revision, operation, args) {
+    if (!Object.hasOwn(operations, operation)) throw Error('Unknown Orchestrator operation');
+    const validators = operations[operation];
+    if (
+      !Array.isArray(args) ||
+      args.length > validators.length ||
+      !validators.every((validate, index) => validate(args[index]))
+    )
+      throw Error('Invalid Orchestrator arguments');
+    if (stopped || active >= 8) throw Error('Orchestrator unavailable');
+    active++;
+    let store;
+    try {
+      await check(revision);
+      store = await openStore(revision);
+      await check(revision);
+      const result = await store[operation](...args);
+      await check(revision);
+      return result;
+    } finally {
+      try {
+        store?.close();
+      } finally {
+        active--;
+      }
+    }
+  }
+
+  return Object.freeze({
+    execute,
+    // Stop admission immediately. Pending external work must settle before reset.
+    stop() {
+      stopped = true;
+      return active === 0;
+    },
+    reset() {
+      if (!stopped || active) return false;
+      stopped = false;
+      return true;
+    },
+  });
+}
+
+function registerOrchestratorMessages(runtime, access) {
+  const page = runtime.getURL('orchestrator.html');
+  runtime.onMessage.addListener((message, sender, respond) => {
+    if (message?.type !== 'ORCHESTRATOR_DATA') return;
+    if (
+      sender.id !== runtime.id ||
+      (sender.url || '').split('#')[0] !== page ||
+      (sender.frameId !== undefined && sender.frameId !== 0) ||
+      (sender.documentLifecycle && sender.documentLifecycle !== 'active')
+    )
+      return;
+    Promise.resolve()
+      .then(() => access.execute(message.privacyRevision, message.operation, message.args))
+      .then(
+        (result) => respond({ ok: true, result: result ?? null }),
+        (error) => respond({ ok: false, reason: String(error?.message || error).slice(0, 1000) }),
+      );
+    return true;
+  });
+}

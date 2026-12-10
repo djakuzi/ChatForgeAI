@@ -155,10 +155,10 @@ test('protected business adapter preserves queue, claims, summaries and project 
   assert.equal(second.id, 'second');
   assert.equal(second.state, 'running');
   await api.cancel('second', second.step, second.state);
-  assert.deepEqual(
-    structuredClone((await api.tasks('p')).map((row) => row.state)),
-    ['cancelled', 'cancelled'],
-  );
+  assert.deepEqual(structuredClone((await api.tasks('p')).map((row) => row.state)), [
+    'cancelled',
+    'cancelled',
+  ]);
   await api.removeProject('p', project.version);
   assert.equal(f.disk.size, 1);
   assert.equal((await api.projects()).length, 0);
