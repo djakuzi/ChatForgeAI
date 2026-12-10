@@ -40,6 +40,12 @@
     privacyHalted = true;
     autoStop = true;
     abortAutoResponse?.();
+    store?.close();
+    projects = summaries = draftNodes = [];
+    selectedTask = editingId = editingVersion = undefined;
+    selectedProjectId = '';
+    clearUiNoticeHistory();
+    $('main').replaceChildren();
   });
 
   function element(tag, text, className) {
@@ -64,6 +70,7 @@
   }
 
   function notice(text = '', tone = 'info', contextOverride) {
+    if (privacyHalted) return;
     const context = !$('#project-editor').hidden
       ? $('#editor-title').textContent
       : selectedTask
@@ -440,16 +447,18 @@
   async function selectTask(id) {
     if (!(await privacyPage.check())) return;
     const previous = selectedTask;
-    selectedTask = id ? await store.task(id) : null;
+    const task = id ? await store.task(id) : null;
     if (!privacyPage.active()) return;
+    selectedTask = task;
     renderTaskList();
     renderTask(previous);
   }
 
   async function refresh() {
     if (!(await privacyPage.check())) return;
-    projects = await store.projects();
+    const loadedProjects = await store.projects();
     if (!privacyPage.active()) return;
+    projects = loadedProjects;
     if (!project()) selectedProjectId = projects[0]?.id || '';
     const select = $('#project-select');
     select.replaceChildren();
@@ -458,8 +467,9 @@
     select.value = selectedProjectId;
     select.disabled = !projects.length;
     if (!(await privacyPage.check())) return;
-    summaries = selectedProjectId ? await store.tasks(selectedProjectId) : [];
+    const loadedSummaries = selectedProjectId ? await store.tasks(selectedProjectId) : [];
     if (!privacyPage.active()) return;
+    summaries = loadedSummaries;
     const current =
       summaries.find((item) => item.id === selectedTask?.id) ||
       summaries.find((item) => item.state !== 'queued' && !orchestratorTerminal(item.state)) ||
@@ -609,6 +619,7 @@
   async function currentRunningTask() {
     if (!(await privacyPage.check())) throw Error('Обработка данных недоступна.');
     const current = await store.task(selectedTask.id);
+    if (!(await privacyPage.check())) throw Error('Обработка данных недоступна.');
     if (current.step !== selectedTask.step || current.state !== 'running') {
       await refresh();
       throw Error('Состояние задачи изменилось. Проверьте текущий этап.');
@@ -723,7 +734,7 @@
           if (!autoStop && next.state === 'awaiting_verification' && next.config.githubRepo)
             await store.verifyGitHub(id, next.step);
         } finally {
-          await store.finishAutoTurn(id, token);
+          if (!privacyHalted) await store.finishAutoTurn(id, token);
         }
         await refresh();
       }
@@ -994,12 +1005,6 @@
   );
   $('#artifact-select').addEventListener('change', renderArtifact);
   chrome.storage.onChanged.addListener((changes, area) => {
-    if (area === 'local' && changes.privacyStopPending?.newValue !== undefined) {
-      privacyHalted = true;
-      autoStop = true;
-      abortAutoResponse?.();
-      notice('Обработка данных остановлена. Проверьте уже отправленный запрос.', 'warning');
-    }
     if (area === 'local' && changes.settingsChangeRevision && privacyPage.active()) {
       requestGlobalSettings(privacyPage)
         .then((value) => {

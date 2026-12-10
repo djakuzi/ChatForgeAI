@@ -1,4 +1,4 @@
-/* global chrome, document, indexedDB, openOrchestratorStore, orchestratorDefaultWorkflow, orchestratorSummary */
+/* global chrome, document, indexedDB, openOrchestratorStore, orchestratorDefaultWorkflow, orchestratorSummary, uiNoticeHistory */
 'use strict';
 
 const assert = require('node:assert/strict');
@@ -243,6 +243,8 @@ module.exports = async function checkProtectedOrchestrator(dist) {
     await page.bringToFront();
     await page.waitForSelector('.privacy-block', { visible: true });
     assert.equal(await page.$eval('main', (node) => node.getClientRects().length), 0);
+    assert.equal(await page.$eval('main', (node) => node.childElementCount), 0);
+    assert.equal(await page.evaluate(() => uiNoticeHistory.length), 0);
     assert.equal((await call('task', ['legacy-task'])).ok, false);
 
     await browser.close();

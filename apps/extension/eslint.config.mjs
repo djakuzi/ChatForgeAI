@@ -40,6 +40,7 @@ export default [
         createPopupView: 'readonly',
         applyTheme: 'readonly',
         showUiNotice: 'readonly',
+        clearUiNoticeHistory: 'readonly',
         uiFieldError: 'readonly',
         showFieldError: 'readonly',
         resetUiFieldErrors: 'readonly',
