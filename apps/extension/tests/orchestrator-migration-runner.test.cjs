@@ -5,10 +5,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const { test } = require('node:test');
 const context = vm.createContext({ setTimeout });
-vm.runInContext(
-  fs.readFileSync('src/app/orchestrator/migration-runner.js', 'utf8'),
-  context,
-);
+vm.runInContext(fs.readFileSync('src/app/orchestrator/migration-runner.js', 'utf8'), context);
 const create = vm.runInContext('createOrchestratorMigrationRunner', context);
 const phase = (value) => ({ phase: value, ready: value === 'ready' });
 

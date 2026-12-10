@@ -21,6 +21,8 @@
   };
   const pageSize = 20;
   let store;
+  let migrationRunner;
+  let migrationStore;
   let projects = [];
   let summaries = [];
   let selectedProjectId = '';
@@ -40,6 +42,8 @@
     privacyHalted = true;
     autoStop = true;
     abortAutoResponse?.();
+    migrationRunner?.stop();
+    migrationStore?.close();
     store?.close();
     projects = summaries = draftNodes = [];
     selectedTask = editingId = editingVersion = undefined;
@@ -1025,13 +1029,14 @@
         operation,
         args,
       });
-      if (closed || !privacyPage.active() || privacyPage.revision() !== revision)
+      if (closed || !(await privacyPage.check()) || privacyPage.revision() !== revision || closed)
         throw Error('Обработка данных остановлена.');
       if (response?.ok !== true)
         throw Error(response?.reason || 'Не удалось выполнить операцию Orchestrator.');
       return response.result;
     }
     const operations = [
+      'migrationAdvance',
       'projects',
       'tasks',
       'task',
@@ -1056,6 +1061,52 @@
     });
   }
 
+  $('#migration-retry').addEventListener('click', () => location.reload());
+
+  async function prepareProtectedStore(revision) {
+    const panel = $('#migration-panel');
+    const status = $('#migration-status');
+    panel.hidden = false;
+    $('#refresh').disabled = true;
+    const candidate = workerStore(revision);
+    migrationStore = candidate;
+    const labels = {
+      copying: 'Переносим данные в зашифрованное хранилище…',
+      verifying: 'Проверяем целостность перенесённых данных…',
+      cleaning: 'Удаляем проверенные исходные записи…',
+      ready: 'Открываем защищённое хранилище…',
+    };
+    migrationRunner = createOrchestratorMigrationRunner({
+      privacyPage,
+      revision,
+      advance: () => candidate.migrationAdvance(),
+      report: (phase) => {
+        status.textContent = labels[phase];
+      },
+    });
+    try {
+      if (!(await migrationRunner.run()) || !(await privacyPage.check())) return;
+      store = candidate;
+      busy = true;
+      await refresh();
+      if (!(await privacyPage.check())) return;
+      panel.hidden = true;
+      $('#refresh').disabled = false;
+      $('#new-project').disabled = false;
+    } catch {
+      candidate.close();
+      store = undefined;
+      if (!(await privacyPage.check())) return;
+      status.textContent = 'Не удалось подготовить хранилище. Повторите попытку.';
+      $('#migration-retry').hidden = false;
+    } finally {
+      busy = false;
+      migrationRunner?.stop();
+      if (store !== candidate) candidate.close();
+      migrationStore = undefined;
+    }
+  }
+
   async function init() {
     if (!(await privacyPage.check())) return;
     const stored = await requestGlobalSettings(privacyPage);
@@ -1069,7 +1120,8 @@
       if (!(await privacyPage.check())) return;
       store = await openOrchestratorStore();
     } else {
-      store = workerStore(revision);
+      await prepareProtectedStore(revision);
+      return;
     }
     if (!privacyPage.active()) {
       store.close();

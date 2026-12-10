@@ -12,10 +12,7 @@ function createOrchestratorMigrationRunner({
   let pending;
   async function active() {
     return (
-      !stopped &&
-      (await privacyPage.check()) &&
-      !stopped &&
-      privacyPage.revision() === revision
+      !stopped && (await privacyPage.check()) && !stopped && privacyPage.revision() === revision
     );
   }
   async function drive() {

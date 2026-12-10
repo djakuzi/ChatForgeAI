@@ -63,6 +63,8 @@ write(
     read('src/platform/chrome/orchestrator-records.js'),
     read('src/platform/chrome/orchestrator-legacy-source.js'),
     read('src/platform/chrome/orchestrator-migration.js'),
+    read('src/platform/chrome/orchestrator-migration-checkpoint.js'),
+    read('src/platform/chrome/orchestrator-migration-coordinator.js'),
     read('src/platform/chrome/orchestrator-access.js'),
     read('src/platform/chrome/privacy-bootstrap.js'),
     read('src/platform/chrome/background.js'),
@@ -81,7 +83,11 @@ for (const view of ['popup', 'options', 'dashboard', 'orchestrator', 'privacy'])
     html = html.replace(script, '<script src="privacy-page.js"></script>\n    ' + script);
   }
   write(`${view}.html`, html);
-  write(`${view}.js`, read(`src/app/${view}/${view}.js`));
+  write(
+    `${view}.js`,
+    (view === 'orchestrator' ? read('src/app/orchestrator/migration-runner.js') + '\n' : '') +
+      read(`src/app/${view}/${view}.js`),
+  );
 }
 write('privacy.css', read('src/app/privacy/privacy.css'));
 write('session-model.js', read('src/core/sessions/model.js'));

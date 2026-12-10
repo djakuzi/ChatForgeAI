@@ -46,22 +46,43 @@
   });
   registerManagerStorageMessages(chrome.runtime, globalThis.managerStorage);
   const orchestratorVault = (authorize) => createSecureStorage(keys, authorize);
+  function orchestratorContext(signal) {
+    const authorize = async (value) =>
+      !signal.aborted &&
+      (await globalThis.privacyAdmission.authorize(value)) &&
+      !signal.aborted;
+    return {
+      authorize,
+      admission: { authorize },
+      lifecycle: { authorize },
+      legacy: chrome.storage.local,
+      source: (revision) =>
+        createOrchestratorLegacySource({ authorize: () => authorize(revision) }),
+      vault: orchestratorVault,
+      lockApi: navigator.locks,
+    };
+  }
   globalThis.orchestratorAccess = createOrchestratorAccess({
     admission: globalThis.privacyAdmission,
-    async openStore(revision, signal) {
-      const authorize = async (value) =>
-        !signal.aborted && (await globalThis.privacyAdmission.authorize(value));
-      const admission = { authorize };
-      const protectedLifecycle = { authorize };
-      const migration = createOrchestratorMigration({
-        admission,
-        lifecycle: protectedLifecycle,
-        legacy: chrome.storage.local,
-        source: createOrchestratorLegacySource({ authorize: () => authorize(revision) }),
-        vault: orchestratorVault,
-        lockApi: navigator.locks,
+    async advanceMigration(revision, signal) {
+      const context = orchestratorContext(signal);
+      const coordinator = createOrchestratorMigrationCoordinator({
+        ...context,
+        checkpoint: createOrchestratorMigrationCheckpoint(context),
+        legacyMigration: createOrchestratorMigration({
+          ...context,
+          source: context.source(revision),
+        }),
       });
-      await migration.migrate(revision);
+      return coordinator.advance(revision);
+    },
+    async openStore(revision, signal) {
+      const { authorize, admission, lifecycle: protectedLifecycle } = orchestratorContext(signal);
+      if (!(await authorize(revision))) throw Error('Orchestrator access not authorized');
+      const flags = await chrome.storage.local.get('orchestratorVaultState');
+      if (flags.orchestratorVaultState !== 'ready')
+        throw Error('Orchestrator migration incomplete');
+      if (!(await authorize(revision))) throw Error('Orchestrator access not authorized');
       const records = createOrchestratorRecords({
         admission,
         lifecycle: protectedLifecycle,
