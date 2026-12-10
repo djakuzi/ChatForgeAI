@@ -47,7 +47,9 @@ function createOrchestratorMigration({ admission, lifecycle, legacy, source, vau
   async function hash(value) {
     const bytes = encoder.encode(JSON.stringify(value));
     const digest = await crypto.subtle.digest('SHA-256', bytes);
-    return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
+    return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join(
+      '',
+    );
   }
 
   async function digest(data) {
