@@ -1,0 +1,138 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const { test } = require('node:test');
+const { webcrypto } = require('node:crypto');
+const { TextEncoder } = require('node:util');
+const context = vm.createContext({ crypto: webcrypto, TextEncoder });
+vm.runInContext(fs.readFileSync('src/platform/chrome/orchestrator-migration.js', 'utf8'), context);
+const create = vm.runInContext('createOrchestratorMigration', context);
+
+function fixture() {
+  const task = {
+    id: 't',
+    projectId: 'p',
+    order: 1,
+    createdAt: 1,
+    prompt: 'private task',
+    state: 'running',
+    agentId: 'developer',
+    step: 3,
+    autoTurn: { active: true, token: 'claim' },
+  };
+  let data = {
+    projects: [{ id: 'p', queuePaused: true }],
+    tasks: [task],
+    summaries: [
+      {
+        id: 't',
+        projectId: 'p',
+        order: 1,
+        createdAt: 1,
+        title: task.prompt,
+        state: task.state,
+        agentId: task.agentId,
+        step: task.step,
+      },
+    ],
+  };
+  let fail = '';
+  let revision = 1;
+  let initialized = false;
+  const flags = {};
+  const disk = new Map();
+  const clone = (value) => structuredClone(value);
+  const admission = { authorize: async (value) => value === revision };
+  const migration = create({
+    admission,
+    lifecycle: admission,
+    lockApi: { request: async (_name, action) => action() },
+    legacy: {
+      get: async () => clone(flags),
+      async set(value) {
+        if (value.orchestratorVaultState === fail) throw Error('Marker interrupted');
+        Object.assign(flags, value);
+      },
+    },
+    source: {
+      snapshot: async () => clone(data),
+      async clearVerified(expected, check) {
+        await check();
+        assert.deepEqual(clone(expected), data);
+        if (fail === 'clear') throw Error('Cleanup interrupted');
+        data = { projects: [], tasks: [], summaries: [] };
+      },
+    },
+    vault: () => ({
+      async initialize({ allowCreate }) {
+        if (!initialized && !allowCreate) throw Error('Vault missing');
+        initialized = true;
+      },
+      get: async (namespace, id) => clone(disk.get(namespace + ':' + id)),
+      async batch(changes) {
+        for (const change of changes) {
+          const key = change.namespace + ':' + change.id;
+          assert.deepEqual(disk.get(key), clone(change.expected));
+        }
+        for (const change of changes) {
+          const key = change.namespace + ':' + change.id;
+          disk.set(key, clone(change.value));
+        }
+      },
+    }),
+  });
+  return {
+    migration,
+    flags,
+    disk,
+    data: () => data,
+    fail: (value) => (fail = value),
+    revision: (value) => (revision = value),
+  };
+}
+
+test('migration preserves claims and queue state and removes source only after verification', async () => {
+  const f = fixture();
+  await f.migration.migrate(1);
+  assert.equal(f.flags.orchestratorVaultState, 'ready');
+  assert.equal(f.data().tasks.length, 0);
+  assert.equal(f.disk.get('orchestrator-task:t').autoTurn.token, 'claim');
+  assert.equal(f.disk.get('orchestrator-project:p').queuePaused, true);
+  await f.migration.migrate(1);
+});
+
+test('migration resumes after source cleanup and rejects changed or damaged source', async () => {
+  const f = fixture();
+  f.fail('ready');
+  await assert.rejects(f.migration.migrate(1), /Marker interrupted/);
+  assert.equal(f.flags.orchestratorVaultState, 'committing');
+  assert.equal(f.data().tasks.length, 0);
+  f.fail('');
+  const task = f.disk.get('orchestrator-task:t');
+  f.disk.delete('orchestrator-task:t');
+  await assert.rejects(f.migration.migrate(1), /Invalid legacy/);
+  f.disk.set('orchestrator-task:t', task);
+  await f.migration.migrate(1);
+  assert.equal(f.flags.orchestratorVaultState, 'ready');
+
+  const changed = fixture();
+  changed.fail('committing');
+  await assert.rejects(changed.migration.migrate(1), /Marker interrupted/);
+  changed.data().projects[0].queuePaused = false;
+  changed.fail('');
+  await assert.rejects(changed.migration.migrate(1), /source changed/);
+  assert.equal(changed.data().tasks.length, 1);
+});
+
+test('migration rejects broken relationships and denied consent without deleting legacy data', async () => {
+  const f = fixture();
+  f.data().summaries[0].step = 99;
+  await assert.rejects(f.migration.migrate(1), /Inconsistent/);
+  assert.equal(f.disk.size, 0);
+  assert.equal(f.data().tasks.length, 1);
+  f.revision(2);
+  await assert.rejects(f.migration.migrate(1), /not authorized/);
+  assert.equal(f.data().tasks.length, 1);
+});
