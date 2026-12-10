@@ -25,6 +25,7 @@ function fixture() {
   const cleared = [];
   let receipt = 0;
   let badReceipt = false;
+  let finalReceipt = 0;
   const admission = { authorize: async (value) => value === revision };
   const options = {
     admission,
@@ -48,6 +49,13 @@ function fixture() {
         receipt++;
         cleared.push(receipt);
         return badReceipt ? receipt + 1 : receipt;
+      },
+      async finishPagedCleanup(generation, check) {
+        await check();
+        if (receipt !== generation || pages.size || (finalReceipt && finalReceipt !== generation))
+          throw Error('Fixture final cleanup receipt mismatch');
+        finalReceipt = generation;
+        return generation;
       },
     }),
     lockApi: {
@@ -83,6 +91,7 @@ function fixture() {
     pages,
     reads,
     cleared,
+    finalReceipt: () => finalReceipt,
     badReceipt: (value) => (badReceipt = value),
     revision: (value) => (revision = value),
     fail: (value) => (fail = value),
@@ -435,4 +444,68 @@ test('cleanup rejects incorrect receipts, stale checkpoints and revoked consent'
   await assert.rejects(api.cleanupNext(1, next), /not authorized/);
   assert.deepEqual(clone(await api.loadCleanup(2)), clone(next));
   assert.deepEqual(f.cleared, [1]);
+});
+
+async function cleanedFixture(f) {
+  const copy = await verifiedFixture(f);
+  const api = f.api();
+  let progress = await api.loadCleanup(1);
+  while (progress.phase < 3) progress = await api.cleanupNext(1, progress);
+  return copy;
+}
+
+test('finalization atomically publishes root and removes checkpoints; restart is idempotent', async () => {
+  const f = fixture();
+  const copy = await cleanedFixture(f);
+  const api = f.api();
+  f.fail(true);
+  await assert.rejects(api.finalize(1), /interrupted/);
+  assert.equal(f.finalReceipt(), copy.generation);
+  assert.equal(f.disk.has('orchestrator-control:root'), false);
+  assert.equal(f.disk.has(ns + ':checkpoint'), true);
+  assert.equal(f.disk.has(ns + ':completed'), false);
+  f.fail(false);
+  const root = { version: 1, generation: 0, projectIds: ['p'] };
+  assert.deepEqual(clone(await f.api().finalize(1)), root);
+  assert.deepEqual(f.disk.get('orchestrator-control:root'), root);
+  assert.equal(f.disk.get(ns + ':completed').generation, copy.generation);
+  assert.equal(
+    f.disk.get(ns + ':completed').rootDigest,
+    createHash('sha256').update(JSON.stringify(root)).digest('hex'),
+  );
+  for (const key of ['checkpoint', 'verification', 'cleanup'])
+    assert.equal(f.disk.has(ns + ':' + key), false);
+  assert.deepEqual(clone(await f.api().finalize(1)), root);
+  await assert.rejects(api.begin(1), /already exists/);
+});
+
+test('finalization refuses incomplete cleanup, remaining source, damaged bucket and existing root', async () => {
+  const f = fixture();
+  await verifiedFixture(f);
+  const api = f.api();
+  await assert.rejects(api.finalize(1), /cleanup incomplete/);
+  let progress = await api.loadCleanup(1);
+  while (progress.phase < 3) progress = await api.cleanupNext(1, progress);
+  const bucket = f.disk.get('orchestrator-summaries:p');
+  f.disk.set('orchestrator-summaries:p', []);
+  await assert.rejects(api.finalize(1), /catalog mismatch/);
+  f.disk.set('orchestrator-summaries:p', bucket);
+  f.pages.set('unexpected', { rows: [{ id: 'extra' }], next: null });
+  await assert.rejects(api.finalize(1), /receipt mismatch/);
+  f.pages.delete('unexpected');
+  f.disk.set('orchestrator-control:root', { version: 1, generation: 0, projectIds: [] });
+  await assert.rejects(api.finalize(1), /root already exists/);
+  assert.equal(f.finalReceipt(), 0);
+  assert.equal(f.disk.has(ns + ':completed'), false);
+});
+
+test('completed migration rejects damaged root and stale consent', async () => {
+  const f = fixture();
+  await cleanedFixture(f);
+  const api = f.api();
+  await api.finalize(1);
+  f.disk.set('orchestrator-control:root', { version: 1, generation: 0, projectIds: [] });
+  await assert.rejects(api.finalize(1), /Invalid completed/);
+  f.revision(2);
+  await assert.rejects(api.finalize(1), /not authorized/);
 });

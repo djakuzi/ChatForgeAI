@@ -284,6 +284,55 @@ function createOrchestratorLegacySource({
         };
       });
     },
+    // Final receipt is written only while all source stores are confirmed empty.
+    async finishPagedCleanup(generation, beforeClear) {
+      if (!Number.isSafeInteger(generation) || generation < 3 || generation > 100053)
+        throw Error('Invalid Orchestrator final cleanup generation');
+      await beforeClear();
+      return run('readwrite', (tx, finish, abort) => {
+        let failed = false;
+        const fail = (error) => {
+          if (failed) return;
+          failed = true;
+          abort(error);
+        };
+        const meta = tx.objectStore(metadata);
+        const requests = [
+          meta.get('pageCleanup'),
+          meta.get('pageCleanupDone'),
+          meta.get('cleanup'),
+          ...stores.map((kind) => tx.objectStore(kind).openKeyCursor()),
+        ];
+        let remaining = requests.length;
+        for (const request of requests) {
+          request.onsuccess = () => {
+            if (failed || --remaining) return;
+            try {
+              const [receipt, done, legacy, ...rows] = requests.map((item) => item.result);
+              if (
+                receipt !== generation ||
+                (done !== undefined && done !== generation) ||
+                legacy !== undefined ||
+                rows.some(Boolean)
+              )
+                throw Error('Orchestrator final cleanup receipt mismatch');
+              whileActive(
+                meta,
+                beforeClear,
+                () => {
+                  if (done === undefined) meta.put(generation, 'pageCleanupDone');
+                  finish(generation);
+                },
+                fail,
+                () => failed,
+              );
+            } catch (error) {
+              fail(error);
+            }
+          };
+        }
+      });
+    },
     // A pending IDB request keeps the strict transaction alive while WebCrypto runs.
     // The continuation always executes in an IDB callback, never in the crypto promise.
     async clearHashed(expected, beforeClear, hashRow) {

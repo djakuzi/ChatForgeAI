@@ -168,6 +168,7 @@ function createOrchestratorMigrationCheckpoint({ admission, lifecycle, vault, lo
   });
 
   const bucketNamespace = 'orchestrator-summaries';
+  const rootNamespace = 'orchestrator-control';
   const digest = (value) => hash(encoder.encode(JSON.stringify(value)));
 
   function validSummary(row) {
@@ -202,7 +203,11 @@ function createOrchestratorMigrationCheckpoint({ admission, lifecycle, vault, lo
     },
     begin(revision) {
       return run(revision, async (storage, check) => {
-        if ((await storage.get(namespace, 'checkpoint')) !== undefined)
+        if (
+          (await storage.get(namespace, 'checkpoint')) !== undefined ||
+          (await storage.get(namespace, 'completed')) !== undefined ||
+          (await storage.get(rootNamespace, 'root')) !== undefined
+        )
           throw Error('Orchestrator migration checkpoint already exists');
         const next = initial();
         await check();
@@ -374,6 +379,74 @@ function createOrchestratorMigrationCheckpoint({ admission, lifecycle, vault, lo
         );
         await check();
         await storage.batch(changes);
+        return next;
+      });
+    },
+    finalize(revision) {
+      return run(revision, async (storage, check) => {
+        const completed = await storage.get(namespace, 'completed');
+        const root = await storage.get(rootNamespace, 'root');
+        const reader = source(revision);
+        if (completed !== undefined) {
+          if (
+            completed?.version !== 3 ||
+            !Number.isSafeInteger(completed.generation) ||
+            completed.generation < 3 ||
+            completed.generation > 100053 ||
+            root?.version !== 1 ||
+            root.generation !== 0 ||
+            !Array.isArray(root.projectIds) ||
+            root.projectIds.length > 50 ||
+            !root.projectIds.every(id) ||
+            new Set(root.projectIds).size !== root.projectIds.length ||
+            (await digest(root)) !== completed.rootDigest
+          )
+            throw Error('Invalid completed Orchestrator migration');
+          for (const key of ['checkpoint', 'verification', 'cleanup']) {
+            if ((await storage.get(namespace, key)) !== undefined)
+              throw Error('Conflicting completed Orchestrator migration');
+          }
+          if ((await reader.finishPagedCleanup(completed.generation, check)) !== completed.generation)
+            throw Error('Orchestrator final cleanup receipt mismatch');
+          return root;
+        }
+        if (root !== undefined) throw Error('Orchestrator migration root already exists');
+        const { copy, verified, saved, position } = await cleanup(storage);
+        if (position.phase !== 3 || !same(position, copy))
+          throw Error('Orchestrator cleanup incomplete');
+        for (const project of verified.projects) {
+          await check();
+          const row = await storage.get(recordNamespaces[0], project.id);
+          const bucket = await storage.get(bucketNamespace, project.id);
+          if (
+            row?.id !== project.id ||
+            !Array.isArray(bucket) ||
+            bucket.length !== project.summaries ||
+            (await digest(bucket)) !== project.bucketDigest
+          )
+            throw Error('Orchestrator final catalog mismatch');
+        }
+        const next = {
+          version: 1,
+          generation: 0,
+          projectIds: verified.projects.map((project) => project.id),
+        };
+        await check();
+        if ((await reader.finishPagedCleanup(copy.generation, check)) !== copy.generation)
+          throw Error('Orchestrator final cleanup receipt mismatch');
+        const completion = {
+          version: 3,
+          generation: copy.generation,
+          rootDigest: await digest(next),
+        };
+        await check();
+        await storage.batch([
+          { namespace: rootNamespace, id: 'root', expected: undefined, value: next },
+          { namespace, id: 'completed', expected: undefined, value: completion },
+          { namespace, id: 'checkpoint', expected: copy, remove: true },
+          { namespace, id: 'verification', expected: verified, remove: true },
+          { namespace, id: 'cleanup', expected: saved, remove: true },
+        ]);
         return next;
       });
     },
