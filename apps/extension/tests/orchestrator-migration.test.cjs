@@ -234,6 +234,10 @@ test('large paged archive resumes interrupted copying without deleting or rewrit
   assert.equal(f.disk.get('orchestrator-summaries:p').length, 41);
   console.log(
     'ORCHESTRATOR_LARGE_MIGRATION_UNIT ' +
-      JSON.stringify({ bytes, tasks: data.tasks.length, resumeMs: Math.round(performance.now() - started) }),
+      JSON.stringify({
+        bytes,
+        tasks: data.tasks.length,
+        resumeMs: Math.round(performance.now() - started),
+      }),
   );
 });
