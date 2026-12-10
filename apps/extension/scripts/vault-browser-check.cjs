@@ -18,6 +18,9 @@ async function main() {
     'settings-migration',
     'settings-access',
     'manager-storage',
+    'smart-journal-storage',
+    'privacy-admission',
+    'background',
     'privacy-consent',
     'privacy-lifecycle',
     'privacy-bridge',
@@ -42,6 +45,11 @@ async function main() {
     path.join(__dirname, '../src/core/settings/settings.js'),
     path.join(extension, 'settings.js'),
   );
+  fs.copyFileSync(
+    path.join(__dirname, '../src/core/sessions/model.js'),
+    path.join(extension, 'sessions-model.js'),
+  );
+  fs.writeFileSync(path.join(extension, 'popup.html'), '<!doctype html><title>Journal view</title>');
   fs.writeFileSync(
     path.join(extension, 'manifest.json'),
     JSON.stringify({
@@ -49,7 +57,8 @@ async function main() {
       name: 'Auto Continue Vault Test',
       version: '1.0.0',
       background: { service_worker: 'worker.js' },
-      permissions: ['storage'],
+      permissions: ['storage', 'scripting'],
+      host_permissions: ['https://chatgpt.com/*'],
     }),
   );
   fs.writeFileSync(
@@ -65,7 +74,7 @@ async function main() {
   );
   fs.writeFileSync(
     path.join(extension, 'worker.js'),
-    `importScripts('vault-crypto.js', 'vault-keys.js', 'secure-storage.js', 'settings.js', 'settings-migration.js', 'settings-access.js', 'manager-storage.js', 'privacy-consent.js', 'privacy-lifecycle.js', 'privacy-bridge.js');
+    `importScripts('vault-crypto.js', 'vault-keys.js', 'secure-storage.js', 'settings.js', 'settings-migration.js', 'settings-access.js', 'manager-storage.js', 'smart-journal-storage.js', 'privacy-consent.js', 'privacy-lifecycle.js', 'privacy-admission.js', 'privacy-bridge.js', 'sessions-model.js', 'background.js');
     chrome.runtime.onInstalled.addListener(() => {});
     const consent = createPrivacyConsentRepository({
       storage: chrome.storage.local, policy: { version: 'fixture-1', active: true },
@@ -111,6 +120,13 @@ async function main() {
       lifecycle, legacy: chrome.storage.local, lockApi: navigator.locks,
       vault: authorize => createSecureStorage(createVaultKeyRepository(createVaultCrypto()), authorize),
     });
+    globalThis.privacyAdmission = createPrivacyAdmission(lifecycle);
+    globalThis.managerStorage = managerStorage;
+    globalThis.smartJournalStorage = createSmartJournalStorage({
+      admission: globalThis.privacyAdmission,
+      lifecycle, legacy: chrome.storage.local, lockApi: navigator.locks,
+      vault: authorize => createSecureStorage(createVaultKeyRepository(createVaultCrypto()), authorize),
+    });
     async function inspect(name, storeName) {
       const db = await new Promise((resolve, reject) => {
         const request = indexedDB.open(name);
@@ -140,6 +156,30 @@ async function main() {
         case 'consent-next-policy': return createPrivacyConsentRepository({
           storage: chrome.storage.local, policy: { version: 'fixture-2', active: true },
         }).authorize();
+        case 'journal-seed': return chrome.storage.local.set({ smartAttempts: message.value });
+        case 'journal-get': return globalThis.smartJournalStorage.get(message.revision);
+        case 'journal-legacy': return chrome.storage.local.get(['smartAttempts', 'smartJournalVaultState', 'smartJournalRevision']);
+        case 'journal-tab': {
+          const [tab] = await chrome.tabs.query({ url: 'https://chatgpt.com/c/journal-browser', active: true });
+          return tab.id;
+        }
+        case 'journal-effect': {
+          const [result] = await chrome.scripting.executeScript({
+            target: { tabId: message.tabId },
+            func: request => chrome.runtime.sendMessage(request),
+            args: [message.request],
+          });
+          return result.result;
+        }
+        case 'journal-checkpoint': {
+          const startedAt = Date.now() - 1000;
+          return {
+            version: 1, route: '/c/journal-browser', turnKey: message.turnKey,
+            settings: { ...DEFAULTS, automationMode: 'smart', maxRunMinutes: 5, message: 'private-journal-checkpoint' },
+            startedAt, deadlineAt: startedAt + 300000, iterations: 1, recoveryChecks: 0,
+            smartState: { waitingSince: null, waitChecks: 0, errorRetries: 0, clarifications: 0 },
+          };
+        }
         case 'manager-seed': return chrome.storage.local.set(message.value);
         case 'manager-get': return managerStorage.get(message.revision);
         case 'manager-set': return managerStorage.set(message.value, message.revision);
@@ -212,6 +252,33 @@ async function main() {
       action: 'consent-decision',
       value: { decision, version: 'fixture-1', expectedRevision },
     });
+  const journalUrl = 'https://chatgpt.com/c/journal-browser';
+  async function openJournalChat(page) {
+    const chat = await browser.newPage();
+    await chat.setRequestInterception(true);
+    chat.on('request', (request) => {
+      if (request.url() === journalUrl && request.isNavigationRequest())
+        return request.respond({ status: 200, contentType: 'text/html', body: '<!doctype html>' });
+      return request.abort();
+    });
+    await chat.goto(journalUrl);
+    const popup = await browser.newPage();
+    await popup.goto('chrome-extension://' + extensionId + '/popup.html');
+    await chat.bringToFront();
+    const tabId = await send(page, { action: 'journal-tab' });
+    const effect = (type, extra = {}) =>
+      send(page, {
+        action: 'journal-effect',
+        tabId,
+        request: { type, key: 'chat:journal-browser', token: 'journal-lease', ...extra },
+      });
+    const view = (revision, extra = {}) =>
+      popup.evaluate(
+        (request) => globalThis.chrome.runtime.sendMessage(request),
+        { type: 'SMART_JOURNAL_VIEW', tabId, route: '/c/journal-browser', privacyRevision: revision, ...extra },
+      );
+    return { chat, popup, effect, view };
+  }
   try {
     let page = await launch();
     assert.equal((await send(page, { action: 'consent-state' })).status, 'required');
@@ -313,12 +380,48 @@ async function main() {
     assert.deepEqual(await send(page, { action: 'manager-legacy' }), {
       managerVaultState: 'ready',
     });
+    const journalSeed = {
+      'chat:journal-browser': {
+        state: 'reserved', attemptId: 'private-reserved-attempt', turnKey: 'legacy-turn', at: 1,
+      },
+      'chat:private-other-chat': {
+        state: 'reserved', attemptId: 'private-other-attempt', turnKey: 'other-turn', at: 2,
+      },
+    };
+    await send(page, { action: 'journal-seed', value: journalSeed });
+    let journalChat = await openJournalChat(page);
+    assert.equal((await journalChat.view(3)).record.state, 'reserved');
+    assert.equal((await journalChat.view(3)).record.attemptId, 'private-reserved-attempt');
+    assert.equal((await journalChat.view(3, { route: '/c/private-other-chat' })).ok, false);
+    assert.equal((await journalChat.view(2)).ok, false);
+    assert.deepEqual(await send(page, { action: 'journal-legacy' }), {
+      smartJournalVaultState: 'ready',
+    });
+    assert.equal((await journalChat.effect('LOCK_ACQUIRE')).ok, true);
+    assert.equal((await journalChat.effect('SMART_ATTEMPT_CHECK')).uncertain, true);
+    assert.equal(
+      (await journalChat.effect('SMART_ATTEMPT_REVIEW', {
+        acknowledged: true, expectedAttemptId: 'private-reserved-attempt',
+      })).ok,
+      true,
+    );
+    const first = { attemptId: 'journal-first', turnKey: 'first-turn' };
+    assert.equal((await journalChat.effect('SMART_ATTEMPT_RESERVE', first)).ok, true);
+    assert.equal((await journalChat.effect('SMART_ATTEMPT_RESERVE', first)).ok, false);
+    const checkpoint = await send(page, { action: 'journal-checkpoint', turnKey: 'next-turn' });
+    assert.equal((await journalChat.effect('SMART_ATTEMPT_CONFIRM', { ...first, checkpoint })).ok, true);
+    const summary = await journalChat.view(3);
+    assert.equal(summary.record.checkpoint.valid, true);
+    assert.equal(summary.record.checkpoint.settings, undefined);
     const before = await send(page, { action: 'inspect-data' });
     for (const secret of [
       'private-profile-id',
       'private-profile-name',
       'private-preset-message',
       'private-history-id',
+      'private-other-chat',
+      'private-other-attempt',
+      'private-journal-checkpoint',
     ])
       assert.ok(!JSON.stringify(before).includes(secret));
     assert.ok(!JSON.stringify(before).includes(id));
@@ -327,6 +430,9 @@ async function main() {
     await send(page, { action: 'stop-fail' });
     await assert.rejects(decide(page, 'revoked', 3), /stop not confirmed/);
     await assert.rejects(send(page, { action: 'get', id }), /not authorized/);
+    assert.equal((await journalChat.view(3)).ok, false);
+    assert.equal((await journalChat.effect('SMART_CHECKPOINT_CLEAR', { expectedAttemptId: first.attemptId })).ok, false);
+    await assert.rejects(send(page, { action: 'journal-get', revision: 3 }), /not authorized/);
     await browser.close();
     browser = undefined;
 
@@ -354,6 +460,19 @@ async function main() {
     assert.deepEqual(await send(page, { action: 'manager-get', revision: 5 }), managerLegacy);
     await assert.rejects(send(page, { action: 'manager-get', revision: 3 }), /not authorized/);
     assert.deepEqual(await send(page, { action: 'inspect-data' }), before);
+    journalChat = await openJournalChat(page);
+    const restartedJournal = await send(page, { action: 'journal-get', revision: 5 });
+    assert.equal(restartedJournal.data['chat:private-other-chat'].state, 'reserved');
+    assert.equal(restartedJournal.data['chat:journal-browser'].checkpointPrivacyRevision, 3);
+    assert.equal((await journalChat.view(5)).record.checkpoint, null);
+    assert.equal((await journalChat.effect('LOCK_ACQUIRE')).ok, true);
+    assert.equal(
+      (await journalChat.effect('SMART_CHECKPOINT_TAKE', {
+        expectedAttemptId: first.attemptId, turnKey: 'next-turn',
+      })).ok,
+      false,
+    );
+    assert.equal((await journalChat.effect('LOCK_RELEASE')).ok, true);
     await assert.rejects(send(page, { action: 'settings-get' }), /not ready/);
     const migrated = await send(page, { action: 'settings-migrate' });
     assert.equal(migrated.revision, 0);
@@ -409,6 +528,17 @@ async function main() {
       value: { chatHistory: [] },
     });
     assert.deepEqual(patchedManager, { ...managerLegacy, chatHistory: [] });
+    await journalChat.chat.bringToFront();
+    assert.equal((await journalChat.effect('LOCK_ACQUIRE')).ok, true);
+    const second = { attemptId: 'journal-second', turnKey: 'next-turn' };
+    assert.equal((await journalChat.effect('SMART_ATTEMPT_RESERVE', second)).ok, true);
+    const next = await send(page, { action: 'journal-checkpoint', turnKey: 'last-turn' });
+    assert.equal((await journalChat.effect('SMART_ATTEMPT_CONFIRM', { ...second, checkpoint: next })).ok, true);
+    assert.equal((await journalChat.view(5)).record.checkpoint.valid, true);
+    const claim = { expectedAttemptId: second.attemptId, turnKey: 'last-turn' };
+    assert.equal((await journalChat.effect('SMART_CHECKPOINT_TAKE', claim)).ok, true);
+    assert.equal((await journalChat.effect('SMART_CHECKPOINT_TAKE', claim)).ok, false);
+    assert.equal((await journalChat.effect('LOCK_RELEASE')).ok, true);
     const after = await send(page, { action: 'inspect-data' });
     assert.ok(!JSON.stringify(after).includes(saved.settings.message));
     assert.ok(!JSON.stringify(after).includes(updated.settings.message));
@@ -417,6 +547,9 @@ async function main() {
     await assert.rejects(send(page, { action: 'settings-get' }), /Vault keys missing/);
     await assert.rejects(send(page, { action: 'manager-get', revision: 5 }), /Vault keys missing/);
     assert.equal((await askSettings({ action: 'get' })).ok, false);
+    await assert.rejects(send(page, { action: 'journal-get', revision: 5 }), /Vault keys missing/);
+    assert.equal((await journalChat.view(5)).ok, false);
+    assert.equal((await send(page, { action: 'journal-legacy' })).smartAttempts, undefined);
     await editor.close();
     assert.deepEqual(await send(page, { action: 'inspect-data' }), after);
     console.log('PRIVACY_UI keyboard=true senderRejected=true narrowViewport=true');
@@ -428,6 +561,7 @@ async function main() {
     console.log('SETTINGS_BROWSER recovery=true legacyRemoved=true staleWrite=blocked');
     console.log('SETTINGS_ACCESS_BROWSER cas=true revision=true noFallback=true');
     console.log('MANAGER_STORAGE_BROWSER migration=true restart=true noFallback=true');
+    console.log('SMART_JOURNAL_BROWSER migration=true scoped=true restart=true staleCheckpoint=blocked takeOnce=true keyLoss=blocked');
     console.log('VAULT_BROWSER restart=true concurrency=true keyLoss=blocked plaintext=false');
   } finally {
     if (browser) await browser.close();
