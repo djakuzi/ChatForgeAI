@@ -882,6 +882,17 @@ async function main() {
     assert.equal(await receipt(), true);
     await send(page, { action: 'orchestrator-v2-compatibility', revision: 3 });
     assert.deepEqual(await readSource(3), { projects: [], tasks: [], summaries: [] });
+    await assert.rejects(
+      send(page, {
+        action: 'orchestrator-clear-page',
+        revision: 3,
+        kind: 'projects',
+        generation: 1,
+        rows: [],
+        next: null,
+      }),
+      /cleanup protocol conflict/,
+    );
     console.log('ORCHESTRATOR_V2_COMPATIBILITY committing=true');
     console.log('ORCHESTRATOR_CLEANUP_RECEIPT mismatch=absent committed=true resume=true');
     await send(page, {
@@ -1244,6 +1255,16 @@ async function main() {
     assert.equal(await clearPage(4, [{ id: 's' }], null, { kind: 'summaries' }), 4);
     await assert.rejects(finishCleanup(3), /final cleanup receipt mismatch/);
     assert.equal(await finishCleanup(4), 4);
+    await assert.rejects(clearPage(5, [], null, { kind: 'summaries' }), /cleanup protocol conflict/);
+    await assert.rejects(
+      send(page, {
+        action: 'orchestrator-clear-hashed',
+        revision: 1,
+        data: { projects: [], tasks: [], summaries: [] },
+      }),
+      /cleanup protocol conflict/,
+    );
+    console.log('ORCHESTRATOR_CLEANUP_PROTOCOL_ISOLATION v2=true v3=true');
     await browser.close();
     browser = undefined;
     page = await launch('paged-cleanup-profile');
