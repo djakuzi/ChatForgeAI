@@ -293,3 +293,49 @@ CWS-001: рабочий текст подготовлен, не опублико
 ### Хранилище юридических документов
 
 Рабочий текст вынесен в [раздел правовой информации](../legal/index.md), который теперь является источником актуальных черновиков. Навигация Docusaurus подключена. Политика не вступила в силу; CWS-001 остаётся открытой до финального утверждения и публикации. Реализация согласия и защищённого хранения не выполнена.
+
+## Архитектура защищённого хранения — проект решения CWS-005 (2026-12-10)
+
+Статус: проект архитектуры, не реализовано и не проверено. Цель: выполнить [Google User Data FAQ Q9](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq) и [Handling Requirements](https://developer.chrome.com/docs/webstore/program-policies/data-handling) без сервера, зависимостей или новых разрешений. [Chrome Storage API](https://developer.chrome.com/docs/extensions/reference/api/storage) рекомендует session для чувствительных данных. Q9 требует сильное шифрование at rest; конкретный способ управления ключом Google не предписывает. Это инженерное решение, не гарантия одобрения.
+
+### Выбранный вариант
+
+Локальный vault с парольной фразой пользователя, разблокировка один раз на сессию браузера. Парольная фраза не хранится и не передаётся. Web Crypto API: случайный 256-битный master key; отдельные ключи данных и индексирования через HKDF-SHA-256 с различными контекстами. Master key защищается KEK, полученным из парольной фразы через PBKDF2-HMAC-SHA-256, случайный salt >=16 bytes, предварительно 600000 итераций (проверить производительность и актуальные параметры); обёртка AES-GCM. AES-256-GCM для записей, уникальный IV 96 бит для каждого шифрования данным ключом, tag 128 бит, AAD канонического формата связывает vault/schema/store/record/key version. Контроль лимита операций и ротации ключа. Не использовать самописную криптографию, статический ключ, простой hash пароля, raw key на диске или сохранение пароля. См. [OWASP Cryptographic Storage](https://cheatsheetseries.owasp.org/cheatsheets/Cryptographic_Storage_Cheat_Sheet.html), [Password Storage](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html), [MDN AesGcmParams](https://developer.mozilla.org/en-US/docs/Web/API/AesGcmParams).
+
+В постоянном хранилище: ciphertext, IV, format/key version, salt/KDF params, wrapped master key, непрямые идентификаторы и минимальные служебные bootstrap flags. Пользовательские поля, consent record и индексы с идентификаторами чатов не оставлять открытыми. Сгенерированные opaque ID или HMAC-SHA-256 с отдельным ключом для lookup chat IDs; не использовать обычный SHA-256 как защиту идентификаторов. Тема/схема и технические флаги без пользовательского содержимого могут оставаться открытыми после инвентаризации. При необходимости хранить только минимум метаданных, документировать утечку количества/размеров записей.
+
+### Границы и жизненный цикл
+
+- Единый persistence API под platform/chrome; service worker владеет ключом, проверяет sender ID, точный extension URL/разрешённый tab/frame/route и lease; для content script только узкие команды с минимальными данными, без ключей и generic read. Расширение не получает доступ к Chrome passwords, не использует пароль ChatGPT. storage.local ограничить TRUSTED_CONTEXTS после инвентаризации всех прямых обращений; storage.session также только trusted contexts.
+- Master key доступен в памяти trusted service worker; для переживания остановки worker допускается session-only key material в chrome.storage.session (проверить реальное поведение Chrome и формат, импортировать ключи как non-extractable). Не путать неэкспортируемый CryptoKey с аппаратно защищённым ключом. Никакого сохранения raw key в storage.local, sync, IndexedDB или логах. После полного перезапуска, reload/update расширения или ручной блокировки — locked, требуется ручное разблокирование.
+- UI popup/options/dashboard/orchestrator получает DTO через узкий API. Orchestrator сохраняет atomic task+summary, version/CAS, queue ordering; crypto вне короткой IDB transaction, затем повторная проверка версии/epoch и атомарный commit, исключить auto-close transaction и lost update. Не передавать ключ в страницы. Controller получает неизменяемый snapshot настроек, сохраняет проверки route, draft, lease, journal; без разрешения на обработку и unlock не читает содержимое/не отправляет.
+- Статусы UNINITIALIZED, LOCKED, MIGRATING, UNLOCKED, ERROR, RESETTING. Согласие и unlock — разные проверки. Все точки отправки, Retry, orchestrator transport, alarms, manager queue и restore проверяют актуальный gate; fail closed на corruption, failed write, key loss, consent revocation. При lock/revoke сначала запрет новых операций, уведомить контроллеры и остановить цепочки, урегулировать in-flight reservations, удалить ключ из session и памяти. Уже отправленное не отменяется. Не обещать гарантированную очистку всей RAM.
+- После перезапуска не отправлять автоматически: ручной unlock не является START/RESUME; Smart Task restore остаётся одноразовым, в паузу, после проверки того же хода, lease и checkpoint. Неопределённая отправка не повторяется. При reset/потере ключа нельзя автоматически считать неизвестные отправки безопасными; явный ручной review перед новым запуском в затронутых чатах, при невозможности определить их — консервативный общий recovery gate.
+
+### Маппинг существующего состояния
+
+| Источник | Решение |
+| --- | --- |
+| settings, managerConfig | Шифровать пользовательские настройки; минимальный theme bootstrap отдельно |
+| chatProfiles, savedProfiles, chatHistory | Шифровать поля, имена/route и ключи lookup; сохранить лимиты |
+| smartAttempts, checkpoint | Шифровать весь журнал и snapshot; сохранить atomic reservation-before-send, подтверждение, одноразовое take и лимит 200; не терять reserved |
+| manager, locks | Сессионное состояние в trusted session; минимизация, очистка чувствительных snapshot при lock/revoke без потери инвариантов lease |
+| IDB projects/tasks/summaries | Шифровать записи, включая summary.title, chat URL, prompt, artifacts; случайные внутренние ID и минимальные индексы; сохранить атомарность, версионирование и очередь |
+| Диагностика, export | Не логировать plaintext secrets/key; user-initiated export отдельно, явное предупреждение о составе и отсутствии шифрования обычного JSON; не обещать шифрование внешних файлов |
+
+### Миграция и сброс
+
+Существующие данные 4.3.0 сохраняются открыто. При первом запуске новой версии до доступа к ним — остановить старые контроллеры, отключить отправки/очереди, предложить сохранить данные через защищённую миграцию либо явно удалить. Получить согласие до обработки миграции. Сохранить исходные записи до проверяемого commit ciphertext, затем удалить старые ключи/IDB records; проверять целостность, количество, reserved журнал и отсутствие открытого текста. Идемпотентный migration marker/epoch, resume после прерывания, не дублировать данные, не возвращаться к plaintext fallback, блокировать параллельные writers. Для cross-store шагов staged commit с recovery; физическое стирание старых LevelDB страниц/backup/OS swap не гарантируется. При потере парольной фразы восстановления сервером нет; безопасный reset только с явным подтверждением потери данных и сохранением запрета повторной неизвестной отправки. Смена парольной фразы rewrap master key, ротация ключей отдельной проверяемой миграцией.
+
+### Порядок реализации и проверки
+
+1. Инвентаризировать все readers/writers, события storage.onChanged, runtime messages, тестовые fixtures; зафиксировать схему и scope.
+2. Vault primitives и тесты: round-trip, неверная фраза, tamper ciphertext/AAD/IV, разные nonce, version mismatch, lock/unlock, key отсутствует на диске, KDF performance.
+3. Persistence API и защищённая миграция настроек, профилей, истории и smartAttempts, включая worker restart, параллельные записи, журнал неопределённых отправок.
+4. Перенести Orchestrator IDB на тот же контракт; тесты atomicity, task+summary, CAS, restart, миграция/ошибка quota.
+5. Интегрировать UX согласия/разблокировки/отзыва/сброса, единый gate во всех входах. Не запускать автоматизацию после unlock; не нарушать черновик/lease.
+6. Независимая проверка DevTools/дискового профиля с синтетическими sentinel strings, отсутствие plaintext в постоянных данных и индексах, ключа на диске, отсутствие сети вне заявленных потоков. Проверить reload/update/worker suspension/browser restart, отказ согласия, сброс, экспорт; npm run verify и релевантные browser tests, final ZIP.
+
+### Ограничения
+
+Парольная фраза и ручная разблокировка после перезапуска — изменение UX, выбранное как обоснованная цена защиты данных без сервера. В течение открытой сессии не требовать пароль на каждый шаг. Альтернатива без пароля — только временное хранение, потеря постоянного восстановления; key рядом с ciphertext или persistent non-extractable CryptoKey сам по себе не доказывает защиту от копирования профиля. Vault защищает сохранённые данные при закрытом хранилище, не от вредоносного кода/устройства при разблокировке, не защищает ChatGPT или пользовательский экспорт. Сильная фраза обязательна для стойкости к offline guessing. Никаких обещаний о реализованном шифровании до тестов. CWS-005 остаётся открытой; CWS-003/004/014 связаны, но не закрыты. Код, версия, разрешения и зависимости не изменены.
