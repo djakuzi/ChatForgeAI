@@ -82,7 +82,10 @@ function fixture() {
     lockApi: {
       request(name, action) {
         const next = (locks.get(name) || Promise.resolve()).then(action);
-        locks.set(name, next.catch(() => {}));
+        locks.set(
+          name,
+          next.catch(() => {}),
+        );
         return next;
       },
     },
@@ -583,8 +586,7 @@ test('actual coordinator and checkpoint complete all phases across repeated recr
   assert.equal(f.legacyCalls(), 0);
   for (const row of archive.projects)
     assert.deepEqual(f.disk.get('orchestrator-project:' + row.id), row);
-  for (const row of archive.tasks)
-    assert.deepEqual(f.disk.get('orchestrator-task:' + row.id), row);
+  for (const row of archive.tasks) assert.deepEqual(f.disk.get('orchestrator-task:' + row.id), row);
   assert.deepEqual(f.disk.get('orchestrator-summaries:p'), archive.summaries);
   assert.deepEqual(f.disk.get('orchestrator-summaries:empty'), []);
   assert.deepEqual(f.disk.get('orchestrator-control:root'), {
