@@ -19,6 +19,8 @@ async function main() {
     'settings-access',
     'manager-storage',
     'smart-journal-storage',
+    'orchestrator-legacy-source',
+    'orchestrator-migration',
     'privacy-admission',
     'background',
     'privacy-consent',
@@ -77,7 +79,7 @@ async function main() {
   );
   fs.writeFileSync(
     path.join(extension, 'worker.js'),
-    `importScripts('vault-crypto.js', 'vault-keys.js', 'secure-storage.js', 'settings.js', 'settings-migration.js', 'settings-access.js', 'manager-storage.js', 'smart-journal-storage.js', 'privacy-consent.js', 'privacy-lifecycle.js', 'privacy-admission.js', 'privacy-bridge.js', 'sessions-model.js', 'background.js');
+    `importScripts('vault-crypto.js', 'vault-keys.js', 'secure-storage.js', 'settings.js', 'settings-migration.js', 'settings-access.js', 'manager-storage.js', 'smart-journal-storage.js', 'orchestrator-legacy-source.js', 'orchestrator-migration.js', 'privacy-consent.js', 'privacy-lifecycle.js', 'privacy-admission.js', 'privacy-bridge.js', 'sessions-model.js', 'background.js');
     chrome.runtime.onInstalled.addListener(() => {});
     const consent = createPrivacyConsentRepository({
       storage: chrome.storage.local, policy: { version: 'fixture-1', active: true },
@@ -160,8 +162,44 @@ async function main() {
         });
       } finally { db.close(); }
     }
+    const source = revision => createOrchestratorLegacySource({
+      authorize: () => lifecycle.authorize(revision),
+    });
+    const migration = revision => createOrchestratorMigration({
+      admission: globalThis.privacyAdmission, lifecycle, legacy: chrome.storage.local,
+      source: source(revision), lockApi: navigator.locks,
+      vault: authorize => createSecureStorage(createVaultKeyRepository(createVaultCrypto()), authorize),
+    });
+    async function seedLegacyOrchestrator(data) {
+      const db = await new Promise((resolve, reject) => {
+        const request = indexedDB.open('auto-continue-orchestrator', 1);
+        request.onerror = () => reject(request.error);
+        request.onupgradeneeded = () => {
+          const db = request.result;
+          db.createObjectStore('projects', { keyPath: 'id' });
+          db.createObjectStore('tasks', { keyPath: 'id' });
+          db.createObjectStore('summaries', { keyPath: 'id' }).createIndex('projectId', 'projectId');
+        };
+        request.onsuccess = () => resolve(request.result);
+      });
+      try {
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(['projects', 'tasks', 'summaries'], 'readwrite');
+          for (const [key, rows] of Object.entries(data)) {
+            for (const row of rows) tx.objectStore(key).put(row);
+          }
+          tx.oncomplete = resolve;
+          tx.onabort = () => reject(tx.error);
+        });
+      } finally { db.close(); }
+    }
     async function execute(message) {
       switch (message.action) {
+        case 'orchestrator-seed': return seedLegacyOrchestrator(message.data);
+        case 'orchestrator-source': return source(message.revision).snapshot();
+        case 'orchestrator-clear': return source(message.revision).clearVerified(message.data, async () => {});
+        case 'orchestrator-migrate': return migration(message.revision).migrate(message.revision);
+        case 'orchestrator-marker': return chrome.storage.local.get('orchestratorVaultState');
         case 'init': return storage.initialize({ allowCreate: message.create });
         case 'get': return storage.get('tasks', message.id);
         case 'set': return storage.set('tasks', message.id, message.value);
@@ -542,6 +580,56 @@ async function main() {
     );
     assert.deepEqual(await batchGet('tasks'), batchTask);
     assert.deepEqual(await batchGet('summaries'), batchSummary);
+    const task = {
+      id: 'private-orchestrator-task',
+      projectId: 'private-orchestrator-project',
+      prompt: 'private-orchestrator-prompt',
+      order: 1,
+      createdAt: 1,
+      state: 'running',
+      agentId: 'developer',
+      step: 3,
+      autoTurn: { token: 'private-orchestrator-claim', active: true },
+    };
+    const legacyOrchestrator = {
+      projects: [{ id: task.projectId, queuePaused: true }],
+      tasks: [task],
+      summaries: [
+        {
+          id: task.id,
+          projectId: task.projectId,
+          title: task.prompt,
+          order: task.order,
+          createdAt: task.createdAt,
+          state: task.state,
+          agentId: task.agentId,
+          step: task.step,
+        },
+      ],
+    };
+    await send(page, { action: 'orchestrator-seed', data: legacyOrchestrator });
+    const readSource = (revision) => send(page, { action: 'orchestrator-source', revision });
+    assert.deepEqual(await readSource(3), legacyOrchestrator);
+    // Version 1 cannot reopen after the source fence is installed.
+    await assert.rejects(send(page, { action: 'orchestrator-seed', data: {} }), /version/i);
+    await assert.rejects(
+      send(page, {
+        action: 'orchestrator-clear',
+        revision: 3,
+        data: { ...legacyOrchestrator, tasks: [{ ...task, step: 4 }] },
+      }),
+      /source changed/,
+    );
+    assert.deepEqual(await readSource(3), legacyOrchestrator);
+    await send(page, { action: 'orchestrator-migrate', revision: 3 });
+    assert.deepEqual(await readSource(3), { projects: [], tasks: [], summaries: [] });
+    assert.deepEqual(await send(page, { action: 'orchestrator-marker' }), {
+      orchestratorVaultState: 'ready',
+    });
+    assert.deepEqual(
+      await send(page, { action: 'batch-get', namespace: 'orchestrator-task', id: task.id }),
+      task,
+    );
     const before = await send(page, { action: 'inspect-data' });
     for (const secret of [
       'private-profile-id',
@@ -554,6 +642,10 @@ async function main() {
       'private-batch-task',
       'private-batch-summary',
       'batch-private-id',
+      task.id,
+      task.projectId,
+      task.prompt,
+      task.autoTurn.token,
     ])
       assert.ok(!JSON.stringify(before).includes(secret));
     assert.ok(!JSON.stringify(before).includes(id));
@@ -710,6 +802,12 @@ async function main() {
     const after = await send(page, { action: 'inspect-data' });
     assert.ok(!JSON.stringify(after).includes(saved.settings.message));
     assert.ok(!JSON.stringify(after).includes(updated.settings.message));
+    await send(page, { action: 'orchestrator-migrate', revision: 5 });
+    assert.deepEqual(
+      await send(page, { action: 'batch-get', namespace: 'orchestrator-task', id: task.id }),
+      task,
+    );
+    assert.deepEqual(await readSource(5), { projects: [], tasks: [], summaries: [] });
     await send(page, { action: 'lose-keys' });
     await assert.rejects(send(page, { action: 'init', create: true }), /Vault keys missing/);
     await assert.rejects(send(page, { action: 'settings-get' }), /Vault keys missing/);
@@ -732,6 +830,7 @@ async function main() {
     console.log(
       'SMART_JOURNAL_BROWSER migration=true scoped=true restart=true staleCheckpoint=blocked takeOnce=true keyLoss=blocked',
     );
+    console.log('ORCHESTRATOR_MIGRATION_BROWSER fence=true changedSource=blocked restart=true');
     console.log('VAULT_BATCH_BROWSER cas=true restart=true consent=blocked mixedCommit=true');
     console.log('VAULT_BROWSER restart=true concurrency=true keyLoss=blocked plaintext=false');
   } finally {

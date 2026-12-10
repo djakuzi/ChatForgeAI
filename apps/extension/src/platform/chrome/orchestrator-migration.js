@@ -101,7 +101,9 @@ function createOrchestratorMigration({ admission, lifecycle, legacy, source, vau
         };
         if (manifest === undefined && state === undefined) {
           await check();
-          await storage.batch([{ namespace: ns, id: manifestId, expected: undefined, value: expected }]);
+          await storage.batch([
+            { namespace: ns, id: manifestId, expected: undefined, value: expected },
+          ]);
           manifest = expected;
         }
         if (!same(manifest, expected)) throw Error('Legacy Orchestrator source changed');
@@ -115,7 +117,8 @@ function createOrchestratorMigration({ admission, lifecycle, legacy, source, vau
           for (const item of items.slice(offset, offset + 16)) {
             const previous = await storage.get(item.namespace, item.id);
             if (previous === undefined) changes.push({ ...item, expected: undefined });
-            else if (!same(previous, item.value)) throw Error('Protected migration record conflict');
+            else if (!same(previous, item.value))
+              throw Error('Protected migration record conflict');
           }
           if (changes.length) await storage.batch(changes);
         }

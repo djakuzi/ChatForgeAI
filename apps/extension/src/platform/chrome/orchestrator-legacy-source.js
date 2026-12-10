@@ -1,0 +1,143 @@
+'use strict';
+
+// Version 2 fences the existing open(..., 1) writers without changing their records.
+// The coordinator must still prevent any new version-2 legacy writer.
+function createOrchestratorLegacySource({ authorize, databaseApi = indexedDB }) {
+  const name = 'auto-continue-orchestrator';
+  const stores = ['projects', 'tasks', 'summaries'];
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+  async function check() {
+    if ((await authorize()) !== true) throw Error('Orchestrator source access not authorized');
+  }
+
+  function open() {
+    return new Promise((resolve, reject) => {
+      const request = databaseApi.open(name, 2);
+      let blocked = false;
+      request.onblocked = () => {
+        blocked = true;
+        reject(Error('Close legacy Orchestrator tabs before migration'));
+      };
+      request.onerror = () => reject(request.error);
+      request.onupgradeneeded = (event) => {
+        if (blocked || ![0, 1].includes(event.oldVersion)) {
+          request.transaction.abort();
+          return;
+        }
+        if (event.oldVersion === 0) {
+          const db = request.result;
+          db.createObjectStore('projects', { keyPath: 'id' });
+          db.createObjectStore('tasks', { keyPath: 'id' });
+          db.createObjectStore('summaries', { keyPath: 'id' }).createIndex('projectId', 'projectId');
+        }
+      };
+      request.onsuccess = () => {
+        const db = request.result;
+        db.onversionchange = () => db.close();
+        if (blocked) {
+          db.close();
+          return;
+        }
+        if (
+          db.objectStoreNames.length !== stores.length ||
+          stores.some((key) => !db.objectStoreNames.contains(key))
+        ) {
+          db.close();
+          reject(Error('Unknown legacy Orchestrator schema'));
+          return;
+        }
+        resolve(db);
+      };
+    });
+  }
+
+  async function run(mode, action) {
+    await check();
+    const db = await open();
+    try {
+      await check();
+      const result = await new Promise((resolve, reject) => {
+        const tx = db.transaction(stores, mode, { durability: 'strict' });
+        let result;
+        let failure;
+        tx.oncomplete = () => resolve(result);
+        tx.onabort = () => reject(failure || tx.error || Error('Legacy transaction aborted'));
+        function abort(error) {
+          failure = error;
+          tx.abort();
+        }
+        try {
+          for (const key of stores) {
+            if (tx.objectStore(key).keyPath !== 'id')
+              throw Error('Unknown legacy Orchestrator key path');
+          }
+          action(tx, (value) => (result = value), abort);
+        } catch (error) {
+          abort(error);
+        }
+      });
+      await check();
+      return result;
+    } finally {
+      db.close();
+    }
+  }
+
+  return Object.freeze({
+    snapshot() {
+      return run('readonly', (tx, finish) => {
+        const result = {};
+        let remaining = stores.length;
+        for (const key of stores) {
+          const request = tx.objectStore(key).getAll();
+          request.onsuccess = () => {
+            result[key] = request.result;
+            if (--remaining === 0) finish(result);
+          };
+        }
+      });
+    },
+    async clearVerified(expected, beforeClear) {
+      // No async work inside the IDB transaction; every comparison and clear happens
+      // while the same readwrite transaction holds all three stores.
+      await beforeClear();
+      return run('readwrite', (tx, finish, abort) => {
+        const expectedRows = new Map(
+          stores.map((key) => [key, new Map(expected[key].map((row) => [row.id, row]))]),
+        );
+        let remaining = stores.length;
+        let failed = false;
+        for (const key of stores) {
+          const rows = expectedRows.get(key);
+          if (rows.size !== expected[key].length) throw Error('Duplicate expected legacy record');
+          const request = tx.objectStore(key).openCursor();
+          request.onsuccess = () => {
+            if (failed) return;
+            try {
+              const cursor = request.result;
+              if (cursor) {
+                if (
+                  !rows.has(cursor.primaryKey) ||
+                  !same(rows.get(cursor.primaryKey), cursor.value)
+                )
+                  throw Error('Legacy Orchestrator source changed during cleanup');
+                rows.delete(cursor.primaryKey);
+                cursor.continue();
+                return;
+              }
+              if (rows.size) throw Error('Legacy Orchestrator source changed during cleanup');
+              if (--remaining === 0) {
+                for (const store of stores) tx.objectStore(store).clear();
+                finish(true);
+              }
+            } catch (error) {
+              failed = true;
+              abort(error);
+            }
+          };
+        }
+      });
+    },
+  });
+}
