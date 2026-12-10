@@ -37,6 +37,7 @@ export const sectionGroups: SectionGroup[] = [
   ] },
   { id: 'other', title: 'О проекте', sections: [
     { kind: 'doc', docId: 'README', title: 'О расширении', description: 'Возможности и быстрый старт.', icon: 'about', sidebarClass: 'auto-continue-sidebar-about' },
+    { kind: 'category', directory: 'docs/project/legal', title: 'Правовая информация', description: 'Политика конфиденциальности, условия использования и раскрытие данных (черновики).', icon: 'about', sidebarClass: 'auto-continue-sidebar-about' },
     { kind: 'doc', docId: 'CHANGELOG', title: 'История изменений', description: 'Изменения версий проекта.', icon: 'history', sidebarClass: 'auto-continue-sidebar-history' },
   ] },
 ];
