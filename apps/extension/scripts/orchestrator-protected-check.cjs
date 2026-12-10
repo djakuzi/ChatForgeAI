@@ -41,6 +41,34 @@ module.exports = async function checkProtectedOrchestrator(dist) {
       backgroundPath,
       original.replace(policy, 'version:"0.1",active:!0') + fetchFixture,
     );
+    // Inject only in the isolated installed-extension fixture, not the release bundle.
+    const uiPath = path.join(extension, 'orchestrator.js');
+    const transportFixture = `
+      ;(() => {
+        const original = chrome.runtime.sendMessage.bind(chrome.runtime);
+        chrome.runtime.sendMessage = async (...args) => {
+          const result = await original(...args);
+          const message = args[0];
+          if (message?.type !== 'ORCHESTRATOR_DATA' ||
+              message.operation !== 'migrationAdvance' || !result?.ok || result.result.ready)
+            return result;
+          const { fixtureMigrationTransport: mode } =
+            await chrome.storage.session.get('fixtureMigrationTransport');
+          if (mode === 'lose') {
+            await chrome.storage.session.set({ fixtureMigrationTransport: 'lost' });
+            throw Error('Private fixture lost response');
+          }
+          if (mode === 'hold') {
+            await chrome.storage.session.set({ fixtureMigrationTransport: 'held' });
+            while ((await chrome.storage.session.get('fixtureMigrationTransport'))
+              .fixtureMigrationTransport === 'held')
+              await new Promise(resolve => setTimeout(resolve, 25));
+          }
+          return result;
+        };
+      })();
+    `;
+    fs.writeFileSync(uiPath, transportFixture + fs.readFileSync(uiPath, 'utf8'));
     const options = {
       headless: false,
       userDataDir: path.join(temp, 'profile'),
@@ -152,6 +180,58 @@ module.exports = async function checkProtectedOrchestrator(dist) {
     );
     assert.equal(premature.ok, false);
     assert.match(premature.reason, /migration incomplete/);
+    await page.evaluate(() => chrome.storage.session.set({ fixtureMigrationTransport: 'lose' }));
+    await page.bringToFront();
+    await page.reload();
+    await page.waitForSelector('#migration-retry', { visible: true });
+    assert.equal(await page.$eval('#new-project', (node) => node.disabled), true);
+    assert.equal(await page.$eval('#refresh', (node) => node.disabled), true);
+    assert.match(await page.$eval('#migration-status', (node) => node.textContent), /Повторите/);
+    assert.equal(
+      await page.evaluate(
+        async () => (await chrome.storage.session.get('fixtureMigrationTransport')).fixtureMigrationTransport,
+      ),
+      'lost',
+    );
+    assert.deepEqual(
+      await page.evaluate(() => chrome.storage.local.get('orchestratorVaultState')),
+      { orchestratorVaultState: 'v3' },
+    );
+    await page.evaluate(() => chrome.storage.session.set({ fixtureMigrationTransport: 'hold' }));
+    await page.click('#migration-retry');
+    await page.waitForFunction(
+      async () =>
+        (await chrome.storage.session.get('fixtureMigrationTransport')).fixtureMigrationTransport ===
+        'held',
+      { polling: 100 },
+    );
+    await privacy.bringToFront();
+    const migrationRevoked = await decide('revoked', 1);
+    assert.equal(migrationRevoked.ok, true);
+    await page.bringToFront();
+    await page.waitForSelector('.privacy-block', { visible: true });
+    assert.equal(await page.$eval('main', (node) => node.childElementCount), 0);
+    await page.evaluate(() => chrome.storage.session.set({ fixtureMigrationTransport: 'released' }));
+    assert.equal(
+      (
+        await page.evaluate(() =>
+          chrome.runtime.sendMessage({
+            type: 'ORCHESTRATOR_DATA',
+            operation: 'migrationAdvance',
+            args: [],
+            privacyRevision: 1,
+          }),
+        )
+      ).ok,
+      false,
+    );
+    assert.deepEqual(
+      await page.evaluate(() => chrome.storage.local.get('orchestratorVaultState')),
+      { orchestratorVaultState: 'v3' },
+    );
+    const migrationReaccepted = await decide('accepted', 2);
+    assert.equal(migrationReaccepted.ok, true);
+    assert.equal(migrationReaccepted.state.revision, 3);
     await page.bringToFront();
     await page.reload();
     try {
@@ -174,14 +254,14 @@ module.exports = async function checkProtectedOrchestrator(dist) {
             await chrome.runtime.sendMessage({
               type: 'GLOBAL_SETTINGS',
               action: 'get',
-              privacyRevision: 1,
+              privacyRevision: 3,
             })
           )?.ok,
           projects: await chrome.runtime.sendMessage({
             type: 'ORCHESTRATOR_DATA',
             operation: 'projects',
             args: [],
-            privacyRevision: 1,
+            privacyRevision: 3,
           }),
         })),
       );
@@ -190,7 +270,7 @@ module.exports = async function checkProtectedOrchestrator(dist) {
     await page.waitForFunction(
       () => document.querySelector('#project-title').textContent === 'Private migrated project',
     );
-    const call = (operation, args, privacyRevision = 1) =>
+    const call = (operation, args, privacyRevision = 3) =>
       page.evaluate((message) => chrome.runtime.sendMessage(message), {
         type: 'ORCHESTRATOR_DATA',
         operation,
@@ -238,7 +318,9 @@ module.exports = async function checkProtectedOrchestrator(dist) {
     assert.deepEqual(cleanup.counts, [0, 0, 0]);
     assert.ok(Number.isSafeInteger(cleanup.receipt) && cleanup.receipt >= 3);
     assert.equal(cleanup.legacy, null);
-    console.log('ORCHESTRATOR_V3_PROTECTED_UI readyGate=true receipt=true');
+    console.log(
+      'ORCHESTRATOR_V3_PROTECTED_UI readyGate=true receipt=true lostResponse=true retry=true migrationRevoke=true',
+    );
     await assert.rejects(
       page.evaluate(() => openOrchestratorStore()),
       /version/i,
@@ -259,7 +341,7 @@ module.exports = async function checkProtectedOrchestrator(dist) {
       const flags = await chrome.storage.session.get('fixtureGitHubStarted');
       return flags.fixtureGitHubStarted === true;
     });
-    let revoked = await decide('revoked', 1);
+    let revoked = await decide('revoked', 3);
     assert.equal((await verification).ok, false);
     await privacy.waitForFunction(async () => {
       const flags = await chrome.storage.session.get('fixtureGitHubAbort');
@@ -275,7 +357,7 @@ module.exports = async function checkProtectedOrchestrator(dist) {
           type: 'PRIVACY_CONSENT',
           action: 'recover',
           version: '0.1',
-          expectedRevision: 2,
+          expectedRevision: 4,
         }),
       );
     }
@@ -305,7 +387,7 @@ module.exports = async function checkProtectedOrchestrator(dist) {
       }),
     );
     assert.equal(reaccepted.ok, true);
-    assert.equal(reaccepted.state.revision, 3);
+    assert.equal(reaccepted.state.revision, 5);
     const restarted = await browser.newPage();
     await restarted.goto(origin + '/orchestrator.html');
     await restarted.waitForFunction(() => !document.querySelector('#new-project').disabled);
@@ -317,7 +399,7 @@ module.exports = async function checkProtectedOrchestrator(dist) {
         type: 'ORCHESTRATOR_DATA',
         operation: 'tasks',
         args: ['legacy-fixture'],
-        privacyRevision: 3,
+        privacyRevision: 5,
       }),
     );
     assert.equal(persisted.ok, true);
@@ -327,7 +409,7 @@ module.exports = async function checkProtectedOrchestrator(dist) {
         type: 'ORCHESTRATOR_DATA',
         operation: 'task',
         args: ['verify-task'],
-        privacyRevision: 3,
+        privacyRevision: 5,
       }),
     );
     assert.equal(interrupted.ok, true);
