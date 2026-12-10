@@ -49,7 +49,10 @@ async function main() {
     path.join(__dirname, '../src/core/sessions/model.js'),
     path.join(extension, 'sessions-model.js'),
   );
-  fs.writeFileSync(path.join(extension, 'popup.html'), '<!doctype html><title>Journal view</title>');
+  fs.writeFileSync(
+    path.join(extension, 'popup.html'),
+    '<!doctype html><title>Journal view</title>',
+  );
   fs.writeFileSync(
     path.join(extension, 'manifest.json'),
     JSON.stringify({
@@ -273,10 +276,13 @@ async function main() {
         request: { type, key: 'chat:journal-browser', token: 'journal-lease', ...extra },
       });
     const view = (revision, extra = {}) =>
-      popup.evaluate(
-        (request) => globalThis.chrome.runtime.sendMessage(request),
-        { type: 'SMART_JOURNAL_VIEW', tabId, route: '/c/journal-browser', privacyRevision: revision, ...extra },
-      );
+      popup.evaluate((request) => globalThis.chrome.runtime.sendMessage(request), {
+        type: 'SMART_JOURNAL_VIEW',
+        tabId,
+        route: '/c/journal-browser',
+        privacyRevision: revision,
+        ...extra,
+      });
     return { chat, popup, effect, view };
   }
   try {
@@ -382,10 +388,16 @@ async function main() {
     });
     const journalSeed = {
       'chat:journal-browser': {
-        state: 'reserved', attemptId: 'private-reserved-attempt', turnKey: 'legacy-turn', at: 1,
+        state: 'reserved',
+        attemptId: 'private-reserved-attempt',
+        turnKey: 'legacy-turn',
+        at: 1,
       },
       'chat:private-other-chat': {
-        state: 'reserved', attemptId: 'private-other-attempt', turnKey: 'other-turn', at: 2,
+        state: 'reserved',
+        attemptId: 'private-other-attempt',
+        turnKey: 'other-turn',
+        at: 2,
       },
     };
     await send(page, { action: 'journal-seed', value: journalSeed });
@@ -400,16 +412,22 @@ async function main() {
     assert.equal((await journalChat.effect('LOCK_ACQUIRE')).ok, true);
     assert.equal((await journalChat.effect('SMART_ATTEMPT_CHECK')).uncertain, true);
     assert.equal(
-      (await journalChat.effect('SMART_ATTEMPT_REVIEW', {
-        acknowledged: true, expectedAttemptId: 'private-reserved-attempt',
-      })).ok,
+      (
+        await journalChat.effect('SMART_ATTEMPT_REVIEW', {
+          acknowledged: true,
+          expectedAttemptId: 'private-reserved-attempt',
+        })
+      ).ok,
       true,
     );
     const first = { attemptId: 'journal-first', turnKey: 'first-turn' };
     assert.equal((await journalChat.effect('SMART_ATTEMPT_RESERVE', first)).ok, true);
     assert.equal((await journalChat.effect('SMART_ATTEMPT_RESERVE', first)).ok, false);
     const checkpoint = await send(page, { action: 'journal-checkpoint', turnKey: 'next-turn' });
-    assert.equal((await journalChat.effect('SMART_ATTEMPT_CONFIRM', { ...first, checkpoint })).ok, true);
+    assert.equal(
+      (await journalChat.effect('SMART_ATTEMPT_CONFIRM', { ...first, checkpoint })).ok,
+      true,
+    );
     const summary = await journalChat.view(3);
     assert.equal(summary.record.checkpoint.valid, true);
     assert.equal(summary.record.checkpoint.settings, undefined);
@@ -431,7 +449,11 @@ async function main() {
     await assert.rejects(decide(page, 'revoked', 3), /stop not confirmed/);
     await assert.rejects(send(page, { action: 'get', id }), /not authorized/);
     assert.equal((await journalChat.view(3)).ok, false);
-    assert.equal((await journalChat.effect('SMART_CHECKPOINT_CLEAR', { expectedAttemptId: first.attemptId })).ok, false);
+    assert.equal(
+      (await journalChat.effect('SMART_CHECKPOINT_CLEAR', { expectedAttemptId: first.attemptId }))
+        .ok,
+      false,
+    );
     await assert.rejects(send(page, { action: 'journal-get', revision: 3 }), /not authorized/);
     await browser.close();
     browser = undefined;
@@ -467,9 +489,12 @@ async function main() {
     assert.equal((await journalChat.view(5)).record.checkpoint, null);
     assert.equal((await journalChat.effect('LOCK_ACQUIRE')).ok, true);
     assert.equal(
-      (await journalChat.effect('SMART_CHECKPOINT_TAKE', {
-        expectedAttemptId: first.attemptId, turnKey: 'next-turn',
-      })).ok,
+      (
+        await journalChat.effect('SMART_CHECKPOINT_TAKE', {
+          expectedAttemptId: first.attemptId,
+          turnKey: 'next-turn',
+        })
+      ).ok,
       false,
     );
     assert.equal((await journalChat.effect('LOCK_RELEASE')).ok, true);
@@ -533,7 +558,10 @@ async function main() {
     const second = { attemptId: 'journal-second', turnKey: 'next-turn' };
     assert.equal((await journalChat.effect('SMART_ATTEMPT_RESERVE', second)).ok, true);
     const next = await send(page, { action: 'journal-checkpoint', turnKey: 'last-turn' });
-    assert.equal((await journalChat.effect('SMART_ATTEMPT_CONFIRM', { ...second, checkpoint: next })).ok, true);
+    assert.equal(
+      (await journalChat.effect('SMART_ATTEMPT_CONFIRM', { ...second, checkpoint: next })).ok,
+      true,
+    );
     assert.equal((await journalChat.view(5)).record.checkpoint.valid, true);
     const claim = { expectedAttemptId: second.attemptId, turnKey: 'last-turn' };
     assert.equal((await journalChat.effect('SMART_CHECKPOINT_TAKE', claim)).ok, true);
@@ -561,7 +589,9 @@ async function main() {
     console.log('SETTINGS_BROWSER recovery=true legacyRemoved=true staleWrite=blocked');
     console.log('SETTINGS_ACCESS_BROWSER cas=true revision=true noFallback=true');
     console.log('MANAGER_STORAGE_BROWSER migration=true restart=true noFallback=true');
-    console.log('SMART_JOURNAL_BROWSER migration=true scoped=true restart=true staleCheckpoint=blocked takeOnce=true keyLoss=blocked');
+    console.log(
+      'SMART_JOURNAL_BROWSER migration=true scoped=true restart=true staleCheckpoint=blocked takeOnce=true keyLoss=blocked',
+    );
     console.log('VAULT_BROWSER restart=true concurrency=true keyLoss=blocked plaintext=false');
   } finally {
     if (browser) await browser.close();
