@@ -51,3 +51,23 @@ function createPrivacyPage(onHalt = () => {}) {
 
   return Object.freeze({ check, active: () => admitted && !halted, revision: client.revision });
 }
+
+async function requestGlobalSettings(page, action = 'get', extra = {}) {
+  if (!(await page.check())) throw Error('Обработка данных недоступна.');
+  const result = await chrome.runtime.sendMessage({
+    type: 'GLOBAL_SETTINGS',
+    action,
+    ...extra,
+    privacyRevision: page.revision(),
+  });
+  if (
+    !page.active() ||
+    result?.ok !== true ||
+    !Number.isSafeInteger(result.revision) ||
+    result.revision < 0 ||
+    !result.settings ||
+    typeof result.settings !== 'object'
+  )
+    throw Error('Не удалось получить или сохранить настройки. Откройте страницу заново.');
+  return result;
+}

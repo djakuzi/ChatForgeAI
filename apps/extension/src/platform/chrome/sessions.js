@@ -31,14 +31,14 @@
   async function preferences() {
     const data = await chrome.storage.local.get([
       'managerConfig',
-      'settings',
       'chatProfiles',
       'chatHistory',
       'savedProfiles',
     ]);
+    const { settings } = await globalThis.globalSettingsAccess.get();
     return {
       config: managerConfig(data.managerConfig),
-      settings: data.settings || {},
+      settings,
       profiles: data.chatProfiles || {},
       presets: data.savedProfiles || {},
       history: data.chatHistory || [],

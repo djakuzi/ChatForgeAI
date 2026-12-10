@@ -16,6 +16,7 @@ async function main() {
     'vault-keys',
     'secure-storage',
     'settings-migration',
+    'settings-access',
     'privacy-consent',
     'privacy-lifecycle',
     'privacy-bridge',
@@ -57,9 +58,10 @@ async function main() {
       '<script src="secure-storage.js"></script><script src="privacy-consent.js"></script>' +
       '<script src="privacy-lifecycle.js"></script>',
   );
+  fs.writeFileSync(path.join(extension, 'options.html'), '<!doctype html><title>Settings test</title>');
   fs.writeFileSync(
     path.join(extension, 'worker.js'),
-    `importScripts('vault-crypto.js', 'vault-keys.js', 'secure-storage.js', 'settings.js', 'settings-migration.js', 'privacy-consent.js', 'privacy-lifecycle.js', 'privacy-bridge.js');
+    `importScripts('vault-crypto.js', 'vault-keys.js', 'secure-storage.js', 'settings.js', 'settings-migration.js', 'settings-access.js', 'privacy-consent.js', 'privacy-lifecycle.js', 'privacy-bridge.js');
     chrome.runtime.onInstalled.addListener(() => {});
     const consent = createPrivacyConsentRepository({
       storage: chrome.storage.local, policy: { version: 'fixture-1', active: true },
@@ -85,6 +87,21 @@ async function main() {
         remove: key => chrome.storage.local.remove(key),
       },
     });
+    const settingsAccess = createSettingsAccess({
+      admission: { capture: async () => (await lifecycle.get()).revision, authorize: lifecycle.authorize },
+      lifecycle, legacy: chrome.storage.local, lockApi: navigator.locks,
+      protectedRepository(authorize) {
+        const protectedStorage = createSecureStorage(createVaultKeyRepository(createVaultCrypto()), authorize);
+        return {
+          storage: protectedStorage,
+          repository: createGlobalSettingsRepository({
+            storage: protectedStorage, legacy: chrome.storage.local,
+            defaults: DEFAULTS, validate: validateSettings, authorize,
+          }),
+        };
+      },
+    });
+    registerSettingsMessages(chrome.runtime, settingsAccess);
     async function inspect(name, storeName) {
       const db = await new Promise((resolve, reject) => {
         const request = indexedDB.open(name);
@@ -326,11 +343,40 @@ async function main() {
       /revision conflict/,
     );
     assert.deepEqual(await send(page, { action: 'settings-get' }), updated);
+    const editor = await browser.newPage();
+    await editor.goto('chrome-extension://' + extensionId + '/options.html');
+    const askSettings = (request) =>
+      editor.evaluate(
+        (message) => globalThis.chrome.runtime.sendMessage(message),
+        { type: 'GLOBAL_SETTINGS', privacyRevision: 5, ...request },
+      );
+    const read = await askSettings({ action: 'get' });
+    assert.equal(read.ok, true);
+    assert.deepEqual(read.settings, updated.settings);
+    assert.equal(read.revision, 1);
+    const saved = await askSettings({
+      action: 'set',
+      settings: { ...read.settings, message: 'worker-only-settings-fixture' },
+      expectedRevision: 1,
+    });
+    assert.equal(saved.ok, true);
+    assert.equal(saved.revision, 2);
+    assert.equal((await askSettings({ action: 'get', privacyRevision: 4 })).ok, false);
+    assert.equal(
+      (await askSettings({ action: 'set', settings: read.settings, expectedRevision: 1 })).ok,
+      false,
+    );
+    assert.deepEqual(await send(page, { action: 'settings-legacy' }), {
+      settingsVaultState: 'v1:ready',
+    });
     const after = await send(page, { action: 'inspect-data' });
+    assert.ok(!JSON.stringify(after).includes(saved.settings.message));
     assert.ok(!JSON.stringify(after).includes(updated.settings.message));
     await send(page, { action: 'lose-keys' });
     await assert.rejects(send(page, { action: 'init', create: true }), /Vault keys missing/);
     await assert.rejects(send(page, { action: 'settings-get' }), /Vault keys missing/);
+    assert.equal((await askSettings({ action: 'get' })).ok, false);
+    await editor.close();
     assert.deepEqual(await send(page, { action: 'inspect-data' }), after);
     console.log('PRIVACY_UI keyboard=true senderRejected=true narrowViewport=true');
     console.log(
@@ -339,6 +385,7 @@ async function main() {
     console.log('PRIVACY_LIFECYCLE pendingAfterRestart=true reacceptBlocked=true recovery=true');
     console.log('PRIVACY_RECOVERY_UI explicitRecovery=true separateAcceptance=true');
     console.log('SETTINGS_BROWSER recovery=true legacyRemoved=true staleWrite=blocked');
+    console.log('SETTINGS_ACCESS_BROWSER cas=true revision=true noFallback=true');
     console.log('VAULT_BROWSER restart=true concurrency=true keyLoss=blocked plaintext=false');
   } finally {
     if (browser) await browser.close();

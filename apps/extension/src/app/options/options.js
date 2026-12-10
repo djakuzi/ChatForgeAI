@@ -19,6 +19,7 @@ const messages = {
   logLimit: 'Укажите целое число от 20 до 1000.',
 };
 let preservedDisabledMarkers = [];
+let settingsRevision = null;
 function fill(settings) {
   preservedDisabledMarkers = settings.smartDisabledMarkers || [];
   for (const [key, value] of Object.entries(settings)) {
@@ -94,8 +95,11 @@ function clearErrors() {
 async function load() {
   try {
     if (!(await privacyPage.check())) return;
-    const stored = await chrome.storage.local.get('settings');
-    if (privacyPage.active()) fill({ ...DEFAULTS, ...stored.settings });
+    const stored = await requestGlobalSettings(privacyPage);
+    if (privacyPage.active()) {
+      settingsRevision = stored.revision;
+      fill(stored.settings);
+    }
   } catch {
     showUiNotice(
       notice,
@@ -120,7 +124,7 @@ form.addEventListener('change', (event) => {
 });
 form.addEventListener('submit', async (event) => {
   event.preventDefault();
-  if (!(await privacyPage.check())) return;
+  if (!(await privacyPage.check()) || settingsRevision === null) return;
   clearErrors();
   showUiNotice(notice, '', 'info', 'Настройки', 'inline');
   const settings = read();
@@ -165,7 +169,11 @@ form.addEventListener('submit', async (event) => {
   }
   try {
     if (!(await privacyPage.check())) return;
-    await chrome.storage.local.set({ settings });
+    const saved = await requestGlobalSettings(privacyPage, 'set', {
+      settings,
+      expectedRevision: settingsRevision,
+    });
+    settingsRevision = saved.revision;
     if (!privacyPage.active()) return;
     showUiNotice(
       notice,
@@ -177,7 +185,7 @@ form.addEventListener('submit', async (event) => {
   } catch {
     showUiNotice(
       notice,
-      'Не удалось сохранить настройки. Попробуйте ещё раз.',
+      'Не удалось сохранить настройки. Возможно, они изменились в другом окне. Откройте страницу заново.',
       'error',
       'Настройки',
       'inline',

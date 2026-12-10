@@ -316,14 +316,10 @@ async function command(type, extra = {}) {
 }
 async function init() {
   if (!(await privacyPage.check())) return;
-  const stored = await chrome.storage.local.get([
-    'settings',
-    'chatProfiles',
-    'smartAttempts',
-    'savedProfiles',
-  ]);
+  const global = await requestGlobalSettings(privacyPage);
+  const stored = await chrome.storage.local.get(['chatProfiles', 'smartAttempts', 'savedProfiles']);
   if (!(await privacyPage.check())) return;
-  globalSettings = stored.settings || {};
+  globalSettings = global.settings;
   profiles = stored.chatProfiles || {};
   presets = stored.savedProfiles || {};
   smartAttempts = stored.smartAttempts || {};
@@ -709,7 +705,7 @@ $('#quick-settings').addEventListener('submit', async (event) => {
   render(latest);
   $('#edit-settings').focus();
 });
-chrome.storage.onChanged.addListener((changes, area) => {
+chrome.storage.onChanged.addListener(async (changes, area) => {
   if (!privacyPage.active()) return;
   if (area === 'session' && changes.manager) {
     const next = changes.manager.newValue?.tempProfiles || {};
@@ -720,16 +716,28 @@ chrome.storage.onChanged.addListener((changes, area) => {
     if (!changed) return;
   } else if (
     area === 'local' &&
-    (changes.settings || changes.chatProfiles || changes.smartAttempts || changes.savedProfiles)
+    (changes.settingsChangeRevision ||
+      changes.chatProfiles ||
+      changes.smartAttempts ||
+      changes.savedProfiles)
   ) {
     if (changes.smartAttempts) smartAttempts = changes.smartAttempts.newValue || {};
-    if (changes.settings) globalSettings = changes.settings.newValue || {};
+    if (changes.settingsChangeRevision) {
+      try {
+        globalSettings = (await requestGlobalSettings(privacyPage)).settings;
+      } catch {
+        initialized = false;
+        fail('Не удалось обновить настройки. Откройте расширение снова.');
+        return;
+      }
+    }
     if (changes.chatProfiles) profiles = changes.chatProfiles.newValue || {};
     if (changes.savedProfiles) {
       presets = changes.savedProfiles.newValue || {};
       if (editing) refreshPresets();
     }
   } else return;
+  if (!privacyPage.active()) return;
   settings = resolveSettings();
   applyTheme(globalSettings.theme || DEFAULTS.theme);
   if (latest) render(latest);

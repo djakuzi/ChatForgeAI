@@ -18,4 +18,23 @@
   globalThis.privacyAdmission = createPrivacyAdmission(lifecycle, { draftPreview: true });
   registerPrivacyAdmissionMessages(chrome.runtime, globalThis.privacyAdmission);
   registerPrivacyConsentMessages(chrome.runtime, lifecycle, null);
+  const keys = createVaultKeyRepository(createVaultCrypto());
+  globalThis.globalSettingsAccess = createSettingsAccess({
+    admission: globalThis.privacyAdmission,
+    lifecycle,
+    legacy: chrome.storage.local,
+    lockApi: navigator.locks,
+    protectedRepository(authorize) {
+      const storage = createSecureStorage(keys, authorize);
+      const repository = createGlobalSettingsRepository({
+        storage,
+        legacy: chrome.storage.local,
+        defaults: DEFAULTS,
+        validate: validateSettings,
+        authorize,
+      });
+      return { repository, storage };
+    },
+  });
+  registerSettingsMessages(chrome.runtime, globalThis.globalSettingsAccess);
 })();

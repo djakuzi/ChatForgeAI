@@ -1000,13 +1000,18 @@
       abortAutoResponse?.();
       notice('Обработка данных остановлена. Проверьте уже отправленный запрос.', 'warning');
     }
-    if (area === 'local' && changes.settings && privacyPage.active())
-      applyTheme(changes.settings.newValue?.theme);
+    if (area === 'local' && changes.settingsChangeRevision && privacyPage.active()) {
+      requestGlobalSettings(privacyPage)
+        .then((value) => {
+          if (privacyPage.active()) applyTheme(value.settings.theme);
+        })
+        .catch(() => notice('Не удалось обновить тему. Откройте страницу заново.', 'warning'));
+    }
   });
 
   async function init() {
     if (!(await privacyPage.check())) return;
-    const stored = await chrome.storage.local.get('settings');
+    const stored = await requestGlobalSettings(privacyPage);
     if (!(await privacyPage.check())) return;
     applyTheme(stored.settings?.theme);
     store = await openOrchestratorStore();
