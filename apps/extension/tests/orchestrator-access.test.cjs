@@ -15,10 +15,14 @@ function fixture() {
   let closed = 0;
   let listener;
   let release;
+  let rejectPending;
   let entered;
   let signal;
   const started = new Promise((resolve) => (entered = resolve));
-  const pending = new Promise((resolve) => (release = resolve));
+  const pending = new Promise((resolve, reject) => {
+    release = resolve;
+    rejectPending = reject;
+  });
   const access = create({
     admission: { authorize: async (value) => value === revision },
     async openStore(_revision, requestSignal) {
@@ -27,6 +31,7 @@ function fixture() {
       return {
         projects: async () => ['fixture'],
         task: async (id) => ({ id }),
+        cancel: async (id, step, state) => ({ id, step, state }),
         async verifyGitHub() {
           entered();
           return pending;
@@ -53,6 +58,7 @@ function fixture() {
     ask,
     started,
     release,
+    rejectPending,
     aborted: () => signal.aborted,
     opened: () => opened,
     closed: () => closed,
@@ -109,4 +115,23 @@ test('stop rejects new calls and late data, reset waits for pending operation to
   assert.equal(f.access.stop(), true);
   assert.equal(f.access.reset(), true);
   assert.equal((await f.ask({ operation: 'projects', args: [], privacyRevision: 2 })).ok, true);
+});
+
+test('queued tasks may be cancelled at step zero', async () => {
+  const f = fixture();
+  const result = await f.ask({ operation: 'cancel', args: ['task', 0, 'queued'] });
+  assert.equal(result.ok, true);
+  assert.equal(result.result.step, 0);
+});
+
+test('late operation errors do not disclose data after consent changes', async () => {
+  const f = fixture();
+  const result = f.ask({ operation: 'verifyGitHub', args: ['task', 1] });
+  await f.started;
+  f.revision(2);
+  f.rejectPending(Error('private fixture detail'));
+  const response = await result;
+  assert.equal(response.ok, false);
+  assert.equal(response.reason, 'Orchestrator access not authorized');
+  assert.equal(f.closed(), 1);
 });

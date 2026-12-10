@@ -142,15 +142,23 @@ module.exports = async function checkProtectedOrchestrator(dist) {
     const accepted = await decide('accepted', 0);
     assert.equal(accepted.ok, true);
     assert.equal(accepted.state.revision, 1);
+    await page.bringToFront();
     await page.reload();
     try {
-      await page.waitForFunction(() => !document.querySelector('#new-project').disabled);
+      await page.waitForFunction(() => !document.querySelector('#new-project').disabled, {
+        polling: 100,
+      });
     } catch (error) {
       console.error(
         'PROTECTED_ORCHESTRATOR_INIT',
         await page.evaluate(async () => ({
           access: document.documentElement.dataset.privacyAccess,
           notice: document.querySelector('#notice').textContent,
+          visibility: document.visibilityState,
+          newProjectDisabled: document.querySelector('#new-project').disabled,
+          selectedProject: document.querySelector('#project-select').value,
+          projectTitle: document.querySelector('#project-title').textContent,
+          taskState: document.querySelector('#task-state').textContent,
           flags: await chrome.storage.local.get(['settingsVaultState', 'orchestratorVaultState']),
           settings: (
             await chrome.runtime.sendMessage({
@@ -203,6 +211,7 @@ module.exports = async function checkProtectedOrchestrator(dist) {
     assert.equal(queued.result.find((row) => row.title === 'Private queued task').state, 'queued');
 
     const verification = call('verifyGitHub', ['verify-task', 1]);
+    await privacy.bringToFront();
     await privacy.waitForFunction(async () => {
       const flags = await chrome.storage.session.get('fixtureGitHubStarted');
       return flags.fixtureGitHubStarted === true;
@@ -231,6 +240,7 @@ module.exports = async function checkProtectedOrchestrator(dist) {
     assert.equal(revoked.state.status, 'revoked');
     assert.equal(revoked.state.stopPending, false);
     console.log('ORCHESTRATOR_FETCH_ABORT signal=AbortError response=blocked');
+    await page.bringToFront();
     await page.waitForSelector('.privacy-block', { visible: true });
     assert.equal(await page.$eval('main', (node) => node.getClientRects().length), 0);
     assert.equal((await call('task', ['legacy-task'])).ok, false);

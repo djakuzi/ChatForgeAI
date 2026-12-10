@@ -37,7 +37,7 @@ function createOrchestratorAccess({ admission, openStore }) {
       (value) => text(value, 2000),
     ],
     replaceSession: [id, step, (value) => text(value, 2000), (value) => value === true],
-    cancel: [id, step, (value) => text(value, 64)],
+    cancel: [id, (value) => value === 0 || step(value), (value) => text(value, 64)],
     removeTask: [id],
     removeProject: [id, version],
   });
@@ -75,6 +75,9 @@ function createOrchestratorAccess({ admission, openStore }) {
       const result = await store[operation](...args);
       await check(revision);
       return result;
+    } catch (error) {
+      await check(revision);
+      throw error;
     } finally {
       try {
         store?.close();
