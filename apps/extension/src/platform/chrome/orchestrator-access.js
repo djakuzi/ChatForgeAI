@@ -1,7 +1,7 @@
 'use strict';
 
 // Worker-only service. Never expose raw storage, transactions or arbitrary methods.
-function createOrchestratorAccess({ admission, openStore }) {
+function createOrchestratorAccess({ admission, openStore, advanceMigration }) {
   const text = (value, limit) =>
     typeof value === 'string' && value.length > 0 && value.length <= limit;
   const id = (value) => text(value, 100);
@@ -18,6 +18,7 @@ function createOrchestratorAccess({ admission, openStore }) {
   const optional = (validate) => (value) => value === undefined || validate(value);
   const nullable = (validate) => (value) => value === null || validate(value);
   const operations = Object.freeze({
+    migrationAdvance: [],
     projects: [],
     tasks: [id],
     task: [id],
@@ -70,6 +71,18 @@ function createOrchestratorAccess({ admission, openStore }) {
     let store;
     try {
       await check(revision);
+      if (operation === 'migrationAdvance') {
+        if (typeof advanceMigration !== 'function')
+          throw Error('Orchestrator migration unavailable');
+        const status = await advanceMigration(revision, controller.signal);
+        await check(revision);
+        if (
+          !['copying', 'verifying', 'cleaning', 'ready'].includes(status?.phase) ||
+          status.ready !== (status.phase === 'ready')
+        )
+          throw Error('Invalid Orchestrator migration status');
+        return { phase: status.phase, ready: status.ready };
+      }
       store = await openStore(revision, controller.signal);
       await check(revision);
       const result = await store[operation](...args);
