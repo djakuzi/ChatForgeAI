@@ -165,6 +165,10 @@ async function main() {
         case 'init': return storage.initialize({ allowCreate: message.create });
         case 'get': return storage.get('tasks', message.id);
         case 'set': return storage.set('tasks', message.id, message.value);
+        case 'batch': return storage.batch(message.changes.map(change => ({
+          ...change, expected: change.absent === true ? undefined : change.expected,
+        })));
+        case 'batch-get': return storage.get(message.namespace, message.id);
         case 'consent-state': return lifecycle.get();
         case 'consent-decision': return lifecycle.decide(message.value);
         case 'stop-fail': stopAllowed = false; return;
@@ -519,6 +523,25 @@ async function main() {
     assert.equal(summary.ok, true);
     assert.equal(summary.record.checkpoint?.valid, true, 'Worker view omitted valid checkpoint');
     assert.equal(summary.record.checkpoint.settings, undefined);
+    const batchTask = { prompt: 'private-batch-task', step: 1 };
+    const batchSummary = { title: 'private-batch-summary', step: 1 };
+    const batch = (changes) => send(page, { action: 'batch', changes });
+    const batchGet = (namespace) =>
+      send(page, { action: 'batch-get', namespace, id: 'batch-private-id' });
+    const entry = (namespace, fields) => ({ namespace, id: 'batch-private-id', ...fields });
+    await batch([
+      entry('tasks', { absent: true, value: batchTask }),
+      entry('summaries', { absent: true, value: batchSummary }),
+    ]);
+    await assert.rejects(
+      batch([
+        entry('tasks', { expected: batchTask, value: { ...batchTask, step: 2 } }),
+        entry('summaries', { absent: true, remove: true }),
+      ]),
+      /revision conflict/,
+    );
+    assert.deepEqual(await batchGet('tasks'), batchTask);
+    assert.deepEqual(await batchGet('summaries'), batchSummary);
     const before = await send(page, { action: 'inspect-data' });
     for (const secret of [
       'private-profile-id',
@@ -528,6 +551,9 @@ async function main() {
       'private-other-chat',
       'private-other-attempt',
       'private-journal-checkpoint',
+      'private-batch-task',
+      'private-batch-summary',
+      'batch-private-id',
     ])
       assert.ok(!JSON.stringify(before).includes(secret));
     assert.ok(!JSON.stringify(before).includes(id));
@@ -537,6 +563,10 @@ async function main() {
     await assert.rejects(decide(page, 'revoked', 3), /stop not confirmed/);
     await assert.rejects(send(page, { action: 'get', id }), /not authorized/);
     assert.equal((await journalChat.view(3)).ok, false);
+    await assert.rejects(
+      batch([entry('tasks', { expected: batchTask, remove: true })]),
+      /not authorized/,
+    );
     assert.equal(
       (await journalChat.effect('SMART_CHECKPOINT_CLEAR', { expectedAttemptId: first.attemptId }))
         .ok,
@@ -669,6 +699,14 @@ async function main() {
       originalJournal.data,
     );
     console.log('SMART_JOURNAL_BENCHMARK ' + JSON.stringify(benchmark));
+    assert.deepEqual(await batchGet('tasks'), batchTask);
+    assert.deepEqual(await batchGet('summaries'), batchSummary);
+    await batch([
+      entry('tasks', { expected: batchTask, remove: true }),
+      entry('summaries', { expected: batchSummary, value: { ...batchSummary, step: 2 } }),
+    ]);
+    assert.equal(await batchGet('tasks'), undefined);
+    assert.deepEqual(await batchGet('summaries'), { ...batchSummary, step: 2 });
     const after = await send(page, { action: 'inspect-data' });
     assert.ok(!JSON.stringify(after).includes(saved.settings.message));
     assert.ok(!JSON.stringify(after).includes(updated.settings.message));
@@ -694,6 +732,7 @@ async function main() {
     console.log(
       'SMART_JOURNAL_BROWSER migration=true scoped=true restart=true staleCheckpoint=blocked takeOnce=true keyLoss=blocked',
     );
+    console.log('VAULT_BATCH_BROWSER cas=true restart=true consent=blocked mixedCommit=true');
     console.log('VAULT_BROWSER restart=true concurrency=true keyLoss=blocked plaintext=false');
   } finally {
     if (browser) await browser.close();
