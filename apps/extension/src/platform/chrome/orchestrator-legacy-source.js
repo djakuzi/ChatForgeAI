@@ -223,8 +223,12 @@ function createOrchestratorLegacySource({
         const meta = tx.objectStore(metadata);
         const store = tx.objectStore(kind);
         const receipt = meta.get('pageCleanup');
-        receipt.onsuccess = () => {
+        const legacyReceipt = meta.get('cleanup');
+        const done = meta.get('pageCleanupDone');
+        done.onsuccess = () => {
           try {
+            if (legacyReceipt.result !== undefined || done.result !== undefined)
+              throw Error('Orchestrator cleanup protocol conflict');
             const previous = receipt.result === undefined ? 0 : receipt.result;
             if (previous !== generation - 1 && previous !== generation)
               throw Error('Orchestrator cleanup receipt conflict');
@@ -415,7 +419,18 @@ function createOrchestratorLegacySource({
             }
           };
         }
-        scan(0);
+        const meta = tx.objectStore(metadata);
+        const pagedReceipt = meta.get('pageCleanup');
+        const pagedDone = meta.get('pageCleanupDone');
+        pagedDone.onsuccess = () => {
+          try {
+            if (pagedReceipt.result !== undefined || pagedDone.result !== undefined)
+              throw Error('Orchestrator cleanup protocol conflict');
+            scan(0);
+          } catch (error) {
+            fail(error);
+          }
+        };
       });
     },
   });
