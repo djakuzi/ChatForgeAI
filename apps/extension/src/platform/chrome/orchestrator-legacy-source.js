@@ -251,7 +251,11 @@ function createOrchestratorLegacySource({
                   return;
                 }
                 const expected = hashes[index];
-                if (!cursor || cursor.primaryKey !== expected.id || cursor.value?.id !== expected.id)
+                if (
+                  !cursor ||
+                  cursor.primaryKey !== expected.id ||
+                  cursor.value?.id !== expected.id
+                )
                   throw Error('Legacy Orchestrator cleanup source mismatch');
                 const row = cursor.value;
                 whileActive(
@@ -312,11 +316,17 @@ function createOrchestratorLegacySource({
 
         function scan(index) {
           if (index === stores.length) {
-            whileActive(tx.objectStore(stores[0]), beforeClear, () => {
-              for (const kind of stores) tx.objectStore(kind).clear();
-              tx.objectStore(metadata).put(true, 'cleanup');
-              finish(true);
-            }, fail, () => failed);
+            whileActive(
+              tx.objectStore(stores[0]),
+              beforeClear,
+              () => {
+                for (const kind of stores) tx.objectStore(kind).clear();
+                tx.objectStore(metadata).put(true, 'cleanup');
+                finish(true);
+              },
+              fail,
+              () => failed,
+            );
             return;
           }
           const kind = stores[index];
