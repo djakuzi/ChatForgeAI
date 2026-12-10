@@ -91,8 +91,15 @@ test('Smart Task durable journal survives worker restart and forbids replay of a
     listeners = [];
     const chrome = {
       storage: { local: storage(local), session: storage(session) },
-      runtime: { onMessage: { addListener: (fn) => listeners.push(fn) } },
-      tabs: { onRemoved: { addListener() {} } },
+      runtime: {
+        id: 'test',
+        getURL: (file) => 'chrome-extension://test/' + file,
+        onMessage: { addListener: (fn) => listeners.push(fn) },
+      },
+      tabs: {
+        onRemoved: { addListener() {} },
+        get: async (id) => ({ id, active: id === 1, url: 'https://chatgpt.com/c/abc' }),
+      },
     };
     const source = [
       'src/core/settings/settings.js',
@@ -194,6 +201,18 @@ test('Smart Task durable journal survives worker restart and forbids replay of a
   assert.equal((await call('SMART_ATTEMPT_CONFIRM', { ...third, checkpoint })).ok, true);
   assert.equal(journal()['chat:abc'].checkpoint.iterations, 3);
   assert.equal(journal()['chat:abc'].checkpoint.response, undefined);
+  assert.equal(local.smartAttempts, undefined);
+  const popup = { id: 'test', url: 'chrome-extension://test/popup.html', frameId: 0 };
+  const view = (extra = {}) =>
+    call('SMART_JOURNAL_VIEW', { tabId: 1, route: '/c/abc', privacyRevision: 1, ...extra }, popup);
+  const summary = await view();
+  assert.equal(summary.ok, true);
+  assert.equal(summary.record.attemptId, third.attemptId);
+  assert.equal(summary.record.checkpoint.valid, true);
+  assert.equal(summary.record.checkpoint.settings, undefined);
+  assert.equal((await view({ route: '/c/other' })).ok, false);
+  assert.equal((await view({ tabId: 2 })).ok, false);
+  assert.equal((await view({ privacyRevision: 0 })).ok, false);
   // Simulate browser restart (volatile leases gone, local journal retained).
   delete session.locks;
   boot();
@@ -225,6 +244,38 @@ test('Smart Task durable journal survives worker restart and forbids replay of a
     true,
   );
   assert.equal(journal()['chat:abc'].checkpoint, undefined);
+
+  const fifth = { attemptId: 'attempt-5', turnKey: 'turn-5' };
+  assert.equal((await call('SMART_ATTEMPT_RESERVE', fifth)).ok, true);
+  assert.equal(
+    (
+      await call('SMART_ATTEMPT_CONFIRM', {
+        ...fifth,
+        checkpoint: { ...checkpoint, turnKey: 'turn-6', iterations: 4 },
+      })
+    ).ok,
+    true,
+  );
+  revision = null;
+  assert.equal((await view()).ok, false);
+  assert.equal(
+    (await call('SMART_CHECKPOINT_CLEAR', { expectedAttemptId: fifth.attemptId })).ok,
+    false,
+  );
+  assert.equal(journal()['chat:abc'].checkpoint.turnKey, 'turn-6');
+  revision = 2;
+  assert.equal((await call('LOCK_RELEASE')).ok, true);
+  assert.equal((await call('LOCK_ACQUIRE')).ok, true);
+  assert.equal((await view({ privacyRevision: 2 })).record.checkpoint, null);
+  assert.equal(
+    (
+      await call('SMART_CHECKPOINT_TAKE', {
+        expectedAttemptId: fifth.attemptId,
+        turnKey: 'turn-6',
+      })
+    ).ok,
+    false,
+  );
 });
 
 test('privacy stop requires owner acknowledgement, lease release and idle Orchestrator', async () => {

@@ -51,7 +51,8 @@ function createManagerStorage({ admission, lifecycle, legacy, vault, lockApi }) 
     if (old[marker] === undefined) {
       if (old[signal] !== undefined) throw Error('Manager migration marker missing');
       await storage.initialize({
-        allowCreate: old.settingsVaultState === undefined && old.smartJournalVaultState === undefined,
+        allowCreate:
+          old.settingsVaultState === undefined && old.smartJournalVaultState === undefined,
       });
       const stage = { version: 1, revision: 0, data: normalize(old) };
       const existing = await storage.get('manager', 'persistent');

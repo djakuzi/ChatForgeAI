@@ -242,7 +242,9 @@ function render(status) {
     !review &&
     latest.canRestoreTurn &&
     record?.state === 'confirmed' &&
-    (privacyPage.revision() === 0 ? validSmartCheckpoint(checkpoint) : checkpoint?.valid === true) &&
+    (privacyPage.revision() === 0
+      ? validSmartCheckpoint(checkpoint)
+      : checkpoint?.valid === true) &&
     checkpoint.route === currentRoute &&
     checkpoint.turnKey === latest.currentTurnKey &&
     (checkpoint.deadlineAt === null || checkpoint.deadlineAt > Date.now()),

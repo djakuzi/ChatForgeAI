@@ -71,7 +71,8 @@ async function smartAttempt(message, sender) {
   const stored = protectedMode ? snapshot.data : snapshot.smartAttempts || {};
   const save = async () => {
     if (!(await allowed())) throw Error('Journal access not authorized');
-    if (protectedMode) await globalThis.smartJournalStorage.set(revision, snapshot.revision, stored);
+    if (protectedMode)
+      await globalThis.smartJournalStorage.set(revision, snapshot.revision, stored);
     else await chrome.storage.local.set({ smartAttempts: stored });
   };
   const record = Object.hasOwn(stored, key) ? stored[key] : null;
@@ -227,8 +228,7 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
       !privacyRuntimeStopping && globalThis.privacyAdmission.authorize(revision);
     if (!Number.isSafeInteger(revision) || revision <= 0 || !(await allowed()))
       return { ok: false };
-    if (!Number.isInteger(message.tabId) || typeof message.route !== 'string')
-      return { ok: false };
+    if (!Number.isInteger(message.tabId) || typeof message.route !== 'string') return { ok: false };
     const tab = await chrome.tabs.get(message.tabId);
     const route = chatRoute(tab.url);
     if (!tab.active || route !== message.route) return { ok: false };
