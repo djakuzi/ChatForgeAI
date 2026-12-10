@@ -380,7 +380,11 @@ function orchestratorBusinessApi({
         initial.config.githubRepo;
       if (checkBaseline) await checkExternal();
       const baseline = checkBaseline
-        ? await orchestratorVerifyBaseline(initial.config.githubRepo, candidate.releasePlan, request)
+        ? await orchestratorVerifyBaseline(
+            initial.config.githubRepo,
+            candidate.releasePlan,
+            request,
+          )
         : null;
       const checkPreflight =
         candidate.state === 'running' &&
@@ -388,7 +392,9 @@ function orchestratorBusinessApi({
         orchestratorNode(candidate).kind === 'release' &&
         candidate.config.githubWorkflows?.length;
       if (checkPreflight) await checkExternal();
-      const preflight = checkPreflight ? await orchestratorVerifyPreflight(candidate, request) : null;
+      const preflight = checkPreflight
+        ? await orchestratorVerifyPreflight(candidate, request)
+        : null;
       return write(async (tx) => {
         const current = await getTask(tx, id);
         checkClaim(current);
