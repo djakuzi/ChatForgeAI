@@ -283,6 +283,11 @@ async function main() {
           message.kind, message.after, message.limit, message.byteTarget
         );
         case 'orchestrator-limited-source': return snapshot(message.revision, 16);
+        case 'orchestrator-finish-paged-cleanup': return source(message.revision).finishPagedCleanup(
+          message.generation, async () => {
+            if (!(await lifecycle.authorize(message.revision))) throw Error('not authorized');
+          }
+        );
         case 'orchestrator-clear-page': {
           const hashRow = async row => {
             const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(row)));
@@ -1118,7 +1123,7 @@ async function main() {
     const rows = [{ id: 'a' }, { id: 'b' }, { id: 'c' }];
     await send(page, {
       action: 'orchestrator-seed',
-      data: { projects: rows, tasks: [], summaries: [] },
+      data: { projects: rows, tasks: [], summaries: [{ id: 's' }] },
     });
     const clearPage = (generation, records, next, extra = {}) =>
       send(page, {
@@ -1148,8 +1153,21 @@ async function main() {
     assert.deepEqual((await remaining()).projects, []);
     await assert.rejects(clearPage(1, rows.slice(0, 2), 'b'), /receipt conflict/);
     assert.equal(await clearPage(3, [], null, { kind: 'tasks' }), 3);
+    const finishCleanup = (generation) =>
+      send(page, { action: 'orchestrator-finish-paged-cleanup', revision: 1, generation });
+    await assert.rejects(finishCleanup(3), /final cleanup receipt mismatch/);
+    assert.equal(await clearPage(4, [{ id: 's' }], null, { kind: 'summaries' }), 4);
+    await assert.rejects(finishCleanup(3), /final cleanup receipt mismatch/);
+    assert.equal(await finishCleanup(4), 4);
+    await browser.close();
+    browser = undefined;
+    page = await launch('paged-cleanup-profile');
+    assert.equal(await finishCleanup(4), 4);
+    assert.deepEqual(await remaining(), { projects: [], tasks: [], summaries: [] });
     await decide(page, 'revoked', 1);
-    await assert.rejects(clearPage(4, [], null, { kind: 'summaries' }), /not authorized/);
+    await assert.rejects(clearPage(5, [], null, { kind: 'summaries' }), /not authorized/);
+    await assert.rejects(finishCleanup(4), /not authorized/);
+    console.log('ORCHESTRATOR_FINAL_PAGED_RECEIPT empty=true generation=true restart=true consent=true');
     console.log('ORCHESTRATOR_PAGED_CLEANUP rollback=true replay=true sequence=true consent=true');
   } finally {
     if (browser) await browser.close();
