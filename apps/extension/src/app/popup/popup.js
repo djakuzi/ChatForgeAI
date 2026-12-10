@@ -24,6 +24,10 @@ let tabId,
   settings = { ...DEFAULTS };
 const $ = (s) => document.querySelector(s);
 const view = createPopupView();
+const privacyPage = createPrivacyPage(() => {
+  initialized = false;
+  requestVersion++;
+});
 function currentProfile() {
   const profile = profileKey?.startsWith('tab:') ? tempProfiles[profileKey] : profiles[profileKey];
   return profileKey?.startsWith('tab:') && profile?.route !== currentRoute ? null : profile;
@@ -199,6 +203,7 @@ function openEditor() {
   $('#quick-mode').focus();
 }
 function render(status) {
+  if (!privacyPage.active()) return;
   if (!status) throw Error('Нет ответа контроллера');
   const same = latest?.instanceId === status.instanceId;
   latest = {
@@ -269,6 +274,7 @@ function fail(message) {
 }
 async function send(type, extra = {}) {
   if (!tabId) return;
+  if (!(await privacyPage.check())) throw Error('Обработка данных недоступна.');
   return chrome.tabs.sendMessage(tabId, { type, ...extra });
 }
 async function update() {
@@ -309,17 +315,20 @@ async function command(type, extra = {}) {
   }
 }
 async function init() {
+  if (!(await privacyPage.check())) return;
   const stored = await chrome.storage.local.get([
     'settings',
     'chatProfiles',
     'smartAttempts',
     'savedProfiles',
   ]);
+  if (!(await privacyPage.check())) return;
   globalSettings = stored.settings || {};
   profiles = stored.chatProfiles || {};
   presets = stored.savedProfiles || {};
   smartAttempts = stored.smartAttempts || {};
   tempProfiles = (await chrome.storage.session.get('manager')).manager?.tempProfiles || {};
+  if (!privacyPage.active()) return;
   settings = { ...DEFAULTS, ...globalSettings };
   applyTheme(settings.theme);
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
@@ -332,12 +341,13 @@ async function init() {
   profileKey = sessionKey(currentRoute, tabId);
   settings = resolveSettings();
   try {
+    if (!(await privacyPage.check())) return;
     await chrome.scripting.executeScript({
       target: { tabId },
       files: ['settings.js', 'content.js'],
     });
     render(await send('STATUS', { logLimit: 40 }));
-    initialized = true;
+    initialized = privacyPage.active();
   } catch {
     fail('Не удалось подключиться к странице. Обновите её и откройте расширение снова.');
   }
@@ -365,6 +375,7 @@ $('#review-confirm').addEventListener('click', async () => {
       expectedAttemptId: reviewAttemptId,
     });
     if (!result?.ok) throw Error(result?.reason || 'Не удалось проверить отправку.');
+    if (!(await privacyPage.check())) return;
     smartAttempts = (await chrome.storage.local.get('smartAttempts')).smartAttempts || {};
     const status = await send('STATUS', { logLimit: 40 });
     $('#review-ack').checked = false;
@@ -393,6 +404,7 @@ $('#clear').addEventListener('click', () => command('CLEAR_LOG'));
 $('#log-filter').addEventListener('change', (event) => view.setFilter(event.target.value));
 $('#copy-log').addEventListener('click', async () => {
   try {
+    if (!(await privacyPage.check())) return;
     await navigator.clipboard.writeText(view.copyText());
     $('#log-notice').textContent = 'Скопировано.';
   } catch {
@@ -514,8 +526,10 @@ async function profileRequest(action, extra) {
   $('#quick-settings').inert = true;
   $('#quick-error').textContent = 'Сохранение…';
   try {
+    if (!(await privacyPage.check())) return false;
     const result = await chrome.runtime.sendMessage({ type: 'MANAGER', action, ...extra });
     if (!result?.ok) throw Error(result?.error || 'Не удалось сохранить параметры.');
+    if (!(await privacyPage.check())) return false;
     const stored = await chrome.storage.local.get(['chatProfiles', 'savedProfiles']);
     profiles = stored.chatProfiles || {};
     presets = stored.savedProfiles || {};
@@ -691,6 +705,7 @@ $('#quick-settings').addEventListener('submit', async (event) => {
   $('#edit-settings').focus();
 });
 chrome.storage.onChanged.addListener((changes, area) => {
+  if (!privacyPage.active()) return;
   if (area === 'session' && changes.manager) {
     const next = changes.manager.newValue?.tempProfiles || {};
     const changed =

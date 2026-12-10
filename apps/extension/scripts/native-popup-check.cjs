@@ -148,6 +148,37 @@ async function main() {
     assert.equal(persisted.recovered, 'running');
     assert.equal(persisted.history, 1);
     console.log('ORCHESTRATOR_RESTART ' + JSON.stringify(persisted));
+    const existing = await browser.newPage();
+    await existing.goto(origin + '/options.html');
+    await existing.waitForFunction(
+      () => document.documentElement.dataset.privacyAccess === 'allowed',
+    );
+    const workerAfterRestart = await restartedWorker.worker();
+    await workerAfterRestart.evaluate(() =>
+      chrome.storage.local.set({
+        privacyStopPending: { version: '0.1', decision: 'revoked', expectedRevision: 0 },
+      }),
+    );
+    for (const current of [page, existing]) {
+      await current.waitForFunction(
+        () => document.documentElement.dataset.privacyAccess === 'blocked',
+      );
+      assert.equal(await current.$eval('main', (node) => node.getClientRects().length), 0);
+    }
+    await existing.close();
+    for (const view of ['popup', 'options', 'dashboard', 'orchestrator']) {
+      const blocked = await browser.newPage();
+      await blocked.goto(origin + '/' + view + '.html');
+      await blocked.waitForSelector('.privacy-block', { visible: true });
+      assert.equal(await blocked.$eval('main', (node) => node.getClientRects().length), 0);
+      assert.equal(
+        await blocked.$eval('.privacy-block a', (node) => node.textContent),
+        'Конфиденциальность',
+      );
+      await blocked.screenshot({ path: path.join(output, 'privacy-blocked-' + view + '.png') });
+      await blocked.close();
+    }
+    console.log('PRIVACY_PAGES initialDenied=4 existingHalted=2');
     await page.close();
     await browser.close();
     browser = null;

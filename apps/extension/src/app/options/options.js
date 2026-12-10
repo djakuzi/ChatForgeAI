@@ -1,6 +1,7 @@
 'use strict';
 const form = document.querySelector('#settings');
 const notice = document.querySelector('#notice');
+const privacyPage = createPrivacyPage();
 const messages = {
   smartGuidance: 'Не более 4000 символов.',
   smartWaitInitial: 'Укажите целое число от 5 до 600 секунд.',
@@ -92,7 +93,9 @@ function clearErrors() {
 }
 async function load() {
   try {
-    fill({ ...DEFAULTS, ...(await chrome.storage.local.get('settings')).settings });
+    if (!(await privacyPage.check())) return;
+    const stored = await chrome.storage.local.get('settings');
+    if (privacyPage.active()) fill({ ...DEFAULTS, ...stored.settings });
   } catch {
     showUiNotice(
       notice,
@@ -117,6 +120,7 @@ form.addEventListener('change', (event) => {
 });
 form.addEventListener('submit', async (event) => {
   event.preventDefault();
+  if (!(await privacyPage.check())) return;
   clearErrors();
   showUiNotice(notice, '', 'info', 'Настройки', 'inline');
   const settings = read();
@@ -160,7 +164,9 @@ form.addEventListener('submit', async (event) => {
     return;
   }
   try {
+    if (!(await privacyPage.check())) return;
     await chrome.storage.local.set({ settings });
+    if (!privacyPage.active()) return;
     showUiNotice(
       notice,
       'Сохранено. Тема обновлена; параметры автоматизации применятся при следующем запуске.',

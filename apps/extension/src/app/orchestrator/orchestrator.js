@@ -36,6 +36,11 @@
   let autoPort = null;
   let abortAutoResponse = null;
   const autoLock = 'auto-continue-orchestrator-run';
+  const privacyPage = createPrivacyPage(() => {
+    privacyHalted = true;
+    autoStop = true;
+    abortAutoResponse?.();
+  });
 
   function element(tag, text, className) {
     const node = document.createElement(tag);
@@ -77,6 +82,7 @@
     $('main').setAttribute('aria-busy', 'true');
     notice();
     try {
+      if (!(await privacyPage.check())) return;
       await action();
     } catch (error) {
       notice('Ошибка: ' + error.message, 'error');
@@ -432,14 +438,18 @@
   }
 
   async function selectTask(id) {
+    if (!(await privacyPage.check())) return;
     const previous = selectedTask;
     selectedTask = id ? await store.task(id) : null;
+    if (!privacyPage.active()) return;
     renderTaskList();
     renderTask(previous);
   }
 
   async function refresh() {
+    if (!(await privacyPage.check())) return;
     projects = await store.projects();
+    if (!privacyPage.active()) return;
     if (!project()) selectedProjectId = projects[0]?.id || '';
     const select = $('#project-select');
     select.replaceChildren();
@@ -447,7 +457,9 @@
     for (const item of projects) select.append(selectOption(item.id, item.name));
     select.value = selectedProjectId;
     select.disabled = !projects.length;
+    if (!(await privacyPage.check())) return;
     summaries = selectedProjectId ? await store.tasks(selectedProjectId) : [];
+    if (!privacyPage.active()) return;
     const current =
       summaries.find((item) => item.id === selectedTask?.id) ||
       summaries.find((item) => item.state !== 'queued' && !orchestratorTerminal(item.state)) ||
@@ -595,6 +607,7 @@
     renderTaskList();
   });
   async function currentRunningTask() {
+    if (!(await privacyPage.check())) throw Error('Обработка данных недоступна.');
     const current = await store.task(selectedTask.id);
     if (current.step !== selectedTask.step || current.state !== 'running') {
       await refresh();
@@ -613,6 +626,7 @@
   }
 
   async function autoChatTab(task) {
+    if (!(await privacyPage.check())) throw Error('Обработка данных недоступна.');
     ensureAutoRunning();
     let tab = orchestratorFindTab(task, await chrome.tabs.query({ url: 'https://chatgpt.com/*' }));
     if (!tab) tab = await chrome.tabs.create({ url: orchestratorNode(task).chatUrl });
@@ -687,12 +701,14 @@
     renderTask(selectedTask);
     try {
       while (!autoStop && !privacyHalted) {
+        if (!(await privacyPage.check())) break;
         const task = await store.task(id);
         if (task.state !== 'running') break;
         if (orchestratorNeedsPreflight(task)) await store.checkPreflight(id, task.step);
         const current = await store.task(id);
         const tabId = await autoChatTab(current);
         ensureAutoRunning();
+        if (!(await privacyPage.check())) break;
         const token = crypto.randomUUID();
         const claimed = await store.claimAutoTurn(id, current.step, token);
         raw = '';
@@ -700,6 +716,7 @@
           ensureAutoRunning();
           notice(orchestratorNode(claimed).name + ': ожидание ответа, шаг ' + claimed.step);
           raw = await autoResponse(tabId, claimed);
+          if (!(await privacyPage.check())) break;
           ensureAutoRunning();
           const next = await store.accept(id, raw, token);
           raw = '';
@@ -983,15 +1000,22 @@
       abortAutoResponse?.();
       notice('Обработка данных остановлена. Проверьте уже отправленный запрос.', 'warning');
     }
-    if (area === 'local' && changes.settings && !privacyHalted)
+    if (area === 'local' && changes.settings && privacyPage.active())
       applyTheme(changes.settings.newValue?.theme);
   });
 
   async function init() {
-    applyTheme((await chrome.storage.local.get('settings')).settings?.theme);
+    if (!(await privacyPage.check())) return;
+    const stored = await chrome.storage.local.get('settings');
+    if (!(await privacyPage.check())) return;
+    applyTheme(stored.settings?.theme);
     store = await openOrchestratorStore();
+    if (!privacyPage.active()) {
+      store.close();
+      return;
+    }
     await refresh();
-    $('#new-project').disabled = false;
+    if (privacyPage.active()) $('#new-project').disabled = false;
   }
   init().catch((error) => notice('Не удалось открыть хранилище: ' + error.message, 'error'));
 })();

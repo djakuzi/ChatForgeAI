@@ -82,6 +82,7 @@ export default [
         createPrivacyLifecycle: 'readonly',
         createPrivacyAdmission: 'readonly',
         createPrivacyClient: 'readonly',
+        createPrivacyPage: 'readonly',
         registerPrivacyAdmissionMessages: 'readonly',
         registerPrivacyConsentMessages: 'readonly',
         orchestratorTerminal: 'readonly',

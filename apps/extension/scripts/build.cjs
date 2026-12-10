@@ -60,7 +60,17 @@ write(
 );
 for (const view of ['popup', 'options', 'dashboard', 'orchestrator', 'privacy']) {
   write(`${view}.html`, read(`src/app/${view}/${view}.html`).replace('shared.js', 'settings.js'));
-  write(`${view}.js`, read(`src/app/${view}/${view}.js`));
+  const source = read(`src/app/${view}/${view}.js`);
+  write(
+    `${view}.js`,
+    view === 'privacy'
+      ? source
+      : [
+          read('src/platform/chrome/privacy-client.js'),
+          read('src/app/privacy/page-gate.js'),
+          source,
+        ].join('\n'),
+  );
 }
 write('privacy.css', read('src/app/privacy/privacy.css'));
 write('session-model.js', read('src/core/sessions/model.js'));
