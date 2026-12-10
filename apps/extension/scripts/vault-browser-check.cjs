@@ -283,6 +283,20 @@ async function main() {
           message.kind, message.after, message.limit, message.byteTarget
         );
         case 'orchestrator-limited-source': return snapshot(message.revision, 16);
+        case 'orchestrator-clear-page': {
+          const hashRow = async row => {
+            const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(row)));
+            return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
+          };
+          const hashes = [];
+          for (const row of message.rows) hashes.push({ id: row.id, hash: await hashRow(row) });
+          if (message.corrupt) hashes.at(-1).hash = '0'.repeat(64);
+          return source(message.revision).clearPage({
+            generation: message.generation, kind: message.kind, hashes, next: message.next,
+          }, async () => {
+            if (!(await lifecycle.authorize(message.revision))) throw Error('not authorized');
+          }, hashRow);
+        }
         case 'orchestrator-clear-hashed': {
           const hashRow = async row => {
             const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(row)));
@@ -1096,6 +1110,47 @@ async function main() {
       'ORCHESTRATOR_WORKER_TERMINATION ' +
         JSON.stringify({ replaced: true, resumeMs: recovered.elapsedMs, writes: recovered.writes }),
     );
+
+    await browser.close();
+    browser = undefined;
+    page = await launch('paged-cleanup-profile');
+    await decide(page, 'accepted', 0);
+    const rows = [{ id: 'a' }, { id: 'b' }, { id: 'c' }];
+    await send(page, {
+      action: 'orchestrator-seed',
+      data: { projects: rows, tasks: [], summaries: [] },
+    });
+    const clearPage = (generation, records, next, extra = {}) =>
+      send(page, {
+        action: 'orchestrator-clear-page',
+        revision: 1,
+        kind: 'projects',
+        generation,
+        rows: records,
+        next,
+        ...extra,
+      });
+    const remaining = () => send(page, { action: 'orchestrator-source', revision: 1 });
+    await assert.rejects(clearPage(2, rows, null), /receipt conflict/);
+    await assert.rejects(clearPage(1, rows.slice(0, 2), 'b', { corrupt: true }), /source mismatch/);
+    assert.deepEqual((await remaining()).projects, rows);
+    await assert.rejects(clearPage(1, rows.slice(0, 2), null), /source mismatch/);
+    assert.deepEqual((await remaining()).projects, rows);
+    assert.equal(await clearPage(1, rows.slice(0, 2), 'b'), 1);
+    assert.deepEqual((await remaining()).projects, [rows[2]]);
+    await browser.close();
+    browser = undefined;
+    page = await launch('paged-cleanup-profile');
+    assert.equal(await clearPage(1, rows.slice(0, 2), 'b'), 1);
+    assert.deepEqual((await remaining()).projects, [rows[2]]);
+    await assert.rejects(clearPage(3, [rows[2]], null), /receipt conflict/);
+    assert.equal(await clearPage(2, [rows[2]], null), 2);
+    assert.deepEqual((await remaining()).projects, []);
+    await assert.rejects(clearPage(1, rows.slice(0, 2), 'b'), /receipt conflict/);
+    assert.equal(await clearPage(3, [], null, { kind: 'tasks' }), 3);
+    await decide(page, 'revoked', 1);
+    await assert.rejects(clearPage(4, [], null, { kind: 'summaries' }), /not authorized/);
+    console.log('ORCHESTRATOR_PAGED_CLEANUP rollback=true replay=true sequence=true consent=true');
   } finally {
     if (browser) await browser.close();
     fs.rmSync(temp, { recursive: true, force: true });

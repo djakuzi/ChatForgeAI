@@ -93,43 +93,42 @@ function createOrchestratorLegacySource({
     }
   }
 
-    function whileActive(store, action, resume, fail, stopped) {
-      let settled = false;
-      let value;
-      let error;
-      Promise.resolve()
-        .then(action)
-        .then(
-          (result) => {
-            value = result;
-            settled = true;
-          },
-          (reason) => {
-            error = reason || Error('Legacy hash verification failed');
-            settled = true;
-          },
-        );
-      function pump() {
-        if (stopped()) return;
-        try {
-          const request = store.getKey('__migration_keepalive__');
-          request.onsuccess = () => {
-            if (stopped()) return;
-            try {
-              if (!settled) pump();
-              else if (error) fail(error);
-              else resume(value);
-            } catch (failure) {
-              fail(failure);
-            }
-          };
-        } catch (failure) {
-          fail(failure);
-        }
+  function whileActive(store, action, resume, fail, stopped) {
+    let settled = false;
+    let value;
+    let error;
+    Promise.resolve()
+      .then(action)
+      .then(
+        (result) => {
+          value = result;
+          settled = true;
+        },
+        (reason) => {
+          error = reason || Error('Legacy hash verification failed');
+          settled = true;
+        },
+      );
+    function pump() {
+      if (stopped()) return;
+      try {
+        const request = store.getKey('__migration_keepalive__');
+        request.onsuccess = () => {
+          if (stopped()) return;
+          try {
+            if (!settled) pump();
+            else if (error) fail(error);
+            else resume(value);
+          } catch (failure) {
+            fail(failure);
+          }
+        };
+      } catch (failure) {
+        fail(failure);
       }
-      pump();
     }
-
+    pump();
+  }
 
   return Object.freeze({
     cleanupReceipt() {
@@ -237,10 +236,7 @@ function createOrchestratorLegacySource({
               try {
                 const cursor = request.result;
                 if (replay || index === hashes.length) {
-                  if (
-                    cursor &&
-                    (next === null || (replay && cursor.primaryKey <= next))
-                  )
+                  if (cursor && (next === null || (replay && cursor.primaryKey <= next)))
                     throw Error('Legacy Orchestrator cleanup source mismatch');
                   whileActive(
                     store,
@@ -313,7 +309,6 @@ function createOrchestratorLegacySource({
           failed = true;
           abort(error);
         }
-
 
         function scan(index) {
           if (index === stores.length) {
