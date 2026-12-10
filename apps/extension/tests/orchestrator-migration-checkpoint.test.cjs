@@ -256,3 +256,25 @@ test('verification rejects a copied archive with missing summaries', async () =>
   await assert.rejects(api.verifyNext(1, progress), /verification incomplete/);
   assert.deepEqual(clone(await api.loadVerification(1)), clone(progress));
 });
+
+test('verification rejects null checkpoints and mismatched task summaries', async () => {
+  const f = fixture();
+  const api = f.api();
+  let state = await api.begin(1);
+  for (const item of [
+    page('projects', null, [{ id: 'p' }]),
+    page('tasks', null, [{ id: 't', projectId: 'p', prompt: 'task' }]),
+    page('summaries', null, [{ id: 't', projectId: 'p', title: 'wrong' }]),
+  ]) {
+    f.pages.set(JSON.stringify([item.kind, item.after]), { rows: item.rows, next: item.next });
+    state = await api.append(1, state, item);
+  }
+  f.disk.set(ns + ':verification', null);
+  await assert.rejects(api.loadVerification(1), /Invalid/);
+  f.disk.delete(ns + ':verification');
+  let progress = await api.loadVerification(1);
+  progress = await api.verifyNext(1, progress);
+  progress = await api.verifyNext(1, progress);
+  await assert.rejects(api.verifyNext(1, progress), /summary mismatch/);
+  assert.deepEqual(clone(await api.loadVerification(1)), clone(progress));
+});

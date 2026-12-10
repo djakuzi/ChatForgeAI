@@ -40,7 +40,9 @@ function createOrchestratorMigrationCheckpoint({ admission, lifecycle, vault, lo
           count <= limits[index] &&
           (index <= value.phase || count === 0),
       ) ||
+      value.generation < value.phase + (value.after === null ? 0 : 1) ||
       value.generation > value.counts.reduce((sum, count) => sum + count, 0) + value.phase ||
+      (value.after === null && value.phase < 3 && value.counts[value.phase] !== 0) ||
       (value.after !== null && value.counts[value.phase] === 0) ||
       (value.generation === 0 && !same(value, initial()))
     )
@@ -119,12 +121,12 @@ function createOrchestratorMigrationCheckpoint({ admission, lifecycle, vault, lo
     const copy = validate(await storage.get(namespace, 'checkpoint'));
     if (copy.phase !== 3) throw Error('Orchestrator migration copy incomplete');
     const saved = await storage.get(namespace, 'verification');
-    const value = saved ?? {
-      version: 3,
-      copyGeneration: copy.generation,
-      position: initial(),
-      projects: [],
-    };
+    const value =
+      saved === undefined
+        ? { version: 3, copyGeneration: copy.generation, position: initial(), projects: [] }
+        : saved;
+    if (!value || typeof value !== 'object')
+      throw Error('Invalid Orchestrator verification checkpoint');
     const position = validate(value.position);
     if (
       value.version !== 3 ||
@@ -146,7 +148,8 @@ function createOrchestratorMigrationCheckpoint({ admission, lifecycle, vault, lo
           row.summaries > row.tasks,
       ) ||
       value.projects.reduce((sum, row) => sum + row.tasks, 0) !== position.counts[1] ||
-      value.projects.reduce((sum, row) => sum + row.summaries, 0) !== position.counts[2]
+      value.projects.reduce((sum, row) => sum + row.summaries, 0) !== position.counts[2] ||
+      (position.phase === 3 && value.projects.some((row) => row.tasks !== row.summaries))
     )
       throw Error('Invalid Orchestrator verification checkpoint');
     return { copy, saved, value };
