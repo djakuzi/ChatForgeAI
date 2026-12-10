@@ -185,6 +185,7 @@ test('verification resumes from the committed page and checks all relationships'
   const api = f.api();
   let progress = await api.loadVerification(1);
   progress = await api.verifyNext(1, progress);
+  assert.equal(progress.position.after, 'p');
   const restarted = f.api();
   progress = await restarted.loadVerification(1);
   assert.equal(progress.position.after, 'p');
