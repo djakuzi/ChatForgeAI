@@ -43,10 +43,20 @@ function createOrchestratorMigration({ admission, lifecycle, legacy, source, vau
     return data;
   }
 
+  const encoder = new TextEncoder();
+  async function hash(value) {
+    const bytes = encoder.encode(JSON.stringify(value));
+    const digest = await crypto.subtle.digest('SHA-256', bytes);
+    return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
+  }
+
   async function digest(data) {
-    const bytes = new TextEncoder().encode(JSON.stringify(data));
-    const hash = await crypto.subtle.digest('SHA-256', bytes);
-    return Array.from(new Uint8Array(hash), (byte) => byte.toString(16).padStart(2, '0')).join('');
+    const hashes = {};
+    for (const kind of ['projects', 'tasks', 'summaries']) {
+      hashes[kind] = [];
+      for (const row of data[kind]) hashes[kind].push(await hash(row));
+    }
+    return hash(hashes);
   }
 
   function records(data) {
@@ -72,7 +82,7 @@ function createOrchestratorMigration({ admission, lifecycle, legacy, source, vau
         'managerVaultState',
         'smartJournalVaultState',
       ]);
-      let state = flags[marker];
+      const state = flags[marker];
       if (![undefined, 'copying', 'committing', 'ready'].includes(state))
         throw Error('Invalid Orchestrator migration marker');
       const storage = vault(() => lifecycle.authorize(revision));
@@ -95,7 +105,7 @@ function createOrchestratorMigration({ admission, lifecycle, legacy, source, vau
       if (state === undefined || state === 'copying') {
         const data = normalize(await source.snapshot());
         const expected = {
-          version: 1,
+          version: 2,
           digest: await digest(data),
           projectIds: data.projects.map((project) => project.id),
         };
@@ -129,7 +139,7 @@ function createOrchestratorMigration({ admission, lifecycle, legacy, source, vau
         else if (!same(previous, root)) throw Error('Protected Orchestrator root conflict');
       }
       if (
-        manifest?.version !== 1 ||
+        manifest?.version !== 2 ||
         typeof manifest.digest !== 'string' ||
         !Array.isArray(manifest.projectIds)
       )
@@ -137,19 +147,31 @@ function createOrchestratorMigration({ admission, lifecycle, legacy, source, vau
       const root = await storage.get(ns, rootId);
       if (!same(root, { version: 1, generation: 0, projectIds: manifest.projectIds }))
         throw Error('Protected Orchestrator migration root mismatch');
-      const recovered = { projects: [], tasks: [], summaries: [] };
+      const hashes = { projects: [], tasks: [], summaries: [] };
+      const taskIds = new Set();
       for (const id of manifest.projectIds) {
         await check();
-        recovered.projects.push(await storage.get('orchestrator-project', id));
+        const project = await storage.get('orchestrator-project', id);
+        if (project?.id !== id) throw Error('Protected Orchestrator project missing');
+        hashes.projects.push(await hash(project));
         const rows = await storage.get('orchestrator-summaries', id);
-        if (!Array.isArray(rows)) throw Error('Protected Orchestrator summaries missing');
+        if (!Array.isArray(rows) || rows.length > 1000)
+          throw Error('Protected Orchestrator summaries missing or invalid');
         for (const row of rows) {
-          recovered.summaries.push(row);
-          recovered.tasks.push(await storage.get('orchestrator-task', row.id));
+          await check();
+          if (!validId(row?.id) || row.projectId !== id || taskIds.has(row.id))
+            throw Error('Invalid protected Orchestrator summary');
+          taskIds.add(row.id);
+          const task = await storage.get('orchestrator-task', row.id);
+          if (task?.id !== row.id || task.projectId !== id)
+            throw Error('Invalid legacy Orchestrator records: protected task missing');
+          hashes.tasks.push({ id: row.id, hash: await hash(task) });
+          hashes.summaries.push({ id: row.id, hash: await hash(row) });
         }
       }
-      const verified = normalize(recovered);
-      if ((await digest(verified)) !== manifest.digest)
+      for (const kind of ['tasks', 'summaries'])
+        hashes[kind] = hashes[kind].sort(order).map((row) => row.hash);
+      if ((await hash(hashes)) !== manifest.digest)
         throw Error('Protected Orchestrator migration verification failed');
       const current = normalize(await source.snapshot());
       const empty = !current.projects.length && !current.tasks.length && !current.summaries.length;
@@ -158,7 +180,6 @@ function createOrchestratorMigration({ admission, lifecycle, legacy, source, vau
       await check();
       if (state !== 'committing') {
         await legacy.set({ [marker]: 'committing' });
-        state = 'committing';
       }
       // A retry after atomic source removal must verify the protected manifest again.
       if (!empty) await source.clearVerified(current, check);

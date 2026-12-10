@@ -197,6 +197,10 @@ async function main() {
       switch (message.action) {
         case 'orchestrator-seed': return seedLegacyOrchestrator(message.data);
         case 'orchestrator-source': return source(message.revision).snapshot();
+        case 'orchestrator-limited-source': return createOrchestratorLegacySource({
+          authorize: () => lifecycle.authorize(message.revision),
+          snapshotByteLimit: 16,
+        }).snapshot();
         case 'orchestrator-clear': return source(message.revision).clearVerified(message.data, async () => {});
         case 'orchestrator-migrate': return migration(message.revision).migrate(message.revision);
         case 'orchestrator-marker': return chrome.storage.local.get('orchestratorVaultState');
@@ -609,6 +613,11 @@ async function main() {
     };
     await send(page, { action: 'orchestrator-seed', data: legacyOrchestrator });
     const readSource = (revision) => send(page, { action: 'orchestrator-source', revision });
+    assert.deepEqual(await readSource(3), legacyOrchestrator);
+    await assert.rejects(
+      send(page, { action: 'orchestrator-limited-source', revision: 3 }),
+      /safe migration limit/,
+    );
     assert.deepEqual(await readSource(3), legacyOrchestrator);
     // Version 1 cannot reopen after the source fence is installed.
     await assert.rejects(send(page, { action: 'orchestrator-seed', data: {} }), /version/i);

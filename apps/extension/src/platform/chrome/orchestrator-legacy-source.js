@@ -2,10 +2,17 @@
 
 // Version 2 fences the existing open(..., 1) writers without changing their records.
 // The coordinator must still prevent any new version-2 legacy writer.
-function createOrchestratorLegacySource({ authorize, databaseApi = indexedDB }) {
+function createOrchestratorLegacySource({
+  authorize,
+  databaseApi = indexedDB,
+  snapshotByteLimit = 32 * 1024 * 1024,
+}) {
   const name = 'auto-continue-orchestrator';
   const stores = ['projects', 'tasks', 'summaries'];
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  if (!Number.isSafeInteger(snapshotByteLimit) || snapshotByteLimit <= 0)
+    throw Error('Invalid Orchestrator snapshot limit');
+  const encoder = new TextEncoder();
 
   async function check() {
     if ((await authorize()) !== true) throw Error('Orchestrator source access not authorized');
@@ -89,14 +96,30 @@ function createOrchestratorLegacySource({ authorize, databaseApi = indexedDB }) 
 
   return Object.freeze({
     snapshot() {
-      return run('readonly', (tx, finish) => {
-        const result = {};
+      return run('readonly', (tx, finish, abort) => {
+        const result = { projects: [], tasks: [], summaries: [] };
         let remaining = stores.length;
+        let bytes = 0;
+        let failed = false;
         for (const key of stores) {
-          const request = tx.objectStore(key).getAll();
+          const request = tx.objectStore(key).openCursor();
           request.onsuccess = () => {
-            result[key] = request.result;
-            if (--remaining === 0) finish(result);
+            if (failed) return;
+            try {
+              const cursor = request.result;
+              if (cursor) {
+                bytes += encoder.encode(JSON.stringify(cursor.value)).byteLength;
+                if (bytes > snapshotByteLimit)
+                  throw Error('Orchestrator snapshot exceeds safe migration limit');
+                result[key].push(cursor.value);
+                cursor.continue();
+                return;
+              }
+              if (--remaining === 0) finish(result);
+            } catch (error) {
+              failed = true;
+              abort(error);
+            }
           };
         }
       });
