@@ -209,3 +209,35 @@ AUD-018–022 (уязвимости зависимостей docs, привил�
 ### Решение
 
 Не подавать 4.3.0 как готовый: privacy/disclosure, отправка сообщений, single purpose/remote logic, бренд/metadata, ZIP и обязательные поля пока не подтверждены. Это оценка готовности, не решение модерации. Не исправлять код в рамках аудита. Запросить ZIP для независимого анализа, если недоступен через GitHub; dashboard и реальные пользовательские сценарии проверить без передачи личных паролей, без нарушения правил сервисов. Исторические 22 замечания не следует считать 22 блокерами модерации.
+
+## Калибровка оценки CWS по опубликованным аналогам (2026-12-10)
+
+Проверены непосредственно публичные карточки, а не только поисковые сниппеты. Две из трёх ссылок пользователя совпадают. Дополнительно найдены более близкие аналоги.
+
+| Аналог | Версия, дата обновления, пользователи на карточке | Заявленные функции | Privacy disclosure |
+| --- | --- | --- | --- |
+| [ChatGPT Automation — Auto ChatGPT](https://chromewebstore.google.com/detail/chatgpt-automation-auto-c/fajljonokmkeplelephflpfpfjgkdedm) | 0.0.3, 2026-08-21, 26 | Пакетная очередь, автоматические отправки, ожидание завершения, скачивание результатов/изображений | PII, financial/payment, authentication |
+| [ChatGPT Auto Chat](https://chromewebstore.google.com/detail/chatgpt-auto-chat/fpbogjahcaeiojmjnocfgdogammodjli) | 1.0, 2026-05-27, 87 | Очередь промптов, повтор циклов, автоматическое ожидание/отправка, CSS-selector response collector, экспорт | Website content |
+| [ChatSequel — ChatGPT Auto Continue](https://chromewebstore.google.com/detail/chatsequel-chatgpt-auto-c/cdkihfdcmchokmfbpeglffiiknmmjdcj) | 2.5.31, 2026-12-09, 361 | Пользовательский follow-up после ответа, отдельное управление вкладками, лимиты, review/save handoff summary, авторизованный перенос и отправка в новом чате | Personal communications, user activity, website content |
+| [ChatAutoRun v1.9 Dev Preview](https://chromewebstore.google.com/detail/chatautorun-v19-dev-previ/mdfnoonpnelemjfahmdoalpikfjdlgpc) | 1.9.0.198, 2026-12-08, 1 | Очереди, повторы, планирование, параллельные проекты, продолжение в новом чате | PII, authentication, personal communications, web history, user activity, website content |
+| [Prompt Stacker](https://chromewebstore.google.com/detail/prompt-stacker-%E2%80%94-prompt-q/aghgmpdcceanccchafaacmdefmohkame) | 1.6.3, 2026-11-29, 162 | Цепочки промптов с переменной предыдущего ответа, очереди, повтор, pause/resume, retry/skip, выгрузка изображений | Декларация отсутствия сбора/использования; не использовать как образец без собственной проверки |
+
+Источники privacy: [Extino](https://sites.google.com/view/extino-privacy-policy/home), [Chromfy](https://www.chromfy.com/privacy), [ChatSequel](https://vertexforth.com/en/prax9/chatsequel/privacy/). ChatSequel особенно полезен как пример раскрытия обработки доступного содержимого, локального хранения, отправки в ChatGPT и независимости от OpenAI. Публичные карточки и декларации подтверждают только доступность и заявления издателей, не независимое исполнение функций, содержание пакета, внутреннее решение Google или наличие согласия OpenAI.
+
+### Пересмотр выводов (имеет приоритет над прежними оценками)
+
+| Тема | Обновлённая оценка |
+| --- | --- |
+| AUD-009 / автоматическая отправка | Не считать автоматически P0 или категорическим запретом CWS. Прямые аналоги с заранее выбранным текстом и чатом доступны; правило Spam §4 о подтверждении содержания/получателей сохраняется, не уточняет обязательность отдельного клика для каждого заранее одобренного сообщения. Для Classic — неопределённый остаточный риск, ниже прежнего. Для динамического Smart Task и Orchestrator — повышенный риск; проверить подтверждение фактического содержимого/назначения, не выводить освобождение из примеров. |
+| AUD-007 / Single Purpose | Менеджер, очереди, продолжение и handoff могут быть связаны одним назначением; аналоги подтверждают рыночную практику. GitHub CI/Release verification всё ещё требует связи с AI workflow. |
+| AUD-006 / брендинг | Само слово ChatGPT не является доказанным автоматическим основанием отказа CWS; несколько карточек его содержат. OpenAI Brand Guidelines сохраняются отдельно. Независимый бренд предпочтителен, точное использование знака проверить, не обещать разрешённость. |
+| AUD-001/002 / извлечение и handoff | Примеры снижают оценку риска модерации Google, но не отменяют прямую оговорку OpenAI Europe Terms от 2026-01-16 о программном извлечении data/Output. Разрешение OpenAI не подтверждено. Не считать одобрение CWS разрешением сервиса. |
+| AUD-003/004/011/012 / Retry и лимиты | Наличие повторов, таймеров, параллельных задач и настраиваемых лимитов само по себе не доказывает нарушение CWS; безопасность и соблюдение реальных ограничений обязательны. Не увеличивать лимиты и не ослаблять защиту ради аналогов. |
+| AUD-016 / Orchestrator | Handoff и last_reply показывают аналоги автоматической передачи контекста, но не подтверждают полный многоагентный граф и автоматические внешние действия. Отдельно оценить динамическую логику MV3, подтверждение пользователем, права и передачу данных. |
+| AUD-005/014/017 / privacy | Остаётся блокером готовности: Google прямо требует disclosure локально обрабатываемых данных, Privacy Policy и secure handling. Не копировать чужие checkbox. Предварительно Website content; personal communications, web history и user activity оценить по фактическим полям. Не декларировать PII/финансы/auth только потому, что они отмечены конкурентом. Проверить требование FAQ Q9 об encryption at rest применительно к фактическому хранилищу. |
+
+Официальные источники: [Spam and Abuse §4](https://developer.chrome.com/docs/webstore/program-policies/spam-and-abuse), [User Data FAQ Q2–3,6,9,14](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq), [OpenAI Europe Terms](https://openai.com/policies/eu-terms-of-use/), [OpenAI Brand Guidelines](https://openai.com/brand/).
+
+### Решение
+
+Не считать необходимость удаления Classic, Smart Task, Manager, Orchestrator или принудительного подтверждения каждой заранее согласованной отправки установленным требованием CWS. Не удалять функции на основании гипотезы; при этом перед распространением подтвердить допустимость сценариев у соответствующих сервисов, устранить реальные несоответствия, обеспечить раскрытие. CWS readiness остаётся not ready до Privacy Policy/Privacy practices, проверок финального ZIP, metadata, согласия и спорных сценариев. Не гарантировать результат модерации. Не скрывать функции и не копировать декларации аналогов. Исходный код и версия не изменены.
