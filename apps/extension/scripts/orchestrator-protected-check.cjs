@@ -383,7 +383,7 @@ module.exports = async function checkProtectedOrchestrator(dist) {
         action: 'decide',
         decision: 'accepted',
         version: '0.1',
-        expectedRevision: 2,
+        expectedRevision: 4,
       }),
     );
     assert.equal(reaccepted.ok, true);
