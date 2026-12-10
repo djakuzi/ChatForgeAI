@@ -93,6 +93,44 @@ function createOrchestratorLegacySource({
     }
   }
 
+    function whileActive(store, action, resume, fail, stopped) {
+      let settled = false;
+      let value;
+      let error;
+      Promise.resolve()
+        .then(action)
+        .then(
+          (result) => {
+            value = result;
+            settled = true;
+          },
+          (reason) => {
+            error = reason || Error('Legacy hash verification failed');
+            settled = true;
+          },
+        );
+      function pump() {
+        if (stopped()) return;
+        try {
+          const request = store.getKey('__migration_keepalive__');
+          request.onsuccess = () => {
+            if (stopped()) return;
+            try {
+              if (!settled) pump();
+              else if (error) fail(error);
+              else resume(value);
+            } catch (failure) {
+              fail(failure);
+            }
+          };
+        } catch (failure) {
+          fail(failure);
+        }
+      }
+      pump();
+    }
+
+
   return Object.freeze({
     cleanupReceipt() {
       return run('readonly', (tx, finish) => {
@@ -153,6 +191,99 @@ function createOrchestratorLegacySource({
         };
       });
     },
+    // The coordinator supplies a verified, encrypted page proof in generation order.
+    // The source retains only a numeric receipt, never IDs, cursors or hashes.
+    async clearPage(proof, beforeClear, hashRow) {
+      const { generation, kind, hashes, next } = proof;
+      if (
+        !Number.isSafeInteger(generation) ||
+        generation < 1 ||
+        generation > 100053 ||
+        !stores.includes(kind) ||
+        !Array.isArray(hashes) ||
+        hashes.length > 16 ||
+        (next !== null && (!hashes.length || next !== hashes.at(-1)?.id)) ||
+        hashes.some(
+          (row, index) =>
+            typeof row?.id !== 'string' ||
+            !row.id ||
+            row.id.length > 100 ||
+            !/^[0-9a-f]{64}$/.test(row.hash) ||
+            (index > 0 && row.id <= hashes[index - 1].id),
+        )
+      )
+        throw Error('Invalid Orchestrator cleanup page');
+      await beforeClear();
+      return run('readwrite', (tx, finish, abort) => {
+        let failed = false;
+        const fail = (error) => {
+          if (failed) return;
+          failed = true;
+          abort(error);
+        };
+        const meta = tx.objectStore(metadata);
+        const store = tx.objectStore(kind);
+        const receipt = meta.get('pageCleanup');
+        receipt.onsuccess = () => {
+          try {
+            const previous = receipt.result === undefined ? 0 : receipt.result;
+            if (previous !== generation - 1 && previous !== generation)
+              throw Error('Orchestrator cleanup receipt conflict');
+            const replay = previous === generation;
+            let index = 0;
+            const request = store.openCursor();
+            request.onsuccess = () => {
+              if (failed) return;
+              try {
+                const cursor = request.result;
+                if (replay || index === hashes.length) {
+                  if (
+                    cursor &&
+                    (next === null || (replay && cursor.primaryKey <= next))
+                  )
+                    throw Error('Legacy Orchestrator cleanup source mismatch');
+                  whileActive(
+                    store,
+                    beforeClear,
+                    () => {
+                      if (!replay) meta.put(generation, 'pageCleanup');
+                      finish(generation);
+                    },
+                    fail,
+                    () => failed,
+                  );
+                  return;
+                }
+                const expected = hashes[index];
+                if (!cursor || cursor.primaryKey !== expected.id || cursor.value?.id !== expected.id)
+                  throw Error('Legacy Orchestrator cleanup source mismatch');
+                const row = cursor.value;
+                whileActive(
+                  store,
+                  async () => {
+                    await beforeClear();
+                    return hashRow(row);
+                  },
+                  (hash) => {
+                    if (hash !== expected.hash)
+                      throw Error('Legacy Orchestrator cleanup source mismatch');
+                    cursor.delete();
+                    index++;
+                    cursor.continue();
+                  },
+                  fail,
+                  () => failed,
+                );
+              } catch (error) {
+                fail(error);
+              }
+            };
+          } catch (error) {
+            fail(error);
+          }
+        };
+      });
+    },
     // A pending IDB request keeps the strict transaction alive while WebCrypto runs.
     // The continuation always executes in an IDB callback, never in the crypto promise.
     async clearHashed(expected, beforeClear, hashRow) {
@@ -183,42 +314,6 @@ function createOrchestratorLegacySource({
           abort(error);
         }
 
-        function whileActive(store, action, resume) {
-          let settled = false;
-          let value;
-          let error;
-          Promise.resolve()
-            .then(action)
-            .then(
-              (result) => {
-                value = result;
-                settled = true;
-              },
-              (reason) => {
-                error = reason || Error('Legacy hash verification failed');
-                settled = true;
-              },
-            );
-          function pump() {
-            if (failed) return;
-            try {
-              const request = store.getKey('__migration_keepalive__');
-              request.onsuccess = () => {
-                if (failed) return;
-                try {
-                  if (!settled) pump();
-                  else if (error) fail(error);
-                  else resume(value);
-                } catch (failure) {
-                  fail(failure);
-                }
-              };
-            } catch (failure) {
-              fail(failure);
-            }
-          }
-          pump();
-        }
 
         function scan(index) {
           if (index === stores.length) {
@@ -226,7 +321,7 @@ function createOrchestratorLegacySource({
               for (const kind of stores) tx.objectStore(kind).clear();
               tx.objectStore(metadata).put(true, 'cleanup');
               finish(true);
-            });
+            }, fail, () => failed);
             return;
           }
           const kind = stores[index];
@@ -258,6 +353,8 @@ function createOrchestratorLegacySource({
                   hashes.delete(id);
                   cursor.continue();
                 },
+                fail,
+                () => failed,
               );
             } catch (error) {
               fail(error);
