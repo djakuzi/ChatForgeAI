@@ -167,12 +167,27 @@ async function main() {
           return tab.id;
         }
         case 'journal-effect': {
+          const checkpoint = message.request.checkpoint;
+          if (checkpoint && !validSmartCheckpoint(checkpoint))
+            throw Error('Fixture checkpoint invalid before transport: ' + (validateSettings(checkpoint.settings) || 'shape'));
           const [result] = await chrome.scripting.executeScript({
             target: { tabId: message.tabId },
             func: request => chrome.runtime.sendMessage(request),
             args: [message.request],
           });
           return result.result;
+        }
+        case 'journal-diagnose': {
+          const { data } = await globalThis.smartJournalStorage.get(message.revision);
+          const record = data['chat:journal-browser'];
+          const checkpoint = record?.checkpoint;
+          return {
+            state: record?.state, hasCheckpoint: !!checkpoint,
+            checkpointRevision: record?.checkpointPrivacyRevision,
+            valid: validSmartCheckpoint(checkpoint),
+            settingsError: checkpoint ? validateSettings(checkpoint.settings) : null,
+            routeMatches: checkpoint?.route === '/c/journal-browser',
+          };
         }
         case 'journal-checkpoint': {
           const startedAt = Date.now() - 1000;
@@ -428,8 +443,18 @@ async function main() {
       (await journalChat.effect('SMART_ATTEMPT_CONFIRM', { ...first, checkpoint })).ok,
       true,
     );
+    const diagnosis = await send(page, { action: 'journal-diagnose', revision: 3 });
+    assert.deepEqual(diagnosis, {
+      state: 'confirmed',
+      hasCheckpoint: true,
+      checkpointRevision: 3,
+      valid: true,
+      settingsError: null,
+      routeMatches: true,
+    });
     const summary = await journalChat.view(3);
-    assert.equal(summary.record.checkpoint.valid, true);
+    assert.equal(summary.ok, true);
+    assert.equal(summary.record.checkpoint?.valid, true, 'Worker view omitted valid checkpoint');
     assert.equal(summary.record.checkpoint.settings, undefined);
     const before = await send(page, { action: 'inspect-data' });
     for (const secret of [
@@ -562,7 +587,7 @@ async function main() {
       (await journalChat.effect('SMART_ATTEMPT_CONFIRM', { ...second, checkpoint: next })).ok,
       true,
     );
-    assert.equal((await journalChat.view(5)).record.checkpoint.valid, true);
+    assert.equal((await journalChat.view(5)).record.checkpoint?.valid, true);
     const claim = { expectedAttemptId: second.attemptId, turnKey: 'last-turn' };
     assert.equal((await journalChat.effect('SMART_CHECKPOINT_TAKE', claim)).ok, true);
     assert.equal((await journalChat.effect('SMART_CHECKPOINT_TAKE', claim)).ok, false);
