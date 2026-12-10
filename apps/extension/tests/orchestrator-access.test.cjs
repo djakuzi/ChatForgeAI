@@ -18,6 +18,9 @@ function fixture() {
   let rejectPending;
   let entered;
   let signal;
+  let migrationCalls = 0;
+  let migrationResult = { phase: 'copying', ready: false, private: 'do not expose' };
+  let pauseMigration = false;
   const started = new Promise((resolve) => (entered = resolve));
   const pending = new Promise((resolve, reject) => {
     release = resolve;
@@ -25,6 +28,15 @@ function fixture() {
   });
   const access = create({
     admission: { authorize: async (value) => value === revision },
+    async advanceMigration(_revision, requestSignal) {
+      migrationCalls++;
+      signal = requestSignal;
+      if (pauseMigration) {
+        entered();
+        return pending;
+      }
+      return migrationResult;
+    },
     async openStore(_revision, requestSignal) {
       signal = requestSignal;
       opened++;
@@ -60,6 +72,9 @@ function fixture() {
     release,
     rejectPending,
     aborted: () => signal.aborted,
+    migrationCalls: () => migrationCalls,
+    migrationResult: (value) => (migrationResult = value),
+    pauseMigration: () => (pauseMigration = true),
     opened: () => opened,
     closed: () => closed,
     revision: (value) => (revision = value),
@@ -134,4 +149,43 @@ test('late operation errors do not disclose data after consent changes', async (
   assert.equal(response.ok, false);
   assert.equal(response.reason, 'Orchestrator access not authorized');
   assert.equal(f.closed(), 1);
+});
+
+test('migration advance is a separate authorized operation returning only status', async () => {
+  const f = fixture();
+  const request = { operation: 'migrationAdvance', args: [] };
+  assert.equal(await f.ask(request, { frameId: 1 }), null);
+  assert.equal((await f.ask({ ...request, args: ['cursor'] })).ok, false);
+  assert.equal((await f.ask({ ...request, privacyRevision: 0 })).ok, false);
+  assert.equal(f.migrationCalls(), 0);
+  const response = await f.ask(request);
+  assert.equal(response.ok, true);
+  assert.deepEqual(structuredClone(response.result), { phase: 'copying', ready: false });
+  assert.equal(f.opened(), 0);
+  assert.equal(f.closed(), 0);
+  f.migrationResult({ phase: 'copying', ready: true });
+  assert.equal((await f.ask(request)).ok, false);
+  f.migrationResult({ phase: 'ready', ready: true });
+  assert.deepEqual(structuredClone((await f.ask(request)).result), { phase: 'ready', ready: true });
+});
+
+test('migration advance counts as pending work and suppresses late status on revoke', async () => {
+  const f = fixture();
+  f.pauseMigration();
+  const result = f.ask({ operation: 'migrationAdvance', args: [] });
+  await f.started;
+  f.revision(2);
+  assert.equal(f.access.stop(), false);
+  assert.equal(f.aborted(), true);
+  assert.equal(f.access.reset(), false);
+  assert.equal(
+    (await f.ask({ operation: 'migrationAdvance', args: [], privacyRevision: 2 })).ok,
+    false,
+  );
+  f.release({ phase: 'ready', ready: true });
+  assert.equal((await result).ok, false);
+  assert.equal(f.access.stop(), true);
+  assert.equal(f.access.reset(), true);
+  assert.equal(f.migrationCalls(), 1);
+  assert.equal(f.opened(), 0);
 });
