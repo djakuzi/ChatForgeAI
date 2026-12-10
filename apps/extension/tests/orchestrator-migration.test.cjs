@@ -147,3 +147,30 @@ test('migration rejects broken relationships and denied consent without deleting
   await assert.rejects(f.migration.migrate(1), /not authorized/);
   assert.equal(f.data().tasks.length, 1);
 });
+
+test('paged migration preserves multiple projects and tasks without a full snapshot API', async () => {
+  const f = fixture();
+  const data = f.data();
+  data.projects.push({ id: 'a', queuePaused: false });
+  for (let index = 0; index < 19; index++) {
+    const id = 'a-' + String(index).padStart(2, '0');
+    const task = { ...data.tasks[0], id, projectId: 'a', order: index + 1 };
+    const summary = { ...data.summaries[0], id, projectId: 'a', order: index + 1 };
+    data.tasks.push(task);
+    data.summaries.push(summary);
+  }
+  data.projects.sort((a, b) => (a.id < b.id ? -1 : 1));
+  data.tasks.sort((a, b) => (a.id < b.id ? -1 : 1));
+  data.summaries.sort((a, b) => (a.id < b.id ? -1 : 1));
+  const expected = structuredClone(data);
+  await f.migration.migrate(1);
+  assert.equal(f.flags.orchestratorVaultState, 'ready');
+  assert.equal(f.data().tasks.length, 0);
+  assert.deepEqual(f.disk.get('orchestrator-control:root').projectIds, ['a', 'p']);
+  assert.deepEqual(
+    f.disk.get('orchestrator-summaries:a'),
+    expected.summaries.filter((row) => row.projectId === 'a'),
+  );
+  for (const task of expected.tasks)
+    assert.deepEqual(f.disk.get('orchestrator-task:' + task.id), task);
+});
