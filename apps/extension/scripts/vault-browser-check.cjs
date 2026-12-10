@@ -1255,7 +1255,10 @@ async function main() {
     assert.equal(await clearPage(4, [{ id: 's' }], null, { kind: 'summaries' }), 4);
     await assert.rejects(finishCleanup(3), /final cleanup receipt mismatch/);
     assert.equal(await finishCleanup(4), 4);
-    await assert.rejects(clearPage(5, [], null, { kind: 'summaries' }), /cleanup protocol conflict/);
+    await assert.rejects(
+      clearPage(5, [], null, { kind: 'summaries' }),
+      /cleanup protocol conflict/,
+    );
     await assert.rejects(
       send(page, {
         action: 'orchestrator-clear-hashed',
