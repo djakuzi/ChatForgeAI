@@ -57,10 +57,21 @@ function fixture() {
       },
     },
     source: {
-      snapshot: async () => clone(data),
-      async clearVerified(expected, check) {
+      async page(kind, after) {
+        const rows = data[kind]
+          .filter((row) => after === null || row.id > after)
+          .sort((a, b) => (a.id < b.id ? -1 : 1))
+          .slice(0, 1);
+        return { rows: clone(rows), next: rows[0]?.id ?? null };
+      },
+      async clearHashed(expected, check, hash) {
         await check();
-        assert.deepEqual(clone(expected), data);
+        for (const kind of ['projects', 'tasks', 'summaries']) {
+          const actual = [];
+          for (const row of data[kind]) actual.push({ id: row.id, hash: await hash(row) });
+          if (JSON.stringify(actual) !== JSON.stringify(expected[kind]))
+            throw Error('Legacy Orchestrator source changed');
+        }
         if (fail === 'clear') throw Error('Cleanup interrupted');
         data = { projects: [], tasks: [], summaries: [] };
       },
