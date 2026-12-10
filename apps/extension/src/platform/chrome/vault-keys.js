@@ -31,7 +31,7 @@ function createVaultKeyRepository(vaultCrypto, databaseApi = indexedDB) {
     try {
       return await new Promise((resolve, reject) => {
         // Both reads and any initial writes share one transaction across all connections.
-        const tx = db.transaction(storeName, 'readwrite');
+        const tx = db.transaction(storeName, 'readwrite', { durability: 'strict' });
         const store = tx.objectStore(storeName);
         let result;
         let failure;
@@ -71,6 +71,12 @@ function createVaultKeyRepository(vaultCrypto, databaseApi = indexedDB) {
   }
 
   return Object.freeze({
+    async status() {
+      const keyset = await readOrInstall();
+      if (!keyset) return 'empty';
+      await vaultCrypto.restore(keyset);
+      return 'present';
+    },
     async load({ allowCreate = false } = {}) {
       let keyset = await readOrInstall();
       if (!keyset) {

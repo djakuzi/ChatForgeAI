@@ -1,0 +1,231 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const test = require('node:test');
+const { webcrypto } = require('node:crypto');
+const { TextEncoder, TextDecoder } = require('node:util');
+const context = vm.createContext({ crypto: webcrypto, TextEncoder, TextDecoder, btoa, atob });
+for (const name of ['vault-crypto', 'vault-keys', 'secure-storage']) {
+  vm.runInContext(
+    fs.readFileSync(path.join(__dirname, '../src/platform/chrome', name + '.js'), 'utf8'),
+    context,
+  );
+}
+const crypto = vm.runInContext('createVaultCrypto()', context);
+const createKeys = vm.runInContext('createVaultKeyRepository', context);
+const createStorage = vm.runInContext('createSecureStorage', context);
+
+// Model of durable commits and one origin-wide Web Lock. Not a real browser implementation.
+function fixture() {
+  const databases = new Map();
+  let transactionQueue = Promise.resolve();
+  let lockQueue = Promise.resolve();
+  let consent = true;
+  let failRecordWrite = false;
+  const databaseApi = {
+    open(name) {
+      const request = {};
+      setImmediate(() => {
+        const fresh = !databases.has(name);
+        if (fresh) databases.set(name, new Map());
+        const records = databases.get(name);
+        request.result = {
+          createObjectStore() {},
+          close() {},
+          transaction() {
+            let aborted = false;
+            const pending = [];
+            const read = (action) => {
+              const result = {};
+              pending.push((copy) => {
+                result.result = structuredClone(action(copy));
+                result.onsuccess?.();
+              });
+              return result;
+            };
+            const write = (value, key, add) => {
+              pending.push((copy) => {
+                if (add && copy.has(key)) throw Error('Duplicate key');
+                if (failRecordWrite && key.startsWith('record:')) throw Error('Write failed');
+                copy.set(key, structuredClone(value));
+              });
+            };
+            const tx = {
+              abort() {
+                aborted = true;
+              },
+              objectStore() {
+                return {
+                  get: (key) => read((copy) => copy.get(key)),
+                  count: () => read((copy) => copy.size),
+                  add: (value, key) => write(value, key, true),
+                  put: (value, key) => write(value, key, false),
+                  delete(key) {
+                    pending.push((copy) => copy.delete(key));
+                  },
+                };
+              },
+            };
+            transactionQueue = transactionQueue.then(() => {
+              const copy = new Map(records);
+              try {
+                for (const operation of pending) {
+                  if (aborted) break;
+                  operation(copy);
+                }
+              } catch (error) {
+                aborted = true;
+                tx.error = error;
+              }
+              if (aborted) tx.onabort?.();
+              else {
+                records.clear();
+                for (const [key, value] of copy) records.set(key, value);
+                tx.oncomplete?.();
+              }
+            });
+            return tx;
+          },
+        };
+        if (fresh) request.onupgradeneeded?.();
+        request.onsuccess?.();
+      });
+      return request;
+    },
+  };
+  const lockApi = {
+    request(_name, action) {
+      const result = lockQueue.then(action);
+      lockQueue = result.catch(() => {});
+      return result;
+    },
+  };
+  return {
+    keys: () => databases.get('auto-continue-vault-keys'),
+    data: () => databases.get('auto-continue-vault-data'),
+    storage: () =>
+      createStorage(createKeys(crypto, databaseApi), () => consent, databaseApi, lockApi),
+    setConsent(value) {
+      consent = value;
+    },
+    failRecordWrite(value) {
+      failRecordWrite = value;
+    },
+  };
+}
+
+test('secure storage requires consent and explicit initialization', async () => {
+  const model = fixture();
+  const storage = model.storage();
+  model.setConsent(false);
+  await assert.rejects(storage.initialize({ allowCreate: true }), /not authorized/);
+  assert.equal(model.keys(), undefined);
+  assert.equal(model.data(), undefined);
+  model.setConsent(true);
+  await assert.rejects(storage.get('tasks', 'one'), /not initialized/);
+  await assert.rejects(storage.initialize(), /not initialized/);
+  await storage.initialize({ allowCreate: true });
+  assert.equal(await storage.get('tasks', 'one'), undefined);
+  assert.equal(model.keys().size, 2);
+});
+
+test('secure storage persists only encrypted values and opaque record keys', async () => {
+  const model = fixture();
+  const storage = model.storage();
+  await storage.initialize({ allowCreate: true });
+  const id = 'private-chat-identifier';
+  const value = { prompt: 'Приватный промпт', result: ['result'] };
+  await storage.set('tasks', id, value);
+  const disk = JSON.stringify([...model.data()]);
+  assert.ok(!disk.includes(id));
+  assert.ok(!disk.includes(value.prompt));
+  assert.ok(!disk.includes('result'));
+  const restored = model.storage();
+  await restored.initialize();
+  assert.equal(JSON.stringify(await restored.get('tasks', id)), JSON.stringify(value));
+  assert.equal(await restored.get('profiles', id), undefined);
+  await restored.remove('tasks', id);
+  assert.equal(await restored.get('tasks', id), undefined);
+  assert.equal(model.data().get('meta').writes, 1);
+});
+
+test('concurrent clients share the same initialization and write budget', async () => {
+  const model = fixture();
+  const clients = Array.from({ length: 16 }, () => model.storage());
+  await Promise.all(clients.map((client) => client.initialize({ allowCreate: true })));
+  await Promise.all(clients.map((client, i) => client.set('tasks', String(i), i)));
+  assert.equal(model.keys().size, 2);
+  assert.equal(model.data().get('meta').writes, 16);
+  assert.equal(model.data().size, 17);
+  assert.deepEqual(
+    await Promise.all(clients.map((client, i) => client.get('tasks', String(i)))),
+    Array.from({ length: 16 }, (_, i) => i),
+  );
+});
+
+test('existing data never permits silent replacement after key loss', async () => {
+  const model = fixture();
+  const storage = model.storage();
+  await storage.initialize({ allowCreate: true });
+  await storage.set('tasks', 'one', 'value');
+  model.keys().clear();
+  await assert.rejects(storage.initialize({ allowCreate: true }), /Vault keys missing/);
+  await assert.rejects(storage.get('tasks', 'one'), /Vault keys missing/);
+  assert.equal(model.keys().size, 0);
+  assert.equal(model.data().size, 2);
+});
+
+test('missing metadata or a mismatched key pair blocks access', async () => {
+  const model = fixture();
+  const storage = model.storage();
+  await storage.initialize({ allowCreate: true });
+  await storage.set('tasks', 'one', 'value');
+  const header = model.data().get('meta');
+  model.data().delete('meta');
+  await assert.rejects(storage.initialize({ allowCreate: true }), /metadata missing/);
+  model.data().set('meta', { ...header, fingerprint: 'wrong' });
+  await assert.rejects(storage.get('tasks', 'one'), /identity mismatch/);
+  model.data().clear();
+  await assert.rejects(storage.initialize({ allowCreate: true }), /metadata lost/);
+  assert.equal(model.keys().size, 2);
+});
+
+test('revoked consent blocks subsequent operations without deleting data', async () => {
+  const model = fixture();
+  const storage = model.storage();
+  await storage.initialize({ allowCreate: true });
+  await storage.set('tasks', 'one', 'value');
+  model.setConsent(false);
+  await assert.rejects(storage.get('tasks', 'one'), /not authorized/);
+  await assert.rejects(storage.set('tasks', 'one', 'new'), /not authorized/);
+  await assert.rejects(storage.remove('tasks', 'one'), /not authorized/);
+  model.setConsent(true);
+  assert.equal(await storage.get('tasks', 'one'), 'value');
+});
+
+test('failed writes consume budget but preserve the previously committed value', async () => {
+  const model = fixture();
+  const storage = model.storage();
+  await storage.initialize({ allowCreate: true });
+  await storage.set('tasks', 'one', 'old');
+  model.failRecordWrite(true);
+  await assert.rejects(storage.set('tasks', 'one', 'new'), /Write failed/);
+  assert.equal(await storage.get('tasks', 'one'), 'old');
+  assert.equal(model.data().get('meta').writes, 2);
+  model.failRecordWrite(false);
+  await storage.set('tasks', 'one', 'new');
+  assert.equal(await storage.get('tasks', 'one'), 'new');
+});
+
+test('exhausted budget rejects further encryption without deleting data', async () => {
+  const model = fixture();
+  const storage = model.storage();
+  await storage.initialize({ allowCreate: true });
+  await storage.set('tasks', 'one', 'old');
+  model.data().get('meta').writes = 1000000;
+  await assert.rejects(storage.set('tasks', 'one', 'new'), /budget exhausted/);
+  assert.equal(await storage.get('tasks', 'one'), 'old');
+});
