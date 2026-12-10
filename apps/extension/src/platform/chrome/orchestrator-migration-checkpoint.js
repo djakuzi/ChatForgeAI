@@ -182,6 +182,20 @@ function createOrchestratorMigrationCheckpoint({ admission, lifecycle, vault, lo
     );
   }
 
+  async function cleanup(storage) {
+    const { copy, value: verified } = await verification(storage);
+    if (verified.position.phase !== 3) throw Error('Orchestrator verification incomplete');
+    const saved = await storage.get(namespace, 'cleanup');
+    const position = validate(saved === undefined ? initial() : saved);
+    if (
+      position.generation > copy.generation ||
+      position.counts.some((count, index) => count > copy.counts[index]) ||
+      (position.phase === 3 && !same(position, copy))
+    )
+      throw Error('Invalid Orchestrator cleanup checkpoint');
+    return { copy, verified, saved, position };
+  }
+
   return Object.freeze({
     load(revision) {
       return run(revision, async (storage) => validate(await storage.get(namespace, 'checkpoint')));
@@ -285,6 +299,82 @@ function createOrchestratorMigrationCheckpoint({ admission, lifecycle, vault, lo
         await check();
         await storage.batch(changes);
         return result;
+      });
+    },
+    loadCleanup(revision) {
+      return run(revision, async (storage) => (await cleanup(storage)).position);
+    },
+    cleanupNext(revision, expected) {
+      return run(revision, async (storage, check) => {
+        const { copy, verified, saved, position } = await cleanup(storage);
+        if (!same(position, expected)) throw Error('Orchestrator cleanup checkpoint conflict');
+        if (position.phase === 3) throw Error('Orchestrator cleanup already complete');
+        const proofId = 'page:' + (position.generation + 1);
+        const proof = await storage.get(namespace, proofId);
+        if (
+          proof?.version !== 3 ||
+          proof.generation !== position.generation + 1 ||
+          proof.kind !== kinds[position.phase] ||
+          proof.after !== position.after ||
+          !Array.isArray(proof.hashes) ||
+          proof.hashes.length > 16 ||
+          proof.hashes.some((entry) => !id(entry?.id))
+        )
+          throw Error('Invalid Orchestrator cleanup proof');
+        const rows = [];
+        const buckets = new Map();
+        const changes = [];
+        for (const entry of proof.hashes) {
+          await check();
+          const recordNamespace = recordNamespaces[position.phase];
+          const row = await storage.get(recordNamespace, entry.id);
+          if (row?.id !== entry.id) throw Error('Orchestrator cleanup protected record missing');
+          rows.push(row);
+          const projectId = position.phase === 0 ? row.id : row.projectId;
+          const project = verified.projects.find((item) => item.id === projectId);
+          if (!project) throw Error('Orchestrator cleanup project missing');
+          if (!buckets.has(projectId)) {
+            const bucket = await storage.get(bucketNamespace, projectId);
+            if (
+              !Array.isArray(bucket) ||
+              bucket.length !== project.summaries ||
+              (await digest(bucket)) !== project.bucketDigest
+            )
+              throw Error('Orchestrator cleanup bucket mismatch');
+            buckets.set(projectId, bucket);
+          }
+          if (position.phase !== 0) {
+            const expectedSummary =
+              position.phase === 1 ? summary({ ...row, title: row.prompt.slice(0, 160) }) : row;
+            const actualSummary = buckets.get(projectId).find((item) => item.id === row.id);
+            if (!actualSummary || !same(summary(actualSummary), summary(expectedSummary)))
+              throw Error('Orchestrator cleanup summary mismatch');
+          }
+          if (position.phase === 2)
+            changes.push({ namespace: recordNamespace, id: row.id, expected: row, remove: true });
+        }
+        const { next, proof: rebuilt } = await describe(
+          position,
+          { kind: proof.kind, after: proof.after, rows, next: proof.next },
+          check,
+        );
+        if (
+          !same(proof, rebuilt) ||
+          next.generation > copy.generation ||
+          next.counts.some((count, index) => count > copy.counts[index]) ||
+          (next.phase === 3 && !same(next, copy))
+        )
+          throw Error('Orchestrator cleanup proof mismatch');
+        await check();
+        const receipt = await source(revision).clearPage(proof, check, digest);
+        if (receipt !== next.generation) throw Error('Orchestrator cleanup receipt mismatch');
+        changes.push(
+          { namespace, id: proofId, expected: proof, remove: true },
+          { namespace, id: 'cleanup', expected: saved, value: next },
+        );
+        await check();
+        await storage.batch(changes);
+        return next;
       });
     },
     append(revision, expected, page) {

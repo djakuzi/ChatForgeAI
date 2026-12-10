@@ -22,6 +22,9 @@ function fixture() {
   let tail = Promise.resolve();
   const pages = new Map();
   const reads = [];
+  const cleared = [];
+  let receipt = 0;
+  let badReceipt = false;
   const admission = { authorize: async (value) => value === revision };
   const options = {
     admission,
@@ -31,6 +34,20 @@ function fixture() {
         const key = JSON.stringify([kind, after]);
         reads.push(key);
         return clone(pages.get(key));
+      },
+      async clearPage(proof, check, hash) {
+        await check();
+        if (receipt === proof.generation) return receipt;
+        assert.equal(receipt + 1, proof.generation);
+        const key = JSON.stringify([proof.kind, proof.after]);
+        const page = pages.get(key);
+        assert.ok(page);
+        for (const [index, row] of page.rows.entries())
+          assert.equal(await hash(row), proof.hashes[index].hash);
+        pages.delete(key);
+        receipt++;
+        cleared.push(receipt);
+        return badReceipt ? receipt + 1 : receipt;
       },
     }),
     lockApi: {
@@ -52,8 +69,11 @@ function fixture() {
           assert.deepEqual(disk.get(key), clone(change.expected));
         }
         if (fail) throw Error('Fixture transaction interrupted');
-        for (const change of changes)
-          disk.set(change.namespace + ':' + change.id, clone(change.value));
+        for (const change of changes) {
+          const key = change.namespace + ':' + change.id;
+          if (change.remove) disk.delete(key);
+          else disk.set(key, clone(change.value));
+        }
       },
     }),
   };
@@ -62,6 +82,8 @@ function fixture() {
     disk,
     pages,
     reads,
+    cleared,
+    badReceipt: (value) => (badReceipt = value),
     revision: (value) => (revision = value),
     fail: (value) => (fail = value),
   };
@@ -342,4 +364,75 @@ test('verification detects modified buckets before appending and refuses existin
   f.disk.set('orchestrator-summaries:p', [{ id: 'unexpected' }]);
   await assert.rejects(api.verifyNext(1, progress), /bucket mismatch/);
   assert.deepEqual(clone(await api.loadVerification(1)), clone(progress));
+});
+
+async function verifiedFixture(f) {
+  const copy = await copied(f);
+  const api = f.api();
+  let progress = await api.loadVerification(1);
+  while (progress.position.phase < 3) progress = await api.verifyNext(1, progress);
+  return copy;
+}
+
+test('cleanup resumes after source commit but before vault checkpoint commit', async () => {
+  const f = fixture();
+  const copy = await verifiedFixture(f);
+  const api = f.api();
+  const initial = await api.loadCleanup(1);
+  f.fail(true);
+  await assert.rejects(api.cleanupNext(1, initial), /interrupted/);
+  assert.deepEqual(f.cleared, [1]);
+  assert.equal(f.disk.has(ns + ':page:1'), true);
+  assert.deepEqual(clone(await api.loadCleanup(1)), clone(initial));
+
+  f.fail(false);
+  const restarted = f.api();
+  let progress = await restarted.cleanupNext(1, await restarted.loadCleanup(1));
+  assert.deepEqual(f.cleared, [1]);
+  assert.equal(f.disk.has(ns + ':page:1'), false);
+  while (progress.phase < 3) progress = await restarted.cleanupNext(1, progress);
+  assert.deepEqual(clone(progress), clone(copy));
+  assert.deepEqual(f.cleared, [1, 2, 3, 4]);
+  assert.equal(f.pages.size, 0);
+  assert.equal(f.disk.has('orchestrator-migration-summary:t'), false);
+  assert.equal(f.disk.has('orchestrator-task:t'), true);
+  assert.equal(f.disk.has('orchestrator-project:p'), true);
+  assert.equal(f.disk.has('orchestrator-summaries:p'), true);
+  assert.equal(f.disk.has('orchestrator-control:root'), false);
+  await assert.rejects(restarted.cleanupNext(1, progress), /already complete/);
+});
+
+test('cleanup cannot begin before verification and rejects changed protected data', async () => {
+  const f = fixture();
+  await copied(f);
+  const api = f.api();
+  await assert.rejects(api.loadCleanup(1), /verification incomplete/);
+  let progress = await api.loadVerification(1);
+  while (progress.position.phase < 3) progress = await api.verifyNext(1, progress);
+  const initial = await api.loadCleanup(1);
+  const bucket = f.disk.get('orchestrator-summaries:p');
+  f.disk.set('orchestrator-summaries:p', []);
+  await assert.rejects(api.cleanupNext(1, initial), /bucket mismatch/);
+  f.disk.set('orchestrator-summaries:p', bucket);
+  f.disk.set('orchestrator-project:p', { id: 'p', changed: true });
+  await assert.rejects(api.cleanupNext(1, initial), /proof mismatch/);
+  assert.deepEqual(f.cleared, []);
+  assert.deepEqual(clone(await api.loadCleanup(1)), clone(initial));
+});
+
+test('cleanup rejects incorrect receipts, stale checkpoints and revoked consent', async () => {
+  const f = fixture();
+  await verifiedFixture(f);
+  const api = f.api();
+  const initial = await api.loadCleanup(1);
+  f.badReceipt(true);
+  await assert.rejects(api.cleanupNext(1, initial), /receipt mismatch/);
+  assert.equal(f.disk.has(ns + ':page:1'), true);
+  f.badReceipt(false);
+  const next = await api.cleanupNext(1, initial);
+  await assert.rejects(api.cleanupNext(1, initial), /conflict/);
+  f.revision(2);
+  await assert.rejects(api.cleanupNext(1, next), /not authorized/);
+  assert.deepEqual(clone(await api.loadCleanup(2)), clone(next));
+  assert.deepEqual(f.cleared, [1]);
 });
