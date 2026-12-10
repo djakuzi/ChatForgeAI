@@ -49,6 +49,7 @@ write(
     "'use strict';",
     "importScripts('settings.js', 'session-model.js');",
     read('src/platform/chrome/privacy-consent.js'),
+    read('src/platform/chrome/privacy-lifecycle.js'),
     read('src/platform/chrome/privacy-bridge.js'),
     read('src/platform/chrome/privacy-bootstrap.js'),
     read('src/platform/chrome/background.js'),

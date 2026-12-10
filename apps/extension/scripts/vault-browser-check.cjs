@@ -17,6 +17,7 @@ async function main() {
     'secure-storage',
     'settings-migration',
     'privacy-consent',
+    'privacy-lifecycle',
     'privacy-bridge',
   ]) {
     fs.copyFileSync(
@@ -53,20 +54,25 @@ async function main() {
     path.join(extension, 'test.html'),
     '<!doctype html><meta charset="utf-8"><title>Vault test</title>' +
       '<script src="vault-crypto.js"></script><script src="vault-keys.js"></script>' +
-      '<script src="secure-storage.js"></script><script src="privacy-consent.js"></script>',
+      '<script src="secure-storage.js"></script><script src="privacy-consent.js"></script>' +
+      '<script src="privacy-lifecycle.js"></script>',
   );
   fs.writeFileSync(
     path.join(extension, 'worker.js'),
-    `importScripts('vault-crypto.js', 'vault-keys.js', 'secure-storage.js', 'settings.js', 'settings-migration.js', 'privacy-consent.js', 'privacy-bridge.js');
+    `importScripts('vault-crypto.js', 'vault-keys.js', 'secure-storage.js', 'settings.js', 'settings-migration.js', 'privacy-consent.js', 'privacy-lifecycle.js', 'privacy-bridge.js');
     chrome.runtime.onInstalled.addListener(() => {});
     const consent = createPrivacyConsentRepository({
       storage: chrome.storage.local, policy: { version: 'fixture-1', active: true },
     });
-    registerPrivacyConsentMessages(chrome.runtime, consent, 'https://example.invalid/privacy');
-    const storage = createSecureStorage(createVaultKeyRepository(createVaultCrypto()), consent.authorize);
+    let stopAllowed = true;
+    const lifecycle = createPrivacyLifecycle({
+      repository: consent, storage: chrome.storage.local, quiesce: async () => stopAllowed,
+    });
+    registerPrivacyConsentMessages(chrome.runtime, lifecycle, 'https://example.invalid/privacy');
+    const storage = createSecureStorage(createVaultKeyRepository(createVaultCrypto()), lifecycle.authorize);
     let interruptSettings = false;
     const settingsRepository = createGlobalSettingsRepository({
-      storage, defaults: DEFAULTS, validate: validateSettings, authorize: consent.authorize,
+      storage, defaults: DEFAULTS, validate: validateSettings, authorize: lifecycle.authorize,
       legacy: {
         get: keys => chrome.storage.local.get(keys),
         set: value => {
@@ -101,8 +107,10 @@ async function main() {
         case 'init': return storage.initialize({ allowCreate: message.create });
         case 'get': return storage.get('tasks', message.id);
         case 'set': return storage.set('tasks', message.id, message.value);
-        case 'consent-state': return consent.get();
-        case 'consent-decision': return consent.decide(message.value);
+        case 'consent-state': return lifecycle.get();
+        case 'consent-decision': return lifecycle.decide(message.value);
+        case 'stop-fail': stopAllowed = false; return;
+        case 'stop-recover': return lifecycle.recover();
         case 'consent-next-policy': return createPrivacyConsentRepository({
           storage: chrome.storage.local, policy: { version: 'fixture-2', active: true },
         }).authorize();
@@ -230,9 +238,14 @@ async function main() {
           storage: globalThis.chrome.storage.local,
           policy: { version: 'fixture-1', active: true },
         });
+        const lifecycle = globalThis.createPrivacyLifecycle({
+          repository: consent,
+          storage: globalThis.chrome.storage.local,
+          quiesce: async () => false,
+        });
         const storage = globalThis.createSecureStorage(
           globalThis.createVaultKeyRepository(globalThis.createVaultCrypto()),
-          consent.authorize,
+          lifecycle.authorize,
         );
         await storage.initialize({ allowCreate: true });
         await storage.set('tasks', 'page-record', 'page value');
@@ -263,7 +276,8 @@ async function main() {
     assert.ok(!JSON.stringify(before).includes(id));
     assert.ok(!JSON.stringify(before).includes(value));
     assert.ok(!JSON.stringify(before).includes(legacy.message));
-    await decide(page, 'revoked', 3);
+    await send(page, { action: 'stop-fail' });
+    await assert.rejects(decide(page, 'revoked', 3), /stop not confirmed/);
     await assert.rejects(send(page, { action: 'get', id }), /not authorized/);
     await browser.close();
     browser = undefined;
@@ -271,7 +285,10 @@ async function main() {
     page = await launch();
     assert.equal((await send(page, { action: 'consent-state' })).status, 'revoked');
     await assert.rejects(send(page, { action: 'get', id }), /not authorized/);
-    await assert.rejects(decide(page, 'accepted', 3), /revision conflict/);
+    assert.equal((await send(page, { action: 'consent-state' })).stopPending, true);
+    await assert.rejects(decide(page, 'accepted', 3), /outdated/);
+    await assert.rejects(decide(page, 'accepted', 4), /stop pending/);
+    assert.equal((await send(page, { action: 'stop-recover' })).stopPending, false);
     await decide(page, 'accepted', 4);
     await send(page, { action: 'init', create: false });
     assert.equal(await send(page, { action: 'get', id }), value);
@@ -308,6 +325,7 @@ async function main() {
     console.log(
       'CONSENT_BROWSER revokedAfterRestart=true oldRevision=blocked policyChange=blocked',
     );
+    console.log('PRIVACY_LIFECYCLE pendingAfterRestart=true reacceptBlocked=true recovery=true');
     console.log('SETTINGS_BROWSER recovery=true legacyRemoved=true staleWrite=blocked');
     console.log('VAULT_BROWSER restart=true concurrency=true keyLoss=blocked plaintext=false');
   } finally {

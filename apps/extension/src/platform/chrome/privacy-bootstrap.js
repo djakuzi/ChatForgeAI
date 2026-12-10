@@ -7,7 +7,10 @@
     storage: chrome.storage.local,
     policy: { version: '0.1', active: false },
   });
-  registerPrivacyConsentMessages(chrome.runtime, repository, null, async () => {
-    throw Error('Privacy policy is not active');
+  const lifecycle = createPrivacyLifecycle({
+    repository,
+    storage: chrome.storage.local,
+    quiesce: async () => false, // No production stop coordinator is wired yet.
   });
+  registerPrivacyConsentMessages(chrome.runtime, lifecycle, null);
 })();
