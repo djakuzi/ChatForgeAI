@@ -41,7 +41,13 @@ function fixture() {
       },
     }),
   });
-  return { storage, disk, rootKey, batches: () => batches, revision: (value) => (revision = value) };
+  return {
+    storage,
+    disk,
+    rootKey,
+    batches: () => batches,
+    revision: (value) => (revision = value),
+  };
 }
 
 test('related project, task and summary changes commit with one generation', async () => {
@@ -88,7 +94,10 @@ test('failed action, read-only writes and closed transaction cannot commit', asy
 
 test('missing root, stale consent and consent changed during action fail closed', async () => {
   const f = fixture();
-  await assert.rejects(f.storage.read(0, () => null), /Invalid consent revision/);
+  await assert.rejects(
+    f.storage.read(0, () => null),
+    /Invalid consent revision/,
+  );
   await assert.rejects(
     f.storage.write(1, async (tx) => {
       await tx.put('project', 'p', { id: 'p' });
@@ -97,8 +106,14 @@ test('missing root, stale consent and consent changed during action fail closed'
     /not authorized/,
   );
   assert.equal(f.batches(), 0);
-  await assert.rejects(f.storage.read(1, () => null), /not authorized/);
+  await assert.rejects(
+    f.storage.read(1, () => null),
+    /not authorized/,
+  );
   f.disk.delete(f.rootKey);
-  await assert.rejects(f.storage.read(2, () => null), /root missing/);
+  await assert.rejects(
+    f.storage.read(2, () => null),
+    /root missing/,
+  );
   assert.equal(f.disk.size, 0);
 });
