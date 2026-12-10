@@ -1,7 +1,6 @@
 'use strict';
 
-// Version 2 fences the existing open(..., 1) writers without changing their records.
-// The coordinator must still prevent any new version-2 legacy writer.
+// Version 3 fences legacy writers and adds a content-free atomic cleanup receipt.
 function createOrchestratorLegacySource({
   authorize,
   databaseApi = indexedDB,
@@ -10,6 +9,8 @@ function createOrchestratorLegacySource({
 }) {
   const name = 'auto-continue-orchestrator';
   const stores = ['projects', 'tasks', 'summaries'];
+  const metadata = 'migration';
+  const transactionStores = [...stores, metadata];
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   if (!Number.isSafeInteger(snapshotByteLimit) || snapshotByteLimit <= 0)
     throw Error('Invalid Orchestrator snapshot limit');
@@ -21,7 +22,7 @@ function createOrchestratorLegacySource({
 
   function open() {
     return new Promise((resolve, reject) => {
-      const request = databaseApi.open(name, 2);
+      const request = databaseApi.open(name, 3);
       let blocked = false;
       request.onblocked = () => {
         blocked = true;
@@ -29,7 +30,7 @@ function createOrchestratorLegacySource({
       };
       request.onerror = () => reject(request.error);
       request.onupgradeneeded = (event) => {
-        if (blocked || ![0, 1].includes(event.oldVersion)) {
+        if (blocked || ![0, 1, 2].includes(event.oldVersion)) {
           request.transaction.abort();
           return;
         }
@@ -42,6 +43,7 @@ function createOrchestratorLegacySource({
             'projectId',
           );
         }
+        request.result.createObjectStore(metadata);
       };
       request.onsuccess = () => {
         const db = request.result;
@@ -51,8 +53,8 @@ function createOrchestratorLegacySource({
           return;
         }
         if (
-          db.objectStoreNames.length !== stores.length ||
-          stores.some((key) => !db.objectStoreNames.contains(key))
+          db.objectStoreNames.length !== transactionStores.length ||
+          transactionStores.some((key) => !db.objectStoreNames.contains(key))
         ) {
           db.close();
           reject(Error('Unknown legacy Orchestrator schema'));
@@ -69,7 +71,7 @@ function createOrchestratorLegacySource({
     try {
       await check();
       const result = await new Promise((resolve, reject) => {
-        const tx = db.transaction(stores, mode, { durability: 'strict' });
+        const tx = db.transaction(transactionStores, mode, { durability: 'strict' });
         let result;
         let failure;
         tx.oncomplete = () => resolve(result);
@@ -96,6 +98,12 @@ function createOrchestratorLegacySource({
   }
 
   return Object.freeze({
+    cleanupReceipt() {
+      return run('readonly', (tx, finish) => {
+        const request = tx.objectStore(metadata).get('cleanup');
+        request.onsuccess = () => finish(request.result === true);
+      });
+    },
     // Exclusive lower bound prevents duplicates between pages. Stop at a row count
     // or a byte target; a single large record is still returned to guarantee progress.
     page(kind, after = null, limit = 16, byteTarget = 4 * 1024 * 1024) {
@@ -249,6 +257,7 @@ function createOrchestratorLegacySource({
           if (index === stores.length) {
             whileActive(tx.objectStore(stores[0]), beforeClear, () => {
               for (const kind of stores) tx.objectStore(kind).clear();
+              tx.objectStore(metadata).put(true, 'cleanup');
               finish(true);
             });
             return;

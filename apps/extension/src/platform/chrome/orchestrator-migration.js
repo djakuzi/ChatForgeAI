@@ -209,16 +209,16 @@ function createOrchestratorMigration({ admission, lifecycle, legacy, source, vau
       }
       if ((await fingerprint(hashes)) !== manifest.digest)
         throw Error('Protected Orchestrator migration verification failed');
-      const empty = await isEmpty(check);
       if (state !== 'committing') {
         await check();
         await legacy.set({ [marker]: 'committing' });
       }
-      // Only a previously committing migration can resume after atomic source removal.
-      // For a fresh migration even an empty source must match all verified hashes.
-      if (!(state === 'committing' && empty)) await source.clearHashed(hashes, check, hash);
+      // An empty source alone is not evidence that the verified cleanup committed.
+      if (state !== 'committing' || !(await source.cleanupReceipt()))
+        await source.clearHashed(hashes, check, hash);
       await check();
-      if (!(await isEmpty(check))) throw Error('Legacy Orchestrator cleanup failed');
+      if (!(await source.cleanupReceipt()) || !(await isEmpty(check)))
+        throw Error('Legacy Orchestrator cleanup failed');
       await legacy.set({ [marker]: 'ready' });
       await check();
     });

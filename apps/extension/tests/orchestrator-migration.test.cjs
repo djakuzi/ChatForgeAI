@@ -41,6 +41,7 @@ function fixture() {
   let fail = '';
   let revision = 1;
   let initialized = false;
+  let receipt = false;
   const flags = {};
   const disk = new Map();
   const writes = new Map();
@@ -58,6 +59,7 @@ function fixture() {
       },
     },
     source: {
+      cleanupReceipt: async () => receipt,
       async page(kind, after) {
         const rows = data[kind]
           .filter((row) => after === null || row.id > after)
@@ -75,6 +77,7 @@ function fixture() {
         }
         if (fail === 'clear') throw Error('Cleanup interrupted');
         data = { projects: [], tasks: [], summaries: [] };
+        receipt = true;
       },
     },
     vault: () => ({
@@ -103,6 +106,7 @@ function fixture() {
     disk,
     writes,
     data: () => data,
+    receipt: () => receipt,
     fail: (value) => (fail = value),
     revision: (value) => (revision = value),
   };
@@ -112,6 +116,7 @@ test('migration preserves claims and queue state and removes source only after v
   const f = fixture();
   await f.migration.migrate(1);
   assert.equal(f.flags.orchestratorVaultState, 'ready');
+  assert.equal(f.receipt(), true);
   assert.equal(f.data().tasks.length, 0);
   assert.equal(f.disk.get('orchestrator-task:t').autoTurn.token, 'claim');
   assert.equal(f.disk.get('orchestrator-project:p').queuePaused, true);
@@ -240,4 +245,17 @@ test('large paged archive resumes interrupted copying without deleting or rewrit
         resumeMs: Math.round(performance.now() - started),
       }),
   );
+});
+
+test('empty source without an atomic cleanup receipt cannot finalize a nonempty migration', async () => {
+  const f = fixture();
+  f.fail('clear');
+  await assert.rejects(f.migration.migrate(1), /Cleanup interrupted/);
+  assert.equal(f.flags.orchestratorVaultState, 'committing');
+  assert.equal(f.receipt(), false);
+  for (const rows of Object.values(f.data())) rows.length = 0;
+  f.fail('');
+  await assert.rejects(f.migration.migrate(1), /source changed/);
+  assert.equal(f.flags.orchestratorVaultState, 'committing');
+  assert.equal(f.disk.get('orchestrator-task:t').prompt, 'private task');
 });
