@@ -7,16 +7,34 @@ function createVaultCrypto(cryptoApi = crypto) {
   const decoder = new TextDecoder('utf-8', { fatal: true });
   const subtle = cryptoApi.subtle;
   const random = (length) => cryptoApi.getRandomValues(new Uint8Array(length));
-  const encode = (bytes) => {
-    let binary = '';
-    for (const byte of new Uint8Array(bytes)) binary += String.fromCharCode(byte);
-    return btoa(binary);
+  // Keep the existing canonical Base64 format, but avoid a per-byte string chain.
+  // A multiple of three ensures no padding appears inside a concatenated encoding.
+  const chunkSize = 24 * 1024;
+  const encode = (input) => {
+    const bytes = input instanceof Uint8Array ? input : new Uint8Array(input);
+    const chunks = [];
+    for (let offset = 0; offset < bytes.length; offset += chunkSize)
+      chunks.push(btoa(String.fromCharCode(...bytes.subarray(offset, offset + chunkSize))));
+    return chunks.join('');
   };
   function decode(value, length) {
-    if (typeof value !== 'string') throw Error('Invalid vault encoding');
-    const bytes = Uint8Array.from(atob(value), (char) => char.charCodeAt(0));
-    if ((length !== undefined && bytes.length !== length) || encode(bytes) !== value)
+    if (typeof value !== 'string' || value.length % 4 !== 0)
       throw Error('Invalid vault encoding');
+    const padding = value.endsWith('==') ? 2 : value.endsWith('=') ? 1 : 0;
+    const size = (value.length / 4) * 3 - padding;
+    if (length !== undefined && size !== length) throw Error('Invalid vault encoding');
+    const bytes = new Uint8Array(size);
+    const encodedChunkSize = (chunkSize / 3) * 4;
+    let position = 0;
+    for (let offset = 0; offset < value.length; offset += encodedChunkSize) {
+      const encoded = value.slice(offset, offset + encodedChunkSize);
+      const binary = atob(encoded);
+      if (btoa(binary) !== encoded || position + binary.length > size)
+        throw Error('Invalid vault encoding');
+      for (let index = 0; index < binary.length; index++)
+        bytes[position++] = binary.charCodeAt(index);
+    }
+    if (position !== size) throw Error('Invalid vault encoding');
     return bytes;
   }
   function label(value) {
