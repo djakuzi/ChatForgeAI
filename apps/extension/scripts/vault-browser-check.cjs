@@ -17,6 +17,7 @@ async function main() {
     'secure-storage',
     'settings-migration',
     'settings-access',
+    'manager-storage',
     'privacy-consent',
     'privacy-lifecycle',
     'privacy-bridge',
@@ -64,7 +65,7 @@ async function main() {
   );
   fs.writeFileSync(
     path.join(extension, 'worker.js'),
-    `importScripts('vault-crypto.js', 'vault-keys.js', 'secure-storage.js', 'settings.js', 'settings-migration.js', 'settings-access.js', 'privacy-consent.js', 'privacy-lifecycle.js', 'privacy-bridge.js');
+    `importScripts('vault-crypto.js', 'vault-keys.js', 'secure-storage.js', 'settings.js', 'settings-migration.js', 'settings-access.js', 'manager-storage.js', 'privacy-consent.js', 'privacy-lifecycle.js', 'privacy-bridge.js');
     chrome.runtime.onInstalled.addListener(() => {});
     const consent = createPrivacyConsentRepository({
       storage: chrome.storage.local, policy: { version: 'fixture-1', active: true },
@@ -105,6 +106,11 @@ async function main() {
       },
     });
     registerSettingsMessages(chrome.runtime, settingsAccess);
+    const managerStorage = createManagerStorage({
+      admission: { capture: async () => (await lifecycle.get()).revision, authorize: lifecycle.authorize },
+      lifecycle, legacy: chrome.storage.local, lockApi: navigator.locks,
+      vault: authorize => createSecureStorage(createVaultKeyRepository(createVaultCrypto()), authorize),
+    });
     async function inspect(name, storeName) {
       const db = await new Promise((resolve, reject) => {
         const request = indexedDB.open(name);
@@ -134,6 +140,10 @@ async function main() {
         case 'consent-next-policy': return createPrivacyConsentRepository({
           storage: chrome.storage.local, policy: { version: 'fixture-2', active: true },
         }).authorize();
+        case 'manager-seed': return chrome.storage.local.set(message.value);
+        case 'manager-get': return managerStorage.get(message.revision);
+        case 'manager-set': return managerStorage.set(message.value, message.revision);
+        case 'manager-legacy': return chrome.storage.local.get(['managerConfig', 'chatProfiles', 'savedProfiles', 'chatHistory', 'managerVaultState']);
         case 'settings-seed': return chrome.storage.local.set({settings: message.value});
         case 'settings-legacy': return chrome.storage.local.get(['settings', 'settingsVaultState']);
         case 'settings-interrupt': interruptSettings = true; return;
@@ -292,7 +302,25 @@ async function main() {
     assert.deepEqual(await send(page, { action: 'settings-legacy' }), {
       settingsVaultState: 'v1:committing',
     });
+    const managerLegacy = {
+      managerConfig: { limit: 3, stagger: 1000 },
+      chatProfiles: { 'chat:private-profile-id': { name: 'private-profile-name' } },
+      savedProfiles: { Fixture: { message: 'private-preset-message' } },
+      chatHistory: [{ route: '/c/private-history-id' }],
+    };
+    await send(page, { action: 'manager-seed', value: managerLegacy });
+    assert.deepEqual(await send(page, { action: 'manager-get', revision: 3 }), managerLegacy);
+    assert.deepEqual(await send(page, { action: 'manager-legacy' }), {
+      managerVaultState: 'ready',
+    });
     const before = await send(page, { action: 'inspect-data' });
+    for (const secret of [
+      'private-profile-id',
+      'private-profile-name',
+      'private-preset-message',
+      'private-history-id',
+    ])
+      assert.ok(!JSON.stringify(before).includes(secret));
     assert.ok(!JSON.stringify(before).includes(id));
     assert.ok(!JSON.stringify(before).includes(value));
     assert.ok(!JSON.stringify(before).includes(legacy.message));
@@ -323,6 +351,8 @@ async function main() {
     await recoveryPage.close();
     await send(page, { action: 'init', create: false });
     assert.equal(await send(page, { action: 'get', id }), value);
+    assert.deepEqual(await send(page, { action: 'manager-get', revision: 5 }), managerLegacy);
+    await assert.rejects(send(page, { action: 'manager-get', revision: 3 }), /not authorized/);
     assert.deepEqual(await send(page, { action: 'inspect-data' }), before);
     await assert.rejects(send(page, { action: 'settings-get' }), /not ready/);
     const migrated = await send(page, { action: 'settings-migrate' });
@@ -373,12 +403,19 @@ async function main() {
     assert.deepEqual(await send(page, { action: 'settings-legacy' }), {
       settingsVaultState: 'v1:ready',
     });
+    const patchedManager = await send(page, {
+      action: 'manager-set',
+      revision: 5,
+      value: { chatHistory: [] },
+    });
+    assert.deepEqual(patchedManager, { ...managerLegacy, chatHistory: [] });
     const after = await send(page, { action: 'inspect-data' });
     assert.ok(!JSON.stringify(after).includes(saved.settings.message));
     assert.ok(!JSON.stringify(after).includes(updated.settings.message));
     await send(page, { action: 'lose-keys' });
     await assert.rejects(send(page, { action: 'init', create: true }), /Vault keys missing/);
     await assert.rejects(send(page, { action: 'settings-get' }), /Vault keys missing/);
+    await assert.rejects(send(page, { action: 'manager-get', revision: 5 }), /Vault keys missing/);
     assert.equal((await askSettings({ action: 'get' })).ok, false);
     await editor.close();
     assert.deepEqual(await send(page, { action: 'inspect-data' }), after);
@@ -390,6 +427,7 @@ async function main() {
     console.log('PRIVACY_RECOVERY_UI explicitRecovery=true separateAcceptance=true');
     console.log('SETTINGS_BROWSER recovery=true legacyRemoved=true staleWrite=blocked');
     console.log('SETTINGS_ACCESS_BROWSER cas=true revision=true noFallback=true');
+    console.log('MANAGER_STORAGE_BROWSER migration=true restart=true noFallback=true');
     console.log('VAULT_BROWSER restart=true concurrency=true keyLoss=blocked plaintext=false');
   } finally {
     if (browser) await browser.close();

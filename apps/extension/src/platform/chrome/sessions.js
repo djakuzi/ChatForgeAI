@@ -316,7 +316,9 @@
         };
       if (key.startsWith('chat:')) {
         const entries = Object.entries(profiles);
-        await globalThis.managerStorage.set({ chatProfiles: Object.fromEntries(entries.slice(-200)) });
+        await globalThis.managerStorage.set({
+          chatProfiles: Object.fromEntries(entries.slice(-200)),
+        });
       } else {
         state.tempProfiles = Object.fromEntries(Object.entries(profiles).slice(-100));
       }
