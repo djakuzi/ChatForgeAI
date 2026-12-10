@@ -12,6 +12,7 @@ import overviewCards from './src/remark/overviewCards';
 import documentInformation from './src/remark/documentInformation';
 import { applicationVersions } from './src/navigation/applicationVersions';
 import { generateSidebarItems } from './src/navigation/generateSidebarItems';
+import verifyAudienceNavigation from './src/navigation/verifyAudienceNavigation';
 
 const config: Config = {
   title: 'ChatGPT Auto Continue',
@@ -95,6 +96,7 @@ const config: Config = {
       } satisfies Options,
     ],
   ],
+  plugins: [() => verifyAudienceNavigation(branchBaseUrls[sourceRef])],
   themes: [
     '@docusaurus/theme-mermaid',
     [
