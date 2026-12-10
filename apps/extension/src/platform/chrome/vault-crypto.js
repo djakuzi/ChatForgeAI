@@ -57,7 +57,11 @@ function createVaultCrypto(cryptoApi = crypto) {
         if (record?.version !== version) throw Error('Unsupported vault record');
         const context = aad('record', vaultId, label(store), label(id));
         const bytes = new Uint8Array(
-          await subtle.decrypt(gcm(decode(record.iv, 12), context), dataKey, decode(record.ciphertext)),
+          await subtle.decrypt(
+            gcm(decode(record.iv, 12), context),
+            dataKey,
+            decode(record.ciphertext),
+          ),
         );
         try {
           return JSON.parse(decoder.decode(bytes));
@@ -76,11 +80,18 @@ function createVaultCrypto(cryptoApi = crypto) {
     if (keyset?.version !== version) throw Error('Unsupported vault keyset');
     const { vaultId, dataKey, indexKey, iv, check } = keyset;
     decode(vaultId, 16);
-    if (!validKey(dataKey, 'AES-GCM', ['encrypt', 'decrypt']) || !validKey(indexKey, 'HMAC', ['sign']))
+    if (
+      !validKey(dataKey, 'AES-GCM', ['encrypt', 'decrypt']) ||
+      !validKey(indexKey, 'HMAC', ['sign'])
+    )
       throw Error('Invalid vault keys');
     const expected = encode(await subtle.sign('HMAC', indexKey, aad('key-pair', vaultId)));
     const actual = encode(
-      await subtle.decrypt(gcm(decode(iv, 12), aad('key-check', vaultId)), dataKey, decode(check, 48)),
+      await subtle.decrypt(
+        gcm(decode(iv, 12), aad('key-check', vaultId)),
+        dataKey,
+        decode(check, 48),
+      ),
     );
     if (actual !== expected) throw Error('Vault key pair mismatch');
     return sessionFor(vaultId, dataKey, indexKey);
@@ -92,9 +103,11 @@ function createVaultCrypto(cryptoApi = crypto) {
         'encrypt',
         'decrypt',
       ]);
-      const indexKey = await subtle.generateKey({ name: 'HMAC', hash: 'SHA-256', length: 256 }, false, [
-        'sign',
-      ]);
+      const indexKey = await subtle.generateKey(
+        { name: 'HMAC', hash: 'SHA-256', length: 256 },
+        false,
+        ['sign'],
+      );
       const iv = random(12);
       const proof = await subtle.sign('HMAC', indexKey, aad('key-pair', vaultId));
       const check = await subtle.encrypt(gcm(iv, aad('key-check', vaultId)), dataKey, proof);

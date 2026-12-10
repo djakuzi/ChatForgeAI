@@ -22,7 +22,10 @@ test('vault restores Unicode records from structured-cloned keys without a passw
   assert.ok(!JSON.stringify(record).includes(input.prompt));
   assert.deepEqual(Object.keys(session).sort(), ['index', 'open', 'seal']);
   const restored = await vault.restore(structuredClone(keyset));
-  assert.equal(JSON.stringify(await restored.open('tasks', 'task1', record)), JSON.stringify(input));
+  assert.equal(
+    JSON.stringify(await restored.open('tasks', 'task1', record)),
+    JSON.stringify(input),
+  );
   assert.equal(await restored.index('chat', 'id1'), await session.index('chat', 'id1'));
 });
 
@@ -31,7 +34,8 @@ test('both generated and cloned keys reject raw and JWK export', async () => {
   for (const keys of [keyset, structuredClone(keyset)]) {
     for (const key of [keys.dataKey, keys.indexKey]) {
       assert.equal(key.extractable, false);
-      for (const format of ['raw', 'jwk']) await assert.rejects(webcrypto.subtle.exportKey(format, key));
+      for (const format of ['raw', 'jwk'])
+        await assert.rejects(webcrypto.subtle.exportKey(format, key));
     }
   }
 });
@@ -63,7 +67,9 @@ test('vault detects tampering of ciphertext, nonce and keyset proof', async () =
   const { keyset, session } = await fixture;
   const record = await session.seal('tasks', 'one', 'value');
   for (const field of ['ciphertext', 'iv']) {
-    await assert.rejects(session.open('tasks', 'one', { ...record, [field]: tamper(record[field]) }));
+    await assert.rejects(
+      session.open('tasks', 'one', { ...record, [field]: tamper(record[field]) }),
+    );
   }
   for (const field of ['check', 'vaultId', 'iv']) {
     await assert.rejects(vault.restore({ ...keyset, [field]: tamper(keyset[field]) }));
