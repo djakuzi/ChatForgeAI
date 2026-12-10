@@ -406,7 +406,9 @@ function createOrchestratorMigrationCheckpoint({ admission, lifecycle, vault, lo
             if ((await storage.get(namespace, key)) !== undefined)
               throw Error('Conflicting completed Orchestrator migration');
           }
-          if ((await reader.finishPagedCleanup(completed.generation, check)) !== completed.generation)
+          if (
+            (await reader.finishPagedCleanup(completed.generation, check)) !== completed.generation
+          )
             throw Error('Orchestrator final cleanup receipt mismatch');
           return root;
         }
