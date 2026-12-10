@@ -43,6 +43,7 @@ function fixture() {
   let initialized = false;
   const flags = {};
   const disk = new Map();
+  const writes = new Map();
   const clone = (value) => structuredClone(value);
   const admission = { authorize: async (value) => value === revision };
   const migration = create({
@@ -85,11 +86,13 @@ function fixture() {
       async batch(changes) {
         for (const change of changes) {
           const key = change.namespace + ':' + change.id;
+          if (fail === 'copy:' + change.id) throw Error('Copy interrupted');
           assert.deepEqual(disk.get(key), clone(change.expected));
         }
         for (const change of changes) {
           const key = change.namespace + ':' + change.id;
           disk.set(key, clone(change.value));
+          writes.set(key, (writes.get(key) || 0) + 1);
         }
       },
     }),
@@ -98,6 +101,7 @@ function fixture() {
     migration,
     flags,
     disk,
+    writes,
     data: () => data,
     fail: (value) => (fail = value),
     revision: (value) => (revision = value),
@@ -173,4 +177,63 @@ test('paged migration preserves multiple projects and tasks without a full snaps
   );
   for (const task of expected.tasks)
     assert.deepEqual(f.disk.get('orchestrator-task:' + task.id), task);
+});
+
+test('large paged archive resumes interrupted copying without deleting or rewriting saved tasks', async () => {
+  const f = fixture();
+  const data = f.data();
+  const prototype = data.tasks[0];
+  const summary = data.summaries[0];
+  // Approximately 37 MiB of task artifacts, beyond the former 32 MiB snapshot cap.
+  for (let index = 0; index < 40; index++) {
+    const id = 'archive-' + String(index).padStart(2, '0');
+    const task = {
+      ...prototype,
+      id,
+      order: index + 2,
+      state: 'completed',
+      autoTurn: null,
+      artifacts: Array.from({ length: 30 }, (_, step) => ({
+        step: step + 1,
+        agentId: 'developer',
+        status: 'COMPLETE',
+        output: id + ':' + step + ':' + 'x'.repeat(31900),
+      })),
+    };
+    data.tasks.push(task);
+    data.summaries.push({
+      ...summary,
+      id,
+      order: task.order,
+      state: task.state,
+    });
+  }
+  for (const kind of ['tasks', 'summaries']) data[kind].sort((a, b) => (a.id < b.id ? -1 : 1));
+  const bytes = data.tasks.reduce(
+    (size, task) => size + Buffer.byteLength(JSON.stringify(task)),
+    0,
+  );
+  assert.ok(bytes > 32 * 1024 * 1024);
+  f.fail('copy:archive-20');
+  await assert.rejects(f.migration.migrate(1), /Copy interrupted/);
+  assert.equal(f.flags.orchestratorVaultState, 'copying');
+  assert.equal(f.data().tasks.length, 41);
+  assert.equal(f.disk.has('orchestrator-task:archive-19'), true);
+  assert.equal(f.disk.has('orchestrator-task:archive-20'), false);
+
+  f.fail('');
+  const started = performance.now();
+  await f.migration.migrate(1);
+  assert.equal(f.flags.orchestratorVaultState, 'ready');
+  assert.equal(f.data().tasks.length, 0);
+  for (const task of data.tasks) {
+    const key = 'orchestrator-task:' + task.id;
+    assert.deepEqual(f.disk.get(key), task);
+    assert.equal(f.writes.get(key), 1);
+  }
+  assert.equal(f.disk.get('orchestrator-summaries:p').length, 41);
+  console.log(
+    'ORCHESTRATOR_LARGE_MIGRATION_UNIT ' +
+      JSON.stringify({ bytes, tasks: data.tasks.length, resumeMs: Math.round(performance.now() - started) }),
+  );
 });
