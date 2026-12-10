@@ -112,6 +112,7 @@ export default [
       'src/integrations/chatgpt/composer.js',
       'src/integrations/chatgpt/observer.js',
       'src/app/popup/view.js',
+      'src/app/privacy/page-gate.js',
       'src/app/theme.js',
     ],
     rules: { 'no-redeclare': ['error', { builtinGlobals: false }] },
