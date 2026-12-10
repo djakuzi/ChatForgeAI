@@ -191,6 +191,47 @@ async function main() {
           });
           return result.result;
         }
+        case 'journal-benchmark': {
+          const revision = message.revision;
+          const original = await globalThis.smartJournalStorage.get(revision);
+          const data = Object.fromEntries(Array.from({ length: 200 }, (_, index) => {
+            const route = '/c/benchmark-' + index;
+            return ['chat:benchmark-' + index, {
+              state: 'confirmed', attemptId: 'benchmark-' + index, turnKey: 'previous', at: 1,
+              checkpointPrivacyRevision: revision,
+              checkpoint: { ...message.checkpoint, route },
+            }];
+          }));
+          let current = await globalThis.smartJournalStorage.set(revision, original.revision, data);
+          const reads = [];
+          const writes = [];
+          try {
+            for (let index = 0; index < 15; index++) {
+              let start = performance.now();
+              current = await globalThis.smartJournalStorage.get(revision);
+              reads.push(performance.now() - start);
+              if (Object.keys(current.data).length !== 200) throw Error('Benchmark record lost');
+              const changed = current.data['chat:benchmark-0'];
+              changed.at = index + 2;
+              start = performance.now();
+              current = await globalThis.smartJournalStorage.set(revision, current.revision, current.data);
+              writes.push(performance.now() - start);
+            }
+          } finally {
+            const latest = await globalThis.smartJournalStorage.get(revision);
+            await globalThis.smartJournalStorage.set(revision, latest.revision, original.data);
+          }
+          const summarize = samples => {
+            const sorted = [...samples].sort((a, b) => a - b);
+            const round = value => Math.round(value * 100) / 100;
+            return { medianMs: round(sorted[7]), p95Ms: round(sorted[14]) };
+          };
+          return {
+            records: 200, samples: 15,
+            bytes: new TextEncoder().encode(JSON.stringify(data)).length,
+            read: summarize(reads), write: summarize(writes),
+          };
+        }
         case 'journal-confirmation-input': return confirmationInput;
         case 'journal-diagnose': {
           const { data } = await globalThis.smartJournalStorage.get(message.revision);
@@ -614,6 +655,20 @@ async function main() {
     assert.equal((await journalChat.effect('SMART_CHECKPOINT_TAKE', claim)).ok, true);
     assert.equal((await journalChat.effect('SMART_CHECKPOINT_TAKE', claim)).ok, false);
     assert.equal((await journalChat.effect('LOCK_RELEASE')).ok, true);
+    const originalJournal = await send(page, { action: 'journal-get', revision: 5 });
+    const benchmark = await send(page, {
+      action: 'journal-benchmark',
+      revision: 5,
+      checkpoint: next,
+    });
+    assert.equal(benchmark.records, 200);
+    assert.equal(benchmark.samples, 15);
+    assert.ok(benchmark.bytes > 0);
+    assert.deepEqual(
+      (await send(page, { action: 'journal-get', revision: 5 })).data,
+      originalJournal.data,
+    );
+    console.log('SMART_JOURNAL_BENCHMARK ' + JSON.stringify(benchmark));
     const after = await send(page, { action: 'inspect-data' });
     assert.ok(!JSON.stringify(after).includes(saved.settings.message));
     assert.ok(!JSON.stringify(after).includes(updated.settings.message));
