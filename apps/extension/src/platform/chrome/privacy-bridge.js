@@ -2,7 +2,12 @@
 
 // Only the dedicated top-level extension page may read or mutate consent.
 // The worker owns the policy and the lifecycle coordinator; never trust a UI-supplied policy.
-function registerPrivacyConsentMessages(runtime, repository, policyUrl, decide = repository.decide) {
+function registerPrivacyConsentMessages(
+  runtime,
+  repository,
+  policyUrl,
+  decide = repository.decide,
+) {
   const page = runtime.getURL('privacy.html');
   runtime.onMessage.addListener((message, sender, respond) => {
     if (message?.type !== 'PRIVACY_CONSENT') return;

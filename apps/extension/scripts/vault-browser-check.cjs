@@ -30,7 +30,9 @@ async function main() {
   fs.writeFileSync(
     path.join(extension, 'ui.css'),
     ['tokens', 'base', 'controls']
-      .map((name) => fs.readFileSync(path.join(__dirname, '../src/app/styles', name + '.css'), 'utf8'))
+      .map((name) =>
+        fs.readFileSync(path.join(__dirname, '../src/app/styles', name + '.css'), 'utf8'),
+      )
       .join('\n'),
   );
   fs.copyFileSync(
@@ -194,7 +196,9 @@ async function main() {
       );
       const folder = path.join(__dirname, '../artifacts/visual');
       fs.mkdirSync(folder, { recursive: true });
-      await privacyPage.screenshot({ path: path.join(folder, 'privacy-required-' + theme + '.png') });
+      await privacyPage.screenshot({
+        path: path.join(folder, 'privacy-required-' + theme + '.png'),
+      });
     }
     // A non-privacy extension page cannot mutate consent through the narrow bridge.
     const rejected = await page.evaluate(async () => {
