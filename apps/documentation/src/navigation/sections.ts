@@ -14,7 +14,7 @@ interface SectionInfo {
 }
 
 export type Section = SectionInfo & (
-  | { kind: 'category'; directory: string; generated?: boolean; agentInstructions?: boolean }
+  | { kind: 'category'; directory: string; generated?: boolean; agentInstructions?: boolean; docIds?: string[] }
   | { kind: 'documents'; directory: string }
   | { kind: 'doc'; docId: string }
 );
@@ -31,10 +31,10 @@ export const sectionGroups: SectionGroup[] = [
     title: 'Пользователям',
     sections: [
       { kind: 'doc', docId: 'docs/users/index', title: 'Начало работы', description: 'Возможности расширения и инструкции для пользователей.', icon: 'client', sidebarClass: 'auto-continue-sidebar-client', details: 'Установка · Управление · Поддержка' },
-      { kind: 'category', directory: 'docs/apps/extension/projectSetup', title: 'Установка и обновление', description: 'Установка готового расширения.', icon: 'client', sidebarClass: 'auto-continue-sidebar-client' },
+      { kind: 'doc', docId: 'docs/users/installation', title: 'Установка и обновление', description: 'Установка готового расширения.', icon: 'client', sidebarClass: 'auto-continue-sidebar-client' },
       { kind: 'doc', docId: 'docs/users/automation', title: 'Auto Continue и Smart Task', description: 'Запуск, управление и остановка автоматизации.', icon: 'client', sidebarClass: 'auto-continue-sidebar-client' },
       { kind: 'category', directory: 'docs/apps/extension/settings', title: 'Настройки и управление', description: 'Параметры автоматизации.', icon: 'client', sidebarClass: 'auto-continue-sidebar-client' },
-      { kind: 'category', directory: 'docs/apps/extension/multiChat', title: 'Multi-Chat Manager', description: 'Управление несколькими чатами.', icon: 'client', sidebarClass: 'auto-continue-sidebar-client' },
+      { kind: 'category', directory: 'docs/apps/extension/multiChat', title: 'Multi-Chat Manager', description: 'Управление несколькими чатами.', icon: 'client', sidebarClass: 'auto-continue-sidebar-client', docIds: ['docs/apps/extension/multiChat/sections/dashboard', 'docs/apps/extension/multiChat/sections/profiles', 'docs/apps/extension/multiChat/sections/lifecycle'] },
       { kind: 'doc', docId: 'docs/users/orchestrator', title: 'AI Orchestrator (Beta)', description: 'Работа с проектами и задачами.', icon: 'workflow', sidebarClass: 'auto-continue-sidebar-client' },
       { kind: 'category', directory: 'docs/project/legal', title: 'Правовая информация', description: 'Конфиденциальность, условия использования и обработка данных.', icon: 'about', sidebarClass: 'auto-continue-sidebar-about' },
       { kind: 'doc', docId: 'docs/users/support', title: 'Поддержка', description: 'Помощь при проблемах и контакты.', icon: 'about', sidebarClass: 'auto-continue-sidebar-about' },
@@ -48,6 +48,8 @@ export const sectionGroups: SectionGroup[] = [
       { kind: 'doc', docId: 'docs/developers/index', title: 'Начало разработки', description: 'Архитектура, код, проверки и процесс разработки.', icon: 'code', sidebarClass: 'auto-continue-sidebar-workflow', details: 'Код · Тесты · Документация' },
       { kind: 'doc', docId: 'README', title: 'О репозитории', description: 'Структура и устройство проекта.', icon: 'about', sidebarClass: 'auto-continue-sidebar-about' },
       { kind: 'doc', docId: 'docs/apps/extension/index', title: 'Расширение', description: 'Техническая документация расширения.', icon: 'client', sidebarClass: 'auto-continue-sidebar-client' },
+      { kind: 'category', directory: 'docs/apps/extension/projectSetup', title: 'Локальная сборка и обновление', description: 'Разработка и установка из исходников.', icon: 'code', sidebarClass: 'auto-continue-sidebar-client' },
+      { kind: 'category', directory: 'docs/developers/multi-chat', title: 'Архитектура Multi-Chat Manager', description: 'Контракты, хранение и планировщик.', icon: 'code', sidebarClass: 'auto-continue-sidebar-client', docIds: ['docs/apps/extension/multiChat/sections/architecture', 'docs/apps/extension/multiChat/sections/scheduler', 'docs/apps/extension/multiChat/sections/storage', 'docs/apps/extension/multiChat/rules/sessionRule', 'docs/apps/extension/multiChat/rules/concurrencyRule'] },
       { kind: 'category', directory: 'docs/apps/extension/architecture', title: 'Архитектура', description: 'Слои, интеграции и хранилища.', icon: 'code', sidebarClass: 'auto-continue-sidebar-client' },
       { kind: 'category', directory: 'docs/apps/extension/code', title: 'Код и проверки', description: 'Правила исходного кода.', icon: 'code', sidebarClass: 'auto-continue-sidebar-client' },
       { kind: 'category', directory: 'docs/apps/extension/interface', title: 'Интерфейс и дизайн-система', description: 'Компоненты, состояния и визуальные проверки.', icon: 'client', sidebarClass: 'auto-continue-sidebar-client' },

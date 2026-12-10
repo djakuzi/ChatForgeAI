@@ -8,7 +8,7 @@ ChatForge AI — независимое расширение Chrome для уп�
 
 ## Руководства
 
-- [Установка и обновление](../apps/extension/projectSetup/index.md) — как установить готовое расширение.
+- [Установка и обновление](./installation.md) — как установить готовое расширение.
 - [Auto Continue и Smart Task](./automation.md) — продолжение диалогов и управление автоматизацией.
 - [Настройки](../apps/extension/settings/index.md) — общие и индивидуальные параметры.
 - [Multi-Chat Manager](../apps/extension/multiChat/index.md) — управление несколькими чатами.
