@@ -1,0 +1,158 @@
+/* global chrome, document, openOrchestratorStore, orchestratorDefaultWorkflow */
+'use strict';
+
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const puppeteer = require('puppeteer');
+
+module.exports = async function checkProtectedOrchestrator(dist) {
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'auto-continue-protected-orchestrator-'));
+  const extension = path.join(temp, 'extension');
+  let browser;
+  try {
+    fs.cpSync(dist, extension, { recursive: true });
+    const backgroundPath = path.join(extension, 'background.js');
+    const original = fs.readFileSync(backgroundPath, 'utf8');
+    // Enable only the isolated fixture policy; the built production policy is inactive.
+    const policy = /version:["']0\.1["'],active:(?:!1|false)/g;
+    assert.equal([...original.matchAll(policy)].length, 1, 'Fixture policy switch not unique');
+    fs.writeFileSync(backgroundPath, original.replace(policy, 'version:"0.1",active:!0'));
+    const options = {
+      headless: false,
+      userDataDir: path.join(temp, 'profile'),
+      pipe: true,
+      enableExtensions: [extension],
+      args: ['--no-sandbox'],
+    };
+    async function launch() {
+      browser = await puppeteer.launch(options);
+      const target = await browser.waitForTarget(
+        (target) => target.type() === 'service_worker' && target.url().endsWith('/background.js'),
+        { timeout: 30000 },
+      );
+      return target.url().replace(/\/background\.js$/, '');
+    }
+    const origin = await launch();
+    const page = await browser.newPage();
+    await page.goto(origin + '/orchestrator.html');
+    await page.waitForSelector('.privacy-block', { visible: true });
+    // Seed valid v1 data as a fixture, simulating a previously installed legacy version.
+    await page.evaluate(async () => {
+      const store = await openOrchestratorStore();
+      try {
+        await store.saveProject({
+          id: 'legacy-fixture',
+          name: 'Private migrated project',
+          projectRoute: '/g/protected-fixture',
+          context: 'Private legacy context',
+          confirmedMembership: true,
+          workflow: orchestratorDefaultWorkflow().map((node) => ({
+            ...node,
+            chatUrl: 'https://chatgpt.com/g/protected-fixture/c/' + node.id,
+          })),
+        });
+        await store.enqueue('legacy-fixture', 'legacy-task', 'Private migrated task');
+      } finally {
+        store.close();
+      }
+    });
+    const privacy = await browser.newPage();
+    await privacy.goto(origin + '/privacy.html');
+    const state = () =>
+      privacy.evaluate(() => chrome.runtime.sendMessage({ type: 'PRIVACY_CONSENT', action: 'get' }));
+    async function decide(decision, expectedRevision) {
+      // The fixture uses the real trusted consent RPC, not a fake published policy URL.
+      return privacy.evaluate(
+        ({ decision, expectedRevision }) =>
+          chrome.runtime.sendMessage({
+            type: 'PRIVACY_CONSENT',
+            action: 'decide',
+            decision,
+            version: '0.1',
+            expectedRevision,
+          }),
+        { decision, expectedRevision },
+      );
+    }
+    assert.equal((await state()).state.status, 'required');
+    const accepted = await decide('accepted', 0);
+    assert.equal(accepted.ok, true);
+    assert.equal(accepted.state.revision, 1);
+    await page.reload();
+    await page.waitForFunction(() => !document.querySelector('#new-project').disabled);
+    await page.waitForFunction(
+      () => document.querySelector('#project-title').textContent === 'Private migrated project',
+    );
+    const call = (operation, args, privacyRevision = 1) =>
+      page.evaluate(
+        (message) => chrome.runtime.sendMessage(message),
+        { type: 'ORCHESTRATOR_DATA', operation, args, privacyRevision },
+      );
+    const migrated = await call('task', ['legacy-task']);
+    assert.equal(migrated.ok, true);
+    assert.equal(migrated.result.prompt, 'Private migrated task');
+    assert.equal(migrated.result.state, 'running');
+    assert.deepEqual(
+      await page.evaluate(() => chrome.storage.local.get('orchestratorVaultState')),
+      { orchestratorVaultState: 'ready' },
+    );
+    assert.equal((await call('task', ['legacy-task'], 0)).ok, false);
+    await assert.rejects(page.evaluate(() => openOrchestratorStore()), /version/i);
+    await page.type('#task-prompt', 'Private queued task');
+    await page.click('#task-form button[type="submit"]');
+    await page.waitForFunction(() =>
+      document.querySelector('#task-list').textContent.includes('Private queued task'),
+    );
+    const queued = await call('tasks', ['legacy-fixture']);
+    assert.equal(queued.ok, true);
+    assert.equal(queued.result.length, 2);
+    assert.equal(queued.result.find((row) => row.title === 'Private queued task').state, 'queued');
+
+    const revoked = await decide('revoked', 1);
+    assert.equal(revoked.ok, true);
+    assert.equal(revoked.state.status, 'revoked');
+    assert.equal(revoked.state.stopPending, false);
+    await page.waitForSelector('.privacy-block', { visible: true });
+    assert.equal(await page.$eval('main', (node) => node.getClientRects().length), 0);
+    assert.equal((await call('task', ['legacy-task'])).ok, false);
+
+    await browser.close();
+    browser = null;
+    assert.equal(await launch(), origin);
+    const restartedPrivacy = await browser.newPage();
+    await restartedPrivacy.goto(origin + '/privacy.html');
+    const reaccepted = await restartedPrivacy.evaluate(() =>
+      chrome.runtime.sendMessage({
+        type: 'PRIVACY_CONSENT',
+        action: 'decide',
+        decision: 'accepted',
+        version: '0.1',
+        expectedRevision: 2,
+      }),
+    );
+    assert.equal(reaccepted.ok, true);
+    assert.equal(reaccepted.state.revision, 3);
+    const restarted = await browser.newPage();
+    await restarted.goto(origin + '/orchestrator.html');
+    await restarted.waitForFunction(() => !document.querySelector('#new-project').disabled);
+    await restarted.waitForFunction(() =>
+      document.querySelector('#task-list').textContent.includes('Private queued task'),
+    );
+    const persisted = await restarted.evaluate(() =>
+      chrome.runtime.sendMessage({
+        type: 'ORCHESTRATOR_DATA',
+        operation: 'tasks',
+        args: ['legacy-fixture'],
+        privacyRevision: 3,
+      }),
+    );
+    assert.equal(persisted.ok, true);
+    assert.equal(persisted.result.length, 2);
+    console.log('ORCHESTRATOR_PROTECTED_UI migration=true worker=true revoked=true restart=true');
+  } finally {
+    if (browser) await browser.close();
+    fs.rmSync(temp, { recursive: true, force: true });
+  }
+};

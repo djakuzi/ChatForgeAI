@@ -10,6 +10,7 @@ const checkOrchestrator = require('./orchestrator-check.cjs');
 const checkDraft = require('./orchestrator-draft-check.cjs');
 const checkDraftTransport = require('./orchestrator-transport-check.cjs');
 const checkSmartTask = require('./smart-task-browser-check.cjs');
+const checkProtectedOrchestrator = require('./orchestrator-protected-check.cjs');
 
 async function main() {
   const dist = path.resolve(__dirname, '../dist');
@@ -184,6 +185,7 @@ async function main() {
     browser = null;
     await checkDraftTransport(dist);
     await checkSmartTask(dist);
+    await checkProtectedOrchestrator(dist);
   } finally {
     if (browser) await browser.close();
     fs.rmSync(profile, { recursive: true, force: true });

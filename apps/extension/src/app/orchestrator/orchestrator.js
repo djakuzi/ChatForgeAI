@@ -1012,12 +1012,7 @@
   function workerStore(revision) {
     let closed = false;
     async function call(operation, args) {
-      if (
-        closed ||
-        !(await privacyPage.check()) ||
-        privacyPage.revision() !== revision ||
-        closed
-      )
+      if (closed || !(await privacyPage.check()) || privacyPage.revision() !== revision || closed)
         throw Error('Обработка данных недоступна.');
       const response = await chrome.runtime.sendMessage({
         type: 'ORCHESTRATOR_DATA',
