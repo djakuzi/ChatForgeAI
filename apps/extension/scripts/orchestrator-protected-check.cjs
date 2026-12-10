@@ -189,7 +189,8 @@ module.exports = async function checkProtectedOrchestrator(dist) {
     assert.match(await page.$eval('#migration-status', (node) => node.textContent), /Повторите/);
     assert.equal(
       await page.evaluate(
-        async () => (await chrome.storage.session.get('fixtureMigrationTransport')).fixtureMigrationTransport,
+        async () =>
+          (await chrome.storage.session.get('fixtureMigrationTransport')).fixtureMigrationTransport,
       ),
       'lost',
     );
@@ -201,8 +202,8 @@ module.exports = async function checkProtectedOrchestrator(dist) {
     await page.click('#migration-retry');
     await page.waitForFunction(
       async () =>
-        (await chrome.storage.session.get('fixtureMigrationTransport')).fixtureMigrationTransport ===
-        'held',
+        (await chrome.storage.session.get('fixtureMigrationTransport'))
+          .fixtureMigrationTransport === 'held',
       { polling: 100 },
     );
     await privacy.bringToFront();
@@ -211,7 +212,9 @@ module.exports = async function checkProtectedOrchestrator(dist) {
     await page.bringToFront();
     await page.waitForSelector('.privacy-block', { visible: true });
     assert.equal(await page.$eval('main', (node) => node.childElementCount), 0);
-    await page.evaluate(() => chrome.storage.session.set({ fixtureMigrationTransport: 'released' }));
+    await page.evaluate(() =>
+      chrome.storage.session.set({ fixtureMigrationTransport: 'released' }),
+    );
     assert.equal(
       (
         await page.evaluate(() =>
