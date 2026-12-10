@@ -354,6 +354,17 @@ async function main() {
           const status = await coordinator(message.revision, message.interrupt).advance(message.revision);
           return { ...status, elapsedMs: Math.round(performance.now() - started) };
         }
+        case 'orchestrator-v2-compatibility': {
+          const started = performance.now();
+          const status = await coordinator(message.revision).advance(message.revision);
+          if (!status.ready || status.phase !== 'ready') throw Error('V2 compatibility did not finish');
+          for (const key of ['checkpoint', 'verification', 'cleanup', 'completed'])
+            if ((await storage.get(v3Namespace, key)) !== undefined) throw Error('V2 created V3 staging');
+          const manifest = await storage.get('orchestrator-control', 'migration');
+          if (manifest?.version !== 2) throw Error('V2 manifest missing');
+          if (!(await source(message.revision).cleanupReceipt())) throw Error('V2 cleanup receipt missing');
+          return { elapsedMs: Math.round(performance.now() - started), writes: await vaultWrites() };
+        }
         case 'orchestrator-v3-progress': return {
           counts: await sourceCounts(),
           writes: await vaultWrites(),
@@ -869,8 +880,9 @@ async function main() {
     });
     assert.deepEqual(await readSource(3), { projects: [], tasks: [], summaries: [] });
     assert.equal(await receipt(), true);
-    await send(page, { action: 'orchestrator-migrate', revision: 3 });
+    await send(page, { action: 'orchestrator-v2-compatibility', revision: 3 });
     assert.deepEqual(await readSource(3), { projects: [], tasks: [], summaries: [] });
+    console.log('ORCHESTRATOR_V2_COMPATIBILITY committing=true');
     console.log('ORCHESTRATOR_CLEANUP_RECEIPT mismatch=absent committed=true resume=true');
     await send(page, {
       action: 'orchestrator-clear-hashed',
@@ -1114,7 +1126,7 @@ async function main() {
     browser = undefined;
     page = await launch('large-profile');
     assert.deepEqual(await send(page, { action: 'orchestrator-large-progress' }), progress);
-    const resumed = await send(page, { action: 'orchestrator-large-migrate', revision: 1 });
+    const resumed = await send(page, { action: 'orchestrator-v2-compatibility', revision: 1 });
     assert.deepEqual(await send(page, { action: 'orchestrator-marker' }), {
       orchestratorVaultState: 'ready',
     });
@@ -1124,6 +1136,7 @@ async function main() {
       writes: 44,
     });
     assert.equal(resumed.writes, 44);
+    console.log('ORCHESTRATOR_V2_COMPATIBILITY copying=true restart=true');
     console.log(
       'ORCHESTRATOR_LARGE_MIGRATION_BROWSER ' +
         JSON.stringify({ ...archive, resumeMs: resumed.elapsedMs, writes: resumed.writes }),
@@ -1173,7 +1186,7 @@ async function main() {
     assert.equal(interrupted.copied, true);
     assert.equal(interrupted.pending, true);
     assert.ok(interrupted.writes > 2 && interrupted.writes < 42);
-    const recovered = await send(page, { action: 'orchestrator-large-migrate', revision: 1 });
+    const recovered = await send(page, { action: 'orchestrator-v2-compatibility', revision: 1 });
     assert.deepEqual(await send(page, { action: 'orchestrator-large-verify' }), {
       counts: [0, 0, 0],
       summaries: 40,
@@ -1182,6 +1195,7 @@ async function main() {
     assert.deepEqual(await send(page, { action: 'orchestrator-marker' }), {
       orchestratorVaultState: 'ready',
     });
+    console.log('ORCHESTRATOR_V2_COMPATIBILITY copying=true workerReplacement=true');
     console.log(
       'ORCHESTRATOR_WORKER_TERMINATION ' +
         JSON.stringify({ replaced: true, resumeMs: recovered.elapsedMs, writes: recovered.writes }),
