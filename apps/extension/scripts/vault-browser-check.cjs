@@ -205,6 +205,20 @@ async function main() {
           snapshotByteLimit: 16,
         }).snapshot();
         case 'orchestrator-clear': return source(message.revision).clearVerified(message.data, async () => {});
+        case 'orchestrator-clear-hashed': {
+          const hashRow = async row => {
+            const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(row)));
+            return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
+          };
+          const expected = {};
+          for (const [kind, rows] of Object.entries(message.data)) {
+            expected[kind] = [];
+            for (const row of rows) expected[kind].push({ id: row.id, hash: await hashRow(row) });
+          }
+          return source(message.revision).clearHashed(expected, async () => {
+            if (!(await lifecycle.authorize(message.revision))) throw Error('not authorized');
+          }, hashRow);
+        }
         case 'orchestrator-migrate': return migration(message.revision).migrate(message.revision);
         case 'orchestrator-marker': return chrome.storage.local.get('orchestratorVaultState');
         case 'init': return storage.initialize({ allowCreate: message.create });
@@ -632,10 +646,7 @@ async function main() {
       });
       assert.deepEqual(await readPage(kind, firstPage.next), { rows: [], next: null });
     }
-    await assert.rejects(
-      readPage('tasks', null, 0),
-      /Invalid Orchestrator source page/,
-    );
+    await assert.rejects(readPage('tasks', null, 0), /Invalid Orchestrator source page/);
     // Version 1 cannot reopen after the source fence is installed.
     await assert.rejects(send(page, { action: 'orchestrator-seed', data: {} }), /version/i);
     await assert.rejects(
@@ -647,8 +658,22 @@ async function main() {
       /source changed/,
     );
     assert.deepEqual(await readSource(3), legacyOrchestrator);
+    await assert.rejects(
+      send(page, {
+        action: 'orchestrator-clear-hashed',
+        revision: 3,
+        data: { ...legacyOrchestrator, tasks: [{ ...task, step: 4 }] },
+      }),
+      /source changed/,
+    );
+    assert.deepEqual(await readSource(3), legacyOrchestrator);
     await send(page, { action: 'orchestrator-migrate', revision: 3 });
     assert.deepEqual(await readSource(3), { projects: [], tasks: [], summaries: [] });
+    await send(page, {
+      action: 'orchestrator-clear-hashed',
+      revision: 3,
+      data: { projects: [], tasks: [], summaries: [] },
+    });
     assert.deepEqual(await send(page, { action: 'orchestrator-marker' }), {
       orchestratorVaultState: 'ready',
     });
@@ -857,6 +882,7 @@ async function main() {
       'SMART_JOURNAL_BROWSER migration=true scoped=true restart=true staleCheckpoint=blocked takeOnce=true keyLoss=blocked',
     );
     console.log('ORCHESTRATOR_SOURCE_PAGES bounded=true exclusiveCursor=true largeRow=true');
+    console.log('ORCHESTRATOR_HASHED_CLEANUP changedSource=blocked emptyCommit=true');
     console.log('ORCHESTRATOR_MIGRATION_BROWSER fence=true changedSource=blocked restart=true');
     console.log('VAULT_BATCH_BROWSER cas=true restart=true consent=blocked mixedCommit=true');
     console.log('VAULT_BROWSER restart=true concurrency=true keyLoss=blocked plaintext=false');

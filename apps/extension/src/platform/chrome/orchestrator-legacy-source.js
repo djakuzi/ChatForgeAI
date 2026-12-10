@@ -178,6 +178,119 @@ function createOrchestratorLegacySource({
         }
       });
     },
+    // A pending IDB request keeps the strict transaction alive while WebCrypto runs.
+    // The continuation always executes in an IDB callback, never in the crypto promise.
+    async clearHashed(expected, beforeClear, hashRow) {
+      await beforeClear();
+      return run('readwrite', (tx, finish, abort) => {
+        const expectedRows = new Map();
+        for (const kind of stores) {
+          const rows = expected[kind];
+          if (!Array.isArray(rows)) throw Error('Invalid expected legacy hashes');
+          const map = new Map();
+          for (const row of rows) {
+            if (
+              typeof row?.id !== 'string' ||
+              !row.id ||
+              row.id.length > 100 ||
+              !/^[0-9a-f]{64}$/.test(row.hash) ||
+              map.has(row.id)
+            )
+              throw Error('Invalid expected legacy hashes');
+            map.set(row.id, row.hash);
+          }
+          expectedRows.set(kind, map);
+        }
+        let failed = false;
+        function fail(error) {
+          if (failed) return;
+          failed = true;
+          abort(error);
+        }
+
+        function whileActive(store, action, resume) {
+          let settled = false;
+          let value;
+          let error;
+          Promise.resolve()
+            .then(action)
+            .then(
+              (result) => {
+                value = result;
+                settled = true;
+              },
+              (reason) => {
+                error = reason || Error('Legacy hash verification failed');
+                settled = true;
+              },
+            );
+          function pump() {
+            if (failed) return;
+            try {
+              const request = store.getKey('__migration_keepalive__');
+              request.onsuccess = () => {
+                if (failed) return;
+                try {
+                  if (!settled) pump();
+                  else if (error) fail(error);
+                  else resume(value);
+                } catch (failure) {
+                  fail(failure);
+                }
+              };
+            } catch (failure) {
+              fail(failure);
+            }
+          }
+          pump();
+        }
+
+        function scan(index) {
+          if (index === stores.length) {
+            whileActive(tx.objectStore(stores[0]), beforeClear, () => {
+              for (const kind of stores) tx.objectStore(kind).clear();
+              finish(true);
+            });
+            return;
+          }
+          const kind = stores[index];
+          const store = tx.objectStore(kind);
+          const hashes = expectedRows.get(kind);
+          const request = store.openCursor();
+          request.onsuccess = () => {
+            if (failed) return;
+            try {
+              const cursor = request.result;
+              if (!cursor) {
+                if (hashes.size) throw Error('Legacy Orchestrator source changed during cleanup');
+                scan(index + 1);
+                return;
+              }
+              const id = cursor.primaryKey;
+              if (!hashes.has(id) || cursor.value?.id !== id)
+                throw Error('Legacy Orchestrator source changed during cleanup');
+              const row = cursor.value;
+              whileActive(
+                store,
+                async () => {
+                  await beforeClear();
+                  return hashRow(row);
+                },
+                (hash) => {
+                  if (hash !== hashes.get(id))
+                    throw Error('Legacy Orchestrator source changed during cleanup');
+                  hashes.delete(id);
+                  cursor.continue();
+                },
+              );
+            } catch (error) {
+              fail(error);
+            }
+          };
+        }
+        scan(0);
+      });
+    },
     async clearVerified(expected, beforeClear) {
       // No async work inside the IDB transaction; every comparison and clear happens
       // while the same readwrite transaction holds all three stores.
