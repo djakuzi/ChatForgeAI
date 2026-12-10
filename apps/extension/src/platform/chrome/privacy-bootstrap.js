@@ -45,6 +45,38 @@
     vault: (authorize) => createSecureStorage(keys, authorize),
   });
   registerManagerStorageMessages(chrome.runtime, globalThis.managerStorage);
+  const orchestratorVault = (authorize) => createSecureStorage(keys, authorize);
+  globalThis.orchestratorAccess = createOrchestratorAccess({
+    admission: globalThis.privacyAdmission,
+    async openStore(revision, signal) {
+      const authorize = async (value) =>
+        !signal.aborted && (await globalThis.privacyAdmission.authorize(value));
+      const admission = { authorize };
+      const protectedLifecycle = { authorize };
+      const migration = createOrchestratorMigration({
+        admission,
+        lifecycle: protectedLifecycle,
+        legacy: chrome.storage.local,
+        source: createOrchestratorLegacySource({ authorize: () => authorize(revision) }),
+        vault: orchestratorVault,
+        lockApi: navigator.locks,
+      });
+      await migration.migrate(revision);
+      const records = createOrchestratorRecords({
+        admission,
+        lifecycle: protectedLifecycle,
+        vault: orchestratorVault,
+        lockApi: navigator.locks,
+      });
+      const request = async (url, options) => {
+        if (!(await authorize(revision))) throw Error('Orchestrator access not authorized');
+        const signals = options.signal ? [signal, options.signal] : [signal];
+        return fetch(url, { ...options, signal: AbortSignal.any(signals) });
+      };
+      return protectedOrchestratorStoreApi(records, revision, authorize, request);
+    },
+  });
+  registerOrchestratorMessages(chrome.runtime, globalThis.orchestratorAccess);
   globalThis.smartJournalStorage = createSmartJournalStorage({
     admission: globalThis.privacyAdmission,
     lifecycle,

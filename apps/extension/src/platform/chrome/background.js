@@ -357,6 +357,7 @@ chrome.tabs.onRemoved.addListener((tabId) =>
 globalThis.stopPrivacyRuntime = async () => {
   privacyRuntimeStopping = true;
   privacyStopConfirmed = false;
+  globalThis.orchestratorAccess.stop();
   const known = new Set(await globalThis.drainPrivacyManager());
   for (const lease of Object.values(await serialized(locks))) known.add(lease.tabId);
   const discovered = await chrome.tabs.query({ url: 'https://chatgpt.com/*' });
@@ -389,8 +390,9 @@ globalThis.stopPrivacyRuntime = async () => {
   );
   // Owners release their own leases; the coordinator never deletes uncertain records or leases.
   const remaining = await serialized(locks);
+  const workerIdle = globalThis.orchestratorAccess.stop();
   privacyStopConfirmed =
-    results.every(Boolean) && orchestratorIdle && Object.keys(remaining).length === 0;
+    results.every(Boolean) && orchestratorIdle && workerIdle && Object.keys(remaining).length === 0;
   return privacyStopConfirmed;
 };
 
@@ -403,6 +405,7 @@ globalThis.resetPrivacyRuntime = async () => {
   )
     return false;
   if ((await globalThis.resetPrivacyManager()) !== true) return false;
+  if (!globalThis.orchestratorAccess.reset()) return false;
   privacyStopConfirmed = false;
   privacyRuntimeStopping = false;
   return true;

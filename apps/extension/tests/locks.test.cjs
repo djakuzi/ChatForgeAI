@@ -283,12 +283,14 @@ test('privacy stop requires owner acknowledgement, lease release and idle Orches
   const session = { locks: { 'chat:x': { tabId: 1, token: 'lease' } } };
   let acknowledged = false;
   let idle = false;
+  let workerIdle = false;
   let listener;
   const calls = [];
   const context = {
     managerStorage: { get: async () => ({ managerConfig: {} }) },
     privacyAdmission: { capture: async () => 0, authorize: async () => true },
     resetPrivacyManager: async () => true,
+    orchestratorAccess: { stop: () => workerIdle, reset: () => workerIdle },
     drainPrivacyManager: async () => {
       calls.push('drain');
       return [1];
@@ -340,6 +342,8 @@ test('privacy stop requires owner acknowledgement, lease release and idle Orches
   assert.equal(await context.stopPrivacyRuntime(), false);
   assert.equal(await context.resetPrivacyRuntime(), false);
   idle = true;
+  assert.equal(await context.stopPrivacyRuntime(), false);
+  workerIdle = true;
   assert.equal(await context.stopPrivacyRuntime(), true);
   assert.equal(await context.resetPrivacyRuntime(), true);
   assert.equal(local.smartAttempts['chat:x'].state, 'reserved');
