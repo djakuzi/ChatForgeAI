@@ -20,26 +20,48 @@ export type Section = SectionInfo & (
 );
 
 interface SectionGroup {
-  id: 'applications' | 'modules' | 'development' | 'other';
+  id: 'users' | 'developers';
   title: string;
   sections: Section[];
 }
 
 export const sectionGroups: SectionGroup[] = [
-  { id: 'applications', title: 'Расширение', sections: [
-    { kind: 'category', directory: 'docs/apps/extension', generated: true, title: 'ChatGPT Auto Continue', description: 'Установка, настройки, архитектура и проверка расширения.', icon: 'client', sidebarClass: 'auto-continue-sidebar-client', application: 'extension', featured: true, tags: ['Chrome', 'Manifest V3', 'JavaScript'], details: 'Установка · Управление · Разработка' },
-    { kind: 'category', directory: 'docs/apps/documentation', title: 'Сайт документации', description: 'Разработка и публикация сайта.', icon: 'docs', sidebarClass: 'auto-continue-sidebar-docs', details: 'Docusaurus · Markdown · GitHub Pages' },
-  ] },
-  { id: 'development', title: 'Разработка', sections: [
-    { kind: 'category', directory: 'docs/project/agents', title: 'Агенты и skills', description: 'Инструкции агентов и локальные плагины.', icon: 'agents', sidebarClass: 'auto-continue-sidebar-workflow' },
-    { kind: 'category', directory: 'docs/project/workflow', title: 'Процесс работы', description: 'Ветки и проверки проекта.', icon: 'workflow', sidebarClass: 'auto-continue-sidebar-workflow' },
-    { kind: 'doc', docId: 'CONTRIBUTING', title: 'Работа над проектом', description: 'Начало работы для разработчиков.', icon: 'workflow', sidebarClass: 'auto-continue-sidebar-contributing' },
-  ] },
-  { id: 'other', title: 'О проекте', sections: [
-    { kind: 'doc', docId: 'README', title: 'О расширении', description: 'Возможности и быстрый старт.', icon: 'about', sidebarClass: 'auto-continue-sidebar-about' },
-    { kind: 'category', directory: 'docs/project/legal', title: 'Правовая информация', description: 'Политика конфиденциальности, условия использования и раскрытие данных (черновики).', icon: 'about', sidebarClass: 'auto-continue-sidebar-about' },
-    { kind: 'doc', docId: 'CHANGELOG', title: 'История изменений', description: 'Изменения версий проекта.', icon: 'history', sidebarClass: 'auto-continue-sidebar-history' },
-  ] },
+  {
+    id: 'users',
+    title: 'Пользователям',
+    sections: [
+      { kind: 'doc', docId: 'docs/users/index', title: 'Начало работы', description: 'Возможности расширения и инструкции для пользователей.', icon: 'client', sidebarClass: 'auto-continue-sidebar-client', details: 'Установка · Управление · Поддержка' },
+      { kind: 'category', directory: 'docs/apps/extension/projectSetup', title: 'Установка и обновление', description: 'Установка готового расширения.', icon: 'client', sidebarClass: 'auto-continue-sidebar-client' },
+      { kind: 'doc', docId: 'docs/users/automation', title: 'Auto Continue и Smart Task', description: 'Запуск, управление и остановка автоматизации.', icon: 'client', sidebarClass: 'auto-continue-sidebar-client' },
+      { kind: 'category', directory: 'docs/apps/extension/settings', title: 'Настройки и управление', description: 'Параметры автоматизации.', icon: 'client', sidebarClass: 'auto-continue-sidebar-client' },
+      { kind: 'category', directory: 'docs/apps/extension/multiChat', title: 'Multi-Chat Manager', description: 'Управление несколькими чатами.', icon: 'client', sidebarClass: 'auto-continue-sidebar-client' },
+      { kind: 'doc', docId: 'docs/users/orchestrator', title: 'AI Orchestrator (Beta)', description: 'Работа с проектами и задачами.', icon: 'workflow', sidebarClass: 'auto-continue-sidebar-client' },
+      { kind: 'category', directory: 'docs/project/legal', title: 'Правовая информация', description: 'Конфиденциальность, условия использования и обработка данных.', icon: 'about', sidebarClass: 'auto-continue-sidebar-about' },
+      { kind: 'doc', docId: 'docs/users/support', title: 'Поддержка', description: 'Помощь при проблемах и контакты.', icon: 'about', sidebarClass: 'auto-continue-sidebar-about' },
+      { kind: 'doc', docId: 'CHANGELOG', title: 'История изменений', description: 'Изменения версий проекта.', icon: 'history', sidebarClass: 'auto-continue-sidebar-history' },
+    ],
+  },
+  {
+    id: 'developers',
+    title: 'Разработчикам',
+    sections: [
+      { kind: 'doc', docId: 'docs/developers/index', title: 'Начало разработки', description: 'Архитектура, код, проверки и процесс разработки.', icon: 'code', sidebarClass: 'auto-continue-sidebar-workflow', details: 'Код · Тесты · Документация' },
+      { kind: 'doc', docId: 'README', title: 'О репозитории', description: 'Структура и устройство проекта.', icon: 'about', sidebarClass: 'auto-continue-sidebar-about' },
+      { kind: 'doc', docId: 'docs/apps/extension/index', title: 'Расширение', description: 'Техническая документация расширения.', icon: 'client', sidebarClass: 'auto-continue-sidebar-client' },
+      { kind: 'category', directory: 'docs/apps/extension/architecture', title: 'Архитектура', description: 'Слои, интеграции и хранилища.', icon: 'code', sidebarClass: 'auto-continue-sidebar-client' },
+      { kind: 'category', directory: 'docs/apps/extension/code', title: 'Код и проверки', description: 'Правила исходного кода.', icon: 'code', sidebarClass: 'auto-continue-sidebar-client' },
+      { kind: 'category', directory: 'docs/apps/extension/interface', title: 'Интерфейс и дизайн-система', description: 'Компоненты, состояния и визуальные проверки.', icon: 'client', sidebarClass: 'auto-continue-sidebar-client' },
+      { kind: 'category', directory: 'docs/apps/extension/orchestrator', title: 'Архитектура Orchestrator', description: 'Протокол, хранение и правила выполнения.', icon: 'workflow', sidebarClass: 'auto-continue-sidebar-client' },
+      { kind: 'category', directory: 'docs/apps/extension/testing', title: 'Тестирование', description: 'Проверки расширения.', icon: 'code', sidebarClass: 'auto-continue-sidebar-client' },
+      { kind: 'category', directory: 'docs/apps/extension/performance', title: 'Производительность', description: 'Измерения и бюджеты.', icon: 'code', sidebarClass: 'auto-continue-sidebar-client' },
+      { kind: 'doc', docId: 'docs/apps/extension/cli/index', title: 'Команды расширения', description: 'Сборка и проверки.', icon: 'code', sidebarClass: 'auto-continue-sidebar-client' },
+      { kind: 'category', directory: 'docs/apps/documentation', title: 'Сайт документации', description: 'Разработка и публикация сайта.', icon: 'docs', sidebarClass: 'auto-continue-sidebar-docs' },
+      { kind: 'category', directory: 'docs/project/agents', title: 'Агенты и skills', description: 'Инструкции агентов и локальные плагины.', icon: 'agents', sidebarClass: 'auto-continue-sidebar-workflow', agentInstructions: true },
+      { kind: 'category', directory: 'docs/project/workflow', title: 'Процесс работы', description: 'Ветки и проверки проекта.', icon: 'workflow', sidebarClass: 'auto-continue-sidebar-workflow' },
+      { kind: 'doc', docId: 'CONTRIBUTING', title: 'Работа над проектом', description: 'Начало работы для разработчиков.', icon: 'workflow', sidebarClass: 'auto-continue-sidebar-contributing' },
+      { kind: 'category', directory: 'docs/project/plans', generated: true, title: 'Планы и аудиты', description: 'Внутренние планы и контроль публикации.', icon: 'workflow', sidebarClass: 'auto-continue-sidebar-workflow' },
+    ],
+  },
 ];
 
 export function getSectionRoute(section: Section): string {

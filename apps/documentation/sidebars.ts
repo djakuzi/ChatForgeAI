@@ -35,14 +35,17 @@ function createSectionItem(section: Section) {
 }
 
 const sidebars: SidebarsConfig = {
-  documentation: sectionGroups.flatMap((group, index) => [
-    {
-      type: 'html' as const,
-      value: `<span class="auto-continue-sidebar-heading${index > 0 ? ' auto-continue-sidebar-other' : ''}">${group.title}</span>`,
-      defaultStyle: false,
-    },
-    ...group.sections.map(createSectionItem),
-  ]),
+  ...Object.fromEntries(sectionGroups.map(group => [
+    group.id,
+    [
+      {
+        type: 'html' as const,
+        value: `<span class="auto-continue-sidebar-heading">${group.title}</span>`,
+        defaultStyle: false,
+      },
+      ...group.sections.map(createSectionItem),
+    ],
+  ])),
 };
 
 export default sidebars;

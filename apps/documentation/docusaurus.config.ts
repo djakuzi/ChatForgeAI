@@ -128,7 +128,8 @@ const config: Config = {
         srcDark: 'img/auto-continue-dark.svg',
       },
       items: [
-        { to: '/', label: 'Документация', position: 'left', exact: true },
+        { type: 'docSidebar', sidebarId: 'users', label: 'Пользователям', position: 'left' },
+        { type: 'docSidebar', sidebarId: 'developers', label: 'Разработчикам', position: 'left' },
         {
           type: 'dropdown',
           label: sourceRef,
