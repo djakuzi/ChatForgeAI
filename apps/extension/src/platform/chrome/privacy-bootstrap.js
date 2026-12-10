@@ -48,9 +48,7 @@
   const orchestratorVault = (authorize) => createSecureStorage(keys, authorize);
   function orchestratorContext(signal) {
     const authorize = async (value) =>
-      !signal.aborted &&
-      (await globalThis.privacyAdmission.authorize(value)) &&
-      !signal.aborted;
+      !signal.aborted && (await globalThis.privacyAdmission.authorize(value)) && !signal.aborted;
     return {
       authorize,
       admission: { authorize },
