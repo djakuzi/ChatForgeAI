@@ -42,6 +42,7 @@ test('serializes competing tabs, moves and releases leases', async () => {
     chrome,
     privacyAdmission: { capture: async () => 0, authorize: async () => true },
     managerConfig: (input) => input,
+    managerStorage: { get: async () => ({ managerConfig: { limit } }) },
     Promise,
     Object,
   });
@@ -101,6 +102,7 @@ test('Smart Task durable journal survives worker restart and forbids replay of a
     defaults = vm.runInNewContext(source + '\nDEFAULTS', {
       chrome,
       URL,
+      managerStorage: { get: async () => structuredClone(local) },
       privacyAdmission: {
         capture: async () => revision,
         authorize: async (expected) => revision !== null && expected === revision,
@@ -218,6 +220,7 @@ test('privacy stop requires owner acknowledgement, lease release and idle Orches
   let listener;
   const calls = [];
   const context = {
+    managerStorage: { get: async () => ({ managerConfig: {} }) },
     privacyAdmission: { capture: async () => 0, authorize: async () => true },
     resetPrivacyManager: async () => true,
     drainPrivacyManager: async () => {

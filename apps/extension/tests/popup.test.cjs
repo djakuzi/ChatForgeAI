@@ -47,6 +47,7 @@ test('an old STATUS reply cannot overwrite a command or start a second poll', as
     sessionKey: () => 'chat:test',
     automationSettings: () => ({}),
     requestGlobalSettings: async () => ({ settings: {}, revision: 0 }),
+    requestManagerData: async () => ({}),
     createPrivacyPage: () => ({ check: async () => true, active: () => true, revision: () => 0 }),
     createPopupView: () => ({
       render: (status) => renders.push(status.mode),

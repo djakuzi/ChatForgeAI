@@ -232,7 +232,7 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
       delete all[message.key];
     }
     if (message.type === 'LOCK_ACQUIRE') {
-      const config = managerConfig((await chrome.storage.local.get('managerConfig')).managerConfig);
+      const config = managerConfig((await globalThis.managerStorage.get(revision)).managerConfig);
       if (!all[message.key] && Object.keys(all).length >= config.limit) {
         for (const [key, lease] of Object.entries(all))
           if (!(await isAlive(lease.tabId, lease.token))) delete all[key];

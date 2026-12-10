@@ -71,3 +71,15 @@ async function requestGlobalSettings(page, action = 'get', extra = {}) {
     throw Error('Не удалось получить или сохранить настройки. Откройте страницу заново.');
   return result;
 }
+
+async function requestManagerData(page) {
+  if (!(await page.check())) throw Error('Обработка данных недоступна.');
+  const result = await chrome.runtime.sendMessage({
+    type: 'MANAGER_DATA',
+    action: 'get',
+    privacyRevision: page.revision(),
+  });
+  if (!page.active() || result?.ok !== true || !result.data)
+    throw Error('Не удалось получить данные менеджера.');
+  return result.data;
+}

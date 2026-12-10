@@ -29,12 +29,7 @@
     await chrome.storage.session.set({ manager: state });
   }
   async function preferences() {
-    const data = await chrome.storage.local.get([
-      'managerConfig',
-      'chatProfiles',
-      'chatHistory',
-      'savedProfiles',
-    ]);
+    const data = await globalThis.managerStorage.get();
     const { settings } = await globalThis.globalSettingsAccess.get();
     return {
       config: managerConfig(data.managerConfig),
@@ -130,7 +125,7 @@
     if (previous && activeMode(previous.mode) && next.mode === 'stopped') {
       const { history } = await preferences();
       history.unshift({ ...next, route: previous.route, endedAt: next.endedAt ?? Date.now() });
-      await chrome.storage.local.set({ chatHistory: history.slice(0, 50) });
+      await globalThis.managerStorage.set({ chatHistory: history.slice(0, 50) });
     }
     const previousKey = sessionKey(previous?.route, id);
     const nextKey = sessionKey(next.route, id);
@@ -146,7 +141,7 @@
       const { profiles } = await preferences();
       if (!Object.hasOwn(profiles, nextKey)) {
         profiles[nextKey] = { ...temporary, route: next.route };
-        await chrome.storage.local.set({
+        await globalThis.managerStorage.set({
           chatProfiles: Object.fromEntries(Object.entries(profiles).slice(-200)),
         });
       }
@@ -160,7 +155,7 @@
     if (privacyStopping || !(await globalThis.privacyAdmission.authorize())) return;
     if (!state.queue.length && alarmKnown && timerAt === null) return;
     const config = state.queue.length
-      ? managerConfig((await chrome.storage.local.get('managerConfig')).managerConfig)
+      ? managerConfig((await globalThis.managerStorage.get()).managerConfig)
       : null;
     const candidate = config && queueCandidate(state.queue, state.sessions, config.limit);
     const when = candidate ? state.nextAt : null;
@@ -283,7 +278,7 @@
     await arm(state);
     return {
       ...prefs,
-      history: (await chrome.storage.local.get('chatHistory')).chatHistory || [],
+      history: (await globalThis.managerStorage.get()).chatHistory || [],
       tabs: available,
       ...state,
     };
@@ -300,7 +295,7 @@
     const prefs = await preferences();
     if (message.action === 'LIST') return list();
     if (message.action === 'CONFIG') {
-      await chrome.storage.local.set({ managerConfig: managerConfig(message.config) });
+      await globalThis.managerStorage.set({ managerConfig: managerConfig(message.config) });
     } else if (message.action === 'PROFILE') {
       const tab = await target(message.id, message.route);
       const key = sessionKey(chatRoute(tab.url), message.id);
@@ -321,7 +316,7 @@
         };
       if (key.startsWith('chat:')) {
         const entries = Object.entries(profiles);
-        await chrome.storage.local.set({ chatProfiles: Object.fromEntries(entries.slice(-200)) });
+        await globalThis.managerStorage.set({ chatProfiles: Object.fromEntries(entries.slice(-200)) });
       } else {
         state.tempProfiles = Object.fromEntries(Object.entries(profiles).slice(-100));
       }
@@ -329,7 +324,7 @@
       if (typeof message.key !== 'string' || !message.key.startsWith('chat:'))
         throw Error('Некорректный чат.');
       delete prefs.profiles[message.key];
-      await chrome.storage.local.set({ chatProfiles: prefs.profiles });
+      await globalThis.managerStorage.set({ chatProfiles: prefs.profiles });
     } else if (message.action === 'PRESET') {
       const name = String(message.name || '')
         .trim()
@@ -363,7 +358,7 @@
           writable: true,
         });
       }
-      await chrome.storage.local.set({
+      await globalThis.managerStorage.set({
         savedProfiles: Object.fromEntries(Object.entries(prefs.presets).slice(-30)),
       });
     } else if (message.action === 'START') {
@@ -430,7 +425,7 @@
       const status = await send(tab.id, 'STATUS');
       return { logs: (status?.logs || []).slice(-1000) };
     } else if (message.action === 'CLEAR_HISTORY') {
-      await chrome.storage.local.set({ chatHistory: [] });
+      await globalThis.managerStorage.set({ chatHistory: [] });
     } else throw Error('Неизвестная команда.');
     await save(state);
     await arm(state);

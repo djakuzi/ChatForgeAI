@@ -317,12 +317,14 @@ async function command(type, extra = {}) {
 async function init() {
   if (!(await privacyPage.check())) return;
   const global = await requestGlobalSettings(privacyPage);
-  const stored = await chrome.storage.local.get(['chatProfiles', 'smartAttempts', 'savedProfiles']);
+  const stored = await requestManagerData(privacyPage);
+  if (!(await privacyPage.check())) return;
+  const journal = await chrome.storage.local.get('smartAttempts');
   if (!(await privacyPage.check())) return;
   globalSettings = global.settings;
   profiles = stored.chatProfiles || {};
   presets = stored.savedProfiles || {};
-  smartAttempts = stored.smartAttempts || {};
+  smartAttempts = journal.smartAttempts || {};
   tempProfiles = (await chrome.storage.session.get('manager')).manager?.tempProfiles || {};
   if (!privacyPage.active()) return;
   settings = { ...DEFAULTS, ...globalSettings };
@@ -531,7 +533,7 @@ async function profileRequest(action, extra) {
     });
     if (!result?.ok) throw Error(result?.error || 'Не удалось сохранить параметры.');
     if (!(await privacyPage.check())) return false;
-    const stored = await chrome.storage.local.get(['chatProfiles', 'savedProfiles']);
+    const stored = await requestManagerData(privacyPage);
     profiles = stored.chatProfiles || {};
     presets = stored.savedProfiles || {};
     tempProfiles = (await chrome.storage.session.get('manager')).manager?.tempProfiles || {};
@@ -719,7 +721,8 @@ chrome.storage.onChanged.addListener(async (changes, area) => {
     (changes.settingsChangeRevision ||
       changes.chatProfiles ||
       changes.smartAttempts ||
-      changes.savedProfiles)
+      changes.savedProfiles ||
+      changes.managerDataRevision)
   ) {
     if (changes.smartAttempts) smartAttempts = changes.smartAttempts.newValue || {};
     if (changes.settingsChangeRevision) {
@@ -731,10 +734,17 @@ chrome.storage.onChanged.addListener(async (changes, area) => {
         return;
       }
     }
-    if (changes.chatProfiles) profiles = changes.chatProfiles.newValue || {};
-    if (changes.savedProfiles) {
-      presets = changes.savedProfiles.newValue || {};
-      if (editing) refreshPresets();
+    if (changes.chatProfiles || changes.savedProfiles || changes.managerDataRevision) {
+      try {
+        const stored = await requestManagerData(privacyPage);
+        profiles = stored.chatProfiles || {};
+        presets = stored.savedProfiles || {};
+        if (editing) refreshPresets();
+      } catch {
+        initialized = false;
+        fail('Не удалось обновить профили. Откройте расширение снова.');
+        return;
+      }
     }
   } else return;
   if (!privacyPage.active()) return;

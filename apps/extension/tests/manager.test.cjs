@@ -108,6 +108,10 @@ function fixture(size, limit = 3) {
   const context = {
     chrome,
     globalSettingsAccess: { get: async () => ({ settings: clone(local.settings || {}) }) },
+    managerStorage: {
+      get: async () => storage(local).get(),
+      set: async (patch) => storage(local).set(patch),
+    },
     privacyAdmission: {
       capture: async () => privacyRevision,
       authorize: async (expected) =>

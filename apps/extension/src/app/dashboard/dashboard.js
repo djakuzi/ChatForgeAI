@@ -640,7 +640,7 @@
       tab ? name(tab) : 'Автоматизация чата',
     );
   }
-  chrome.storage.onChanged.addListener((changes, area) => {
+  chrome.storage.onChanged.addListener(async (changes, area) => {
     if (!privacyPage.active()) return;
     if (
       area === 'session' &&
@@ -655,7 +655,22 @@
       Object.assign(data, changes.manager.newValue);
       render();
     }
-    if (area === 'local' && changes.chatHistory) {
+    if (area === 'local' && changes.managerDataRevision) {
+      try {
+        const stored = await requestManagerData(privacyPage);
+        const previous = data.history[0];
+        data.history = stored.chatHistory;
+        const item = data.history[0];
+        if (item && JSON.stringify(item) !== JSON.stringify(previous)) {
+          const outcome = runOutcome(item);
+          if (outcome !== 'other') notifyRun(item, outcome === 'completed' ? 'success' : 'warning');
+        }
+        renderHistory();
+      } catch {
+        // Refresh will surface a failed repository read without using plaintext fallback.
+      }
+    }
+    if (area === 'local' && changes.chatHistory && privacyPage.revision() === 0) {
       data.history = changes.chatHistory.newValue || [];
       const item = data.history[0];
       if (item && JSON.stringify(item) !== JSON.stringify(changes.chatHistory.oldValue?.[0])) {
@@ -666,9 +681,13 @@
     }
     if (
       area === 'local' &&
-      ['settingsChangeRevision', 'managerConfig', 'chatProfiles', 'savedProfiles'].some(
-        (key) => changes[key],
-      )
+      [
+        'settingsChangeRevision',
+        'managerConfig',
+        'chatProfiles',
+        'savedProfiles',
+        'managerDataRevision',
+      ].some((key) => changes[key])
     )
       refreshLater();
   });

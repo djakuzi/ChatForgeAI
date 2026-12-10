@@ -37,4 +37,12 @@
     },
   });
   registerSettingsMessages(chrome.runtime, globalThis.globalSettingsAccess);
+  globalThis.managerStorage = createManagerStorage({
+    admission: globalThis.privacyAdmission,
+    lifecycle,
+    legacy: chrome.storage.local,
+    lockApi: navigator.locks,
+    vault: (authorize) => createSecureStorage(keys, authorize),
+  });
+  registerManagerStorageMessages(chrome.runtime, globalThis.managerStorage);
 })();

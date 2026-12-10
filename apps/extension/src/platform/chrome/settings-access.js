@@ -53,7 +53,8 @@ function createSettingsAccess({ admission, lifecycle, legacy, protectedRepositor
     const marker = (await legacy.get('settingsVaultState')).settingsVaultState;
     if (marker === undefined) {
       if (action !== 'get') throw Error('Settings migration not ready');
-      await storage.initialize({ allowCreate: true });
+      const { managerVaultState } = await legacy.get('managerVaultState');
+      await storage.initialize({ allowCreate: managerVaultState === undefined });
     }
     const result =
       action === 'get'
