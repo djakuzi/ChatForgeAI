@@ -31,7 +31,14 @@ function createManagerStorage({ admission, lifecycle, legacy, vault, lockApi }) 
     if (!(await admission.authorize(revision))) throw Error('Manager access not authorized');
   }
   async function source() {
-    return legacy.get([...keys, marker, signal, 'settingsVaultState', 'smartJournalVaultState']);
+    return legacy.get([
+      ...keys,
+      marker,
+      signal,
+      'settingsVaultState',
+      'smartJournalVaultState',
+      'orchestratorVaultState',
+    ]);
   }
   async function protectedRecord(storage) {
     const record = await storage.get('manager', 'persistent');
@@ -52,7 +59,9 @@ function createManagerStorage({ admission, lifecycle, legacy, vault, lockApi }) 
       if (old[signal] !== undefined) throw Error('Manager migration marker missing');
       await storage.initialize({
         allowCreate:
-          old.settingsVaultState === undefined && old.smartJournalVaultState === undefined,
+          old.settingsVaultState === undefined &&
+          old.smartJournalVaultState === undefined &&
+          old.orchestratorVaultState === undefined,
       });
       const stage = { version: 1, revision: 0, data: normalize(old) };
       const existing = await storage.get('manager', 'persistent');

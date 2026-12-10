@@ -130,3 +130,10 @@ test('unknown journal state is not silently discarded during migration', async (
   assert.equal(f.local.smartAttempts['chat:x'].state, 'unknown');
   assert.equal(f.local.smartJournalVaultState, undefined);
 });
+
+test('Orchestrator cutover prevents journal from creating replacement keys', async () => {
+  const f = fixture();
+  f.local.orchestratorVaultState = 'ready';
+  await f.open().get(1);
+  assert.equal(f.allowCreate(), false);
+});

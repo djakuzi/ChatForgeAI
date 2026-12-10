@@ -36,7 +36,15 @@ function createSmartJournalStorage({ admission, lifecycle, legacy, vault, lockAp
     if (!(await admission.authorize(revision))) throw Error('Journal access not authorized');
   }
 
-  const source = () => legacy.get([key, marker, signal, 'settingsVaultState', 'managerVaultState']);
+  const source = () =>
+    legacy.get([
+      key,
+      marker,
+      signal,
+      'settingsVaultState',
+      'managerVaultState',
+      'orchestratorVaultState',
+    ]);
   const dataFrom = (old) => validate(old[key] === undefined ? {} : old[key]);
 
   async function read(storage) {
@@ -59,7 +67,10 @@ function createSmartJournalStorage({ admission, lifecycle, legacy, vault, lockAp
     if (old[marker] === undefined) {
       if (old[signal] !== undefined) throw Error('Journal migration marker missing');
       await storage.initialize({
-        allowCreate: old.settingsVaultState === undefined && old.managerVaultState === undefined,
+        allowCreate:
+          old.settingsVaultState === undefined &&
+          old.managerVaultState === undefined &&
+          old.orchestratorVaultState === undefined,
       });
       const stage = { version: 1, revision: 0, data: dataFrom(old) };
       const existing = await storage.get('smart-journal', 'attempts');

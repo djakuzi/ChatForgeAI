@@ -18,6 +18,7 @@ function fixture() {
   let fail = false;
   let reads = 0;
   let initialized = 0;
+  let allowCreate;
   let value = { settings: { message: 'protected' }, revision: 0 };
   const local = { settings: { message: 'legacy' } };
   const queues = new Map();
@@ -53,7 +54,8 @@ function fixture() {
     protectedRepository(authorize) {
       return {
         storage: {
-          async initialize() {
+          async initialize(options) {
+            allowCreate = options.allowCreate;
             assert.equal(await authorize(), true);
             initialized++;
           },
@@ -81,6 +83,7 @@ function fixture() {
     local,
     reads: () => reads,
     initialized: () => initialized,
+    allowCreate: () => allowCreate,
     setRevision: (r) => (revision = r),
     strict: () => (strict = true),
     fail: () => (fail = true),
@@ -154,4 +157,13 @@ test('only trusted Options may write and requests carry the consent revision', a
     (await ask('orchestrator.html', { action: 'get', privacyRevision: 0 })).settings.message,
     'new',
   );
+});
+
+test('Orchestrator migration marker prevents settings from creating replacement keys', async () => {
+  const f = fixture();
+  f.setRevision(1);
+  f.strict();
+  f.local.orchestratorVaultState = 'copying';
+  await f.access.get(1);
+  assert.equal(f.allowCreate(), false);
 });

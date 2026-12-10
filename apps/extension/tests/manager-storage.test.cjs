@@ -124,3 +124,10 @@ test('read-only message bridge limits data by page and rejects stale revisions',
   assert.equal(dashboard.data.chatProfiles, undefined);
   assert.equal(dashboard.data.chatHistory[0].route, '/c/x');
 });
+
+test('Orchestrator cutover prevents manager from creating replacement keys', async () => {
+  const f = fixture();
+  f.local.orchestratorVaultState = 'ready';
+  await f.open().get(1);
+  assert.equal(f.allowCreate(), false);
+});

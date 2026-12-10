@@ -7,6 +7,10 @@ const { test } = require('node:test');
 const context = vm.createContext({ structuredClone });
 vm.runInContext(fs.readFileSync('src/platform/chrome/orchestrator-records.js', 'utf8'), context);
 const create = vm.runInContext('createOrchestratorRecords', context);
+for (const file of ['src/core/orchestrator/model.js', 'src/platform/chrome/orchestrator.js'])
+  vm.runInContext(fs.readFileSync(file, 'utf8'), context);
+const openProtected = vm.runInContext('protectedOrchestratorStoreApi', context);
+const workflow = vm.runInContext('orchestratorDefaultWorkflow', context);
 
 function fixture() {
   let revision = 1;
@@ -116,4 +120,48 @@ test('missing root, stale consent and consent changed during action fail closed'
     /root missing/,
   );
   assert.equal(f.disk.size, 0);
+});
+
+test('protected business adapter preserves queue, claims, summaries and project deletion', async () => {
+  const f = fixture();
+  const api = openProtected(f.storage, 1, async (revision) => revision === 1);
+  const input = {
+    id: 'p',
+    name: 'Project',
+    projectRoute: '/g/project',
+    context: 'Follow project instructions',
+    confirmedMembership: true,
+    workflow: workflow().map((node) => ({
+      ...node,
+      chatUrl: 'https://chatgpt.com/g/project/c/' + node.id,
+    })),
+  };
+  const project = await api.saveProject(input);
+  assert.equal(project.version, 1);
+  assert.equal((await api.tasks('p')).length, 0);
+  await api.enqueue('p', 'first', 'First task');
+  await api.enqueue('p', 'second', 'Second task');
+  const first = await api.task('first');
+  assert.equal(first.state, 'running');
+  assert.equal((await api.task('second')).state, 'queued');
+  await api.claimAutoTurn('first', first.step, 'claim');
+  await assert.rejects(api.claimAutoTurn('first', first.step, 'duplicate'), /Шаг уже/);
+  await api.finishAutoTurn('first', 'claim');
+  await api.cancel('first', first.step, first.state);
+  assert.equal((await api.task('first')).state, 'cancelled');
+  assert.equal((await api.projects())[0].queuePaused, true);
+  assert.equal(await api.startNext('p'), null);
+  const second = await api.startNext('p', true);
+  assert.equal(second.id, 'second');
+  assert.equal(second.state, 'running');
+  await api.cancel('second', second.step, second.state);
+  assert.deepEqual(
+    structuredClone((await api.tasks('p')).map((row) => row.state)),
+    ['cancelled', 'cancelled'],
+  );
+  await api.removeProject('p', project.version);
+  assert.equal(f.disk.size, 1);
+  assert.equal((await api.projects()).length, 0);
+  api.close();
+  await assert.rejects(api.projects(), /not authorized/);
 });
