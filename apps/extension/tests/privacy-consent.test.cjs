@@ -33,7 +33,10 @@ function fixture() {
         calls.push(name);
         return action();
       });
-      queues.set(name, result.catch(() => {}));
+      queues.set(
+        name,
+        result.catch(() => {}),
+      );
       return result;
     },
   };

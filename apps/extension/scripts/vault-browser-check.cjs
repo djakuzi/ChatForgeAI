@@ -17,12 +17,22 @@ async function main() {
     'secure-storage',
     'settings-migration',
     'privacy-consent',
+    'privacy-bridge',
   ]) {
     fs.copyFileSync(
       path.join(__dirname, '../src/platform/chrome', name + '.js'),
       path.join(extension, name + '.js'),
     );
   }
+  for (const name of ['privacy.html', 'privacy.js', 'privacy.css']) {
+    fs.copyFileSync(path.join(__dirname, '../src/app/privacy', name), path.join(extension, name));
+  }
+  fs.writeFileSync(
+    path.join(extension, 'ui.css'),
+    ['tokens', 'base', 'controls']
+      .map((name) => fs.readFileSync(path.join(__dirname, '../src/app/styles', name + '.css'), 'utf8'))
+      .join('\n'),
+  );
   fs.copyFileSync(
     path.join(__dirname, '../src/core/settings/settings.js'),
     path.join(extension, 'settings.js'),
@@ -45,11 +55,12 @@ async function main() {
   );
   fs.writeFileSync(
     path.join(extension, 'worker.js'),
-    `importScripts('vault-crypto.js', 'vault-keys.js', 'secure-storage.js', 'settings.js', 'settings-migration.js', 'privacy-consent.js');
+    `importScripts('vault-crypto.js', 'vault-keys.js', 'secure-storage.js', 'settings.js', 'settings-migration.js', 'privacy-consent.js', 'privacy-bridge.js');
     chrome.runtime.onInstalled.addListener(() => {});
     const consent = createPrivacyConsentRepository({
       storage: chrome.storage.local, policy: { version: 'fixture-1', active: true },
     });
+    registerPrivacyConsentMessages(chrome.runtime, consent, 'https://example.invalid/privacy');
     const storage = createSecureStorage(createVaultKeyRepository(createVaultCrypto()), consent.authorize);
     let interruptSettings = false;
     const settingsRepository = createGlobalSettingsRepository({
@@ -165,7 +176,47 @@ async function main() {
     let page = await launch();
     assert.equal((await send(page, { action: 'consent-state' })).status, 'required');
     await assert.rejects(send(page, { action: 'init', create: true }), /not authorized/);
-    await decide(page, 'accepted', 0);
+    const privacyPage = await browser.newPage();
+    await privacyPage.setViewport({ width: 400, height: 600 });
+    await privacyPage.goto('chrome-extension://' + extensionId + '/privacy.html');
+    await privacyPage.waitForSelector('#privacy-accept:not(:disabled)');
+    assert.equal(
+      await privacyPage.$eval('#privacy-status', (node) => node.textContent),
+      'Необходимо согласие',
+    );
+    for (const theme of ['light', 'dark']) {
+      await privacyPage.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: theme }]);
+      assert.equal(
+        await privacyPage.evaluate(
+          () => globalThis.document.documentElement.scrollWidth <= globalThis.innerWidth,
+        ),
+        true,
+      );
+      const folder = path.join(__dirname, '../artifacts/visual');
+      fs.mkdirSync(folder, { recursive: true });
+      await privacyPage.screenshot({ path: path.join(folder, 'privacy-required-' + theme + '.png') });
+    }
+    // A non-privacy extension page cannot mutate consent through the narrow bridge.
+    const rejected = await page.evaluate(async () => {
+      try {
+        return await globalThis.chrome.runtime.sendMessage({
+          type: 'PRIVACY_CONSENT',
+          action: 'decide',
+          decision: 'accepted',
+          version: 'fixture-1',
+          expectedRevision: 0,
+        });
+      } catch {
+        return null;
+      }
+    });
+    assert.ok(!rejected?.ok);
+    assert.equal((await send(page, { action: 'consent-state' })).status, 'required');
+    await privacyPage.focus('#privacy-accept');
+    await privacyPage.keyboard.press('Enter');
+    await privacyPage.waitForSelector('#privacy-revoke:not([hidden]):not(:disabled)');
+    assert.equal((await send(page, { action: 'consent-state' })).revision, 1);
+    await privacyPage.close();
     assert.equal(await send(page, { action: 'consent-next-policy' }), false);
     await assert.rejects(send(page, { action: 'init', create: false }), /not initialized/);
     // Run across an extension page and its service worker, not merely one JS instance.
@@ -249,6 +300,7 @@ async function main() {
     await assert.rejects(send(page, { action: 'init', create: true }), /Vault keys missing/);
     await assert.rejects(send(page, { action: 'settings-get' }), /Vault keys missing/);
     assert.deepEqual(await send(page, { action: 'inspect-data' }), after);
+    console.log('PRIVACY_UI keyboard=true senderRejected=true narrowViewport=true');
     console.log(
       'CONSENT_BROWSER revokedAfterRestart=true oldRevision=blocked policyChange=blocked',
     );
