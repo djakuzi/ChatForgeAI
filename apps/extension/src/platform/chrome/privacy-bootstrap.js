@@ -45,4 +45,11 @@
     vault: (authorize) => createSecureStorage(keys, authorize),
   });
   registerManagerStorageMessages(chrome.runtime, globalThis.managerStorage);
+  globalThis.smartJournalStorage = createSmartJournalStorage({
+    admission: globalThis.privacyAdmission,
+    lifecycle,
+    legacy: chrome.storage.local,
+    lockApi: navigator.locks,
+    vault: (authorize) => createSecureStorage(keys, authorize),
+  });
 })();

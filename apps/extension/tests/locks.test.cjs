@@ -85,6 +85,8 @@ test('Smart Task durable journal survives worker restart and forbids replay of a
   let listeners;
   let defaults;
   let revision = 0;
+  let protectedRecord;
+  const journal = () => protectedRecord?.data || local.smartAttempts;
   function boot() {
     listeners = [];
     const chrome = {
@@ -103,6 +105,19 @@ test('Smart Task durable journal survives worker restart and forbids replay of a
       chrome,
       URL,
       managerStorage: { get: async () => structuredClone(local) },
+      smartJournalStorage: {
+        async get() {
+          if (!protectedRecord) {
+            protectedRecord = { revision: 0, data: structuredClone(local.smartAttempts) };
+            delete local.smartAttempts;
+          }
+          return structuredClone(protectedRecord);
+        },
+        async set(_revision, expectedRevision, data) {
+          assert.equal(expectedRevision, protectedRecord.revision);
+          protectedRecord = { revision: expectedRevision + 1, data: structuredClone(data) };
+        },
+      },
       privacyAdmission: {
         capture: async () => revision,
         authorize: async (expected) => revision !== null && expected === revision,
@@ -120,14 +135,14 @@ test('Smart Task durable journal survives worker restart and forbids replay of a
   boot();
   assert.equal((await call('LOCK_ACQUIRE')).ok, true);
   assert.equal((await call('SMART_ATTEMPT_RESERVE', first)).ok, true);
-  assert.equal(local.smartAttempts['chat:abc'].state, 'reserved');
+  assert.equal(journal()['chat:abc'].state, 'reserved');
   assert.equal((await call('SMART_ATTEMPT_RESERVE', first)).ok, false);
   assert.equal((await call('SMART_ATTEMPT_RESERVE', { ...first, key: 'chat:other' })).ok, false);
   boot();
   revision = null;
   assert.equal((await call('SMART_ATTEMPT_CHECK')).ok, false);
   assert.equal((await call('LOCK_ACQUIRE')).ok, false);
-  assert.equal(local.smartAttempts['chat:abc'].state, 'reserved');
+  assert.equal(journal()['chat:abc'].state, 'reserved');
   revision = 1;
   assert.equal((await call('SMART_ATTEMPT_CHECK')).ok, false);
   // A new explicit run would obtain a new lease; the existing journal is not reset.
@@ -145,16 +160,16 @@ test('Smart Task durable journal survives worker restart and forbids replay of a
       .ok,
     true,
   );
-  assert.equal(local.smartAttempts['chat:abc'].state, 'reviewed');
+  assert.equal(journal()['chat:abc'].state, 'reviewed');
   assert.equal((await call('SMART_ATTEMPT_RESERVE', first)).ok, false);
   const second = { attemptId: 'attempt-2', turnKey: 'turn-2' };
   assert.equal((await call('SMART_ATTEMPT_RESERVE', second)).ok, true);
   assert.equal((await call('SMART_ATTEMPT_CONFIRM', first)).ok, false);
   assert.equal((await call('SMART_ATTEMPT_CONFIRM', second)).ok, true);
-  assert.equal(local.smartAttempts['chat:abc'].state, 'confirmed');
+  assert.equal(journal()['chat:abc'].state, 'confirmed');
   assert.equal((await call('SMART_ATTEMPT_CHECK')).ok, true);
   assert.equal((await call('SMART_ATTEMPT_RESERVE', second)).ok, false);
-  assert.deepEqual(Object.keys(local.smartAttempts['chat:abc']).sort(), [
+  assert.deepEqual(Object.keys(journal()['chat:abc']).sort(), [
     'at',
     'attemptId',
     'state',
@@ -177,8 +192,8 @@ test('Smart Task durable journal survives worker restart and forbids replay of a
   };
   assert.equal((await call('SMART_ATTEMPT_RESERVE', third)).ok, true);
   assert.equal((await call('SMART_ATTEMPT_CONFIRM', { ...third, checkpoint })).ok, true);
-  assert.equal(local.smartAttempts['chat:abc'].checkpoint.iterations, 3);
-  assert.equal(local.smartAttempts['chat:abc'].checkpoint.response, undefined);
+  assert.equal(journal()['chat:abc'].checkpoint.iterations, 3);
+  assert.equal(journal()['chat:abc'].checkpoint.response, undefined);
   // Simulate browser restart (volatile leases gone, local journal retained).
   delete session.locks;
   boot();
@@ -190,7 +205,7 @@ test('Smart Task durable journal survives worker restart and forbids replay of a
   assert.equal(restored.ok, true);
   assert.equal(restored.checkpoint.smartState.errorRetries, 1);
   assert.equal(restored.checkpoint.deadlineAt, checkpoint.deadlineAt);
-  assert.equal(local.smartAttempts['chat:abc'].checkpoint, undefined);
+  assert.equal(journal()['chat:abc'].checkpoint, undefined);
   assert.equal((await call('SMART_CHECKPOINT_TAKE', claim)).ok, false);
   assert.equal((await call('SMART_ATTEMPT_RESERVE', third)).ok, false);
 
@@ -209,7 +224,7 @@ test('Smart Task durable journal survives worker restart and forbids replay of a
     (await call('SMART_CHECKPOINT_CLEAR', { expectedAttemptId: fourth.attemptId })).ok,
     true,
   );
-  assert.equal(local.smartAttempts['chat:abc'].checkpoint, undefined);
+  assert.equal(journal()['chat:abc'].checkpoint, undefined);
 });
 
 test('privacy stop requires owner acknowledgement, lease release and idle Orchestrator', async () => {

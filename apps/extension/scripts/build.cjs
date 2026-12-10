@@ -59,6 +59,7 @@ write(
     read('src/platform/chrome/settings-migration.js'),
     read('src/platform/chrome/settings-access.js'),
     read('src/platform/chrome/manager-storage.js'),
+    read('src/platform/chrome/smart-journal-storage.js'),
     read('src/platform/chrome/privacy-bootstrap.js'),
     read('src/platform/chrome/background.js'),
     read('src/platform/chrome/sessions.js'),

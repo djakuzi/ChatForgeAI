@@ -30,7 +30,7 @@ async function isAlive(tabId, token) {
 async function smartAttempt(message, sender) {
   // Checkpoint removal is narrowly scoped safety cleanup, never a data-returning operation.
   const cleanup = message.type === 'SMART_CHECKPOINT_CLEAR';
-  const revision = cleanup ? null : await globalThis.privacyAdmission.capture();
+  const revision = await globalThis.privacyAdmission.capture();
   if (!cleanup && (privacyRuntimeStopping || revision === null))
     return { ok: false, reason: 'Обработка данных остановлена.' };
   const route = chatRoute(sender.url || sender.tab.url);
@@ -44,10 +44,36 @@ async function smartAttempt(message, sender) {
     (!cleanup && lease.privacyRevision !== revision)
   )
     return { ok: false, reason: 'Smart Task: блокировка чата потеряна.' };
+  // Denied consent never permits decrypting a checkpoint. Only the unpublished legacy
+  // preview may perform its old narrowly scoped cleanup, and never after vault cutover.
+  const previewCleanup =
+    cleanup && lease.privacyRevision === 0 && (revision === null || revision === 0);
   const allowed = () =>
-    cleanup || (!privacyRuntimeStopping && globalThis.privacyAdmission.authorize(revision));
+    previewCleanup ||
+    (!privacyRuntimeStopping &&
+      revision !== null &&
+      lease.privacyRevision === revision &&
+      globalThis.privacyAdmission.authorize(revision));
   if (!(await allowed())) return { ok: false, reason: 'Обработка данных остановлена.' };
-  const stored = (await chrome.storage.local.get('smartAttempts')).smartAttempts || {};
+  const protectedMode = revision > 0;
+  const snapshot = protectedMode
+    ? await globalThis.smartJournalStorage.get(revision)
+    : await chrome.storage.local.get([
+        'smartAttempts',
+        'smartJournalVaultState',
+        'smartJournalRevision',
+      ]);
+  if (
+    !protectedMode &&
+    (snapshot.smartJournalVaultState !== undefined || snapshot.smartJournalRevision !== undefined)
+  )
+    return { ok: false, reason: 'Защищённый журнал недоступен.' };
+  const stored = protectedMode ? snapshot.data : snapshot.smartAttempts || {};
+  const save = async () => {
+    if (!(await allowed())) throw Error('Journal access not authorized');
+    if (protectedMode) await globalThis.smartJournalStorage.set(revision, snapshot.revision, stored);
+    else await chrome.storage.local.set({ smartAttempts: stored });
+  };
   const record = Object.hasOwn(stored, key) ? stored[key] : null;
   if (record && !['reserved', 'confirmed', 'reviewed'].includes(record.state))
     return { ok: false, reason: 'Smart Task: неизвестное состояние журнала отправки.' };
@@ -61,7 +87,8 @@ async function smartAttempt(message, sender) {
     if (message.discardCheckpoint && record?.checkpoint) {
       if (!(await allowed())) return { ok: false, reason: 'Обработка данных остановлена.' };
       delete record.checkpoint;
-      await chrome.storage.local.set({ smartAttempts: stored });
+      delete record.checkpointPrivacyRevision;
+      await save();
     }
     return { ok: true };
   }
@@ -71,6 +98,7 @@ async function smartAttempt(message, sender) {
     const checkpoint = record.checkpoint;
     if (message.type === 'SMART_CHECKPOINT_TAKE') {
       if (
+        (protectedMode && record.checkpointPrivacyRevision !== revision) ||
         !validSmartCheckpoint(checkpoint) ||
         checkpoint.route !== route ||
         checkpoint.turnKey !== message.turnKey ||
@@ -80,7 +108,8 @@ async function smartAttempt(message, sender) {
     }
     if (!(await allowed())) return { ok: false, reason: 'Обработка данных остановлена.' };
     delete record.checkpoint;
-    await chrome.storage.local.set({ smartAttempts: stored });
+    delete record.checkpointPrivacyRevision;
+    await save();
     return { ok: true, ...(message.type === 'SMART_CHECKPOINT_TAKE' ? { checkpoint } : {}) };
   }
   if (message.type === 'SMART_ATTEMPT_REVIEW') {
@@ -91,7 +120,7 @@ async function smartAttempt(message, sender) {
     if (record?.state === 'reserved') {
       if (!(await allowed())) return { ok: false, reason: 'Обработка данных остановлена.' };
       stored[key] = { ...record, state: 'reviewed' };
-      await chrome.storage.local.set({ smartAttempts: stored });
+      await save();
     }
     return { ok: true };
   }
@@ -114,6 +143,7 @@ async function smartAttempt(message, sender) {
     stored[key] = { ...record, state: 'confirmed' };
     const cp = message.checkpoint;
     if (cp && validSmartCheckpoint(cp) && cp.route === route && cp.turnKey !== record.turnKey) {
+      if (protectedMode) stored[key].checkpointPrivacyRevision = revision;
       stored[key].checkpoint = {
         version: 1,
         route,
@@ -154,7 +184,7 @@ async function smartAttempt(message, sender) {
     };
   }
   if (!(await allowed())) return { ok: false, reason: 'Обработка данных остановлена.' };
-  await chrome.storage.local.set({ smartAttempts: stored });
+  await save();
   return { ok: true };
 }
 
