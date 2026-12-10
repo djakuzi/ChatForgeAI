@@ -192,7 +192,16 @@ test('verification resumes from the committed page and checks all relationships'
   f.reads.length = 0;
   while (progress.position.phase < 3) progress = await restarted.verifyNext(1, progress);
   assert.deepEqual(clone(progress.position), clone(copy));
-  assert.deepEqual(clone(progress.projects), [{ id: 'p', tasks: 1, summaries: 1 }]);
+  const bucket = [{ id: 't', projectId: 'p', title: 'private task', order: 1 }];
+  assert.deepEqual(f.disk.get('orchestrator-summaries:p'), bucket);
+  assert.deepEqual(clone(progress.projects), [
+    {
+      id: 'p',
+      tasks: 1,
+      summaries: 1,
+      bucketDigest: createHash('sha256').update(JSON.stringify(bucket)).digest('hex'),
+    },
+  ]);
   assert.deepEqual(f.reads, [
     JSON.stringify(['projects', 'p']),
     JSON.stringify(['tasks', null]),
@@ -277,5 +286,60 @@ test('verification rejects null checkpoints and mismatched task summaries', asyn
   progress = await api.verifyNext(1, progress);
   progress = await api.verifyNext(1, progress);
   await assert.rejects(api.verifyNext(1, progress), /summary mismatch/);
+  assert.deepEqual(clone(await api.loadVerification(1)), clone(progress));
+});
+
+test('verified summary buckets and checkpoint commit atomically across multiple pages', async () => {
+  const f = fixture();
+  const api = f.api();
+  let state = await api.begin(1);
+  const a = { id: 'a', projectId: 'p', title: 'first' };
+  const b = { id: 'b', projectId: 'p', title: 'second' };
+  for (const item of [
+    page('projects', null, [{ id: 'empty' }, { id: 'p' }]),
+    page('tasks', null, [
+      { id: 'a', projectId: 'p', prompt: 'first' },
+      { id: 'b', projectId: 'p', prompt: 'second' },
+    ]),
+    page('summaries', null, [a], 'a'),
+    page('summaries', 'a', [b]),
+  ]) {
+    f.pages.set(JSON.stringify([item.kind, item.after]), { rows: item.rows, next: item.next });
+    state = await api.append(1, state, item);
+  }
+  let progress = await api.loadVerification(1);
+  progress = await api.verifyNext(1, progress);
+  assert.deepEqual(f.disk.get('orchestrator-summaries:empty'), []);
+  assert.deepEqual(f.disk.get('orchestrator-summaries:p'), []);
+  progress = await api.verifyNext(1, progress);
+  progress = await api.verifyNext(1, progress);
+  assert.deepEqual(f.disk.get('orchestrator-summaries:p'), [a]);
+
+  f.fail(true);
+  await assert.rejects(api.verifyNext(1, progress), /interrupted/);
+  assert.deepEqual(f.disk.get('orchestrator-summaries:p'), [a]);
+  assert.deepEqual(clone(await api.loadVerification(1)), clone(progress));
+  f.fail(false);
+  const restarted = f.api();
+  progress = await restarted.verifyNext(1, await restarted.loadVerification(1));
+  assert.equal(progress.position.phase, 3);
+  assert.deepEqual(f.disk.get('orchestrator-summaries:p'), [a, b]);
+  assert.deepEqual(f.disk.get('orchestrator-summaries:empty'), []);
+  assert.equal(f.disk.has('orchestrator-control:root'), false);
+});
+
+test('verification detects modified buckets before appending and refuses existing buckets', async () => {
+  const f = fixture();
+  await copied(f);
+  const api = f.api();
+  let progress = await api.loadVerification(1);
+  f.disk.set('orchestrator-summaries:p', []);
+  await assert.rejects(api.verifyNext(1, progress), /bucket already exists/);
+  f.disk.delete('orchestrator-summaries:p');
+  progress = await api.verifyNext(1, progress);
+  progress = await api.verifyNext(1, progress);
+  progress = await api.verifyNext(1, progress);
+  f.disk.set('orchestrator-summaries:p', [{ id: 'unexpected' }]);
+  await assert.rejects(api.verifyNext(1, progress), /bucket mismatch/);
   assert.deepEqual(clone(await api.loadVerification(1)), clone(progress));
 });

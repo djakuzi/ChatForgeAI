@@ -145,7 +145,8 @@ function createOrchestratorMigrationCheckpoint({ admission, lifecycle, vault, lo
           row.tasks > 1000 ||
           !Number.isSafeInteger(row.summaries) ||
           row.summaries < 0 ||
-          row.summaries > row.tasks,
+          row.summaries > row.tasks ||
+          !/^[0-9a-f]{64}$/.test(row.bucketDigest),
       ) ||
       value.projects.reduce((sum, row) => sum + row.tasks, 0) !== position.counts[1] ||
       value.projects.reduce((sum, row) => sum + row.summaries, 0) !== position.counts[2] ||
@@ -165,6 +166,23 @@ function createOrchestratorMigrationCheckpoint({ admission, lifecycle, vault, lo
     agentId: row.agentId,
     step: row.step,
   });
+
+  const bucketNamespace = 'orchestrator-summaries';
+  const digest = (value) => hash(encoder.encode(JSON.stringify(value)));
+
+  function validSummary(row) {
+    return (
+      Object.keys(row).every((key) => Object.hasOwn(summary(row), key)) &&
+      typeof row.title === 'string' &&
+      row.title.length <= 160 &&
+      ['order', 'createdAt', 'step'].every(
+        (key) => row[key] === undefined || Number.isSafeInteger(row[key]),
+      ) &&
+      ['state', 'agentId'].every(
+        (key) => row[key] === undefined || id(row[key]),
+      )
+    );
+  }
 
   return Object.freeze({
     load(revision) {
@@ -204,12 +222,16 @@ function createOrchestratorMigrationCheckpoint({ admission, lifecycle, vault, lo
         )
           throw Error('Orchestrator verification exceeds copy');
         const projects = value.projects.map((row) => ({ ...row }));
+        const buckets = new Map();
         for (const row of page.rows) {
           await check();
           const protectedRow = await storage.get(recordNamespaces[previous.phase], row.id);
           if (!same(protectedRow, row)) throw Error('Orchestrator protected record mismatch');
           if (previous.phase === 0) {
-            projects.push({ id: row.id, tasks: 0, summaries: 0 });
+            if ((await storage.get(bucketNamespace, row.id)) !== undefined)
+              throw Error('Orchestrator migration bucket already exists');
+            projects.push({ id: row.id, tasks: 0, summaries: 0, bucketDigest: await digest([]) });
+            buckets.set(row.id, { expected: undefined, rows: [] });
           } else {
             const project = projects.find((item) => item.id === row.projectId);
             if (!project) throw Error('Orchestrator migration project missing');
@@ -221,10 +243,26 @@ function createOrchestratorMigrationCheckpoint({ admission, lifecycle, vault, lo
               if (
                 !task ||
                 typeof task.prompt !== 'string' ||
+                !validSummary(row) ||
                 !same(summary({ ...task, title: task.prompt.slice(0, 160) }), summary(row)) ||
-                ++project.summaries > project.tasks
+                project.summaries >= project.tasks
               )
                 throw Error('Orchestrator migration summary mismatch');
+              if (!buckets.has(project.id)) {
+                const expected = await storage.get(bucketNamespace, project.id);
+                if (
+                  !Array.isArray(expected) ||
+                  expected.length !== project.summaries ||
+                  (await digest(expected)) !== project.bucketDigest
+                )
+                  throw Error('Orchestrator migration bucket mismatch');
+                buckets.set(project.id, { expected, rows: [...expected] });
+              }
+              const bucket = buckets.get(project.id).rows;
+              if (bucket.length && bucket.at(-1).id >= row.id)
+                throw Error('Orchestrator migration bucket order mismatch');
+              bucket.push(row);
+              project.summaries++;
             }
           }
         }
@@ -233,9 +271,21 @@ function createOrchestratorMigrationCheckpoint({ admission, lifecycle, vault, lo
           (!same(next, copy) || projects.some((row) => row.tasks !== row.summaries))
         )
           throw Error('Orchestrator migration verification incomplete');
+        const changes = [];
+        for (const [id, bucket] of buckets) {
+          await check();
+          projects.find((row) => row.id === id).bucketDigest = await digest(bucket.rows);
+          changes.push({
+            namespace: bucketNamespace,
+            id,
+            expected: bucket.expected,
+            value: bucket.rows,
+          });
+        }
         const result = { ...value, position: next, projects };
+        changes.push({ namespace, id: 'verification', expected: saved, value: result });
         await check();
-        await storage.batch([{ namespace, id: 'verification', expected: saved, value: result }]);
+        await storage.batch(changes);
         return result;
       });
     },
