@@ -19,6 +19,7 @@ function fixture() {
   const records = {};
   const queues = new Map();
   let stop = async () => true;
+  let reset = async () => true;
   let fail = '';
   let stops = 0;
   const storage = {
@@ -61,7 +62,11 @@ function fixture() {
           stops++;
           return stop();
         },
+        reset: () => reset(),
       });
+    },
+    setReset(fn) {
+      reset = fn;
     },
     setStop(fn) {
       stop = fn;
@@ -197,4 +202,46 @@ test('a pending stop after policy update drains work but never accepts the new p
   assert.equal(await next.authorize(), false);
   await decide(next, 'accepted', 2, '2.0');
   assert.equal(await next.authorize(3), true);
+});
+
+test('failed runtime reset keeps the stop marker and recovery never grants consent', async () => {
+  const f = fixture();
+  const gate = f.lifecycle();
+  await decide(gate, 'accepted');
+  f.setReset(async () => false);
+  await assert.rejects(decide(gate, 'revoked', 1), /reset not confirmed/);
+  assert.equal(await gate.authorize(), false);
+  assert.equal((await gate.get()).stopPending, true);
+  await assert.rejects(decide(gate, 'accepted', 2), /stop pending/);
+  f.setReset(async () => true);
+  await assert.rejects(gate.recover({ version: '1.0', expectedRevision: 1 }), /Outdated/);
+  assert.equal((await gate.recover({ version: '1.0', expectedRevision: 2 })).stopPending, false);
+  assert.equal(await gate.authorize(), false);
+  await decide(gate, 'accepted', 2);
+  assert.equal(await gate.authorize(3), true);
+});
+
+test('same-worker recovery retries a failed marker write without accepting', async () => {
+  const f = fixture();
+  const gate = f.lifecycle();
+  await decide(gate, 'accepted');
+  f.fail('privacyStopPending');
+  await assert.rejects(decide(gate, 'revoked', 1), /Write failed/);
+  f.fail('');
+  const state = await gate.recover({ version: '1.0', expectedRevision: 1 });
+  assert.equal(state.status, 'revoked');
+  assert.equal(state.stopPending, false);
+  assert.equal(await gate.authorize(), false);
+});
+
+test('policy replacement drains the old runtime before any new consent', async () => {
+  const f = fixture();
+  await decide(f.lifecycle(), 'accepted');
+  const next = f.lifecycle('2.0');
+  f.setStop(async () => false);
+  await assert.rejects(decide(next, 'accepted', 1, '2.0'), /stop not confirmed/);
+  assert.equal(await next.authorize(), false);
+  f.setStop(async () => true);
+  await decide(next, 'accepted', 1, '2.0');
+  assert.equal(await next.authorize(2), true);
 });

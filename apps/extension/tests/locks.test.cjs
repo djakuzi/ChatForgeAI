@@ -219,6 +219,7 @@ test('privacy stop requires owner acknowledgement, lease release and idle Orches
   const calls = [];
   const context = {
     privacyAdmission: { capture: async () => 0, authorize: async () => true },
+    resetPrivacyManager: async () => true,
     drainPrivacyManager: async () => {
       calls.push('drain');
       return [1];
@@ -248,6 +249,7 @@ test('privacy stop requires owner acknowledgement, lease release and idle Orches
   };
   vm.runInNewContext(fs.readFileSync('src/platform/chrome/background.js', 'utf8'), context);
   assert.equal(await context.stopPrivacyRuntime(), false);
+  assert.equal(await context.resetPrivacyRuntime(), false);
   assert.equal(session.locks['chat:x'].token, 'lease');
   assert.equal(local.smartAttempts['chat:x'].state, 'reserved');
   const denied = await new Promise((resolve) =>
@@ -267,7 +269,9 @@ test('privacy stop requires owner acknowledgement, lease release and idle Orches
   assert.equal(released.ok, true);
   idle = false;
   assert.equal(await context.stopPrivacyRuntime(), false);
+  assert.equal(await context.resetPrivacyRuntime(), false);
   idle = true;
   assert.equal(await context.stopPrivacyRuntime(), true);
+  assert.equal(await context.resetPrivacyRuntime(), true);
   assert.equal(local.smartAttempts['chat:x'].state, 'reserved');
 });

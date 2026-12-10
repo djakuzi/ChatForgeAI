@@ -36,6 +36,10 @@ function fixture() {
       async decide() {
         assert.fail('Use the lifecycle coordinator instead');
       },
+      async recover(request) {
+        calls.push(request);
+        return { ...state, status: 'revoked', stopPending: false };
+      },
     },
     'https://example.invalid/privacy',
     async (decision) => {
@@ -104,4 +108,14 @@ test('privacy bridge rejects malformed actions without mutating consent', async 
     assert.equal((await f.send(message)).ok, false);
   }
   assert.deepEqual(f.calls, []);
+});
+
+test('only the privacy page can request revision-bound stop recovery', async () => {
+  const f = fixture();
+  const request = { action: 'recover', version: '1.0', expectedRevision: 2 };
+  assert.equal(await f.send(request, { ...f.sender, frameId: 1 }), null);
+  assert.equal((await f.send({ ...request, expectedRevision: -1 })).ok, false);
+  assert.equal((await f.send({ action: 'recover' })).ok, false);
+  assert.equal((await f.send(request)).state.status, 'revoked');
+  assert.equal(JSON.stringify(f.calls), JSON.stringify([{ version: '1.0', expectedRevision: 2 }]));
 });

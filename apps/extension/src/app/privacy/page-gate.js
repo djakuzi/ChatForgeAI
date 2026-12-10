@@ -49,5 +49,5 @@ function createPrivacyPage(onHalt = () => {}) {
     return true;
   }
 
-  return Object.freeze({ check, active: () => admitted && !halted });
+  return Object.freeze({ check, active: () => admitted && !halted, revision: client.revision });
 }

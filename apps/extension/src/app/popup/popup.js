@@ -527,7 +527,12 @@ async function profileRequest(action, extra) {
   $('#quick-error').textContent = 'Сохранение…';
   try {
     if (!(await privacyPage.check())) return false;
-    const result = await chrome.runtime.sendMessage({ type: 'MANAGER', action, ...extra });
+    const result = await chrome.runtime.sendMessage({
+      type: 'MANAGER',
+      action,
+      ...extra,
+      privacyRevision: privacyPage.revision(),
+    });
     if (!result?.ok) throw Error(result?.error || 'Не удалось сохранить параметры.');
     if (!(await privacyPage.check())) return false;
     const stored = await chrome.storage.local.get(['chatProfiles', 'savedProfiles']);

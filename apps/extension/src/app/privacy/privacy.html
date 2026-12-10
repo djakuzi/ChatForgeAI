@@ -43,6 +43,11 @@
       <p id="privacy-draft" class="privacy-note" hidden>
         Документы готовятся к публикации. Этот экран пока не меняет обработку данных расширением.
       </p>
+      <p id="privacy-recovery-note" class="privacy-note" hidden>
+        Повторите остановку. Если вкладка не отвечает, закройте её и попробуйте снова. Уже отправленные
+        запросы не отменяются. После нового согласия откройте интерфейс заново и перезагрузите вкладки
+        ChatGPT перед ручным запуском.
+      </p>
       <p id="privacy-error" role="alert" hidden></p>
       <div class="privacy-actions">
         <button id="privacy-decline" class="button button-secondary" type="button" disabled>
@@ -53,6 +58,9 @@
         </button>
         <button id="privacy-revoke" class="button button-secondary" type="button" hidden disabled>
           Отозвать согласие
+        </button>
+        <button id="privacy-recover" class="button button-primary" type="button" hidden disabled>
+          Повторить остановку
         </button>
         <button id="privacy-refresh" class="button button-secondary" type="button" hidden>
           Проверить состояние

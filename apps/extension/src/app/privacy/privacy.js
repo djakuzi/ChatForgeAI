@@ -6,6 +6,8 @@
   const decline = $('privacy-decline');
   const revoke = $('privacy-revoke');
   const refresh = $('privacy-refresh');
+  const recover = $('privacy-recover');
+  const recoveryNote = $('privacy-recovery-note');
   const status = $('privacy-status');
   const error = $('privacy-error');
   const draft = $('privacy-draft');
@@ -24,13 +26,17 @@
   function render() {
     const accepted = state?.status === 'accepted' && state.active;
     const valid = state && Number.isSafeInteger(state.revision) && state.revision >= 0;
-    const available = valid && state.active && Object.hasOwn(labels, state.status);
+    const stopping = state?.stopPending === true;
+    const available = valid && state.active && !stopping && Object.hasOwn(labels, state.status);
     accept.hidden = decline.hidden = Boolean(accepted);
     revoke.hidden = !accepted;
     accept.disabled = busy || !available || accepted;
     decline.disabled = busy || !available || state.status === 'declined';
     revoke.disabled = busy || !available || !accepted;
     refresh.disabled = busy;
+    recover.hidden = !stopping;
+    recover.disabled = busy || !stopping || !valid;
+    recoveryNote.hidden = !stopping;
     draft.hidden = state?.active !== false;
     link.hidden = true;
     link.removeAttribute('href');
@@ -48,9 +54,11 @@
     if (link.hidden) accept.disabled = true;
     status.textContent = !state
       ? 'Состояние не подтверждено'
-      : !state.active
-        ? 'Политика ещё не вступила в силу'
-        : labels[state.status] || 'Состояние не подтверждено';
+      : stopping
+        ? 'Остановка обработки данных не подтверждена'
+        : !state.active
+          ? 'Политика ещё не вступила в силу'
+          : labels[state.status] || 'Состояние не подтверждено';
   }
 
   async function request(action, decision) {
@@ -64,8 +72,8 @@
     render();
     try {
       const message = { type: 'PRIVACY_CONSENT', action };
-      if (action === 'decide') {
-        message.decision = decision;
+      if (action === 'decide' || action === 'recover') {
+        if (action === 'decide') message.decision = decision;
         message.version = state.policyVersion;
         message.expectedRevision = state.revision;
       }
@@ -74,6 +82,11 @@
       state = response.state;
     } catch {
       state = null;
+      // The decision may have persisted even though stopping failed.
+      try {
+        const latest = await chrome.runtime.sendMessage({ type: 'PRIVACY_CONSENT', action: 'get' });
+        if (latest?.ok) state = latest.state;
+      } catch {}
       error.textContent = 'Не удалось подтвердить операцию. Проверьте состояние и повторите.';
       error.hidden = false;
       refresh.hidden = false;
@@ -91,8 +104,9 @@
   decline.addEventListener('click', () => request('decide', 'declined'));
   revoke.addEventListener('click', () => request('decide', 'revoked'));
   refresh.addEventListener('click', () => request('get'));
+  recover.addEventListener('click', () => request('recover'));
   chrome.storage.onChanged.addListener((changes, area) => {
-    if (area === 'local' && changes.privacyConsent) request('get');
+    if (area === 'local' && (changes.privacyConsent || changes.privacyStopPending)) request('get');
   });
   request('get');
 })();

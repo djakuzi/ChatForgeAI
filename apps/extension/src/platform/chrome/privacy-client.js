@@ -34,5 +34,5 @@ function createPrivacyClient(runtime, onHalt) {
     return false;
   }
 
-  return Object.freeze({ check, halt });
+  return Object.freeze({ check, halt, revision: () => (halted ? null : revision) });
 }

@@ -290,7 +290,12 @@
   }
   async function command(message) {
     const revision = await globalThis.privacyAdmission.capture();
-    if (privacyStopping || revision === null) throw Error('Обработка данных остановлена.');
+    if (
+      privacyStopping ||
+      revision === null ||
+      (message.privacyRevision ?? (revision === 0 ? 0 : null)) !== revision
+    )
+      throw Error('Обработка данных остановлена.');
     const state = await load();
     const prefs = await preferences();
     if (message.action === 'LIST') return list();
@@ -449,11 +454,39 @@
         .map(([id]) => Number(id));
     });
   };
+  // No scheduling, profile deletion or history writes during denied-state cleanup.
+  globalThis.resetPrivacyManager = () =>
+    serial(async () => {
+      if (!privacyStopping) return false;
+      const state = await load();
+      if (state.queue.length) return false;
+      for (const [id, session] of Object.entries(state.sessions)) {
+        if (!activeMode(session.mode)) continue;
+        state.sessions[id] = summary({
+          ...session,
+          mode: 'stopped',
+          phase: 'Остановлено',
+          stateCode: 'stopped',
+          stopCode: 'user_stop',
+          endedAt: Date.now(),
+          nextActionAt: null,
+          reason: 'Обработка данных остановлена. Новый запуск только вручную.',
+        });
+      }
+      state.nextAt = 0;
+      await save(state);
+      privacyStopping = false;
+      return true;
+    });
   chrome.runtime.onMessage.addListener((message, sender, respond) => {
     if (message?.type === 'SESSION_REPORT' && sender.tab?.id && sender.frameId === 0) {
       serial(async () => {
         if (privacyStopping) return;
-        if (!(await globalThis.privacyAdmission.authorize()))
+        const revision = await globalThis.privacyAdmission.capture();
+        if (
+          revision === null ||
+          (message.privacyRevision ?? (revision === 0 ? 0 : null)) !== revision
+        )
           throw Error('Обработка данных остановлена.');
         const state = await load();
         const snapshot = summary(message.snapshot || {});

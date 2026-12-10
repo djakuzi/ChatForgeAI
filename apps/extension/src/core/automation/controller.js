@@ -609,6 +609,7 @@
       chrome.runtime
         .sendMessage({
           type: 'SESSION_REPORT',
+          privacyRevision: privacy.revision(),
           snapshot: { ...current, instanceId, reportSequence },
         })
         .then(

@@ -23,6 +23,16 @@ function registerPrivacyConsentMessages(
         if (message.action === 'get') {
           return { ...(await repository.get()), policyUrl };
         }
+        if (message.action === 'recover') {
+          const { version, expectedRevision } = message;
+          if (
+            typeof version !== 'string' ||
+            !Number.isSafeInteger(expectedRevision) ||
+            expectedRevision < 0
+          )
+            throw Error('Invalid privacy recovery');
+          return { ...(await repository.recover({ version, expectedRevision })), policyUrl };
+        }
         if (message.action !== 'decide') throw Error('Unknown privacy action');
         const { decision, version, expectedRevision } = message;
         if (

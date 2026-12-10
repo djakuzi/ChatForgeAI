@@ -57,7 +57,12 @@
   }
   async function request(action, extra = {}) {
     if (!(await privacyPage.check())) throw Error('Обработка данных недоступна.');
-    const result = await chrome.runtime.sendMessage({ type: 'MANAGER', action, ...extra });
+    const result = await chrome.runtime.sendMessage({
+      type: 'MANAGER',
+      action,
+      ...extra,
+      privacyRevision: privacyPage.revision(),
+    });
     if (!privacyPage.active()) throw Error('Обработка данных недоступна.');
     if (!result || result.error) throw Error(result?.error || 'Нет ответа от менеджера.');
     return result;

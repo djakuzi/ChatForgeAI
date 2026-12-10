@@ -2,6 +2,7 @@
 // Serialize leases even if the worker is suspended between requests.
 let queue = Promise.resolve();
 let privacyRuntimeStopping = false;
+let privacyStopConfirmed = false;
 function serialized(fn) {
   const result = queue.then(fn, fn);
   queue = result.catch(() => {});
@@ -271,6 +272,7 @@ chrome.tabs.onRemoved.addListener((tabId) =>
 // A missing acknowledgement on a known tab is not proof of cancellation.
 globalThis.stopPrivacyRuntime = async () => {
   privacyRuntimeStopping = true;
+  privacyStopConfirmed = false;
   const known = new Set(await globalThis.drainPrivacyManager());
   for (const lease of Object.values(await serialized(locks))) known.add(lease.tabId);
   const discovered = await chrome.tabs.query({ url: 'https://chatgpt.com/*' });
@@ -303,5 +305,16 @@ globalThis.stopPrivacyRuntime = async () => {
   );
   // Owners release their own leases; the coordinator never deletes uncertain records or leases.
   const remaining = await serialized(locks);
-  return results.every(Boolean) && orchestratorIdle && Object.keys(remaining).length === 0;
+  privacyStopConfirmed = results.every(Boolean) && orchestratorIdle && Object.keys(remaining).length === 0;
+  return privacyStopConfirmed;
+};
+
+// Called only after the lifecycle has received a confirmed stop while admission is closed.
+globalThis.resetPrivacyRuntime = async () => {
+  if (!privacyRuntimeStopping || !privacyStopConfirmed || Object.keys(await serialized(locks)).length)
+    return false;
+  if ((await globalThis.resetPrivacyManager()) !== true) return false;
+  privacyStopConfirmed = false;
+  privacyRuntimeStopping = false;
+  return true;
 };

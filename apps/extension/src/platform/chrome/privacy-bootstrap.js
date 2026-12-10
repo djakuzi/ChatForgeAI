@@ -11,6 +11,7 @@
     repository,
     storage: chrome.storage.local,
     quiesce: () => globalThis.stopPrivacyRuntime(),
+    reset: () => globalThis.resetPrivacyRuntime(),
   });
   // This unpublished branch still exercises legacy UI regressions. Remove draftPreview
   // before release; it never grants access after a recorded decision or pending stop.

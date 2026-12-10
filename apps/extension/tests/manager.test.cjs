@@ -126,14 +126,18 @@ function fixture(size, limit = 3) {
   const call = (action, extra = {}) =>
     new Promise((resolve) =>
       listener(
-        { type: 'MANAGER', action, ...extra },
+        { type: 'MANAGER', action, privacyRevision, ...extra },
         { url: 'chrome-extension://test/dashboard.html' },
         resolve,
       ),
     );
-  const report = (id, snapshot) =>
+  const report = (id, snapshot, revision = privacyRevision) =>
     new Promise((resolve) =>
-      listener({ type: 'SESSION_REPORT', snapshot }, { tab: { id }, frameId: 0 }, resolve),
+      listener(
+        { type: 'SESSION_REPORT', snapshot, privacyRevision: revision },
+        { tab: { id }, frameId: 0 },
+        resolve,
+      ),
     );
   async function flush() {
     await new Promise((resolve) => setImmediate(resolve));
@@ -147,6 +151,7 @@ function fixture(size, limit = 3) {
   return {
     call,
     drainPrivacy: () => context.drainPrivacyManager(),
+    resetPrivacy: () => context.resetPrivacyManager(),
     setPrivacyRevision: (revision) => (privacyRevision = revision),
     localReads: () => localReads,
     report,
@@ -463,4 +468,26 @@ test('queued starts from an older consent revision are never replayed', async ()
   await f.flush();
   assert.equal(f.starts.length, 1);
   assert.equal(f.session.manager.queue.length, 0);
+});
+
+test('confirmed privacy reset never replays old starts or accepts old reports', async () => {
+  const f = fixture(3, 1);
+  await f.call('START', { ids: [1, 2, 3] });
+  await f.flush();
+  assert.equal(await f.resetPrivacy(), false);
+  const old = f.status(1, 'running');
+  await f.drainPrivacy();
+  f.setPrivacyRevision(null);
+  assert.equal(await f.resetPrivacy(), true);
+  assert.equal(f.session.manager.sessions[1].mode, 'stopped');
+  assert.equal(f.session.manager.queue.length, 0);
+  assert.match((await f.call('START', { ids: [2] })).error, /остановлена/);
+  f.setPrivacyRevision(2);
+  assert.equal((await f.report(1, old, 0)).ok, false);
+  assert.match((await f.call('START', { ids: [2], privacyRevision: 0 })).error, /остановлена/);
+  await f.flush();
+  assert.equal(f.starts.length, 1);
+  assert.ok((await f.call('START', { ids: [2] })).ok);
+  await f.flush();
+  assert.equal(f.starts.length, 2);
 });

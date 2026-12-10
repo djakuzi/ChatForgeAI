@@ -288,8 +288,19 @@ async function main() {
     assert.equal((await send(page, { action: 'consent-state' })).stopPending, true);
     await assert.rejects(decide(page, 'accepted', 3), /outdated/);
     await assert.rejects(decide(page, 'accepted', 4), /stop pending/);
-    assert.equal((await send(page, { action: 'stop-recover' })).stopPending, false);
-    await decide(page, 'accepted', 4);
+    const recoveryPage = await browser.newPage();
+    await recoveryPage.goto('chrome-extension://' + extensionId + '/privacy.html');
+    await recoveryPage.waitForSelector('#privacy-recover:not([hidden]):not(:disabled)');
+    assert.equal(await recoveryPage.$eval('#privacy-accept', (node) => node.disabled), true);
+    await recoveryPage.click('#privacy-recover');
+    await recoveryPage.waitForSelector('#privacy-accept:not(:disabled)');
+    assert.equal((await send(page, { action: 'consent-state' })).stopPending, false);
+    assert.equal((await send(page, { action: 'consent-state' })).status, 'revoked');
+    await assert.rejects(send(page, { action: 'get', id }), /not authorized/);
+    await recoveryPage.click('#privacy-accept');
+    await recoveryPage.waitForSelector('#privacy-revoke:not([hidden]):not(:disabled)');
+    assert.equal((await send(page, { action: 'consent-state' })).revision, 5);
+    await recoveryPage.close();
     await send(page, { action: 'init', create: false });
     assert.equal(await send(page, { action: 'get', id }), value);
     assert.deepEqual(await send(page, { action: 'inspect-data' }), before);
@@ -326,6 +337,7 @@ async function main() {
       'CONSENT_BROWSER revokedAfterRestart=true oldRevision=blocked policyChange=blocked',
     );
     console.log('PRIVACY_LIFECYCLE pendingAfterRestart=true reacceptBlocked=true recovery=true');
+    console.log('PRIVACY_RECOVERY_UI explicitRecovery=true separateAcceptance=true');
     console.log('SETTINGS_BROWSER recovery=true legacyRemoved=true staleWrite=blocked');
     console.log('VAULT_BROWSER restart=true concurrency=true keyLoss=blocked plaintext=false');
   } finally {
