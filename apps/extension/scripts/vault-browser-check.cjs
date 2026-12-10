@@ -11,7 +11,13 @@ async function main() {
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'auto-continue-vault-'));
   const extension = path.join(temp, 'extension');
   fs.mkdirSync(extension);
-  for (const name of ['vault-crypto', 'vault-keys', 'secure-storage', 'settings-migration']) {
+  for (const name of [
+    'vault-crypto',
+    'vault-keys',
+    'secure-storage',
+    'settings-migration',
+    'privacy-consent',
+  ]) {
     fs.copyFileSync(
       path.join(__dirname, '../src/platform/chrome', name + '.js'),
       path.join(extension, name + '.js'),
@@ -35,17 +41,19 @@ async function main() {
     path.join(extension, 'test.html'),
     '<!doctype html><meta charset="utf-8"><title>Vault test</title>' +
       '<script src="vault-crypto.js"></script><script src="vault-keys.js"></script>' +
-      '<script src="secure-storage.js"></script>',
+      '<script src="secure-storage.js"></script><script src="privacy-consent.js"></script>',
   );
   fs.writeFileSync(
     path.join(extension, 'worker.js'),
-    `importScripts('vault-crypto.js', 'vault-keys.js', 'secure-storage.js', 'settings.js', 'settings-migration.js');
+    `importScripts('vault-crypto.js', 'vault-keys.js', 'secure-storage.js', 'settings.js', 'settings-migration.js', 'privacy-consent.js');
     chrome.runtime.onInstalled.addListener(() => {});
-    let allowed = true;
-    const storage = createSecureStorage(createVaultKeyRepository(createVaultCrypto()), () => allowed);
+    const consent = createPrivacyConsentRepository({
+      storage: chrome.storage.local, policy: { version: 'fixture-1', active: true },
+    });
+    const storage = createSecureStorage(createVaultKeyRepository(createVaultCrypto()), consent.authorize);
     let interruptSettings = false;
     const settingsRepository = createGlobalSettingsRepository({
-      storage, defaults: DEFAULTS, validate: validateSettings, authorize: () => allowed,
+      storage, defaults: DEFAULTS, validate: validateSettings, authorize: consent.authorize,
       legacy: {
         get: keys => chrome.storage.local.get(keys),
         set: value => {
@@ -80,7 +88,11 @@ async function main() {
         case 'init': return storage.initialize({ allowCreate: message.create });
         case 'get': return storage.get('tasks', message.id);
         case 'set': return storage.set('tasks', message.id, message.value);
-        case 'consent': allowed = message.value; return;
+        case 'consent-state': return consent.get();
+        case 'consent-decision': return consent.decide(message.value);
+        case 'consent-next-policy': return createPrivacyConsentRepository({
+          storage: chrome.storage.local, policy: { version: 'fixture-2', active: true },
+        }).authorize();
         case 'settings-seed': return chrome.storage.local.set({settings: message.value});
         case 'settings-legacy': return chrome.storage.local.get(['settings', 'settingsVaultState']);
         case 'settings-interrupt': interruptSettings = true; return;
@@ -144,15 +156,28 @@ async function main() {
     if (!reply?.ok) throw Error(reply?.error || 'No vault fixture reply');
     return reply.value;
   };
+  const decide = (page, decision, expectedRevision) =>
+    send(page, {
+      action: 'consent-decision',
+      value: { decision, version: 'fixture-1', expectedRevision },
+    });
   try {
     let page = await launch();
+    assert.equal((await send(page, { action: 'consent-state' })).status, 'required');
+    await assert.rejects(send(page, { action: 'init', create: true }), /not authorized/);
+    await decide(page, 'accepted', 0);
+    assert.equal(await send(page, { action: 'consent-next-policy' }), false);
     await assert.rejects(send(page, { action: 'init', create: false }), /not initialized/);
     // Run across an extension page and its service worker, not merely one JS instance.
     await Promise.all([
       page.evaluate(async () => {
+        const consent = globalThis.createPrivacyConsentRepository({
+          storage: globalThis.chrome.storage.local,
+          policy: { version: 'fixture-1', active: true },
+        });
         const storage = globalThis.createSecureStorage(
           globalThis.createVaultKeyRepository(globalThis.createVaultCrypto()),
-          () => true,
+          consent.authorize,
         );
         await storage.initialize({ allowCreate: true });
         await storage.set('tasks', 'page-record', 'page value');
@@ -170,10 +195,10 @@ async function main() {
     const legacy = { message: 'private-settings-fixture', delay: 1234, theme: 'dark' };
     await send(page, { action: 'settings-seed', value: legacy });
     await assert.rejects(send(page, { action: 'settings-get' }), /not ready/);
-    await send(page, { action: 'consent', value: false });
+    await decide(page, 'revoked', 1);
     await assert.rejects(send(page, { action: 'settings-migrate' }), /not authorized/);
     assert.deepEqual(await send(page, { action: 'settings-legacy' }), { settings: legacy });
-    await send(page, { action: 'consent', value: true });
+    await decide(page, 'accepted', 2);
     await send(page, { action: 'settings-interrupt' });
     await assert.rejects(send(page, { action: 'settings-migrate' }), /Fixture interruption/);
     assert.deepEqual(await send(page, { action: 'settings-legacy' }), {
@@ -183,12 +208,16 @@ async function main() {
     assert.ok(!JSON.stringify(before).includes(id));
     assert.ok(!JSON.stringify(before).includes(value));
     assert.ok(!JSON.stringify(before).includes(legacy.message));
-    await send(page, { action: 'consent', value: false });
+    await decide(page, 'revoked', 3);
     await assert.rejects(send(page, { action: 'get', id }), /not authorized/);
     await browser.close();
     browser = undefined;
 
     page = await launch();
+    assert.equal((await send(page, { action: 'consent-state' })).status, 'revoked');
+    await assert.rejects(send(page, { action: 'get', id }), /not authorized/);
+    await assert.rejects(decide(page, 'accepted', 3), /revision conflict/);
+    await decide(page, 'accepted', 4);
     await send(page, { action: 'init', create: false });
     assert.equal(await send(page, { action: 'get', id }), value);
     assert.deepEqual(await send(page, { action: 'inspect-data' }), before);
@@ -220,6 +249,9 @@ async function main() {
     await assert.rejects(send(page, { action: 'init', create: true }), /Vault keys missing/);
     await assert.rejects(send(page, { action: 'settings-get' }), /Vault keys missing/);
     assert.deepEqual(await send(page, { action: 'inspect-data' }), after);
+    console.log(
+      'CONSENT_BROWSER revokedAfterRestart=true oldRevision=blocked policyChange=blocked',
+    );
     console.log('SETTINGS_BROWSER recovery=true legacyRemoved=true staleWrite=blocked');
     console.log('VAULT_BROWSER restart=true concurrency=true keyLoss=blocked plaintext=false');
   } finally {
