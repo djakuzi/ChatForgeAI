@@ -420,6 +420,54 @@ module.exports = async function checkProtectedOrchestrator(dist) {
     assert.ok(interrupted.result.verificationClaim);
     assert.equal(interrupted.result.verificationAttempts.at(-1).status, 'checking');
     console.log('ORCHESTRATOR_PROTECTED_UI migration=true worker=true revoked=true restart=true');
+
+    const deleteCall = (operation, args) =>
+      restarted.evaluate((message) => chrome.runtime.sendMessage(message), {
+        type: 'ORCHESTRATOR_DATA',
+        operation,
+        args,
+        privacyRevision: 5,
+      });
+    const target = await deleteCall('task', ['legacy-task']);
+    assert.equal(target.ok, true);
+    assert.equal((await deleteCall('removeTask', ['legacy-task'])).ok, false);
+    assert.equal(
+      (await deleteCall('cancel', ['legacy-task', target.result.step, target.result.state])).ok,
+      true,
+    );
+    assert.equal((await deleteCall('removeTask', ['legacy-task'])).ok, true);
+    assert.equal((await deleteCall('task', ['legacy-task'])).ok, false);
+    const remaining = await deleteCall('tasks', ['legacy-fixture']);
+    assert.equal(remaining.ok, true);
+    assert.equal(remaining.result.length, 1);
+    const projects = await deleteCall('projects', []);
+    assert.equal(projects.ok, true);
+    const project = projects.result.find((row) => row.id === 'legacy-fixture');
+    assert.ok(project);
+    assert.equal((await deleteCall('removeProject', [project.id, project.version ?? 0])).ok, false);
+    const queuedTask = await deleteCall('task', [remaining.result[0].id]);
+    assert.equal(queuedTask.ok, true);
+    assert.equal(
+      (
+        await deleteCall('cancel', [
+          queuedTask.result.id,
+          queuedTask.result.step,
+          queuedTask.result.state,
+        ])
+      ).ok,
+      true,
+    );
+    const refreshed = await deleteCall('projects', []);
+    const version = refreshed.result.find((row) => row.id === project.id).version ?? 0;
+    assert.equal((await deleteCall('removeProject', [project.id, version])).ok, true);
+    assert.equal((await deleteCall('task', [queuedTask.result.id])).ok, false);
+    const after = await deleteCall('projects', []);
+    assert.deepEqual(
+      after.result.map((row) => row.id),
+      ['verification-fixture'],
+    );
+    assert.equal((await deleteCall('task', ['verify-task'])).ok, true);
+    console.log('ORCHESTRATOR_PROTECTED_DELETE task=true project=true unrelated=true');
   } finally {
     if (browser) await browser.close();
     fs.rmSync(temp, { recursive: true, force: true });
