@@ -84,6 +84,7 @@ async function main() {
     const consent = createPrivacyConsentRepository({
       storage: chrome.storage.local, policy: { version: 'fixture-1', active: true },
     });
+    const workerIdentity = crypto.randomUUID();
     let stopAllowed = true;
     const lifecycle = createPrivacyLifecycle({
       repository: consent, storage: chrome.storage.local, quiesce: async () => stopAllowed,
@@ -173,8 +174,14 @@ async function main() {
         return {
           ...protectedStorage,
           async batch(changes) {
-            if (interrupt && changes.some(change => change.namespace === 'orchestrator-task' && change.id === 'archive-20'))
+            if (interrupt && changes.some(change => change.namespace === 'orchestrator-task' && change.id === 'archive-20')) {
+              if (interrupt === 'terminate') {
+                await chrome.storage.local.set({ fixtureMigrationPaused: true });
+                // Deliberately never resolve: the browser harness terminates this worker.
+                await new Promise(() => {});
+              }
               throw Error('Fixture copy interrupted');
+            }
             return protectedStorage.batch(changes);
           },
         };
@@ -281,6 +288,7 @@ async function main() {
           await migration(message.revision, message.interrupt).migrate(message.revision);
           return { elapsedMs: Math.round(performance.now() - started), writes: await vaultWrites() };
         }
+        case 'orchestrator-worker-identity': return workerIdentity;
         case 'orchestrator-large-progress': return {
           counts: await sourceCounts(),
           writes: await vaultWrites(),
@@ -1000,6 +1008,64 @@ async function main() {
     console.log(
       'ORCHESTRATOR_LARGE_MIGRATION_BROWSER ' +
         JSON.stringify({ ...archive, resumeMs: resumed.elapsedMs, writes: resumed.writes }),
+    );
+
+    // A second isolated profile exercises forced worker termination, without closing Chrome.
+    await browser.close();
+    browser = undefined;
+    page = await launch('terminated-worker-profile');
+    await decide(page, 'accepted', 0);
+    await send(page, { action: 'orchestrator-large-seed' });
+    const oldWorker = await send(page, { action: 'orchestrator-worker-identity' });
+    const pending = send(page, {
+      action: 'orchestrator-large-migrate',
+      revision: 1,
+      interrupt: 'terminate',
+    }).then(
+      () => false,
+      () => true,
+    );
+    await page.waitForFunction(
+      async () =>
+        (await globalThis.chrome.storage.local.get('fixtureMigrationPaused'))
+          .fixtureMigrationPaused === true,
+      { polling: 100, timeout: 60000 },
+    );
+    const cdp = await page.createCDPSession();
+    try {
+      await cdp.send('ServiceWorker.enable');
+      // Stop only this isolated fixture's workers; no browser/profile restart.
+      await cdp.send('ServiceWorker.stopAllWorkers');
+      const disconnected = await Promise.race([
+        pending,
+        new Promise((resolve) => setTimeout(() => resolve(false), 10000)),
+      ]);
+      assert.equal(disconnected, true, 'Interrupted RPC must not acknowledge success');
+    } finally {
+      await cdp.detach();
+    }
+    const newWorker = await send(page, { action: 'orchestrator-worker-identity' });
+    assert.notEqual(newWorker, oldWorker, 'Worker must have been replaced');
+    assert.deepEqual(await send(page, { action: 'orchestrator-marker' }), {
+      orchestratorVaultState: 'copying',
+    });
+    const interrupted = await send(page, { action: 'orchestrator-large-progress' });
+    assert.deepEqual(interrupted.counts, [1, 40, 40]);
+    assert.equal(interrupted.copied, true);
+    assert.equal(interrupted.pending, true);
+    assert.ok(interrupted.writes > 2 && interrupted.writes < 42);
+    const recovered = await send(page, { action: 'orchestrator-large-migrate', revision: 1 });
+    assert.deepEqual(await send(page, { action: 'orchestrator-large-verify' }), {
+      counts: [0, 0, 0],
+      summaries: 40,
+      writes: 44,
+    });
+    assert.deepEqual(await send(page, { action: 'orchestrator-marker' }), {
+      orchestratorVaultState: 'ready',
+    });
+    console.log(
+      'ORCHESTRATOR_WORKER_TERMINATION ' +
+        JSON.stringify({ replaced: true, resumeMs: recovered.elapsedMs, writes: recovered.writes }),
     );
   } finally {
     if (browser) await browser.close();
