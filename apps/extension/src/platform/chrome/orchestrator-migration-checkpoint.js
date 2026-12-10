@@ -178,9 +178,7 @@ function createOrchestratorMigrationCheckpoint({ admission, lifecycle, vault, lo
       ['order', 'createdAt', 'step'].every(
         (key) => row[key] === undefined || Number.isSafeInteger(row[key]),
       ) &&
-      ['state', 'agentId'].every(
-        (key) => row[key] === undefined || id(row[key]),
-      )
+      ['state', 'agentId'].every((key) => row[key] === undefined || id(row[key]))
     );
   }
 
