@@ -131,7 +131,24 @@ function registerOrchestratorMessages(runtime, access) {
       .then(() => access.execute(message.privacyRevision, message.operation, message.args))
       .then(
         (result) => respond({ ok: true, result: result ?? null }),
-        (error) => respond({ ok: false, reason: String(error?.message || error).slice(0, 1000) }),
+        (error) => {
+          if (message.operation === 'migrationAdvance') {
+            let code = 'migration_failed';
+            if (error?.name === 'QuotaExceededError') code = 'migration_quota';
+            else if (error?.message === 'Vault encryption budget exhausted')
+              code = 'migration_budget';
+            else if (
+              [
+                'Close legacy Orchestrator tabs before migration',
+                'Vault data database blocked',
+              ].includes(error?.message)
+            )
+              code = 'migration_blocked';
+            respond({ ok: false, reason: 'Orchestrator migration failed', code });
+            return;
+          }
+          respond({ ok: false, reason: String(error?.message || error).slice(0, 1000) });
+        },
       );
     return true;
   });

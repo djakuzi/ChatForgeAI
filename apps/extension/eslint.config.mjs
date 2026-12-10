@@ -97,6 +97,7 @@ export default [
         createOrchestratorMigrationCheckpoint: 'readonly',
         createOrchestratorMigrationCoordinator: 'readonly',
         createOrchestratorMigrationRunner: 'readonly',
+        orchestratorMigrationFailure: 'readonly',
         createOrchestratorAccess: 'readonly',
         protectedOrchestratorStoreApi: 'readonly',
         registerOrchestratorMessages: 'readonly',

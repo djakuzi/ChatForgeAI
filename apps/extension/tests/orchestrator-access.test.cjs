@@ -35,6 +35,7 @@ function fixture() {
         entered();
         return pending;
       }
+      if (migrationResult instanceof Error) throw migrationResult;
       return migrationResult;
     },
     async openStore(_revision, requestSignal) {
@@ -188,4 +189,22 @@ test('migration advance counts as pending work and suppresses late status on rev
   assert.equal(f.access.reset(), true);
   assert.equal(f.migrationCalls(), 1);
   assert.equal(f.opened(), 0);
+});
+
+test('migration errors disclose only fixed resource codes, never raw storage details', async () => {
+  const f = fixture();
+  for (const [error, code] of [
+    [Object.assign(Error('private quota detail'), { name: 'QuotaExceededError' }), 'migration_quota'],
+    [Error('Vault encryption budget exhausted'), 'migration_budget'],
+    [Error('Close legacy Orchestrator tabs before migration'), 'migration_blocked'],
+    [Error('private fixture detail'), 'migration_failed'],
+  ]) {
+    f.migrationResult(error);
+    const reply = await f.ask({ operation: 'migrationAdvance', args: [] });
+    assert.deepEqual(structuredClone(reply), {
+      ok: false,
+      reason: 'Orchestrator migration failed',
+      code,
+    });
+  }
 });

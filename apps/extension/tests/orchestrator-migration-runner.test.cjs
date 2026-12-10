@@ -7,6 +7,7 @@ const { test } = require('node:test');
 const context = vm.createContext({ setTimeout });
 vm.runInContext(fs.readFileSync('src/app/orchestrator/migration-runner.js', 'utf8'), context);
 const create = vm.runInContext('createOrchestratorMigrationRunner', context);
+const failure = vm.runInContext('orchestratorMigrationFailure', context);
 const phase = (value) => ({ phase: value, ready: value === 'ready' });
 
 function fixture(responses, options = {}) {
@@ -126,4 +127,24 @@ test('revocation between pages stops the next RPC', async () => {
   assert.equal(await f.runner.run(), false);
   assert.equal(f.calls(), 1);
   assert.deepEqual(f.reports, ['copying']);
+});
+
+test('migration UI distinguishes temporary resource errors from exhausted encryption budget', async () => {
+  for (const [code, retry, pattern] of [
+    ['migration_quota', true, /Освободите место/],
+    ['migration_budget', false, /Повтор не устранит ошибку/],
+    ['migration_blocked', true, /Закройте другие вкладки/],
+    ['private code', true, /Повторите попытку/],
+  ]) {
+    const f = fixture([Object.assign(Error('private detail'), { code })]);
+    await assert.rejects(f.runner.run(), (error) => {
+      const result = failure(error.code);
+      assert.equal(result.retry, retry);
+      assert.match(result.message, pattern);
+      assert.doesNotMatch(result.message, /private/);
+      return true;
+    });
+    assert.equal(f.calls(), 1);
+    assert.deepEqual(f.reports, []);
+  }
 });

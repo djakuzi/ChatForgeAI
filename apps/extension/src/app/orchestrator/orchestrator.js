@@ -1031,8 +1031,11 @@
       });
       if (closed || !(await privacyPage.check()) || privacyPage.revision() !== revision || closed)
         throw Error('Обработка данных остановлена.');
-      if (response?.ok !== true)
+      if (response?.ok !== true) {
+        if (operation === 'migrationAdvance')
+          throw Object.assign(Error('Не удалось продолжить перенос.'), { code: response?.code });
         throw Error(response?.reason || 'Не удалось выполнить операцию Orchestrator.');
+      }
       return response.result;
     }
     const operations = [
@@ -1093,12 +1096,13 @@
       panel.hidden = true;
       $('#refresh').disabled = false;
       $('#new-project').disabled = false;
-    } catch {
+    } catch (error) {
       candidate.close();
       store = undefined;
       if (!(await privacyPage.check())) return;
-      status.textContent = 'Не удалось подготовить хранилище. Повторите попытку.';
-      $('#migration-retry').hidden = false;
+      const failure = orchestratorMigrationFailure(error?.code);
+      status.textContent = failure.message;
+      $('#migration-retry').hidden = !failure.retry;
     } finally {
       busy = false;
       migrationRunner?.stop();

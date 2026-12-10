@@ -1,5 +1,33 @@
 'use strict';
 
+// Only fixed messages may reach the migration panel, never raw storage/transport details.
+function orchestratorMigrationFailure(code) {
+  switch (code) {
+    case 'migration_quota':
+      return {
+        message:
+          'Недостаточно места для переноса. Освободите место на диске и повторите попытку. Не удаляйте данные расширения.',
+        retry: true,
+      };
+    case 'migration_budget':
+      return {
+        message:
+          'Исчерпан ресурс шифрования хранилища. Повтор не устранит ошибку. Не удаляйте расширение или его данные; обратитесь к разработчику.',
+        retry: false,
+      };
+    case 'migration_blocked':
+      return {
+        message: 'Хранилище занято. Закройте другие вкладки Orchestrator и повторите попытку.',
+        retry: true,
+      };
+    default:
+      return {
+        message: 'Не удалось подготовить хранилище. Повторите попытку.',
+        retry: true,
+      };
+  }
+}
+
 // UI-only driver. Each RPC advances one durable unit; never replay a failed request automatically.
 function createOrchestratorMigrationRunner({
   privacyPage,
@@ -22,9 +50,14 @@ function createOrchestratorMigrationRunner({
       let status;
       try {
         status = await advance();
-      } catch {
+      } catch (error) {
         if (!(await active())) return false;
-        throw Error('Не удалось продолжить перенос. Повторите попытку.');
+        const code = ['migration_quota', 'migration_budget', 'migration_blocked'].includes(
+          error?.code,
+        )
+          ? error.code
+          : 'migration_failed';
+        throw Object.assign(Error('Не удалось продолжить перенос. Повторите попытку.'), { code });
       }
       if (!(await active())) return false;
       if (
