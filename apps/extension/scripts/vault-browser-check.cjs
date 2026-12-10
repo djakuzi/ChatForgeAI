@@ -130,6 +130,19 @@ async function main() {
       lifecycle, legacy: chrome.storage.local, lockApi: navigator.locks,
       vault: authorize => createSecureStorage(createVaultKeyRepository(createVaultCrypto()), authorize),
     });
+    let confirmationInput;
+    // Test-only observer. Do not intercept or reply to the real background handler.
+    chrome.runtime.onMessage.addListener((message, sender) => {
+      if (message.type !== 'SMART_ATTEMPT_CONFIRM') return;
+      const cp = message.checkpoint;
+      confirmationInput = {
+        present: !!cp,
+        valid: validSmartCheckpoint(cp),
+        routeMatches: cp?.route === chatRoute(sender.url || sender.tab?.url),
+        distinctTurn: cp?.turnKey !== message.turnKey,
+        waitingSincePresent: cp?.smartState?.waitingSince === null,
+      };
+    });
     async function inspect(name, storeName) {
       const db = await new Promise((resolve, reject) => {
         const request = indexedDB.open(name);
@@ -172,11 +185,13 @@ async function main() {
             throw Error('Fixture checkpoint invalid before transport: ' + (validateSettings(checkpoint.settings) || 'shape'));
           const [result] = await chrome.scripting.executeScript({
             target: { tabId: message.tabId },
-            func: request => chrome.runtime.sendMessage(request),
-            args: [message.request],
+            // Preserve explicit null fields through the scripting argument conversion.
+            func: request => chrome.runtime.sendMessage(JSON.parse(request)),
+            args: [JSON.stringify(message.request)],
           });
           return result.result;
         }
+        case 'journal-confirmation-input': return confirmationInput;
         case 'journal-diagnose': {
           const { data } = await globalThis.smartJournalStorage.get(message.revision);
           const record = data['chat:journal-browser'];
@@ -443,6 +458,13 @@ async function main() {
       (await journalChat.effect('SMART_ATTEMPT_CONFIRM', { ...first, checkpoint })).ok,
       true,
     );
+    assert.deepEqual(await send(page, { action: 'journal-confirmation-input' }), {
+      present: true,
+      valid: true,
+      routeMatches: true,
+      distinctTurn: true,
+      waitingSincePresent: true,
+    });
     const diagnosis = await send(page, { action: 'journal-diagnose', revision: 3 });
     assert.deepEqual(diagnosis, {
       state: 'confirmed',
