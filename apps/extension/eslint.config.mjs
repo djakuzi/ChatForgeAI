@@ -136,6 +136,7 @@ export default [
       'src/platform/chrome/orchestrator-legacy-source.js',
       'src/platform/chrome/orchestrator-migration.js',
       'src/platform/chrome/orchestrator-migration-checkpoint.js',
+      'src/platform/chrome/orchestrator-migration-coordinator.js',
       'src/platform/chrome/orchestrator-access.js',
       'src/app/privacy/page-gate.js',
       'src/integrations/github/release.js',
