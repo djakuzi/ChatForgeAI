@@ -88,9 +88,31 @@ async function run() {
     await page.click('.auto-continue-search-trigger');
     await page.waitForSelector('dialog[open] .navbar__search-input', { visible: true });
     await page.type('dialog[open] .navbar__search-input', 'Политика конфиденциальности');
-    const result = 'dialog[open] a[href*="/legal/privacy-policy/"]';
-    await page.waitForSelector(result, { visible: true, timeout: 20000 });
-    await page.click(result);
+    // The local search plugin uses autocomplete suggestions, not document anchors.
+    const suggestions = 'dialog[open] [class*="suggestion_"]';
+    const title = 'политика конфиденциальности';
+    try {
+      await page.waitForFunction((selector, expected) =>
+        [...document.querySelectorAll(selector)].some(node =>
+          node.getBoundingClientRect().height > 0 &&
+          node.textContent.toLowerCase().replace(/\s+/g, ' ').includes(expected),
+        ), { timeout: 20000 }, suggestions, title);
+      const result = await page.evaluateHandle((selector, expected) =>
+        [...document.querySelectorAll(selector)].find(node =>
+          node.getBoundingClientRect().height > 0 &&
+          node.textContent.toLowerCase().replace(/\s+/g, ' ').includes(expected),
+        ), suggestions, title);
+      await result.asElement().click();
+      await result.dispose();
+    } catch (error) {
+      console.error('DOCS_SEARCH_DIAGNOSTIC', await page.evaluate(() => ({
+        text: document.querySelector('dialog[open]')?.innerText.slice(0, 2000),
+        classes: [...new Set([...document.querySelectorAll('dialog[open] [class]')]
+          .map(node => node.className).filter(value => typeof value === 'string'))].slice(0, 60),
+        input: document.querySelector('dialog[open] input')?.value,
+      })), errors);
+      throw error;
+    }
     await waitRoute('legal/privacy-policy/');
     await audience('users');
     await page.waitForFunction(() => !document.querySelector('dialog[open]'));
