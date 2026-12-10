@@ -115,11 +115,7 @@ test('one advance performs one phase unit and exposes only status', async () => 
   const api = f.api();
   assert.deepEqual(result(await api.advance(1)), { phase: 'copying', ready: false });
   assert.equal(f.flags[marker], 'v3');
-  assert.deepEqual(f.actions, [
-    ['initialize', true],
-    ['page', 'projects', null],
-    ['begin'],
-  ]);
+  assert.deepEqual(f.actions, [['initialize', true], ['page', 'projects', null], ['begin']]);
   const expected = [
     'copying',
     'copying',
@@ -188,5 +184,8 @@ test('mixed protocol state, missing checkpoint and stale consent fail closed', a
   await assert.rejects(f.api().advance(1), /root missing/);
   f.revision(2);
   await assert.rejects(f.api().advance(1), /not authorized/);
-  assert.equal(f.actions.some(([action]) => action === 'begin'), false);
+  assert.equal(
+    f.actions.some(([action]) => action === 'begin'),
+    false,
+  );
 });
