@@ -1,9 +1,8 @@
 'use strict';
 
-// Crypto primitives only. Persistence, consent, key lifetime and write budgets belong to the vault.
+// Trusted-context primitives. The persistence layer owns consent, key storage and write budgets.
 function createVaultCrypto(cryptoApi = crypto) {
-  const version = 1;
-  const iterations = 600000;
+  const version = 2;
   const encoder = new TextEncoder();
   const decoder = new TextDecoder('utf-8', { fatal: true });
   const subtle = cryptoApi.subtle;
@@ -25,48 +24,21 @@ function createVaultCrypto(cryptoApi = crypto) {
       throw Error('Invalid vault label');
     return value;
   }
-  async function wrappingKey(phrase, salt) {
-    if (typeof phrase !== 'string' || !phrase || phrase.length > 1024)
-      throw Error('Invalid vault passphrase');
-    const bytes = encoder.encode(phrase);
-    try {
-      const base = await subtle.importKey('raw', bytes, 'PBKDF2', false, ['deriveKey']);
-      return await subtle.deriveKey(
-        { name: 'PBKDF2', salt, iterations, hash: 'SHA-256' },
-        base,
-        { name: 'AES-GCM', length: 256 },
-        false,
-        ['encrypt', 'decrypt'],
-      );
-    } finally {
-      bytes.fill(0);
-    }
-  }
   const aad = (...fields) =>
     encoder.encode(JSON.stringify(['auto-continue-vault', version, ...fields]));
   const gcm = (iv, additionalData) => ({ name: 'AES-GCM', iv, additionalData, tagLength: 128 });
-  async function derive(raw, vaultId) {
-    const master = await subtle.importKey('raw', raw, 'HKDF', false, ['deriveKey']);
-    const params = (purpose) => ({
-      name: 'HKDF',
-      hash: 'SHA-256',
-      salt: decode(vaultId, 16),
-      info: aad(purpose),
-    });
-    const dataKey = await subtle.deriveKey(
-      params('data'),
-      master,
-      { name: 'AES-GCM', length: 256 },
-      false,
-      ['encrypt', 'decrypt'],
+  function validKey(key, name, usages) {
+    return (
+      key?.type === 'secret' &&
+      key.extractable === false &&
+      key.algorithm?.name === name &&
+      key.algorithm.length === 256 &&
+      (name !== 'HMAC' || key.algorithm.hash?.name === 'SHA-256') &&
+      key.usages?.length === usages.length &&
+      usages.every((usage) => key.usages.includes(usage))
     );
-    const indexKey = await subtle.deriveKey(
-      params('index'),
-      master,
-      { name: 'HMAC', hash: 'SHA-256', length: 256 },
-      false,
-      ['sign'],
-    );
+  }
+  function sessionFor(vaultId, dataKey, indexKey) {
     return Object.freeze({
       async seal(store, id, value) {
         const context = aad('record', vaultId, label(store), label(id));
@@ -85,11 +57,7 @@ function createVaultCrypto(cryptoApi = crypto) {
         if (record?.version !== version) throw Error('Unsupported vault record');
         const context = aad('record', vaultId, label(store), label(id));
         const bytes = new Uint8Array(
-          await subtle.decrypt(
-            gcm(decode(record.iv, 12), context),
-            dataKey,
-            decode(record.ciphertext),
-          ),
+          await subtle.decrypt(gcm(decode(record.iv, 12), context), dataKey, decode(record.ciphertext)),
         );
         try {
           return JSON.parse(decoder.decode(bytes));
@@ -104,48 +72,35 @@ function createVaultCrypto(cryptoApi = crypto) {
       },
     });
   }
-  function wrapContext(header) {
-    return aad('wrap', header.vaultId, header.salt, header.iterations);
+  async function restore(keyset) {
+    if (keyset?.version !== version) throw Error('Unsupported vault keyset');
+    const { vaultId, dataKey, indexKey, iv, check } = keyset;
+    decode(vaultId, 16);
+    if (!validKey(dataKey, 'AES-GCM', ['encrypt', 'decrypt']) || !validKey(indexKey, 'HMAC', ['sign']))
+      throw Error('Invalid vault keys');
+    const expected = encode(await subtle.sign('HMAC', indexKey, aad('key-pair', vaultId)));
+    const actual = encode(
+      await subtle.decrypt(gcm(decode(iv, 12), aad('key-check', vaultId)), dataKey, decode(check, 48)),
+    );
+    if (actual !== expected) throw Error('Vault key pair mismatch');
+    return sessionFor(vaultId, dataKey, indexKey);
   }
   return Object.freeze({
-    async create(phrase) {
-      const raw = random(32);
-      try {
-        const salt = random(16);
-        const iv = random(12);
-        const header = {
-          version,
-          vaultId: encode(random(16)),
-          iterations,
-          salt: encode(salt),
-          iv: encode(iv),
-        };
-        const key = await wrappingKey(phrase, salt);
-        const wrapped = await subtle.encrypt(gcm(iv, wrapContext(header)), key, raw);
-        return {
-          header: { ...header, wrapped: encode(wrapped) },
-          session: await derive(raw, header.vaultId),
-        };
-      } finally {
-        raw.fill(0);
-      }
+    async create() {
+      const vaultId = encode(random(16));
+      const dataKey = await subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, [
+        'encrypt',
+        'decrypt',
+      ]);
+      const indexKey = await subtle.generateKey({ name: 'HMAC', hash: 'SHA-256', length: 256 }, false, [
+        'sign',
+      ]);
+      const iv = random(12);
+      const proof = await subtle.sign('HMAC', indexKey, aad('key-pair', vaultId));
+      const check = await subtle.encrypt(gcm(iv, aad('key-check', vaultId)), dataKey, proof);
+      const keyset = { version, vaultId, dataKey, indexKey, iv: encode(iv), check: encode(check) };
+      return { keyset, session: await restore(keyset) };
     },
-    async unlock(phrase, header) {
-      if (header?.version !== version || header.iterations !== iterations)
-        throw Error('Unsupported vault header');
-      decode(header.vaultId, 16);
-      const context = wrapContext(header);
-      const vaultId = header.vaultId;
-      const salt = decode(header.salt, 16);
-      const iv = decode(header.iv, 12);
-      const wrapped = decode(header.wrapped, 48);
-      const key = await wrappingKey(phrase, salt);
-      const raw = new Uint8Array(await subtle.decrypt(gcm(iv, context), key, wrapped));
-      try {
-        return await derive(raw, vaultId);
-      } finally {
-        raw.fill(0);
-      }
-    },
+    restore,
   });
 }
