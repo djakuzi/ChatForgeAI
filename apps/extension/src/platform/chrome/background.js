@@ -305,13 +305,18 @@ globalThis.stopPrivacyRuntime = async () => {
   );
   // Owners release their own leases; the coordinator never deletes uncertain records or leases.
   const remaining = await serialized(locks);
-  privacyStopConfirmed = results.every(Boolean) && orchestratorIdle && Object.keys(remaining).length === 0;
+  privacyStopConfirmed =
+    results.every(Boolean) && orchestratorIdle && Object.keys(remaining).length === 0;
   return privacyStopConfirmed;
 };
 
 // Called only after the lifecycle has received a confirmed stop while admission is closed.
 globalThis.resetPrivacyRuntime = async () => {
-  if (!privacyRuntimeStopping || !privacyStopConfirmed || Object.keys(await serialized(locks)).length)
+  if (
+    !privacyRuntimeStopping ||
+    !privacyStopConfirmed ||
+    Object.keys(await serialized(locks)).length
+  )
     return false;
   if ((await globalThis.resetPrivacyManager()) !== true) return false;
   privacyStopConfirmed = false;
