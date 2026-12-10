@@ -468,6 +468,47 @@ module.exports = async function checkProtectedOrchestrator(dist) {
     );
     assert.equal((await deleteCall('task', ['verify-task'])).ok, true);
     console.log('ORCHESTRATOR_PROTECTED_DELETE task=true project=true unrelated=true');
+
+    // Exercise Chrome's uninstall path in the disposable profile, never a user profile.
+    // Reinstall the same unpacked path/ID without removing profile files ourselves.
+    const beforeUninstall = await restarted.evaluate(async () => ({
+      local: Object.keys(await chrome.storage.local.get(null)).sort(),
+      databases: (await indexedDB.databases()).map((item) => item.name).sort(),
+    }));
+    assert.ok(beforeUninstall.local.includes('privacyConsent'));
+    assert.ok(beforeUninstall.local.includes('orchestratorVaultState'));
+    const databases = [
+      'auto-continue-orchestrator',
+      'auto-continue-vault-data',
+      'auto-continue-vault-keys',
+    ];
+    for (const name of databases) assert.ok(beforeUninstall.databases.includes(name));
+    await restarted.evaluate(() => chrome.storage.local.set({ fixtureUninstall: 'private' }));
+    const extensionId = new URL(origin).hostname;
+    await restarted.close();
+    await restartedPrivacy.close();
+    await browser.uninstallExtension(extensionId);
+    await browser.close();
+    browser = null;
+    assert.equal(await launch(), origin);
+    const reinstalled = await browser.newPage();
+    await reinstalled.goto(origin + '/privacy.html');
+    const afterUninstall = await reinstalled.evaluate(async () => ({
+      local: Object.keys(await chrome.storage.local.get(null)),
+      databases: (await indexedDB.databases()).map((item) => item.name),
+      consent: await chrome.runtime.sendMessage({ type: 'PRIVACY_CONSENT', action: 'get' }),
+    }));
+    for (const key of [...beforeUninstall.local, 'fixtureUninstall'])
+      assert.ok(!afterUninstall.local.includes(key), 'Local data retained after uninstall: ' + key);
+    for (const name of databases)
+      assert.ok(
+        !afterUninstall.databases.includes(name),
+        'Database retained after uninstall: ' + name,
+      );
+    assert.equal(afterUninstall.consent.ok, true);
+    assert.equal(afterUninstall.consent.state.status, 'required');
+    assert.equal(afterUninstall.consent.state.revision, 0);
+    console.log('ORCHESTRATOR_UNINSTALL sameId=true local=true databases=true consentReset=true');
   } finally {
     if (browser) await browser.close();
     fs.rmSync(temp, { recursive: true, force: true });
