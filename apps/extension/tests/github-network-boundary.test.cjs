@@ -27,7 +27,8 @@ const task = {
   prompt: 'PRIVATE_PROMPT_SENTINEL',
   artifacts: [{ output: 'PRIVATE_ARTIFACT_SENTINEL' }],
 };
-const checks = '/actions/workflows/verify.yml/runs?head_sha=' + revision + '&event=push&per_page=100';
+const checks =
+  '/actions/workflows/verify.yml/runs?head_sha=' + revision + '&event=push&per_page=100';
 
 function fixture(responses) {
   const calls = [];
