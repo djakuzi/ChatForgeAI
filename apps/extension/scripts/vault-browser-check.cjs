@@ -1167,7 +1167,9 @@ async function main() {
     await decide(page, 'revoked', 1);
     await assert.rejects(clearPage(5, [], null, { kind: 'summaries' }), /not authorized/);
     await assert.rejects(finishCleanup(4), /not authorized/);
-    console.log('ORCHESTRATOR_FINAL_PAGED_RECEIPT empty=true generation=true restart=true consent=true');
+    console.log(
+      'ORCHESTRATOR_FINAL_PAGED_RECEIPT empty=true generation=true restart=true consent=true',
+    );
     console.log('ORCHESTRATOR_PAGED_CLEANUP rollback=true replay=true sequence=true consent=true');
   } finally {
     if (browser) await browser.close();
