@@ -117,27 +117,67 @@ async function run() {
     await audience('users');
     await page.waitForFunction(() => !document.querySelector('dialog[open]'));
 
+    console.log('DOCS_BROWSER_DESKTOP_SEARCH ' + branch + ' passed');
+
+    // Wait for the actual hit target, not merely a visible element in a sliding panel.
+    // The Docusaurus primary menu can be mounted but translated outside the viewport.
+    async function clickMobile(selector) {
+      try {
+        await page.waitForFunction(value => {
+          return [...document.querySelectorAll(value)].some(node => {
+            const rect = node.getBoundingClientRect();
+            const x = rect.left + rect.width / 2;
+            const y = rect.top + rect.height / 2;
+            if (!rect.width || !rect.height || x < 0 || y < 0 ||
+                x >= innerWidth || y >= innerHeight) return false;
+            const hit = document.elementFromPoint(x, y);
+            return hit && node.contains(hit);
+          });
+        }, { timeout: 10000 }, selector);
+        const point = await page.evaluate(value => {
+          for (const node of document.querySelectorAll(value)) {
+            const rect = node.getBoundingClientRect();
+            const x = rect.left + rect.width / 2;
+            const y = rect.top + rect.height / 2;
+            if (!rect.width || !rect.height || x < 0 || y < 0 ||
+                x >= innerWidth || y >= innerHeight) continue;
+            const hit = document.elementFromPoint(x, y);
+            if (hit && node.contains(hit)) return { x, y };
+          }
+          return null;
+        }, selector);
+        assert.ok(point, 'Mobile target disappeared: ' + selector);
+        await page.mouse.click(point.x, point.y);
+      } catch (error) {
+        console.error('DOCS_MOBILE_DIAGNOSTIC', selector, await page.evaluate(value => ({
+          pathname: location.pathname,
+          navbarClass: document.querySelector('.navbar')?.className,
+          panelClass: document.querySelector('.navbar-sidebar__items')?.className,
+          targets: [...document.querySelectorAll(value)].map(node => {
+            const rect = node.getBoundingClientRect();
+            return { text: node.textContent, x: rect.x, y: rect.y, width: rect.width, height: rect.height };
+          }),
+        }), selector));
+        throw error;
+      }
+    }
+
     // Docusaurus mobile secondary menu is the current documentation sidebar.
     await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
     await go('users/');
-    await page.click('.navbar__toggle');
+    await clickMobile('.navbar__toggle');
     const mobile = '.navbar-sidebar';
     await audience('users', mobile);
     const back = mobile + ' .navbar-sidebar__back';
-    await page.waitForSelector(back, { visible: true });
-    await page.click(back);
-    await page.waitForSelector(selector(mobile, 'developers/'), { visible: true });
-    await page.click(selector(mobile, 'developers/'));
+    await clickMobile(back);
+    await clickMobile(selector(mobile, 'developers/'));
     await waitRoute('developers/');
-    await page.waitForSelector('.navbar__toggle', { visible: true });
-    await page.click('.navbar__toggle');
+    await clickMobile('.navbar__toggle');
     await audience('developers', mobile);
-    await page.waitForSelector(back, { visible: true });
-    await page.click(back);
-    await page.waitForSelector(selector(mobile, 'users/'), { visible: true });
-    await page.click(selector(mobile, 'users/'));
+    await clickMobile(back);
+    await clickMobile(selector(mobile, 'users/'));
     await waitRoute('users/');
-    await page.click('.navbar__toggle');
+    await clickMobile('.navbar__toggle');
     await audience('users', mobile);
     assert.deepEqual(errors, [], 'Browser runtime errors');
     console.log('DOCS_BROWSER_NAVIGATION ' + JSON.stringify({
