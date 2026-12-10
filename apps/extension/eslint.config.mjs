@@ -97,6 +97,8 @@ export default [
       'src/core/sessions/model.js',
       'src/core/orchestrator/model.js',
       'src/platform/chrome/orchestrator.js',
+      'src/platform/chrome/privacy-consent.js',
+      'src/platform/chrome/privacy-bridge.js',
       'src/integrations/github/release.js',
       'src/integrations/chatgpt/adapter.js',
       'src/integrations/chatgpt/composer.js',
