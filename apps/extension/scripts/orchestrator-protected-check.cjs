@@ -142,6 +142,16 @@ module.exports = async function checkProtectedOrchestrator(dist) {
     const accepted = await decide('accepted', 0);
     assert.equal(accepted.ok, true);
     assert.equal(accepted.state.revision, 1);
+    const premature = await page.evaluate(() =>
+      chrome.runtime.sendMessage({
+        type: 'ORCHESTRATOR_DATA',
+        operation: 'projects',
+        args: [],
+        privacyRevision: 1,
+      }),
+    );
+    assert.equal(premature.ok, false);
+    assert.match(premature.reason, /migration incomplete/);
     await page.bringToFront();
     await page.reload();
     try {
@@ -196,6 +206,39 @@ module.exports = async function checkProtectedOrchestrator(dist) {
       { orchestratorVaultState: 'ready' },
     );
     assert.equal((await call('task', ['legacy-task'], 0)).ok, false);
+    assert.equal(await page.$eval('#migration-panel', (node) => node.hidden), true);
+    assert.deepEqual((await call('migrationAdvance', [])).result, { phase: 'ready', ready: true });
+    const cleanup = await page.evaluate(async () => {
+      const db = await new Promise((resolve, reject) => {
+        const request = indexedDB.open('auto-continue-orchestrator', 3);
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+      try {
+        return await new Promise((resolve, reject) => {
+          const tx = db.transaction(['projects', 'tasks', 'summaries', 'migration'], 'readonly');
+          const counts = ['projects', 'tasks', 'summaries'].map((key) =>
+            tx.objectStore(key).count(),
+          );
+          const meta = tx.objectStore('migration');
+          const receipt = meta.get('pageCleanupDone');
+          const legacy = meta.get('cleanup');
+          tx.oncomplete = () =>
+            resolve({
+              counts: counts.map((item) => item.result),
+              receipt: receipt.result,
+              legacy: legacy.result ?? null,
+            });
+          tx.onabort = () => reject(tx.error);
+        });
+      } finally {
+        db.close();
+      }
+    });
+    assert.deepEqual(cleanup.counts, [0, 0, 0]);
+    assert.ok(Number.isSafeInteger(cleanup.receipt) && cleanup.receipt >= 3);
+    assert.equal(cleanup.legacy, null);
+    console.log('ORCHESTRATOR_V3_PROTECTED_UI readyGate=true receipt=true');
     await assert.rejects(
       page.evaluate(() => openOrchestratorStore()),
       /version/i,
