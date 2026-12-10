@@ -51,6 +51,16 @@ ChatForge AI reads supported ChatGPT conversations and processes prompts, chat i
 - Утвердить юридическую идентификацию и применимые роли/правовые основания, контакт, срок хранения обращений, статус Trader/Non-Trader и территорию распространения. Не считать согласие CWS универсальным основанием GDPR.
 - Планируемый URL политики: https://djakuzi.github.io/autoChatGpt/docs/legal/privacy-policy/ — не считать действующим, пока не проверена опубликованная страница.
 
+## Проверки границы сети и документации
+
+Ревизия [2b49201](https://github.com/djakuzi/autoChatGpt/commit/2b492019c1842df3fce71ba7380184661a20e72d): [Extension / Verify](https://github.com/djakuzi/autoChatGpt/actions/runs/48637016741), [Extension / Visual](https://github.com/djakuzi/autoChatGpt/actions/runs/48637016563) и [Documentation / Verify](https://github.com/djakuzi/autoChatGpt/actions/runs/48637016572) завершились успешно.
+
+- `tests/github-network-boundary.test.cjs`: baseline, preflight и release verification используют ожидаемые URL GitHub API, GET, credentials omit, redirect error, cache no-store; отсутствуют явно заданные body и headers. Приватные тестовые промпты и артефакты не включены в URL. Некорректные repo/workflow отклоняются до вызова request.
+- `scripts/orchestrator-protected-check.cjs`: на защищённой браузерной фикстуре проверяются отсутствие запросов до согласия, точный запрос после согласия, отмена выполняющегося запроса при отзыве и отсутствие новых запросов после отзыва.
+- CI документации включает проверки изоляции пользовательской и технической навигации и браузерный smoke test переключения разделов и поиска.
+
+Это подтверждение ограничено тестовыми запросами и фикстурами, а не наблюдением всего реального сетевого трафика. Production consent остаётся неактивным, статус CWS-001/002/003/004 не изменяется. Перед финальной сертификацией отдельно проверить готовый ZIP и реальные сетевые границы в разрешённых сценариях; не считать отсутствие явно заданных headers отсутствием браузерных HTTP-заголовков или IP-адреса у получателя.
+
 ## Источники
 
 - [Chrome Web Store Program Policies](https://developer.chrome.com/docs/webstore/program-policies/policies)
