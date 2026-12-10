@@ -17,6 +17,7 @@ const allowed = new Set([
   'dashboard.js',
   'privacy.html',
   'privacy.js',
+  'privacy-page.js',
   'privacy.css',
   'orchestrator.html',
   'orchestrator.js',

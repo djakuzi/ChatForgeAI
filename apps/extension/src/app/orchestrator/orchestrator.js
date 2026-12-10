@@ -1009,12 +1009,68 @@
     }
   });
 
+  function workerStore(revision) {
+    let closed = false;
+    async function call(operation, args) {
+      if (
+        closed ||
+        !(await privacyPage.check()) ||
+        privacyPage.revision() !== revision ||
+        closed
+      )
+        throw Error('Обработка данных недоступна.');
+      const response = await chrome.runtime.sendMessage({
+        type: 'ORCHESTRATOR_DATA',
+        privacyRevision: revision,
+        operation,
+        args,
+      });
+      if (closed || !privacyPage.active() || privacyPage.revision() !== revision)
+        throw Error('Обработка данных остановлена.');
+      if (response?.ok !== true)
+        throw Error(response?.reason || 'Не удалось выполнить операцию Orchestrator.');
+      return response.result;
+    }
+    const operations = [
+      'projects',
+      'tasks',
+      'task',
+      'saveProject',
+      'enqueue',
+      'startNext',
+      'checkPreflight',
+      'claimAutoTurn',
+      'finishAutoTurn',
+      'accept',
+      'verify',
+      'verifyGitHub',
+      'recover',
+      'replaceSession',
+      'cancel',
+      'removeTask',
+      'removeProject',
+    ];
+    return Object.freeze({
+      ...Object.fromEntries(operations.map((name) => [name, (...args) => call(name, args)])),
+      close: () => (closed = true),
+    });
+  }
+
   async function init() {
     if (!(await privacyPage.check())) return;
     const stored = await requestGlobalSettings(privacyPage);
     if (!(await privacyPage.check())) return;
     applyTheme(stored.settings?.theme);
-    store = await openOrchestratorStore();
+    const revision = privacyPage.revision();
+    if (revision === 0) {
+      const flags = await chrome.storage.local.get('orchestratorVaultState');
+      if (flags.orchestratorVaultState !== undefined)
+        throw Error('Protected Orchestrator cannot use preview');
+      if (!(await privacyPage.check())) return;
+      store = await openOrchestratorStore();
+    } else {
+      store = workerStore(revision);
+    }
     if (!privacyPage.active()) {
       store.close();
       return;

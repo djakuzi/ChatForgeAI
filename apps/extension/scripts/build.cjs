@@ -69,19 +69,19 @@ write(
     read('src/platform/chrome/sessions.js'),
   ].join('\n'),
 );
+write(
+  'privacy-page.js',
+  ['src/platform/chrome/privacy-client.js', 'src/app/privacy/page-gate.js'].map(read).join('\n'),
+);
 for (const view of ['popup', 'options', 'dashboard', 'orchestrator', 'privacy']) {
-  write(`${view}.html`, read(`src/app/${view}/${view}.html`).replace('shared.js', 'settings.js'));
-  const source = read(`src/app/${view}/${view}.js`);
-  write(
-    `${view}.js`,
-    view === 'privacy'
-      ? source
-      : [
-          read('src/platform/chrome/privacy-client.js'),
-          read('src/app/privacy/page-gate.js'),
-          source,
-        ].join('\n'),
-  );
+  let html = read(`src/app/${view}/${view}.html`).replace('shared.js', 'settings.js');
+  if (view !== 'privacy') {
+    const script = `<script src="${view}.js"></script>`;
+    if (!html.includes(script)) throw Error('Missing page entrypoint: ' + view);
+    html = html.replace(script, '<script src="privacy-page.js"></script>\n    ' + script);
+  }
+  write(`${view}.html`, html);
+  write(`${view}.js`, read(`src/app/${view}/${view}.js`));
 }
 write('privacy.css', read('src/app/privacy/privacy.css'));
 write('session-model.js', read('src/core/sessions/model.js'));
