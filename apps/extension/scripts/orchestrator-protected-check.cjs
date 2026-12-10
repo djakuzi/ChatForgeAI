@@ -1,4 +1,4 @@
-/* global chrome, document, openOrchestratorStore, orchestratorDefaultWorkflow */
+/* global chrome, document, indexedDB, openOrchestratorStore, orchestratorDefaultWorkflow, orchestratorSummary */
 'use strict';
 
 const assert = require('node:assert/strict');
@@ -18,7 +18,29 @@ module.exports = async function checkProtectedOrchestrator(dist) {
     // Enable only the isolated fixture policy; the built production policy is inactive.
     const policy = /version:["']0\.1["'],active:(?:!1|false)/g;
     assert.equal([...original.matchAll(policy)].length, 1, 'Fixture policy switch not unique');
-    fs.writeFileSync(backgroundPath, original.replace(policy, 'version:"0.1",active:!0'));
+    const fetchFixture = `
+      ;(() => {
+        const originalFetch = globalThis.fetch;
+        globalThis.fetch = async (url, options) => {
+          if (!String(url).startsWith('https://api.github.com/repos/fixture/cancellation/'))
+            return originalFetch(url, options);
+          await chrome.storage.session.set({ fixtureGitHubStarted: true });
+          return new Promise((resolve, reject) => {
+            const abort = () => {
+              chrome.storage.session.set({
+                fixtureGitHubAbort: options.signal.reason?.name || 'unknown',
+              }).then(() => reject(options.signal.reason), reject);
+            };
+            if (options.signal.aborted) abort();
+            else options.signal.addEventListener('abort', abort, { once: true });
+          });
+        };
+      })();
+    `;
+    fs.writeFileSync(
+      backgroundPath,
+      original.replace(policy, 'version:"0.1",active:!0') + fetchFixture,
+    );
     const options = {
       headless: false,
       userDataDir: path.join(temp, 'profile'),
@@ -54,6 +76,44 @@ module.exports = async function checkProtectedOrchestrator(dist) {
           })),
         });
         await store.enqueue('legacy-fixture', 'legacy-task', 'Private migrated task');
+        await store.saveProject({
+          id: 'verification-fixture',
+          name: 'Verification fixture',
+          projectRoute: '/g/verification-fixture',
+          context: 'Cancellation fixture',
+          confirmedMembership: true,
+          githubRepo: 'fixture/cancellation',
+          workflow: orchestratorDefaultWorkflow().map((node) => ({
+            ...node,
+            chatUrl: 'https://chatgpt.com/g/verification-fixture/c/verify-' + node.id,
+          })),
+        });
+        await store.enqueue('verification-fixture', 'verify-task', 'Verify release');
+        // Seed an already approved release without contacting GitHub.
+        const task = {
+          ...(await store.task('verify-task')),
+          state: 'awaiting_verification',
+          agentId: 'release',
+          revision: 'a'.repeat(40),
+          approvedRevision: 'a'.repeat(40),
+          releaseTag: 'v1.0.0',
+        };
+        const db = await new Promise((resolve, reject) => {
+          const request = indexedDB.open('auto-continue-orchestrator', 1);
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error);
+        });
+        try {
+          await new Promise((resolve, reject) => {
+            const tx = db.transaction(['tasks', 'summaries'], 'readwrite');
+            tx.objectStore('tasks').put(task);
+            tx.objectStore('summaries').put(orchestratorSummary(task));
+            tx.oncomplete = resolve;
+            tx.onabort = () => reject(tx.error);
+          });
+        } finally {
+          db.close();
+        }
       } finally {
         store.close();
       }
@@ -61,7 +121,9 @@ module.exports = async function checkProtectedOrchestrator(dist) {
     const privacy = await browser.newPage();
     await privacy.goto(origin + '/privacy.html');
     const state = () =>
-      privacy.evaluate(() => chrome.runtime.sendMessage({ type: 'PRIVACY_CONSENT', action: 'get' }));
+      privacy.evaluate(() =>
+        chrome.runtime.sendMessage({ type: 'PRIVACY_CONSENT', action: 'get' }),
+      );
     async function decide(decision, expectedRevision) {
       // The fixture uses the real trusted consent RPC, not a fake published policy URL.
       return privacy.evaluate(
@@ -86,10 +148,12 @@ module.exports = async function checkProtectedOrchestrator(dist) {
       () => document.querySelector('#project-title').textContent === 'Private migrated project',
     );
     const call = (operation, args, privacyRevision = 1) =>
-      page.evaluate(
-        (message) => chrome.runtime.sendMessage(message),
-        { type: 'ORCHESTRATOR_DATA', operation, args, privacyRevision },
-      );
+      page.evaluate((message) => chrome.runtime.sendMessage(message), {
+        type: 'ORCHESTRATOR_DATA',
+        operation,
+        args,
+        privacyRevision,
+      });
     const migrated = await call('task', ['legacy-task']);
     assert.equal(migrated.ok, true);
     assert.equal(migrated.result.prompt, 'Private migrated task');
@@ -99,7 +163,10 @@ module.exports = async function checkProtectedOrchestrator(dist) {
       { orchestratorVaultState: 'ready' },
     );
     assert.equal((await call('task', ['legacy-task'], 0)).ok, false);
-    await assert.rejects(page.evaluate(() => openOrchestratorStore()), /version/i);
+    await assert.rejects(
+      page.evaluate(() => openOrchestratorStore()),
+      /version/i,
+    );
     await page.type('#task-prompt', 'Private queued task');
     await page.click('#task-form button[type="submit"]');
     await page.waitForFunction(() =>
@@ -110,10 +177,35 @@ module.exports = async function checkProtectedOrchestrator(dist) {
     assert.equal(queued.result.length, 2);
     assert.equal(queued.result.find((row) => row.title === 'Private queued task').state, 'queued');
 
-    const revoked = await decide('revoked', 1);
+    const verification = call('verifyGitHub', ['verify-task', 1]);
+    await privacy.waitForFunction(async () => {
+      const flags = await chrome.storage.session.get('fixtureGitHubStarted');
+      return flags.fixtureGitHubStarted === true;
+    });
+    let revoked = await decide('revoked', 1);
+    assert.equal((await verification).ok, false);
+    await privacy.waitForFunction(async () => {
+      const flags = await chrome.storage.session.get('fixtureGitHubAbort');
+      return flags.fixtureGitHubAbort === 'AbortError';
+    });
+    // The first stop may intentionally report pending until the RPC finishes.
+    if (!revoked.ok) {
+      const current = (await state()).state;
+      assert.equal(current.status, 'revoked');
+      assert.equal(current.stopPending, true);
+      revoked = await privacy.evaluate(() =>
+        chrome.runtime.sendMessage({
+          type: 'PRIVACY_CONSENT',
+          action: 'recover',
+          version: '0.1',
+          expectedRevision: 2,
+        }),
+      );
+    }
     assert.equal(revoked.ok, true);
     assert.equal(revoked.state.status, 'revoked');
     assert.equal(revoked.state.stopPending, false);
+    console.log('ORCHESTRATOR_FETCH_ABORT signal=AbortError response=blocked');
     await page.waitForSelector('.privacy-block', { visible: true });
     assert.equal(await page.$eval('main', (node) => node.getClientRects().length), 0);
     assert.equal((await call('task', ['legacy-task'])).ok, false);
@@ -150,6 +242,18 @@ module.exports = async function checkProtectedOrchestrator(dist) {
     );
     assert.equal(persisted.ok, true);
     assert.equal(persisted.result.length, 2);
+    const interrupted = await restarted.evaluate(() =>
+      chrome.runtime.sendMessage({
+        type: 'ORCHESTRATOR_DATA',
+        operation: 'task',
+        args: ['verify-task'],
+        privacyRevision: 3,
+      }),
+    );
+    assert.equal(interrupted.ok, true);
+    assert.equal(interrupted.result.state, 'awaiting_verification');
+    assert.ok(interrupted.result.verificationClaim);
+    assert.equal(interrupted.result.verificationAttempts.at(-1).status, 'checking');
     console.log('ORCHESTRATOR_PROTECTED_UI migration=true worker=true revoked=true restart=true');
   } finally {
     if (browser) await browser.close();
