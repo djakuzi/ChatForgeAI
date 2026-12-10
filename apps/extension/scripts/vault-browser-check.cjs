@@ -1260,7 +1260,8 @@ async function main() {
       );
       await page.waitForFunction(
         async (expected) =>
-          (await globalThis.chrome.storage.local.get('fixtureV3Paused')).fixtureV3Paused === expected,
+          (await globalThis.chrome.storage.local.get('fixtureV3Paused')).fixtureV3Paused ===
+          expected,
         { polling: 100, timeout: 60000 },
         phase,
       );
