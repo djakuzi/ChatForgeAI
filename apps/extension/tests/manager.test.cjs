@@ -100,7 +100,7 @@ function fixture(size, limit = 3) {
       },
     },
   };
-  vm.runInNewContext(sources, {
+  const context = {
     chrome,
     URL,
     structuredClone,
@@ -111,7 +111,8 @@ function fixture(size, limit = 3) {
     clearTimeout: () => {
       nextTimer = null;
     },
-  });
+  };
+  vm.runInNewContext(sources, context);
   const call = (action, extra = {}) =>
     new Promise((resolve) =>
       listener(
@@ -135,6 +136,7 @@ function fixture(size, limit = 3) {
   }
   return {
     call,
+    drainPrivacy: () => context.drainPrivacyManager(),
     report,
     flush,
     records,
@@ -409,4 +411,20 @@ test('chat profile persistence retains disabled markers and rejects a stale rout
   ]);
   assert.ok((await f.call('PROFILE', { id: 1, route: '/c/other', settings })).error);
   assert.equal(f.local.chatProfiles['chat:other'], undefined);
+});
+
+test('privacy drain cancels queued starts without evicting active session metadata', async () => {
+  const f = fixture(3, 1);
+  await f.call('START', { ids: [1, 2, 3] });
+  await f.flush();
+  assert.equal(f.starts.length, 1);
+  assert.equal(f.session.manager.queue.length, 2);
+  const ids = await f.drainPrivacy();
+  assert.equal(JSON.stringify(ids), '[1]');
+  assert.equal(f.session.manager.queue.length, 0);
+  assert.equal(f.session.manager.sessions[1].mode, 'running');
+  await f.report(1, f.status(1, 'stopped'));
+  await f.flush();
+  assert.equal(f.starts.length, 1);
+  assert.match((await f.call('START', { ids: [2] })).error, /остановлена/);
 });

@@ -215,6 +215,18 @@ module.exports = async function checkSmartTask(dist) {
     await chat.waitForFunction(() => document.body.dataset.submits === '1');
     assert.equal(await chat.evaluate(() => document.body.dataset.lastPrompt), 'Дальше');
     await worker.evaluate((tabId) => chrome.tabs.sendMessage(tabId, { type: 'STOP' }), id);
+    // Start an intentionally uncertain turn and stop the actual installed runtime.
+    id = await prepare(true, 'privacy-stop-initial');
+    await start(id);
+    await chat.waitForFunction(() => document.body.dataset.submits === '1');
+    const reserved = (await journal())['chat:smart-browser'];
+    assert.equal(reserved.state, 'reserved');
+    await waitFor(() => worker.evaluate(() => globalThis.stopPrivacyRuntime()));
+    assert.deepEqual((await journal())['chat:smart-browser'], reserved);
+    const denied = await start(id);
+    assert.equal(denied.rejected, true);
+    assert.equal(await chat.evaluate(() => document.body.dataset.submits), '1');
+    console.log('PRIVACY_RUNTIME_STOP reservedPreserved=true restartBlocked=true');
     console.log(
       'SMART_TASK_BROWSER ' +
         JSON.stringify({ completed: complete.iterations, replay: false, restored: true }),

@@ -32,6 +32,7 @@
   let busy = false;
   let autoRunning = false;
   let autoStop = false;
+  let privacyHalted = false;
   let autoPort = null;
   let abortAutoResponse = null;
   const autoLock = 'auto-continue-orchestrator-run';
@@ -71,7 +72,7 @@
   }
 
   async function run(action) {
-    if (!store || busy) return;
+    if (!store || busy || privacyHalted) return;
     busy = true;
     $('main').setAttribute('aria-busy', 'true');
     notice();
@@ -608,7 +609,7 @@
   }
 
   function ensureAutoRunning() {
-    if (autoStop) throw Error('Автоматическая передача остановлена.');
+    if (autoStop || privacyHalted) throw Error('Автоматическая передача остановлена.');
   }
 
   async function autoChatTab(task) {
@@ -680,11 +681,12 @@
 
   async function executeAutoTask(id) {
     let raw = '';
+    if (privacyHalted) throw Error('Обработка данных остановлена.');
     autoRunning = true;
     autoStop = false;
     renderTask(selectedTask);
     try {
-      while (!autoStop) {
+      while (!autoStop && !privacyHalted) {
         const task = await store.task(id);
         if (task.state !== 'running') break;
         if (orchestratorNeedsPreflight(task)) await store.checkPreflight(id, task.step);
@@ -714,7 +716,7 @@
       autoPort?.disconnect();
       autoPort = null;
       await refresh();
-      if (raw && selectedTask?.id === id && selectedTask.state === 'running')
+      if (!privacyHalted && raw && selectedTask?.id === id && selectedTask.state === 'running')
         $('#handoff-result').value = raw;
     }
   }
@@ -975,7 +977,14 @@
   );
   $('#artifact-select').addEventListener('change', renderArtifact);
   chrome.storage.onChanged.addListener((changes, area) => {
-    if (area === 'local' && changes.settings) applyTheme(changes.settings.newValue?.theme);
+    if (area === 'local' && changes.privacyStopPending?.newValue !== undefined) {
+      privacyHalted = true;
+      autoStop = true;
+      abortAutoResponse?.();
+      notice('Обработка данных остановлена. Проверьте уже отправленный запрос.', 'warning');
+    }
+    if (area === 'local' && changes.settings && !privacyHalted)
+      applyTheme(changes.settings.newValue?.theme);
   });
 
   async function init() {

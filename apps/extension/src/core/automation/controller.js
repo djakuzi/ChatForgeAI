@@ -108,10 +108,11 @@
   }
   const composer = createChatGptComposer({ visible, text });
   let draftLease = null;
+  let privacyHalted = false;
 
   async function prepareDraft(message) {
     const reject = (reason) => ({ ok: false, reason });
-    if (mode !== 'stopped' || draftLease || attemptUncertain)
+    if (privacyHalted || mode !== 'stopped' || draftLease || attemptUncertain)
       return reject('Остановите автоматизацию и проверьте предыдущую отправку.');
     if (
       typeof message.prompt !== 'string' ||
@@ -143,6 +144,7 @@
         token: own,
       });
       if (!lease?.ok) return reject(lease?.reason || 'Не удалось получить блокировку чата.');
+      if (privacyHalted) return reject('Обработка данных остановлена.');
       const current = context();
       if (
         draftLease !== own ||
@@ -188,14 +190,14 @@
       disconnected = true;
     });
     port.onMessage.addListener(async (message) => {
-      if (started) return;
+      if (started || privacyHalted) return;
       started = true;
       let own = null;
       let acquired = false;
       const events = new AbortController();
       const sleep = () => new Promise((resolve) => setTimeout(resolve, 300));
       const check = () => {
-        if (cancelled) throw Error('Автоматическая передача остановлена.');
+        if (cancelled || privacyHalted) throw Error('Автоматическая передача остановлена.');
         chrome.runtime.getManifest();
         const ctx = context();
         if (ctx.route.path !== message.expectedRoute || location.hostname !== 'chatgpt.com')
@@ -402,7 +404,7 @@
     return checkpointClearing;
   }
   async function reviewSmartAttempt(message) {
-    if (mode !== 'stopped' || draftLease || message.acknowledged !== true)
+    if (privacyHalted || mode !== 'stopped' || draftLease || message.acknowledged !== true)
       return { ok: false, reason: 'Smart Task: остановите запуск и подтвердите ручную проверку.' };
     const before = context();
     if (!durableSmartRoute(before) || before.route.path !== message.expectedRoute)
@@ -416,6 +418,7 @@
         token: own,
       });
       if (!lease?.ok) return { ok: false, reason: lease?.reason };
+      if (privacyHalted) return { ok: false, reason: 'Обработка данных остановлена.' };
       const fresh = context();
       if (
         !durableSmartRoute(fresh) ||
@@ -429,7 +432,7 @@
         acknowledged: true,
         expectedAttemptId: message.expectedAttemptId,
       });
-      if (result?.ok && sameTurn(fresh, context())) {
+      if (!privacyHalted && result?.ok && sameTurn(fresh, context())) {
         attemptUncertain = false;
         reason = 'Smart Task: попытка проверена вручную. Повтор того же хода запрещён.';
         report();
@@ -553,7 +556,7 @@
     };
   }
   function report() {
-    if (moving) return;
+    if (moving || privacyHalted) return;
     const current = snapshot();
     const signature = JSON.stringify(current);
     if (signature === lastReport) return;
@@ -578,6 +581,8 @@
     }
   }
   function status(options = {}) {
+    if (privacyHalted)
+      return { mode: 'stopped', rejected: true, reason: 'Обработка данных остановлена.' };
     if (mode !== 'stopped') timeExpired();
     report();
     let ctx;
@@ -614,7 +619,7 @@
     };
   }
   async function begin(s, restoreId = null) {
-    if (mode !== 'stopped' || draftLease) return status();
+    if (privacyHalted || mode !== 'stopped' || draftLease) return status();
     startedAt = endedAt = deadlineAt = null;
     recoveryChecks = 0;
     settings = restoreId ? { ...DEFAULTS, automationMode: 'smart' } : { ...DEFAULTS, ...s };
@@ -1497,6 +1502,28 @@
         alive:
           (token === m.token && mode !== 'stopped') ||
           (draftLease !== null && draftLease === m.token),
+      });
+      return;
+    }
+    if (m?.type === 'PRIVACY_STOP') {
+      if (
+        _sender.id !== chrome.runtime.id ||
+        _sender.url !== chrome.runtime.getURL('background.js') ||
+        _sender.tab
+      )
+        return;
+      privacyHalted = true;
+      stop('Обработка данных остановлена.', 'user_stop');
+      // A draft/port operation owns its lease until its finally block completes.
+      respond({ ok: mode === 'stopped' && draftLease === null });
+      return;
+    }
+    if (privacyHalted) {
+      respond({
+        ok: false,
+        mode: 'stopped',
+        rejected: true,
+        reason: 'Обработка данных остановлена.',
       });
       return;
     }

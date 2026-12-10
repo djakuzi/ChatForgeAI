@@ -1,6 +1,7 @@
 'use strict';
 // Serialize leases even if the worker is suspended between requests.
 let queue = Promise.resolve();
+let privacyRuntimeStopping = false;
 function serialized(fn) {
   const result = queue.then(fn, fn);
   queue = result.catch(() => {});
@@ -186,6 +187,7 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
       if (changed) await chrome.storage.session.set({ locks: all });
       return { ok: true };
     }
+    if (privacyRuntimeStopping) return { ok: false, reason: 'Обработка данных остановлена.' };
     if (typeof message.key !== 'string' || !message.key || message.key.length > 500)
       return { ok: false };
     const current = all[message.key];
@@ -228,3 +230,38 @@ chrome.tabs.onRemoved.addListener((tabId) =>
     if (changed) await chrome.storage.session.set({ locks: all });
   }),
 );
+
+// Called only by the trusted privacy lifecycle. Do not inject a controller to stop it.
+// A missing acknowledgement on a known tab is not proof of cancellation.
+globalThis.stopPrivacyRuntime = async () => {
+  privacyRuntimeStopping = true;
+  const known = new Set(await globalThis.drainPrivacyManager());
+  for (const lease of Object.values(await serialized(locks))) known.add(lease.tabId);
+  const discovered = await chrome.tabs.query({ url: 'https://chatgpt.com/*' });
+  const targets = new Set([...known, ...discovered.map((tab) => tab.id)].filter(Number.isInteger));
+  const results = await Promise.all(
+    [...targets].map(async (id) => {
+      try {
+        const response = await chrome.tabs.sendMessage(id, { type: 'PRIVACY_STOP' }, { frameId: 0 });
+        return response?.ok === true;
+      } catch (error) {
+        if (!known.has(id) && /Receiving end does not exist/i.test(error?.message || ''))
+          return true;
+        try {
+          await chrome.tabs.get(id);
+        } catch (missing) {
+          return /No tab with id|Invalid tab ID/i.test(missing?.message || '');
+        }
+        return false;
+      }
+    }),
+  );
+  const orchestratorIdle = await navigator.locks.request(
+    'auto-continue-orchestrator-run',
+    { ifAvailable: true },
+    (lock) => Boolean(lock),
+  );
+  // Owners release their own leases; the coordinator never deletes uncertain records or leases.
+  const remaining = await serialized(locks);
+  return results.every(Boolean) && orchestratorIdle && Object.keys(remaining).length === 0;
+};

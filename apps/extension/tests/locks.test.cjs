@@ -191,3 +191,64 @@ test('Smart Task durable journal survives worker restart and forbids replay of a
   );
   assert.equal(local.smartAttempts['chat:abc'].checkpoint, undefined);
 });
+
+test('privacy stop requires owner acknowledgement, lease release and idle Orchestrator', async () => {
+  const local = { smartAttempts: { 'chat:x': { state: 'reserved', attemptId: 'a' } } };
+  const session = { locks: { 'chat:x': { tabId: 1, token: 'lease' } } };
+  let acknowledged = false;
+  let idle = false;
+  let listener;
+  const calls = [];
+  const context = {
+    drainPrivacyManager: async () => {
+      calls.push('drain');
+      return [1];
+    },
+    navigator: { locks: { request: async (_name, _options, fn) => fn(idle ? {} : null) } },
+    chrome: {
+      storage: {
+        local: { get: async () => structuredClone(local) },
+        session: {
+          get: async () => structuredClone(session),
+          set: async (value) => Object.assign(session, structuredClone(value)),
+        },
+      },
+      runtime: { onMessage: { addListener: (fn) => (listener = fn) } },
+      tabs: {
+        query: async () => [{ id: 1 }, { id: 2 }],
+        get: async (id) => ({ id }),
+        sendMessage: async (id, message) => {
+          assert.equal(message.type, 'PRIVACY_STOP');
+          assert.equal(calls[0], 'drain');
+          if (id === 2) throw Error('Receiving end does not exist');
+          return { ok: acknowledged };
+        },
+        onRemoved: { addListener() {} },
+      },
+    },
+  };
+  vm.runInNewContext(fs.readFileSync('src/platform/chrome/background.js', 'utf8'), context);
+  assert.equal(await context.stopPrivacyRuntime(), false);
+  assert.equal(session.locks['chat:x'].token, 'lease');
+  assert.equal(local.smartAttempts['chat:x'].state, 'reserved');
+  const denied = await new Promise((resolve) =>
+    listener(
+      { type: 'LOCK_ACQUIRE', key: 'chat:y', token: 'new' },
+      { tab: { id: 2 }, frameId: 0 },
+      resolve,
+    ),
+  );
+  assert.equal(denied.ok, false);
+  acknowledged = true;
+  idle = true;
+  assert.equal(await context.stopPrivacyRuntime(), false);
+  const released = await new Promise((resolve) =>
+    listener({ type: 'LOCK_RELEASE', token: 'lease' }, { tab: { id: 1 }, frameId: 0 }, resolve),
+  );
+  assert.equal(released.ok, true);
+  idle = false;
+  assert.equal(await context.stopPrivacyRuntime(), false);
+  idle = true;
+  assert.equal(await context.stopPrivacyRuntime(), true);
+  assert.equal(local.smartAttempts['chat:x'].state, 'reserved');
+});

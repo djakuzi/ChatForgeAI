@@ -10,7 +10,7 @@
   const lifecycle = createPrivacyLifecycle({
     repository,
     storage: chrome.storage.local,
-    quiesce: async () => false, // No production stop coordinator is wired yet.
+    quiesce: () => globalThis.stopPrivacyRuntime(),
   });
   registerPrivacyConsentMessages(chrome.runtime, lifecycle, null);
 })();
