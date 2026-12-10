@@ -109,10 +109,43 @@
   const composer = createChatGptComposer({ visible, text });
   let draftLease = null;
   let privacyHalted = false;
+  let effectCheck = null;
   const privacy = createPrivacyClient(chrome.runtime, () => {
     privacyHalted = true;
     stop('Обработка данных остановлена.', 'user_stop');
   });
+
+  // A fresh worker reply is usable only for this exact effect and run. Re-run
+  // inspection after the await; never retain a DOM button across the boundary.
+  function cancelEffectCheck() {
+    if (effectCheck) clearTimeout(effectCheck.timer);
+    effectCheck = null;
+  }
+
+  function authorizeEffect(kind, subject) {
+    if (effectCheck?.kind === kind && effectCheck.subject === subject) return;
+    cancelEffectCheck();
+    const request = { kind, subject, token, timer: null };
+    effectCheck = request;
+    request.timer = setTimeout(() => {
+      if (effectCheck === request) privacy.halt();
+    }, settings.uiTimeout);
+    privacy.check().then(
+      (allowed) => {
+        if (effectCheck !== request) return;
+        cancelEffectCheck();
+        if (
+          allowed &&
+          !privacyHalted &&
+          mode === 'running' &&
+          token === request.token &&
+          (kind === 'submit' ? attempt === subject : recovery === subject)
+        )
+          refresh(request);
+      },
+      () => privacy.halt(),
+    );
+  }
 
   async function prepareDraft(message) {
     const reject = (reason) => ({ ok: false, reason });
@@ -466,6 +499,7 @@
   }
   function stop(why = 'Остановлено пользователем', code = 'error') {
     if (mode === 'stopped') return;
+    cancelEffectCheck();
     const old = token;
     // Keep an eligible checkpoint on pagehide only; all intentional stops invalidate it.
     const clearing = code !== 'page_closed' ? clearCheckpoint() : checkpointClearing;
@@ -844,6 +878,7 @@
       stop('Вы начали редактировать сообщение. Черновик сохранён.');
   }
   async function moveRoute(next) {
+    cancelEffectCheck();
     const own = token,
       old = route;
     const now = Date.now();
@@ -1015,7 +1050,7 @@
       },
     );
   }
-  function advance(ctx, now) {
+  function advance(ctx, now, permit) {
     if (attempt.phase === 'submitted') {
       if (
         ctx.state === 'in_progress' ||
@@ -1074,12 +1109,17 @@
       );
       if (buttons.length === 1) {
         if (timeExpired()) return true;
-        if (settings.automationMode === 'smart' && now >= attempt.expires) {
-          stop('Smart Task: истёк срок подготовки отправки.');
+        if (now >= attempt.expires) {
+          stop('Истёк срок подготовки отправки.');
           return true;
         }
         if (settings.automationMode === 'smart' && !attempt.reserved) {
           if (!attempt.reservationStarted) reserveSmart(attempt);
+          schedule(attempt.expires);
+          return true;
+        }
+        if (permit?.kind !== 'submit' || permit.subject !== attempt) {
+          authorizeEffect('submit', attempt);
           schedule(attempt.expires);
           return true;
         }
@@ -1101,7 +1141,7 @@
     else schedule(attempt.expires);
     return true;
   }
-  function recoverTechnical(ctx, now, barrier) {
+  function recoverTechnical(ctx, now, barrier, permit) {
     if (settings.automationMode !== 'smart' || !settings.smartRecoveryEnabled) return false;
     const offline = window.navigator?.onLine === false;
     // Never recover by sending again while any prior submission is unresolved.
@@ -1184,6 +1224,10 @@
         return true;
       }
       if (timeExpired()) return true;
+      if (permit?.kind !== 'retry' || permit.subject !== recovery) {
+        authorizeEffect('retry', recovery);
+        return true;
+      }
       recovery.retrying = true;
       recovery.dueAt = now + settings.uiTimeout;
       add('Повтор генерации через кнопку Retry.', false, 'warning');
@@ -1212,7 +1256,7 @@
     schedule(recovery.dueAt);
     return true;
   }
-  function inspect() {
+  function inspect(permit) {
     if (!['running', 'paused'].includes(mode) || moving || timeExpired()) return;
     try {
       chrome.runtime.getManifest();
@@ -1241,7 +1285,7 @@
       }
       return;
     }
-    if (recoverTechnical(ctx, now, barrier)) return;
+    if (recoverTechnical(ctx, now, barrier, permit)) return;
     if (barrier) {
       stop(barrier, 'blocked');
       return;
@@ -1250,7 +1294,7 @@
       stop(`Генерация прервана: ${ctx.state}. Проверьте чат.`, 'blocked');
       return;
     }
-    if (attempt && advance(ctx, now)) return;
+    if (attempt && advance(ctx, now, permit)) return;
     if (ctx.key && ctx.state === 'in_progress') {
       if (!generation || !sameTurn(generation, ctx)) {
         generation = ctx;
@@ -1352,6 +1396,7 @@
     send(ctx);
   }
   function holdSmart(why) {
+    cancelEffectCheck();
     clearCheckpoint();
     smartHold = true;
     mode = 'paused';
@@ -1440,7 +1485,7 @@
     setPhase('Smart Task: подготовка отправки', 'preparing');
     send(ctx, message, 'smart-continue');
   }
-  function refresh() {
+  function refresh(permit) {
     if (privacyHalted) return;
     if (runningRefresh) {
       again = true;
@@ -1450,7 +1495,8 @@
     try {
       do {
         again = false;
-        inspect();
+        inspect(permit);
+        permit = null;
       } while (again);
     } catch (e) {
       console.error('[Auto Continue]', e);
@@ -1462,6 +1508,7 @@
   }
   function pause() {
     if (mode !== 'running') return status();
+    cancelEffectCheck();
     mode = 'paused';
     if (attempt?.phase === 'editing') {
       if (attempt.reservationStarted) {

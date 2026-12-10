@@ -189,6 +189,7 @@ function fixture(fakeClock = false) {
   }
   let leaseHandler;
   let privacyRevision = 0;
+  let privacyHandler;
   let privacyChanged;
   const c = vm.createContext({
     console,
@@ -234,10 +235,12 @@ function fixture(fakeClock = false) {
         getManifest: () => ({}),
         onMessage: { addListener: (fn) => (runtime.listener = fn) },
         sendMessage: async (message) => {
-          if (message.type === 'PRIVACY_ADMISSION')
+          if (message.type === 'PRIVACY_ADMISSION') {
+            if (privacyHandler) return privacyHandler(message);
             return privacyRevision === null
               ? { ok: false }
               : { ok: true, revision: privacyRevision };
+          }
           return leaseHandler ? leaseHandler(message) : { ok: true };
         },
       },
@@ -333,6 +336,9 @@ function fixture(fakeClock = false) {
     },
     setLeaseHandler(handler) {
       leaseHandler = handler;
+    },
+    setPrivacyHandler(handler) {
+      privacyHandler = handler;
     },
     setPrivacyRevision(revision, notify = false) {
       privacyRevision = revision;
@@ -1001,6 +1007,7 @@ test('Smart Task retries one identified failed generation only after its recover
   f.advanceTime(9999);
   assert.equal(f.retryClicks, 0);
   f.advanceTime(1);
+  await new Promise((resolve) => setImmediate(resolve));
   assert.equal(f.retryClicks, 1);
   f.setRetryPresent(false);
   f.setNotice('');
@@ -1023,6 +1030,7 @@ test('Smart Task never repeats an unconfirmed retry or bypasses a service limit'
   f.tick();
   await settleSmart(f);
   f.advanceTime(10000);
+  await new Promise((resolve) => setImmediate(resolve));
   assert.equal(f.retryClicks, 1);
   f.advanceTime(3000);
   assert.match((await f.message('STATUS')).reason, /Повторная генерация не подтверждена/);
@@ -1245,6 +1253,7 @@ test('Smart Task waits for checkpoint invalidation before retrying a failed turn
   await settleSmart(f);
   assert.equal((await f.message('STATUS')).technicalRecovery.reason, 'Ошибка генерации');
   f.advanceTime(10000);
+  await new Promise((resolve) => setImmediate(resolve));
   assert.equal(f.retryClicks, 1);
   await f.message('STOP');
 });
@@ -1332,4 +1341,106 @@ test('content rejects a changed consent revision even without a storage event', 
   f.setPrivacyRevision(1);
   assert.equal((await f.message('START', { delay: 0 })).rejected, true);
   assert.equal(f.clicks, 0);
+});
+
+test('Classic checks consent again immediately before submitting a prepared message', async () => {
+  const f = fixture();
+  f.setSendEnabled(false);
+  await f.message('START', { delay: 0 });
+  f.setState('in_progress');
+  f.tick();
+  f.setState('complete');
+  f.tick();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(f.value, 'Дальше');
+  f.setPrivacyRevision(null);
+  f.setSendEnabled(true);
+  f.tick();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(f.clicks, 0);
+  assert.equal(f.value, '');
+  assert.equal((await f.message('STATUS')).rejected, true);
+});
+
+test('Smart Task retains a reservation when final admission is denied', async () => {
+  const f = fixture();
+  const journal = [];
+  f.setLeaseHandler(async (message) => {
+    journal.push(message.type);
+    if (message.type === 'SMART_ATTEMPT_RESERVE') f.setPrivacyRevision(null);
+    return { ok: true };
+  });
+  await f.message('START', { automationMode: 'smart', delay: 0 });
+  await settleSmart(f);
+  assert.equal(f.clicks, 0);
+  assert.equal(journal.filter((type) => type === 'SMART_ATTEMPT_RESERVE').length, 1);
+  assert.ok(!journal.includes('SMART_ATTEMPT_CONFIRM'));
+  assert.ok(!journal.includes('SMART_CHECKPOINT_CLEAR'));
+  assert.equal((await f.message('START', { automationMode: 'smart' })).rejected, true);
+});
+
+test('a late final admission reply cannot submit after stop or a user draft edit', async () => {
+  for (const edit of [false, true]) {
+    const f = fixture();
+    f.setSendEnabled(false);
+    await f.message('START', { delay: 0 });
+    f.setState('in_progress');
+    f.tick();
+    f.setState('complete');
+    f.tick();
+    await new Promise((resolve) => setImmediate(resolve));
+    let release;
+    f.setPrivacyHandler(() => new Promise((resolve) => (release = resolve)));
+    f.setSendEnabled(true);
+    f.tick();
+    assert.equal(typeof release, 'function');
+    assert.equal(f.clicks, 0);
+    f.setPrivacyHandler(null);
+    if (edit) {
+      f.setValue('User draft');
+      f.event('beforeinput', { isTrusted: true, target: { closest: () => true } });
+    } else await f.message('STOP');
+    release({ ok: true, revision: 0 });
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(f.clicks, 0);
+    assert.equal(f.value, edit ? 'User draft' : '');
+  }
+});
+
+test('technical retry checks current consent after the recovery delay', async () => {
+  const f = fixture(true);
+  await f.message('START', { automationMode: 'smart', delay: 0 });
+  await settleSmart(f);
+  f.setBody('');
+  f.setRetryPresent(true);
+  f.setState('error');
+  f.tick();
+  await settleSmart(f);
+  f.setPrivacyRevision(null);
+  f.advanceTime(10000);
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(f.retryClicks, 0);
+  assert.equal((await f.message('STATUS')).rejected, true);
+});
+
+test('a missing final admission reply times out without submitting', async () => {
+  const f = fixture(true);
+  f.setSendEnabled(false);
+  await f.message('START', { delay: 0, uiTimeout: 3000 });
+  f.setState('in_progress');
+  f.tick();
+  f.setState('complete');
+  f.tick();
+  await new Promise((resolve) => setImmediate(resolve));
+  let release;
+  f.setPrivacyHandler(() => new Promise((resolve) => (release = resolve)));
+  f.setSendEnabled(true);
+  f.tick();
+  assert.equal(typeof release, 'function');
+  f.advanceTime(3000);
+  f.setPrivacyHandler(null);
+  release({ ok: true, revision: 0 });
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(f.clicks, 0);
+  assert.equal((await f.message('STATUS')).mode, 'stopped');
 });
