@@ -129,3 +129,41 @@ NO-GO. Статический аудит расширен, этап 1 остаё
 ### Статус
 
 Сканирование всех src файлов по выбранным сигнатурам и исторические CI-доказательства завершены. Не закрыты: независимый ZIP, полный security review (включая зависимые CVE), фактический сетевой/storage аудит, живой авторизованный ChatGPT, подтверждение допустимости автоматизации. Не запускать неподтверждённую автоматизацию ради проверки; использовать безопасные фикстуры и разрешённые ручные проверки. NO-GO сохраняется. Код и версия не изменены.
+
+## Дополнение: зависимости, supply chain и защита main (2026-12-10)
+
+### Зависимости и исторический отчёт npm
+
+Изучены оба package-lock.json тега 4.3.0. Extension: 82 записи зависимостей, все dev-only, все содержат integrity, все resolved используют npm registry; нет записей hasInstallScript. Documentation: 1434 записи, все содержат integrity, все resolved из npm registry; hasInstallScript у core-js@3.51.0 и fsevents@2.3.3. Это не доказывает безопасность пакетов.
+
+Из логов npm ci за 2026-12-09:
+- [Extension Verify](https://github.com/djakuzi/autoChatGpt/actions/runs/48422368773/job/148726790620) и [Publish](https://github.com/djakuzi/autoChatGpt/actions/runs/48422909822/job/148728715101): audited 83 packages, found 0 vulnerabilities.
+- [Release documentation](https://github.com/djakuzi/autoChatGpt/actions/runs/48422368895/job/148726877356): audited 1417 packages, 27 vulnerabilities (3 low, 5 moderate, 2 high, 17 critical). Разница между lock entries и установленными пакетами возможна из-за платформенных/опциональных зависимостей. Не переносить результаты документации на extension и не считать 17 critical доказательством эксплуатации публичного сайта.
+- Полный advisory JSON отсутствует в логах. Новый npm audit не выполнен: curl к registry.npmjs.org в контейнере завершился ошибкой DNS (6). Аналогично не скачан release ZIP, файлов в /mnt/data нет.
+
+Для получения актуального отчёта без изменения зависимостей на чистом checkout тега:
+```sh
+npm audit --prefix apps/extension --json
+npm audit --prefix apps/documentation --json
+```
+Проверить exit code и структуру JSON; сопоставить advisory, affected range, dependency path и build/runtime exposure. Не использовать audit fix в рамках аудита. Источник: [npm audit](https://docs.npmjs.com/cli/commands/npm-audit/).
+
+### CI/CD и права
+
+repository-release.yml: default contents:read; отдельный tag job с contents:write; проверка SemVer, HEAD main, отсутствия старого тега и SHA после push. repository-publish.yml: фильтр workflow_run main и success, checkout main, поиск существующего тега и успешных релизных/deploy workflow для SHA, checkout tag SHA, повторная сборка. Не обнаружен прямой checkout PR в привилегированном workflow. documentation-deploy.yml: build с contents:read и persist-credentials:false; deploy отдельно с pages:write/id-token:write.
+
+Оставшиеся замечания:
+
+| ID | Приоритет | Доказательство / риск | Критерий закрытия |
+| --- | --- | --- | --- |
+| AUD-018 | P0 | В npm ci документации зафиксировано 27 vulnerabilities, 17 critical; публичный Pages и цепочка сборки требуют оценки. | Получить JSON advisory и triage; устранить или обоснованно принять неприменимые записи, зафиксировать проверку. Не утверждать, что расширение затронуто. |
+| AUD-019 | P1 | repository-publish.yml выдаёт contents:write и GH_TOKEN всему job, включая npm ci и build; сборка выполняет код зависимостей при доступных полномочиях. | Разделить read-only build и минимальный privileged publish, контролировать целостность передаваемого артефакта, убрать токен из шагов сборки. |
+| AUD-020 | P1 | Actions checkout/setup-node/upload-artifact/deploy-pages используются по изменяемым major tags; ubuntu-latest/Node 22 и тестовая установка puppeteer@24.31.0 не полностью закрепляют окружение. | Закрепить внешние actions по проверенному SHA или поддерживаемому lockfile; контролировать обновления и происхождение инструментов. |
+| AUD-021 | P0 | GitHub API на 2026-12-10: main protected=false, protection.enabled=false, required_status_checks enforcement off; единственный видимый ruleset main-rule (29065303) disabled. | Включить и проверить обязательные PR/CI, ограничения push/force-push/deletion и обоснованный bypass; проверить эффективное состояние правил до релиза. |
+| AUD-022 | P1 | Все 6 workflow релизного тега не содержат отдельного обязательного npm audit gate; npm ci успешно завершился даже при critical findings документации. В дереве тега не найдены Dependabot config, CodeQL workflow или SECURITY.md. | Ввести проверяемый процесс dependency/security review и критерии блокировки релиза; проверить настройки GitHub Security отдельно. |
+
+Источник для AUD-019/020: [GitHub Secure use reference](https://docs.github.com/en/actions/reference/security/secure-use). Источник AUD-021: текущий GitHub API GET branches/main и rulesets/29065303, [ruleset](https://github.com/djakuzi/autoChatGpt/rules/29065303). Детальный GET branches/main/protection вернул 403; вывод основан на доступном branch metadata и ruleset, не на недоступном endpoint. Настройки не изменялись. AUD-018 и AUD-021 — приоритеты внутренней готовности, не самостоятельные доказанные нарушения Chrome Web Store.
+
+### Статус
+
+22 замечания (7 P0, 15 P1). NO-GO. Полный актуальный CVE-отчёт, независимый ZIP и живой runtime/network/storage аудит остаются открыты. Код, зависимости, CI, настройки репозитория и версия не изменены; только документация аудита.
