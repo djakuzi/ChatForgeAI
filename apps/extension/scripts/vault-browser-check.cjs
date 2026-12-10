@@ -165,10 +165,56 @@ async function main() {
     const source = revision => createOrchestratorLegacySource({
       authorize: () => lifecycle.authorize(revision),
     });
-    const migration = revision => createOrchestratorMigration({
+    const migration = (revision, interrupt = false) => createOrchestratorMigration({
       admission: globalThis.privacyAdmission, lifecycle, legacy: chrome.storage.local,
       source: source(revision), lockApi: navigator.locks,
-      vault: authorize => createSecureStorage(createVaultKeyRepository(createVaultCrypto()), authorize),
+      vault: authorize => {
+        const protectedStorage = createSecureStorage(createVaultKeyRepository(createVaultCrypto()), authorize);
+        return {
+          ...protectedStorage,
+          async batch(changes) {
+            if (interrupt && changes.some(change => change.namespace === 'orchestrator-task' && change.id === 'archive-20'))
+              throw Error('Fixture copy interrupted');
+            return protectedStorage.batch(changes);
+          },
+        };
+      },
+    });
+    function largeArchiveTask(index) {
+      const id = 'archive-' + String(index).padStart(2, '0');
+      return {
+        id, projectId: 'large-archive', prompt: 'Private large archive task ' + index,
+        order: index + 1, createdAt: 1, state: 'completed', agentId: 'developer', step: 30,
+        artifacts: Array.from({ length: 30 }, (_, step) => ({
+          step: step + 1, agentId: 'developer', status: 'COMPLETE',
+          output: id + ':' + step + ':' + 'x'.repeat(31900),
+        })),
+      };
+    }
+    async function readFixtureDatabase(name, stores, action) {
+      const db = await new Promise((resolve, reject) => {
+        const request = indexedDB.open(name);
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+      try {
+        return await new Promise((resolve, reject) => {
+          const tx = db.transaction(stores, 'readonly');
+          const result = action(tx);
+          tx.oncomplete = () => resolve(result());
+          tx.onabort = () => reject(tx.error);
+        });
+      } finally { db.close(); }
+    }
+    const sourceCounts = () => readFixtureDatabase(
+      'auto-continue-orchestrator', ['projects', 'tasks', 'summaries'], tx => {
+        const requests = ['projects', 'tasks', 'summaries'].map(name => tx.objectStore(name).count());
+        return () => requests.map(request => request.result);
+      },
+    );
+    const vaultWrites = () => readFixtureDatabase('auto-continue-vault-data', ['vault'], tx => {
+      const request = tx.objectStore('vault').get('meta');
+      return () => request.result.writes;
     });
     async function seedLegacyOrchestrator(data) {
       const db = await new Promise((resolve, reject) => {
@@ -220,6 +266,36 @@ async function main() {
           }, hashRow);
         }
         case 'orchestrator-migrate': return migration(message.revision).migrate(message.revision);
+        case 'orchestrator-large-seed': {
+          const tasks = Array.from({length: 40}, (_, index) => largeArchiveTask(index));
+          const summaries = tasks.map(({id, projectId, order, createdAt, prompt, state, agentId, step}) =>
+            ({id, projectId, order, createdAt, title: prompt, state, agentId, step}));
+          await seedLegacyOrchestrator({
+            projects: [{id: 'large-archive', queuePaused: true}], tasks, summaries,
+          });
+          return { tasks: tasks.length, bytes: tasks.reduce((size, row) =>
+            size + new TextEncoder().encode(JSON.stringify(row)).byteLength, 0) };
+        }
+        case 'orchestrator-large-migrate': {
+          const started = performance.now();
+          await migration(message.revision, message.interrupt).migrate(message.revision);
+          return { elapsedMs: Math.round(performance.now() - started), writes: await vaultWrites() };
+        }
+        case 'orchestrator-large-progress': return {
+          counts: await sourceCounts(),
+          writes: await vaultWrites(),
+          copied: (await storage.get('orchestrator-task', 'archive-15')) !== undefined,
+          pending: (await storage.get('orchestrator-task', 'archive-20')) === undefined,
+        };
+        case 'orchestrator-large-verify': {
+          for (let index = 0; index < 40; index++) {
+            const expected = largeArchiveTask(index);
+            const actual = await storage.get('orchestrator-task', expected.id);
+            if (JSON.stringify(actual) !== JSON.stringify(expected)) throw Error('Large archive task mismatch');
+          }
+          const summaries = await storage.get('orchestrator-summaries', 'large-archive');
+          return { counts: await sourceCounts(), summaries: summaries.length, writes: await vaultWrites() };
+        }
         case 'orchestrator-marker': return chrome.storage.local.get('orchestratorVaultState');
         case 'init': return storage.initialize({ allowCreate: message.create });
         case 'get': return storage.get('tasks', message.id);
@@ -357,10 +433,10 @@ async function main() {
   );
   let browser;
   let extensionId;
-  async function launch() {
+  async function launch(profile = 'profile') {
     browser = await puppeteer.launch({
       headless: false,
-      userDataDir: path.join(temp, 'profile'),
+      userDataDir: path.join(temp, profile),
       pipe: true,
       enableExtensions: [extension],
       args: ['--no-sandbox'],
@@ -886,6 +962,45 @@ async function main() {
     console.log('ORCHESTRATOR_MIGRATION_BROWSER fence=true changedSource=blocked restart=true');
     console.log('VAULT_BATCH_BROWSER cas=true restart=true consent=blocked mixedCommit=true');
     console.log('VAULT_BROWSER restart=true concurrency=true keyLoss=blocked plaintext=false');
+
+    // Isolate the large archive from the small migration and key-loss scenarios.
+    await browser.close();
+    browser = undefined;
+    page = await launch('large-profile');
+    await decide(page, 'accepted', 0);
+    const archive = await send(page, { action: 'orchestrator-large-seed' });
+    assert.equal(archive.tasks, 40);
+    assert.ok(archive.bytes > 32 * 1024 * 1024);
+    await assert.rejects(
+      send(page, { action: 'orchestrator-large-migrate', revision: 1, interrupt: true }),
+      /Fixture copy interrupted/,
+    );
+    assert.deepEqual(await send(page, { action: 'orchestrator-marker' }), {
+      orchestratorVaultState: 'copying',
+    });
+    const progress = await send(page, { action: 'orchestrator-large-progress' });
+    assert.deepEqual(progress.counts, [1, 40, 40]);
+    assert.equal(progress.copied, true);
+    assert.equal(progress.pending, true);
+    assert.ok(progress.writes > 2 && progress.writes < 42);
+    await browser.close();
+    browser = undefined;
+    page = await launch('large-profile');
+    assert.deepEqual(await send(page, { action: 'orchestrator-large-progress' }), progress);
+    const resumed = await send(page, { action: 'orchestrator-large-migrate', revision: 1 });
+    assert.deepEqual(await send(page, { action: 'orchestrator-marker' }), {
+      orchestratorVaultState: 'ready',
+    });
+    assert.deepEqual(await send(page, { action: 'orchestrator-large-verify' }), {
+      counts: [0, 0, 0],
+      summaries: 40,
+      writes: 44,
+    });
+    assert.equal(resumed.writes, 44);
+    console.log(
+      'ORCHESTRATOR_LARGE_MIGRATION_BROWSER ' +
+        JSON.stringify({ ...archive, resumeMs: resumed.elapsedMs, writes: resumed.writes }),
+    );
   } finally {
     if (browser) await browser.close();
     fs.rmSync(temp, { recursive: true, force: true });
