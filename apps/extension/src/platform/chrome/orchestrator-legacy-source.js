@@ -5,6 +5,7 @@
 function createOrchestratorLegacySource({
   authorize,
   databaseApi = indexedDB,
+  keyRange = IDBKeyRange,
   snapshotByteLimit = 32 * 1024 * 1024,
 }) {
   const name = 'auto-continue-orchestrator';
@@ -95,6 +96,59 @@ function createOrchestratorLegacySource({
   }
 
   return Object.freeze({
+    // Exclusive lower bound prevents duplicates between pages. Stop at a row count
+    // or a byte target; a single large record is still returned to guarantee progress.
+    page(kind, after = null, limit = 16, byteTarget = 4 * 1024 * 1024) {
+      if (
+        !stores.includes(kind) ||
+        (after !== null && (typeof after !== 'string' || !after || after.length > 100)) ||
+        !Number.isSafeInteger(limit) ||
+        limit < 1 ||
+        limit > 100 ||
+        !Number.isSafeInteger(byteTarget) ||
+        byteTarget < 1 ||
+        byteTarget > 16 * 1024 * 1024
+      )
+        throw Error('Invalid Orchestrator source page');
+      return run('readonly', (tx, finish, abort) => {
+        const rows = [];
+        let bytes = 0;
+        const request = tx
+          .objectStore(kind)
+          .openCursor(after === null ? null : keyRange.lowerBound(after, true));
+        request.onsuccess = () => {
+          try {
+            const cursor = request.result;
+            if (!cursor) {
+              finish({ rows, next: null });
+              return;
+            }
+            const value = cursor.value;
+            if (
+              typeof cursor.primaryKey !== 'string' ||
+              !cursor.primaryKey ||
+              cursor.primaryKey.length > 100 ||
+              value?.id !== cursor.primaryKey
+            )
+              throw Error('Invalid legacy Orchestrator record key');
+            const size = encoder.encode(JSON.stringify(value)).byteLength;
+            if (rows.length && bytes + size > byteTarget) {
+              finish({ rows, next: rows.at(-1).id });
+              return;
+            }
+            rows.push(value);
+            bytes += size;
+            if (rows.length >= limit || bytes >= byteTarget) {
+              finish({ rows, next: value.id });
+              return;
+            }
+            cursor.continue();
+          } catch (error) {
+            abort(error);
+          }
+        };
+      });
+    },
     snapshot() {
       return run('readonly', (tx, finish, abort) => {
         const result = { projects: [], tasks: [], summaries: [] };

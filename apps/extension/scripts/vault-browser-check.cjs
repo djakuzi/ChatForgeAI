@@ -197,6 +197,9 @@ async function main() {
       switch (message.action) {
         case 'orchestrator-seed': return seedLegacyOrchestrator(message.data);
         case 'orchestrator-source': return source(message.revision).snapshot();
+        case 'orchestrator-page': return source(message.revision).page(
+          message.kind, message.after, message.limit, message.byteTarget
+        );
         case 'orchestrator-limited-source': return createOrchestratorLegacySource({
           authorize: () => lifecycle.authorize(message.revision),
           snapshotByteLimit: 16,
@@ -619,6 +622,20 @@ async function main() {
       /safe migration limit/,
     );
     assert.deepEqual(await readSource(3), legacyOrchestrator);
+    const readPage = (kind, after = null, limit = 1, byteTarget = 1) =>
+      send(page, { action: 'orchestrator-page', revision: 3, kind, after, limit, byteTarget });
+    for (const kind of ['projects', 'tasks', 'summaries']) {
+      const firstPage = await readPage(kind);
+      assert.deepEqual(firstPage, {
+        rows: legacyOrchestrator[kind],
+        next: legacyOrchestrator[kind][0].id,
+      });
+      assert.deepEqual(await readPage(kind, firstPage.next), { rows: [], next: null });
+    }
+    await assert.rejects(
+      readPage('tasks', null, 0),
+      /Invalid Orchestrator source page/,
+    );
     // Version 1 cannot reopen after the source fence is installed.
     await assert.rejects(send(page, { action: 'orchestrator-seed', data: {} }), /version/i);
     await assert.rejects(
@@ -839,6 +856,7 @@ async function main() {
     console.log(
       'SMART_JOURNAL_BROWSER migration=true scoped=true restart=true staleCheckpoint=blocked takeOnce=true keyLoss=blocked',
     );
+    console.log('ORCHESTRATOR_SOURCE_PAGES bounded=true exclusiveCursor=true largeRow=true');
     console.log('ORCHESTRATOR_MIGRATION_BROWSER fence=true changedSource=blocked restart=true');
     console.log('VAULT_BATCH_BROWSER cas=true restart=true consent=blocked mixedCommit=true');
     console.log('VAULT_BROWSER restart=true concurrency=true keyLoss=blocked plaintext=false');
