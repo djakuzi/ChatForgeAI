@@ -143,7 +143,32 @@ module.exports = async function checkProtectedOrchestrator(dist) {
     assert.equal(accepted.ok, true);
     assert.equal(accepted.state.revision, 1);
     await page.reload();
-    await page.waitForFunction(() => !document.querySelector('#new-project').disabled);
+    try {
+      await page.waitForFunction(() => !document.querySelector('#new-project').disabled);
+    } catch (error) {
+      console.error(
+        'PROTECTED_ORCHESTRATOR_INIT',
+        await page.evaluate(async () => ({
+          access: document.documentElement.dataset.privacyAccess,
+          notice: document.querySelector('#notice').textContent,
+          flags: await chrome.storage.local.get(['settingsVaultState', 'orchestratorVaultState']),
+          settings: (
+            await chrome.runtime.sendMessage({
+              type: 'GLOBAL_SETTINGS',
+              action: 'get',
+              privacyRevision: 1,
+            })
+          )?.ok,
+          projects: await chrome.runtime.sendMessage({
+            type: 'ORCHESTRATOR_DATA',
+            operation: 'projects',
+            args: [],
+            privacyRevision: 1,
+          }),
+        })),
+      );
+      throw error;
+    }
     await page.waitForFunction(
       () => document.querySelector('#project-title').textContent === 'Private migrated project',
     );
