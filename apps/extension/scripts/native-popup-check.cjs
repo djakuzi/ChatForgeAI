@@ -153,8 +153,8 @@ async function main() {
     await existing.waitForFunction(
       () => document.documentElement.dataset.privacyAccess === 'allowed',
     );
-    const workerAfterRestart = await restartedWorker.worker();
-    await workerAfterRestart.evaluate(() =>
+    // The restarted worker may suspend; the fixture writes its marker from the open page.
+    await existing.evaluate(() =>
       chrome.storage.local.set({
         privacyStopPending: { version: '0.1', decision: 'revoked', expectedRevision: 0 },
       }),
