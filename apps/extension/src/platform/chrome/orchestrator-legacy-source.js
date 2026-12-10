@@ -29,7 +29,10 @@ function createOrchestratorLegacySource({ authorize, databaseApi = indexedDB }) 
           const db = request.result;
           db.createObjectStore('projects', { keyPath: 'id' });
           db.createObjectStore('tasks', { keyPath: 'id' });
-          db.createObjectStore('summaries', { keyPath: 'id' }).createIndex('projectId', 'projectId');
+          db.createObjectStore('summaries', { keyPath: 'id' }).createIndex(
+            'projectId',
+            'projectId',
+          );
         }
       };
       request.onsuccess = () => {
