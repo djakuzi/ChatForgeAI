@@ -15,7 +15,7 @@
 
 Решение владельца от 2026-12-10:
 
-- Выбранное публичное название — **ChatForge AI**. Окончательная проверка товарных знаков и отсутствия вводящего в заблуждение сходства остаётся открытой: [в CWS существует ChatForge: Organize AI Chats](https://chromewebstore.google.com/detail/chatforge-organize-ai-cha/jeghgmnmhihcoimnekcifnnflggnmmgj). Дополнительное слово AI само по себе не исключает конфликт.
+- Выбранное публичное название — **ChatForge** (без AI). Владелец принял риск совпадений; проверка исключительных прав не завершена: [в CWS существует ChatForge: Organize AI Chats](https://chromewebstore.google.com/detail/chatforge-organize-ai-cha/jeghgmnmhihcoimnekcifnnflggnmmgj). Дополнительное слово AI само по себе не исключает конфликт.
 - Публичный издатель — Djakuzi, независимый разработчик (физическое лицо). Юридическое имя, применимые сведения издателя и статус Trader/Non-Trader подтверждает владелец, без предположений о правовом статусе.
 - Выбранный контакт поддержки и конфиденциальности — djakuzi.support@gmail.com. Регистрация и доступ к ящику подтверждены владельцем 2026-12-11; верификация в Developer Dashboard ещё не проверена.
 - Сайт — существующий [GitHub Pages](https://djakuzi.github.io/ChatForgeAI/docs/). Планируемый стабильный URL политики: https://djakuzi.github.io/ChatForgeAI/docs/legal/privacy-policy/ (не считать опубликованным до проверки). Репозиторий переименован владельцем в ChatForgeAI 2026-12-11. Отдельный сайт, платный домен и backend не требуются. Новые URL Pages требуют публикации сборок main и development и проверки доступности.
@@ -70,6 +70,16 @@
 Источники на 2026-12-11: [152-ФЗ](https://www.consultant.ru/document/cons_doc_LAW_61801/), [ст. 18](https://www.consultant.ru/document/Cons_doc_LAW_61801/cbf4e15b7c330f9372e876cdf2bc928bad7950ef/), [ст. 9](https://www.consultant.ru/document/cons_doc_LAW_61801/6c94959bc017ac80140621762d2ac59f6006b08c/), [ст. 21](https://www.consultant.ru/document/cons_doc_LAW_61801/d3fe43a7c415353b17faab255bc0de92bea127da/), [ст. 22](https://www.consultant.ru/document/cons_doc_LAW_61801/d996966e22e1320c9de1ab82d9f6be12c3d9d765/), [ст. 12](https://www.consultant.ru/document/cons_doc_LAW_61801/e4ebbe1780de623c7cf32a59ca82a7bb523a25dd/), [GDPR](https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng/). Это предварительная правовая сверка, не индивидуальное заключение о соответствии.
 
 Юридические черновики обновлены. Смена Gmail, новый срок по умолчанию, фактическое исполнение процедур, обязательные сведения оператора и разрешённость публичной автоматизации остаются блокерами перед активацией. Не вводить фиктивные данные и не публиковать лишние личные сведения в PR. Все CI предыдущей ревизии 2c70fe5 прошли: [Verify](https://github.com/djakuzi/ChatForgeAI/actions/runs/48793402826), [Visual](https://github.com/djakuzi/ChatForgeAI/actions/runs/48793402950), [Docs](https://github.com/djakuzi/ChatForgeAI/actions/runs/48793402799).
+
+## Окончательное имя и разделение контактов — 2026-12-11
+
+Коммит [adf160e](https://github.com/djakuzi/ChatForgeAI/commit/adf160e883a8c9dcead648f7894db2e2c0fb8a97) синхронизировал публичное имя ChatForge в manifest, пяти HTML-страницах, заголовке/логотипе документации (alt), README, AGENTS, CHANGELOG, заголовке GitHub Release и Python-проверках имени ZIP. Текущие юридические тексты и магазинные черновики синхронизированы следующим документационным изменением. Имена репозитория ChatForgeAI, npm-пакета, storage keys, маршруты, версия, разрешения, изображения и логика сохранены. Исторические записи о прежнем ChatForge AI остаются историей. Новый CI и визуальная проверка не подтверждены на момент записи; production policy остаётся выключенной.
+
+Почту Google для управления аккаунтом разработчика/получения уведомлений отделить от канала, через который пользователи передают обращения. [Google: настройка аккаунта](https://developer.chrome.com/docs/webstore/set-up-account) требует подтверждённый контакт; [поддержка пользователей](https://developer.chrome.com/docs/webstore/support-users) допускает отдельный Support URL. Выбранный и подтверждённый владельцем Gmail не менять для аккаунта Google; публикация этого адреса как канала поддержки и обработки персональных данных пока не утверждена.
+
+Статья 18 ч. 5 [152-ФЗ, актуальная редакция](https://www.consultant.ru/document/Cons_doc_LAW_61801/cbf4e15b7c330f9372e876cdf2bc928bad7950ef/) ограничивает зарубежные базы при сборе данных граждан РФ; [письмо Минцифры от 12.05.2025](https://www.consultant.ru/document/cons_doc_LAW_511584/) подтверждает применимость с 01.07.2025. Для бесплатного личного проекта рассмотреть отдельный российский ящик Яндекс Почты: [политика Яндекса](https://yandex.ru/legal/confidential/ru/) описывает локализацию обработки российских пользователей. Это не гарантия расположения всей переписки или выполнения всех обязанностей издателя. [Яндекс 360 для бизнеса](https://yandex.ru/support/yandex-360/business/admin/ru/security/personal-data) отдельно заявляет хранение данных в российских дата-центрах и договорные условия; условия бизнес-тарифа не распространять автоматически на бесплатный личный ящик. Проверить применимость выбранного тарифа/договора, фактическое размещение и доступ, получателей и основания передачи. Не создавать аккаунт от имени владельца. Адрес новой почты не придумывать.
+
+Предлагаемый вариант: Gmail для аккаунта Google; отдельный подтверждённый локализованный канал частной поддержки, после проверки его условий. GitHub Issues только для публичных технических багов без персональных данных, но это предупреждение не отменяет фактическую обработку метаданных или возможное получение персональных данных. Не собирать паспорт, гражданство или место проживания пользователей ради маршрутизации обращений. Не пересылать частные обращения автоматически в Gmail. Порядок хранения: обычные обращения удалять в пределах применимого срока (предложено не позднее 30 дней после достижения цели); продлевать только при законном основании. Уведомления Роскомнадзору и трансграничная обработка требуют отдельного решения после уточнения ролей. Верификация нового ящика и соблюдение фактического процесса не выполнены. Поддержка, юридические сведения и CWS-007/008/013 остаются блокерами перед публичной активацией.
 
 ## Итоговая ревизия и единственный оставшийся маршрут
 
@@ -134,7 +144,7 @@ A и B могут выполняться параллельно; C зависи�
 
 ### 4. Брендинг
 
-- [x] Выбрать самостоятельное название (CWS-009): владелец выбрал ChatForge AI; правовая проверка остаётся отдельной задачей.
+- [x] Выбрать самостоятельное название (CWS-009): владелец выбрал ChatForge; риск совпадения принят, правовая проверка остаётся отдельной задачей.
 - [ ] Проверить товарные знаки и корректность упоминания совместимости с ChatGPT (CWS-009).
 - [x] Обновить название и описание manifest (CWS-010): текущий исходник и CI; сверка итогового объёма в воротах E.
 - [x] Обновить название в интерфейсе (CWS-009).
@@ -265,7 +275,7 @@ activeTab и опциональный хост не следует автома�
 
 | Поле | Предлагаемое значение |
 | --- | --- |
-| Name | ChatForge AI (правовая проверка открыта) |
+| Name | ChatForge (выбор владельца; права на название не подтверждены) |
 | Short description | Управление диалогами ChatGPT: продолжение, отслеживание задач и координация нескольких чатов. |
 | Category | Workflow & Planning |
 | Language | Russian (текущий интерфейс и manifest на русском; EN-тексты ниже только рабочий перевод, не обещание английской локализации) |
@@ -279,7 +289,7 @@ activeTab и опциональный хост не следует автома�
 
 ### Подробное описание — RU, черновик
 
-ChatForge AI — независимое расширение Chrome для управления рабочими процессами в ChatGPT. Оно объединяет настройки продолжения диалогов, отслеживание задач и управление несколькими чатами в одном интерфейсе.
+ChatForge — независимое расширение Chrome для управления рабочими процессами в ChatGPT. Оно объединяет настройки продолжения диалогов, отслеживание задач и управление несколькими чатами в одном интерфейсе.
 
 **Возможности**
 
@@ -295,11 +305,11 @@ ChatForge AI — независимое расширение Chrome для уп�
 
 Для работы с чатами нужен доступ к ChatGPT и соответствующее право использования функций стороннего сервиса. Расширение не предоставляет подписку ChatGPT, не гарантирует завершение задач и не предназначено для обхода ограничений. Остановка прекращает локальную автоматизацию, но не отменяет уже переданные запросы. Экспериментальные функции и совместимость зависят от интерфейса сайта.
 
-ChatForge AI разработан Djakuzi и не является официальным продуктом OpenAI или GitHub.
+ChatForge разработан Djakuzi и не является официальным продуктом OpenAI или GitHub.
 
 ### Detailed description — EN, working translation only
 
-ChatForge AI is an independent Chrome extension for managing ChatGPT conversation workflows. It combines configurable conversation continuation, task tracking and multi-chat session management.
+ChatForge is an independent Chrome extension for managing ChatGPT conversation workflows. It combines configurable conversation continuation, task tracking and multi-chat session management.
 
 Auto Continue supports continuation messages, delays, send limits and stop phrases. Once started, it observes conversation state and may send messages automatically when configured conditions are met. Smart Task adds task status markers, templates and pause/stop controls. Multi-Chat Manager provides selected-tab management, individual profiles and a bounded session queue; access to multiple ChatGPT tabs requires an optional site permission. AI Orchestrator (Beta) coordinates related tasks across assigned chats, with manual handoffs and experimental automatic chains that transfer context from earlier results. Optional GitHub checks inspect public repository, CI and release metadata. Automatic chains require the Orchestrator page to remain open. Diagnostics and light, dark and system themes are available.
 
@@ -326,7 +336,7 @@ Google в [Store listing](https://developer.chrome.com/docs/webstore/cws-dashboa
 
 ### Test Instructions — EN, working draft
 
-Do not submit these instructions until the production build and permitted test scenarios are confirmed. The UI is currently Russian. ChatForge AI has no separate account. ChatGPT requires its own access; any necessary reviewer test account must be authorized and supplied securely via the designated private Dashboard fields, never in the public repository. No reviewer credentials are currently available.
+Do not submit these instructions until the production build and permitted test scenarios are confirmed. The UI is currently Russian. ChatForge has no separate account. ChatGPT requires its own access; any necessary reviewer test account must be authorized and supplied securely via the designated private Dashboard fields, never in the public repository. No reviewer credentials are currently available.
 
 1. Install the exact submitted package in a clean Chrome profile. Review the privacy notice and check that declining consent blocks processing. If the production policy is not active, the package is not ready for submission.
 2. Open a supported conversation with authorized test data, click the extension icon, review settings and inspect Start/Pause/Stop and per-chat profiles. Inspect the continuation text, limits and stop conditions. Use approved test environments for automated sending; do not bypass authentication, limits or safeguards.
@@ -369,7 +379,7 @@ For the final review, replace unresolved pre-submission notes with verified step
 | Распространение | Все доступные страны, бесплатный личный проект; предварительно Non-Trader, самостоятельная декларация открыта |
 | Поддержка | Владелец утвердил 90 дней для закрытых частных обращений; подтвердить процесс, основания и сведения о провайдерах |
 | Права и трансграничная обработка | Определить применимость GDPR, роли, основания, получателей, сроки и гарантии по статьям 5, 6, 12–14 и 44–49; отдельно оценить сайт, поддержку и локальную обработку |
-| Бренд | Проверка прав на ChatForge AI и графику |
+| Бренд | Проверка прав на ChatForge и графику |
 | Автоматизация | Разрешённость сценариев OpenAI и подтверждение содержимого/назначения динамических сообщений по правилам CWS |
 | Политика | Утверждённая версия, дата вступления в силу и публичный проверенный HTTPS URL без авторизации |
 
@@ -407,7 +417,7 @@ Strict cutover проверяет временный активный сцена
 
 Добавлен release-privacy-check.cjs с негативными тестами: источник и dist должны содержать активную policy 1.0, выключенный draftPreview и ожидаемый HTTPS URL; документация должна явно указывать действующий статус и дату, без чернового заголовка. Тестовые policy URL и идентификаторы не допускаются в релизном worker.
 
-Барьер вызывается до релизного ZIP и тега (Repository / Release), повторно на tagged build (Repository / Publish). Перед тегом выполняется strict cutover без изменения production policy. Main development artifact не публикуется при отрицательном результате барьера, но обычный PR CI продолжает проверять черновую ветку. Исторические теги и выпущенные архивы не изменяются; попытка публикации старого неопубликованного тега без нового guard завершается ошибкой. Заголовок будущего GitHub Release использует ChatForge AI.
+Барьер вызывается до релизного ZIP и тега (Repository / Release), повторно на tagged build (Repository / Publish). Перед тегом выполняется strict cutover без изменения production policy. Main development artifact не публикуется при отрицательном результате барьера, но обычный PR CI продолжает проверять черновую ветку. Исторические теги и выпущенные архивы не изменяются; попытка публикации старого неопубликованного тега без нового guard завершается ошибкой. Заголовок будущего GitHub Release использует ChatForge (актуализация после окончательного выбора).
 
 Проверка статическая и не удостоверяет юридическое утверждение, дату по отношению к текущему времени или HTTP-доступность политики. Не является разрешением на выпуск; CWS-001/004/007/008/015/016 остаются открыты. Перед релизом нужны утверждение владельца и проверка публичного URL. Production bootstrap не изменён. CI новых проверок пока не подтверждён.
 

@@ -1,6 +1,6 @@
 # Chrome Web Store — Privacy practices
 
-Дата подготовки: 2026-12-10. Ревизия исходников: 1268259b3e2c79797195412d89931ec1ae1c2c98. Рабочая карта деклараций для ChatForge AI, не отправленная сертификация. Проверки относятся к текущему исходному коду и прежним fixture-прогонам; окончательный архив ещё не проверен.
+Дата подготовки: 2026-12-10. Ревизия исходников: 1268259b3e2c79797195412d89931ec1ae1c2c98. Рабочая карта деклараций для ChatForge, не отправленная сертификация. Проверки относятся к текущему исходному коду и прежним fixture-прогонам; окончательный архив ещё не проверен.
 
 ## Потоки данных
 
@@ -12,7 +12,7 @@
 | GitHub verification | Публичный репозиторий, теги, SHA, имена workflow, результаты CI | api.github.com по HTTPS GET без credentials; результаты сохраняются в задаче |
 | Согласие и миграция | Версия, решение, ревизия, время, служебные признаки | Chrome Storage Local; без содержимого диалогов |
 | Экспорт / копирование | Промпты, отчёты, артефакты и данные задач | Файл или буфер обмена по действию пользователя |
-| Сайт и поддержка | Запросы к Pages, локальная история страниц, добровольные обращения | GitHub, браузер, Gmail / GitHub Issues; отдельно от runtime расширения |
+| Сайт и поддержка | Запросы к Pages, локальная история страниц, добровольные обращения | GitHub, браузер, Gmail (контакт аккаунта), будущий частный канал поддержки и GitHub Issues; отдельно от runtime расширения; локализация не подтверждена |
 
 ## Категории Dashboard — предварительный выбор
 
@@ -34,7 +34,7 @@
 
 ## Раскрытие до установки — проект
 
-ChatForge AI reads supported ChatGPT conversations and processes prompts, chat identifiers, task state and user-selected context to manage automated conversation workflows. Settings, session history, profiles, tasks and results are stored locally in Chrome. Selected messages and context are sent to ChatGPT through its web interface. Optional public GitHub release and CI verification sends repository, tag, workflow and commit identifiers to GitHub. User-initiated exports may contain private information. See the privacy policy for details and controls.
+ChatForge reads supported ChatGPT conversations and processes prompts, chat identifiers, task state and user-selected context to manage automated conversation workflows. Settings, session history, profiles, tasks and results are stored locally in Chrome. Selected messages and context are sent to ChatGPT through its web interface. Optional public GitHub release and CI verification sends repository, tag, workflow and commit identifiers to GitHub. User-initiated exports may contain private information. See the privacy policy for details and controls.
 
 Русский текст: [Раскрытие обработки данных](../legal/data-disclosure.md). Действующее описание должно быть доступно до установки; отдельный экран согласия до обработки не заменяет раскрытие в карточке. Дату, юридические данные и версию окончательной политики подтвердить отдельно.
 
