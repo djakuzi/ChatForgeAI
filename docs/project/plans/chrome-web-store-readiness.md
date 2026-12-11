@@ -481,6 +481,12 @@ CI [aa0ae21](https://github.com/djakuzi/ChatForgeAI/commit/aa0ae2103ce467e83553c
 
 Промогенератор и его обязательные шаги Visual CI удалены. Предыдущий коммит a6950e9: Verify failure, Visual и Docs success. Рекламный баннер, видео и отдельный дизайн промоматериалов исключены из планового объёма. Готовим логотип 128x128, необходимое количество реальных скриншотов (минимум один), тексты карточки и декларации. Повторная сверка официальных страниц Google [Supplying Images](https://developer.chrome.com/docs/webstore/images) и [Complete your listing information](https://developer.chrome.com/docs/webstore/cws-dashboard-listing) подтверждает: обязательны только иконка 128x128 и минимум один скриншот 1280x800 или 640x400; small promo tile, marquee и видео необязательны. Не включать их в план выпуска. Существующие screenshot candidates и визуальные регрессии сохраняются. Не выдавать fixture-скриншоты за окончательную сборку. Не считать согласие на технический merge разрешением на релиз или утверждение юридических сведений.
 
+## Рабочий лист Dashboard — 2026-12-12
+
+Подготовлен единый [лист заполнения Developer Dashboard](./chrome-web-store-dashboard.md) вместо поиска полей по историческим разделам плана. Включает русское описание, разрешения EN, ссылки, декларации, условия проверки и минимальный набор изображений; не является заполненным Dashboard или сертификацией. Официальная инструкция listing подтверждает необязательность промоплиток и видео.
+
+На [683c2f6](https://github.com/djakuzi/ChatForgeAI/commit/683c2f68514cb39f49056e76b61e45f4e7d2a80e) все три CI success: [Verify](https://github.com/djakuzi/ChatForgeAI/actions/runs/48881830033), [Visual](https://github.com/djakuzi/ChatForgeAI/actions/runs/48881830006), [Docs](https://github.com/djakuzi/ChatForgeAI/actions/runs/48881830063). GitHub Pages [development deployment](https://github.com/djakuzi/ChatForgeAI/actions/runs/48881447213) — build success, deploy failure до доступных шагов; логи deploy возвращают 404 BlobNotFound. Причина не подтверждена, возможна защита окружения. [Main deployment](https://github.com/djakuzi/ChatForgeAI/actions/runs/48881460925) ещё выполняется. Внешняя доступность страницы не подтверждена. Не отключать защиту окружения на основании предположения.
+
 ## Команды проверки
 
 Из чистого checkout проверяемой ревизии:
