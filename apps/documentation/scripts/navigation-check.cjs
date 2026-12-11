@@ -8,7 +8,7 @@ const puppeteer = require('puppeteer');
 
 const branch = process.argv[2];
 assert.ok(['main', 'development'].includes(branch));
-const base = '/autoChatGpt/docs/' + (branch === 'development' ? 'development/' : '');
+const base = '/ChatForgeAI/docs/' + (branch === 'development' ? 'development/' : '');
 const root = path.resolve(__dirname, '../build');
 const mime = {
   '.html': 'text/html; charset=utf-8',

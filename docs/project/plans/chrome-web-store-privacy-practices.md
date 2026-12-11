@@ -49,11 +49,11 @@ ChatForge AI reads supported ChatGPT conversations and processes prompts, chat i
 - apps/extension/src/platform/chrome/privacy-bootstrap.js: active false, version 0.1, draftPreview true, policyUrl null. Не включать consent до утверждения политики.
 - Перед сертификацией: сравнить карту с готовым ZIP, подтвердить сеть, источники и приёмники, первый запуск/отказ/отзыв/повторное согласие, отсутствие скрытой передачи данных. CWS-002/003/004 и CWS-001 пока открыты.
 - Утвердить юридическую идентификацию и применимые роли/правовые основания, контакт, срок хранения обращений, статус Trader/Non-Trader и территорию распространения. Не считать согласие CWS универсальным основанием GDPR.
-- Планируемый URL политики: https://djakuzi.github.io/autoChatGpt/docs/legal/privacy-policy/ — не считать действующим, пока не проверена опубликованная страница.
+- Планируемый URL политики: https://djakuzi.github.io/ChatForgeAI/docs/legal/privacy-policy/ — не считать действующим, пока не проверена опубликованная страница.
 
 ## Проверки границы сети и документации
 
-Ревизия [2b49201](https://github.com/djakuzi/autoChatGpt/commit/2b492019c1842df3fce71ba7380184661a20e72d): [Extension / Verify](https://github.com/djakuzi/autoChatGpt/actions/runs/48637016741), [Extension / Visual](https://github.com/djakuzi/autoChatGpt/actions/runs/48637016563) и [Documentation / Verify](https://github.com/djakuzi/autoChatGpt/actions/runs/48637016572) завершились успешно.
+Ревизия [2b49201](https://github.com/djakuzi/ChatForgeAI/commit/2b492019c1842df3fce71ba7380184661a20e72d): [Extension / Verify](https://github.com/djakuzi/ChatForgeAI/actions/runs/48637016741), [Extension / Visual](https://github.com/djakuzi/ChatForgeAI/actions/runs/48637016563) и [Documentation / Verify](https://github.com/djakuzi/ChatForgeAI/actions/runs/48637016572) завершились успешно.
 
 - `tests/github-network-boundary.test.cjs`: baseline, preflight и release verification используют ожидаемые URL GitHub API, GET, credentials omit, redirect error, cache no-store; отсутствуют явно заданные body и headers. Приватные тестовые промпты и артефакты не включены в URL. Некорректные repo/workflow отклоняются до вызова request.
 - `scripts/orchestrator-protected-check.cjs`: на защищённой браузерной фикстуре проверяются отсутствие запросов до согласия, точный запрос после согласия, отмена выполняющегося запроса при отзыве и отсутствие новых запросов после отзыва.

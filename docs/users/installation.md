@@ -4,7 +4,7 @@
 
 ## Установка из готового релиза
 
-1. Откройте [последний GitHub Release](https://github.com/djakuzi/autoChatGpt/releases/latest).
+1. Откройте [последний GitHub Release](https://github.com/djakuzi/ChatForgeAI/releases/latest).
 2. Скачайте ZIP расширения и распакуйте в отдельную папку.
 3. Откройте `chrome://extensions` и включите режим разработчика.
 4. Нажмите «Загрузить распакованное расширение» и выберите папку с manifest.json.

@@ -45,7 +45,7 @@ const config: Config = {
   baseUrl: branchBaseUrls[sourceRef],
   trailingSlash: true,
   organizationName: 'djakuzi',
-  projectName: 'autoChatGpt',
+  projectName: 'ChatForgeAI',
   onBrokenLinks: 'throw',
   customFields: { applicationVersions, sourceRef },
   i18n: {
