@@ -65,6 +65,7 @@ jobs:
         run: |
           npm ci
           npm run verify
+          node scripts/release-privacy-check.cjs
           cd dist
           zip -9 -X -D -q -r "$RUNNER_TEMP/auto-continue.zip" .
           cd ..
@@ -89,6 +90,6 @@ jobs:
             ' CHANGELOG.md
           } > "$RUNNER_TEMP/release-notes.md"
           gh release create "$VERSION" "$RUNNER_TEMP/auto-continue.zip" \
-            --verify-tag --title "ChatGPT Auto Continue $VERSION" \
+            --verify-tag --title "ChatForge AI $VERSION" \
             --notes-file "$RUNNER_TEMP/release-notes.md" --latest
           gh release view "$VERSION" --json url,assets
