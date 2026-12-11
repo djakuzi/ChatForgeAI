@@ -1,4 +1,4 @@
-const documentationBaseUrl = '/autoChatGpt/docs/';
+const documentationBaseUrl = '/ChatForgeAI/docs/';
 export const branchBaseUrls = {
   main: documentationBaseUrl,
   development: `${documentationBaseUrl}development/`,
