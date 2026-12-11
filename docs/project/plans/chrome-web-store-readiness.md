@@ -82,7 +82,7 @@
 - [ ] Подготовить Single Purpose, Privacy practices, Limited Use и remote code disclosure по фактам (CWS-002,011,013).
 - [ ] Подготовить Test Instructions с описанием всех функций и требований авторизации (CWS-019).
 
-Категория, язык и контактные сведения — при заполнении карточки. Promo tiles, видео и полная английская локализация не являются обязательными задачами. Перепроверить текущие требования Google к материалам перед отправкой.
+Категория, язык и контактные сведения — при заполнении карточки. Для small promo tile 440×280 официальные инструкции расходятся; подготовить материал или подтвердить, что Dashboard не требует его. Marquee, видео и полная английская локализация не входят в обязательный объём без конкретного требования. Перепроверить текущие требования Google к материалам перед отправкой.
 
 ### 6. Финальная проверка
 
@@ -130,9 +130,9 @@ P0 — приоритетные вопросы до отправки; P1 — п�
 | CWS-014 | Проверка удаления пользовательских данных | P1 | Стендовые проверки завершены; финальная проверка в CWS-016 |
 | CWS-015 | Проверка финального production ZIP | P1 | Открыто |
 | CWS-016 | Финальное функциональное тестирование | P1 | Открыто |
-| CWS-017 | Подготовка карточки магазина | P1 | Открыто |
-| CWS-018 | Подготовка скриншотов | P1 | Открыто |
-| CWS-019 | Подготовка инструкций модератору | P1 | Открыто |
+| CWS-017 | Подготовка карточки магазина | P1 | Черновики RU/EN и поля готовы; сверка финального объёма открыта |
+| CWS-018 | Подготовка скриншотов | P1 | План изображений готов; реальные файлы не созданы |
+| CWS-019 | Подготовка инструкций модератору | P1 | Черновик готов; разрешённые сценарии и финальная проверка открыты |
 | CWS-020 | Заполнение Developer Dashboard | P1 | Открыто |
 
 ## Подтверждённое состояние CWS-005
@@ -185,6 +185,95 @@ activeTab и опциональный хост не следует автома�
 2026-12-11: предварительный поиск обнаружил [ChatForge: Organize AI Chats](https://chromewebstore.google.com/detail/chatforge-organize-ai-cha/jeghgmnmhihcoimnekcifnnflggnmmgj) в смежной категории и сервисы [chatforge.chat](https://chatforge.chat/) и [chatforge.live](https://chatforge.live/). Сходство названий — риск смешения, а не доказательство зарегистрированного знака или нарушения. Слово AI не гарантирует различимость. Название сохранено по предыдущему решению владельца только в рабочей ветке; полная проверка зарегистрированных и незарегистрированных прав, классов товаров и территорий не выполнена. Перед публикацией нужна проверка [TMview/EUIPO](https://www.euipo.europa.eu/en/trade-marks/before-applying/availability) и [USPTO](https://www.uspto.gov/trademarks/search), при необходимости консультация специалиста. [OpenAI Brand Guidelines](https://openai.com/brand/) обосновывают отказ от прежнего названия; ChatGPT используется для обозначения совместимости, без заявления об официальной связи или использовании API.
 
 В исходном manifest обновлены name, action.default_title и description, в пяти страницах расширения — публичные заголовки; название Auto Continue сохраняется как имя режима. Docusaurus, README и AGENTS используют новый бренд. Внутренние ключи, CSS, имена пакетов, storage и имена release-архивов не переименовываются. CWS-009/010 остаются открыты до проверки прав, CI и окончательной сборки.
+
+## CWS-017/018/019 — материалы магазина и инструкции проверки
+
+Дата: 2026-12-11. Ревизия [1ceb827](https://github.com/djakuzi/ChatForgeAI/commit/1ceb82750a253c72d54f2ed6c09494018322fe3c): [Verify](https://github.com/djakuzi/ChatForgeAI/actions/runs/48776443404), [Visual](https://github.com/djakuzi/ChatForgeAI/actions/runs/48776443538), [Documentation](https://github.com/djakuzi/ChatForgeAI/actions/runs/48776443331) — success. Черновики ниже описывают текущий объём функций, не готовность к модерации. Не отправлять до закрытия блокеров CWS-007/008, утверждения политики и проверки окончательного пакета.
+
+### Store listing — параметры
+
+| Поле | Предлагаемое значение |
+| --- | --- |
+| Name | ChatForge AI (правовая проверка открыта) |
+| Short description | Управление диалогами ChatGPT: продолжение, отслеживание задач и координация нескольких чатов. |
+| Category | Workflow & Planning |
+| Language | Russian (текущий интерфейс и manifest на русском; EN-тексты ниже только рабочий перевод, не обещание английской локализации) |
+| Publisher | Djakuzi; юридические сведения подтверждает владелец |
+| Homepage | https://djakuzi.github.io/ChatForgeAI/docs/ |
+| Support URL | https://djakuzi.github.io/ChatForgeAI/docs/users/support/ |
+| Privacy Policy (Privacy practices) | https://djakuzi.github.io/ChatForgeAI/docs/legal/privacy-policy/ |
+| Support email | djakuzi.support@gmail.com |
+
+Публичные URL и email ещё не проверены; не указывать черновую политику как действующую. Не заявлять verified publisher, официальную связь с OpenAI, отсутствие подписки стороннего сервиса, гарантированную доступность или соответствие всем политикам.
+
+### Подробное описание — RU, черновик
+
+ChatForge AI — независимое расширение Chrome для управления рабочими процессами в ChatGPT. Оно объединяет настройки продолжения диалогов, отслеживание задач и управление несколькими чатами в одном интерфейсе.
+
+**Возможности**
+
+- Auto Continue: настраиваемые сообщения продолжения, задержки, лимиты отправок и стоп-слова. После запуска расширение наблюдает за состоянием диалога и при выполнении условий может отправлять сообщения автоматически.
+- Smart Task: шаблоны, стратегии и маркеры состояния для отслеживания этапов задачи, паузы и остановки.
+- Multi-Chat Manager: управление выбранными чатами, индивидуальные настройки и профили, очередь и ограничение одновременных сессий. Для работы с несколькими вкладками запрашивается отдельный доступ к chatgpt.com.
+- AI Orchestrator (Beta): проекты, роли, задачи, ручная передача результатов и экспериментальная автоматическая цепочка с переносом контекста между назначенными чатами. Доступна вспомогательная проверка публичных метаданных GitHub, CI и релизов. Автоматический режим зависит от открытой страницы Orchestrator.
+- Диагностика, журнал событий, светлая, тёмная и системная темы.
+
+**Данные и ограничения**
+
+Расширение читает содержимое поддерживаемых диалогов, обрабатывает промпты, ответы, идентификаторы чатов и состояние задач. Настройки, история сессий и данные проектов хранятся локально. Сообщения и контекст передаются ChatGPT через веб-интерфейс; при автоматической цепочке контекст может формироваться из предыдущих результатов. При проверке GitHub отправляются публичные идентификаторы репозитория и проверяемой ревизии. Экспорт и копирование могут содержать конфиденциальную информацию. Подробнее — в политике конфиденциальности.
+
+Для работы с чатами нужен доступ к ChatGPT и соответствующее право использования функций стороннего сервиса. Расширение не предоставляет подписку ChatGPT, не гарантирует завершение задач и не предназначено для обхода ограничений. Остановка прекращает локальную автоматизацию, но не отменяет уже переданные запросы. Экспериментальные функции и совместимость зависят от интерфейса сайта.
+
+ChatForge AI разработан Djakuzi и не является официальным продуктом OpenAI или GitHub.
+
+### Detailed description — EN, working translation only
+
+ChatForge AI is an independent Chrome extension for managing ChatGPT conversation workflows. It combines configurable conversation continuation, task tracking and multi-chat session management.
+
+Auto Continue supports continuation messages, delays, send limits and stop phrases. Once started, it observes conversation state and may send messages automatically when configured conditions are met. Smart Task adds task status markers, templates and pause/stop controls. Multi-Chat Manager provides selected-tab management, individual profiles and a bounded session queue; access to multiple ChatGPT tabs requires an optional site permission. AI Orchestrator (Beta) coordinates related tasks across assigned chats, with manual handoffs and experimental automatic chains that transfer context from earlier results. Optional GitHub checks inspect public repository, CI and release metadata. Automatic chains require the Orchestrator page to remain open. Diagnostics and light, dark and system themes are available.
+
+The extension reads supported conversation content and processes prompts, responses, chat identifiers and task state. Settings, session history and project data are stored locally. Messages and selected or automatically assembled context are sent to ChatGPT through its web interface. Optional public GitHub checks send repository and revision identifiers to GitHub. Exports and copied reports may contain private information. See the privacy policy for details.
+
+Access to ChatGPT and permission to use the relevant service features are required. No ChatGPT subscription is included. Task completion is not guaranteed. The extension must not be used to circumvent service restrictions. Stopping local automation cannot undo requests already sent. Experimental features depend on the website interface.
+
+Developed independently by Djakuzi; not an official OpenAI or GitHub product.
+
+### CWS-018 — план графики
+
+| Порядок | Материал | Содержание |
+| --- | --- | --- |
+| 0 | Store icon 128×128 PNG | apps/extension/assets/icon-128.png из PR #13; проверить прозрачность, визуальный вес, контраст и итоговый ZIP |
+| 1 | 1280×800 | Popup в поддерживаемом чате: состояние, управление и параметры |
+| 2 | 1280×800 | Smart Task: шаблоны, стратегия и маркеры |
+| 3 | 1280×800 | Multi-Chat Manager: выбранные чаты и очередь |
+| 4 | 1280×800 | AI Orchestrator Beta: проекты, этапы и ручная передача |
+| 5 | 1280×800 | Settings / Privacy: локальные параметры и действующее управление согласием |
+| 6 | 440×280 PNG/JPEG | Small promo tile, на случай требования Dashboard |
+| 7 | 1400×560 PNG/JPEG | Marquee, опционально; не блокирует подготовку без требования Dashboard |
+
+Google в [Store listing](https://developer.chrome.com/docs/webstore/cws-dashboard-listing) называет small promo tile необязательным, но [Supplying Images](https://developer.chrome.com/docs/webstore/images) указывает его как обязательный. Учитывать расхождение: заложить 440×280 и проверить фактическую валидацию Dashboard. Для скриншотов выбрать 1280×800, 1–5 штук. Использовать фактический интерфейс окончательной сборки на нейтральных тестовых данных; без персональных чатов, токенов, имитации функций, скрытия Beta и обещаний недоступных возможностей. Не подменять реальные снимки генеративными макетами. Не включать материалы магазина и исходные логотипы в runtime ZIP. Скриншоты и promo tile ещё не созданы.
+
+### Test Instructions — EN, working draft
+
+Do not submit these instructions until the production build and permitted test scenarios are confirmed. The UI is currently Russian. ChatForge AI has no separate account. ChatGPT requires its own access; any necessary reviewer test account must be authorized and supplied securely via the designated private Dashboard fields, never in the public repository. No reviewer credentials are currently available.
+
+1. Install the exact submitted package in a clean Chrome profile. Review the privacy notice and check that declining consent blocks processing. If the production policy is not active, the package is not ready for submission.
+2. Open a supported conversation with authorized test data, click the extension icon, review settings and inspect Start/Pause/Stop and per-chat profiles. Inspect the continuation text, limits and stop conditions. Use approved test environments for automated sending; do not bypass authentication, limits or safeguards.
+3. Inspect Smart Task templates and status markers. Verify pause/stop behavior and that uncertain sends require inspection instead of blind retry.
+4. Open the multi-chat dashboard, decline the optional site permission and verify that multi-tab access is unavailable. Grant it only for authorized test tabs; inspect the queue and per-chat settings, then revoke access and verify that queued operations do not start.
+5. Open AI Orchestrator (Beta), create a local project/task with synthetic data, assign the intended chat, inspect the prepared prompt and use manual handoff only with authorized destinations. The package also contains an experimental automatic chain that assembles context from previous outputs and sends it to assigned chats; this path must be reviewed and its authorization and confirmation behavior resolved before submission. Do not execute it against a real service without the necessary permission.
+6. Inspect optional GitHub verification for public metadata with an approved test repository; no private token is required for the implemented public GET path. Inspect local project history and export controls.
+7. Revoke processing consent and verify shutdown, blocked further processing and available data deletion controls. Check unsupported sites, relaunch behavior and the absence of unexpected sends. Report any mismatch with the submitted description.
+
+For the final review, replace unresolved pre-submission notes with verified steps, exact UI labels, authorized access details and known limitations. Do not hide inaccessible features, disable features only for reviewers or provide a different package. General Start does not establish that dynamic future message content can be confirmed. CWS-008 remains open under the [Spam and Abuse policy](https://developer.chrome.com/docs/webstore/program-policies/spam-and-abuse).
+
+### Источники и критерии закрытия
+
+- [Store listing](https://developer.chrome.com/docs/webstore/cws-dashboard-listing), [Supplying Images](https://developer.chrome.com/docs/webstore/images), [Best Practices / categories](https://developer.chrome.com/docs/webstore/best-practices).
+- [Listing Requirements](https://developer.chrome.com/docs/webstore/program-policies/listing-requirements), [Test instructions](https://developer.chrome.com/docs/webstore/cws-dashboard-test-instructions).
+- CWS-017: согласовать тексты с финальным функциональным объёмом и manifest, подтвердить контакты и предпросмотр.
+- CWS-018: снять и проверить реальные изображения из окончательной сборки, включая контраст и отсутствие персональных данных.
+- CWS-019: выполнить инструкции с разрешёнными сценариями в чистом Chrome и подготовить безопасный доступ модератора, если необходим.
 
 ## Команды проверки
 
