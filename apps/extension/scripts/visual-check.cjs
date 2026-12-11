@@ -1053,11 +1053,17 @@ async function main() {
             420,
           );
         await capture(client, build.folder, build.name, 'options', 'ready', theme, 1000, 1100);
+        if (build.name === 'after' && theme === 'light') {
+          await capture(client, build.folder, build.name, 'options', 'store', theme, 1280, 800);
+        }
         await capture(client, build.folder, build.name, 'options', 'invalid', theme, 375, 950);
         if (build.name === 'after')
           await capture(client, build.folder, build.name, 'options', 'compact', theme, 320, 640);
         if (fs.existsSync(path.join(build.folder, 'dashboard.html'))) {
           await capture(client, build.folder, build.name, 'dashboard', 'ready', theme, 1200, 1000);
+          if (build.name === 'after' && theme === 'light') {
+            await capture(client, build.folder, build.name, 'dashboard', 'store', theme, 1280, 800);
+          }
           await capture(client, build.folder, build.name, 'dashboard', 'narrow', theme, 375, 950);
           if (build.name === 'after') {
             await capture(client, build.folder, build.name, 'dashboard', 'empty', theme, 320, 640);
