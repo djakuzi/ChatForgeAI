@@ -29,13 +29,13 @@ Multi-Chat Manager: единый Dashboard, очередь запусков и �
 
 ## Установка готового релиза
 
-[Последний GitHub Release](https://github.com/djakuzi/autoChatGpt/releases/latest) · [Скачать готовое расширение ZIP](https://github.com/djakuzi/autoChatGpt/releases/latest/download/auto-continue.zip) · [Открыть документацию](https://djakuzi.github.io/autoChatGpt/docs/)
+[Последний GitHub Release](https://github.com/djakuzi/ChatForgeAI/releases/latest) · [Скачать готовое расширение ZIP](https://github.com/djakuzi/ChatForgeAI/releases/latest/download/auto-continue.zip) · [Открыть документацию](https://djakuzi.github.io/ChatForgeAI/docs/)
 
 Распакуйте архив, откройте `chrome://extensions`, включите режим разработчика и загрузите распакованную папку с manifest.json. Node.js для установки готового архива не нужен. Устанавливайте только распакованный архив или apps/extension/dist — не корень репозитория. С версии 3.1.0 корневой manifest удалён. Если ранее установили весь проект, сначала сохраните настройки по инструкции миграции. Ссылки на успешную публикацию и проверки находятся на странице каждого GitHub Release.
 
 ## Экспериментальная сборка main
 
-[Extension / Verify](https://github.com/djakuzi/autoChatGpt/actions/workflows/verify.yml) сохраняет установочный архив для успешных проверок main. Откройте нужный успешный запуск, скачайте артефакт auto-continue-dev с SHA в имени (может потребоваться вход в GitHub), распакуйте ZIP один раз и в Chrome загрузите папку с manifest.json. Рекомендуется отдельный тестовый профиль Chrome, чтобы не смешивать данные и установки со стабильной версией. Архив содержит только содержимое проверенного dist, без вложенных архивов и служебных файлов. SHA коммита указан в имени артефакта. Артефакты хранятся 14 дней; для истёкшего артефакта можно собрать исходники или повторно запустить проверку main.
+[Extension / Verify](https://github.com/djakuzi/ChatForgeAI/actions/workflows/verify.yml) сохраняет установочный архив для успешных проверок main. Откройте нужный успешный запуск, скачайте артефакт auto-continue-dev с SHA в имени (может потребоваться вход в GitHub), распакуйте ZIP один раз и в Chrome загрузите папку с manifest.json. Рекомендуется отдельный тестовый профиль Chrome, чтобы не смешивать данные и установки со стабильной версией. Архив содержит только содержимое проверенного dist, без вложенных архивов и служебных файлов. SHA коммита указан в имени артефакта. Артефакты хранятся 14 дней; для истёкшего артефакта можно собрать исходники или повторно запустить проверку main.
 
 Это не GitHub Release: версия manifest.json остаётся текущей, браузерный CI проверяется отдельно. AI Orchestrator (Beta) поддерживает ручную передачу и экспериментальный автоматический запуск; [границы реализации](./docs/apps/extension/orchestrator/index.md).
 
@@ -44,8 +44,8 @@ Multi-Chat Manager: единый Dashboard, очередь запусков и �
 Нужны Chrome, Git и Node.js 22.13 или новее:
 
 ```bash
-git clone --branch main https://github.com/djakuzi/autoChatGpt.git
-cd autoChatGpt/apps/extension
+git clone --branch main https://github.com/djakuzi/ChatForgeAI.git
+cd ChatForgeAI/apps/extension
 npm ci
 npm run verify
 ```
@@ -65,7 +65,7 @@ npm run verify
 
 ## Документация
 
-Сайт документации собирается из этих же файлов: [стабильная версия](https://djakuzi.github.io/autoChatGpt/docs/) · [development](https://djakuzi.github.io/autoChatGpt/docs/development/). Ссылки заработают после настройки и успешной публикации GitHub Pages.
+Сайт документации собирается из этих же файлов: [стабильная версия](https://djakuzi.github.io/ChatForgeAI/docs/) · [development](https://djakuzi.github.io/ChatForgeAI/docs/development/). Ссылки заработают после настройки и успешной публикации GitHub Pages.
 
 - [Архитектура и потоки](./docs/apps/extension/architecture/index.md)
 - [Установка и обновление](./docs/apps/extension/projectSetup/index.md)
