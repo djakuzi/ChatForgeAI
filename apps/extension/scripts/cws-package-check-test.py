@@ -1,11 +1,15 @@
 """Negative archive tests use synthetic files only."""
 import importlib.util
 import json
+import sys
 import tempfile
 import unittest
 import warnings
 import zipfile
 from pathlib import Path
+from unittest.mock import patch
+
+sys.dont_write_bytecode = True
 
 SPEC = importlib.util.spec_from_file_location("cws", Path(__file__).with_name("cws-package-check.py"))
 CWS = importlib.util.module_from_spec(SPEC)
@@ -71,6 +75,51 @@ class PackageAuditTests(unittest.TestCase):
         (self.dist / "background.js").write_text('importScripts("https://example.invalid/code.js");')
         self.write_zip()
         self.assertIn({"path": "background.js", "rule": "remote_import"}, self.audit()["static_findings"])
+
+
+    def test_revision_mismatch_rejected(self):
+        with patch.object(CWS.subprocess, "check_output", return_value="b" * 40):
+            with self.assertRaisesRegex(ValueError, "Revision differs"):
+                CWS.check_revision("a" * 40)
+
+    def test_create_verifies_before_packaging(self):
+        report = self.root / "audit.json"
+        with patch.object(CWS, "check_revision"), patch.object(
+            CWS.subprocess, "run", side_effect=CWS.subprocess.CalledProcessError(1, "npm")
+        ) as run:
+            with self.assertRaises(CWS.subprocess.CalledProcessError):
+                CWS.create_package(self.archive, report, "a" * 40)
+        self.assertEqual(run.call_args.args[0], ["npm", "run", "verify"])
+        self.assertFalse(self.archive.exists())
+        self.assertFalse(report.exists())
+
+    def test_report_failure_cannot_publish_archive(self):
+        candidate = self.root / "candidate.zip"
+        candidate.write_bytes(b"fixture")
+        report = self.root / "audit.json"
+        report.write_text("existing")
+        with self.assertRaises(FileExistsError):
+            CWS.publish_package(candidate, self.archive, report, {})
+        self.assertEqual(report.read_text(), "existing")
+        self.assertFalse(self.archive.exists())
+
+    def test_archive_collision_preserves_existing_output(self):
+        candidate = self.root / "candidate.zip"
+        candidate.write_bytes(b"fixture")
+        self.archive.write_bytes(b"existing")
+        report = self.root / "audit.json"
+        with self.assertRaises(FileExistsError):
+            CWS.publish_package(candidate, self.archive, report, {})
+        self.assertEqual(self.archive.read_bytes(), b"existing")
+        self.assertFalse(report.exists())
+
+    def test_publish_with_report(self):
+        candidate = self.root / "candidate.zip"
+        candidate.write_bytes(b"fixture")
+        report = self.root / "audit.json"
+        CWS.publish_package(candidate, self.archive, report, {"submission_approved": False})
+        self.assertEqual(self.archive.read_bytes(), b"fixture")
+        self.assertFalse(json.loads(report.read_text())["submission_approved"])
 
 
 if __name__ == "__main__":

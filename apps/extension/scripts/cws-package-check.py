@@ -2,6 +2,7 @@
 import argparse
 import hashlib
 import json
+import os
 import re
 import stat
 import subprocess
@@ -91,10 +92,36 @@ def audit(archive, folder, revision):
     }
 
 
+def check_revision(revision, clean=False):
+    actual = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+    require(actual == revision, "Revision differs from HEAD")
+    if clean:
+        require(not subprocess.check_output(["git", "status", "--porcelain"], cwd=ROOT, text=True).strip(), "Release package requires clean working tree")
+
+
+def publish_package(candidate, destination, report, result):
+    # Publish the report before the ZIP. Never overwrite existing outputs.
+    report.parent.mkdir(parents=True, exist_ok=True)
+    created = False
+    try:
+        with report.open("x", encoding="utf-8") as output:
+            created = True
+            output.write(json.dumps(result, indent=2) + "\n")
+        os.link(candidate, destination)
+    except BaseException:
+        if created:
+            report.unlink()
+        raise
+
+
 def create_package(destination, report, revision):
-    # This route must never package a draft for store submission.
-    subprocess.run(["node", str(ROOT / "scripts/release-privacy-check.cjs")], check=True)
-    subprocess.run(["node", str(ROOT / "scripts/size-budget.cjs")], check=True)
+    # Rebuild from source; an ignored dist may be stale.
+    require(not destination.exists() and not report.exists(), "Refusing to overwrite an existing package or report")
+    check_revision(revision, clean=True)
+    subprocess.run(["npm", "run", "verify"], cwd=ROOT, check=True, shell=(os.name == "nt"))
+    check_revision(revision, clean=True)
+    subprocess.run(["node", str(ROOT / "scripts/release-privacy-check.cjs")], cwd=ROOT, check=True)
+    subprocess.run(["node", str(ROOT / "scripts/size-budget.cjs")], cwd=ROOT, check=True)
     folder = ROOT / "dist"
     destination.parent.mkdir(parents=True, exist_ok=True)
     require(not destination.exists() and not report.exists(), "Refusing to overwrite an existing package or report")
@@ -109,9 +136,8 @@ def create_package(destination, report, revision):
                 package.writestr(info, data, compresslevel=9)
         result = audit(candidate, folder, revision)
         require(not result["static_findings"], "Static findings require review")
-        candidate.rename(destination)
-        report.parent.mkdir(parents=True, exist_ok=True)
-        report.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+        check_revision(revision, clean=True)
+        publish_package(candidate, destination, report, result)
 
 
 def main():
@@ -126,12 +152,10 @@ def main():
     require(archive != report, "Report must be separate from ZIP")
     require(not archive.is_relative_to(ROOT / "dist") and not report.is_relative_to(ROOT / "dist"), "Output must remain outside dist")
     if args.create:
-        actual = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
-        require(actual == args.revision, "Revision differs from HEAD")
-        require(not subprocess.check_output(["git", "status", "--porcelain"], cwd=ROOT, text=True).strip(), "Release package requires clean working tree")
         create_package(archive, report, args.revision)
     else:
-        subprocess.run(["node", str(ROOT / "scripts/size-budget.cjs"), str(archive)], check=True)
+        check_revision(args.revision)
+        subprocess.run(["node", str(ROOT / "scripts/size-budget.cjs"), str(archive)], cwd=ROOT, check=True)
         result = audit(archive, ROOT / "dist", args.revision)
         report.parent.mkdir(parents=True, exist_ok=True)
         report.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
