@@ -124,8 +124,8 @@ P0 — приоритетные вопросы до отправки; P1 — п�
 | CWS-008 | Проверка динамических отправок Smart Task и Orchestrator | P1 | Открыто |
 | CWS-009 | Независимый брендинг | P1 | Открыто |
 | CWS-010 | Актуализация manifest и описания | P1 | Открыто |
-| CWS-011 | Обоснование Single Purpose | P1 | Открыто |
-| CWS-012 | Обоснование разрешений | P1 | Открыто |
+| CWS-011 | Обоснование Single Purpose | P1 | Черновик подготовлен; финальная сверка открыта |
+| CWS-012 | Обоснование разрешений | P1 | Черновики и статическая сверка подготовлены; финальный ZIP и проверки открыты |
 | CWS-013 | Проверка удалённой логики Orchestrator | P1 | Открыто |
 | CWS-014 | Проверка удаления пользовательских данных | P1 | Стендовые проверки завершены; финальная проверка в CWS-016 |
 | CWS-015 | Проверка финального production ZIP | P1 | Открыто |
@@ -138,6 +138,41 @@ P0 — приоритетные вопросы до отправки; P1 — п�
 ## Подтверждённое состояние CWS-005
 
 На ревизии [8e7cd2a](https://github.com/djakuzi/autoChatGpt/commit/8e7cd2a13f85e61ab8b4064ef80a77516f4500b2) все три CI прошли: [Verify — 288/288](https://github.com/djakuzi/autoChatGpt/actions/runs/48605627872), [Visual](https://github.com/djakuzi/autoChatGpt/actions/runs/48605627773), [Docs](https://github.com/djakuzi/autoChatGpt/actions/runs/48605627763). ZIP 127 028 / 368 640 байт. Защищённые глобальные настройки, постоянные коллекции менеджера, журнал Smart Task и Orchestrator подключены к worker-only Vault при положительной ревизии. Браузерные фикстуры подтвердили миграцию, восстановление, отзыв согласия и READY gate. Ограничения: физическое исчерпание диска не тестировалось, лимит шифрований общий, автоматическая ротация ключей не реализована, strict production policy пока выключена. Детали — [архитектура платформы](../../apps/extension/architecture/sections/platform.md). Последующие сообщения о ресурсных ошибках требуют отдельного зелёного CI. CWS-014 также проверен на ревизии [cb40ec8](https://github.com/djakuzi/autoChatGpt/commit/cb40ec88bb1fb8ed34f765458ad28b0e24f4eaef): [Visual](https://github.com/djakuzi/autoChatGpt/actions/runs/48618908552) подтвердил удаление задачи и проекта, сохранение стороннего проекта, штатную деинсталляцию и повторную установку с тем же ID без прежних local keys и трёх IndexedDB, согласие required/revision 0. Verify 290/290 и Docs прошли. Это логическое удаление в тестовой сборке, не физическое стирание диска. Следующая задача — утверждение юридических документов и публичного контакта, затем их публикация и strict cutover.
+
+## CWS-011/012 — Single Purpose и Permissions Justification
+
+Дата: 2026-12-11. Проверяемая ревизия: [a782d25](https://github.com/djakuzi/autoChatGpt/commit/a782d251f646e313b3d4ae265099f29482f686ab). Все три workflow (Extension / Verify, Extension / Visual, Documentation / Verify) завершились success на этой ревизии. Это статическая сверка исходного manifest и отдельных путей реализации, не проверка итогового ZIP и не сертификация.
+
+### Single Purpose — черновик поля Dashboard (EN)
+
+Manage ChatGPT conversation workflows through configurable conversation continuation, task tracking, multi-chat session management, and coordination of related tasks across selected chats.
+
+Auto Continue, Smart Task, Multi-Chat Manager и AI Orchestrator Beta служат управлению задачами в диалогах ChatGPT. GitHub verification является вспомогательной проверкой публичных метаданных репозитория, CI и релиза для связанной задачи; не позиционировать как отдельный универсальный менеджер GitHub. Бета-статус не исключает функциональность из проверки или раскрытия. В подробном описании отдельно раскрыть автоматические отправки и передачу контекста между назначенными чатами, чтение DOM и запросы GitHub API. Окончательная оценка единства назначения зависит от фактического публичного набора функций. CWS-007/008/013 не закрываются этим обоснованием.
+
+### Permissions justification — черновики полей Dashboard (EN)
+
+Исходник: `apps/extension/manifest.json`, MV3, четыре обязательных разрешения и одно опциональное разрешение хоста.
+
+| Поле | Текст для Dashboard | Основание в коде |
+| --- | --- | --- |
+| activeTab | Provides temporary access to the active tab when the user opens the extension, allowing it to identify a supported ChatGPT conversation and connect its bundled scripts without requiring persistent site access for single-chat mode. | `src/app/popup/popup.js` 356–375: active tab query, проверка chatgpt.com, определение маршрута, executeScript. Само разрешение не ограничено доменом; ограничение реализовано приложением. |
+| alarms | Schedules queued multi-chat session operations when the Manifest V3 service worker may be suspended. A one-shot alarm provides a fallback for in-memory scheduling and is cleared when no eligible queued operation remains. | `src/platform/chrome/sessions.js` 153–177, 595: arm, chrome.alarms.clear/create/onAlarm; обычный таймер не переживает приостановку worker. |
+| scripting | Injects bundled settings and content scripts into supported ChatGPT tabs to read conversation state, connect controls, and perform configured conversation actions, including message preparation and sending. | `src/app/popup/popup.js` 367–370; `src/platform/chrome/sessions.js` 60–65: executeScript с локальными settings.js и content.js. |
+| storage | Stores local extension settings, profiles, consent records and operational state, including session locks and multi-chat queue state, using Chrome Storage so they can be shared across extension contexts. | `src/platform/chrome/background.js` 12, 61–76, 292, 336; `src/platform/chrome/sessions.js` 18–29; `src/app/popup/popup.js` 346–352. IndexedDB/Vault — отдельный механизм хранения, не причина для разрешения storage. |
+| Host permission: https://chatgpt.com/* (optional) | Requested when the user enables multi-chat access, allowing the extension to identify and connect to supported ChatGPT conversations across tabs, including inactive tabs, and manage selected workflows without opening the popup on each tab. | `src/app/dashboard/dashboard.js` 361, 552; `src/platform/chrome/sessions.js` 43–65, 198, 230, 368, 577–578: query, injection, grant checks and revocation listener. |
+
+activeTab и опциональный хост не следует автоматически считать дубликатами: первый обеспечивает временный доступ к текущей вкладке по действию пользователя, второй — доступ к нескольким вкладкам после отдельного запроса. При финальной проверке подтвердить, что single-chat работает без выдачи optional host, а multi-chat не запускается без соответствующего grant. Не добавлять постоянный доступ ко всем сайтам, разрешения tabs, cookies, history, webRequest или clipboardRead для будущих возможностей.
+
+В manifest нет отдельного разрешения api.github.com. `src/integrations/github/release.js` выполняет GET с credentials omit и redirect error; не добавлять host permission только ради описания этой функции. Проверить реальные разрешённые публичные запросы и поведение CORS на финальном пакете. Отсутствие host permission не означает отсутствия сетевого трафика. См. [Privacy practices](chrome-web-store-privacy-practices.md).
+
+### Проверки перед закрытием CWS-011/012
+
+- Сопоставить итоговый manifest в ZIP с каждым полем Dashboard и фактическим кодом; убрать разрешения, если их необходимость не подтверждается.
+- На безопасной фикстуре подтвердить single-chat без optional host, отсутствие подключения к постороннему домену, отказ в выдаче и отзыв optional host, остановку очереди после отзыва, корректную работу alarms при приостановке worker и отсутствие неожиданных отправок.
+- Проверить полноту карточки, инструкций модератору и privacy disclosures, включая Orchestrator Beta и GitHub verification; проверить разрешённость публичных сценариев независимо от CWS.
+- Уточнить реальные поля Dashboard перед отправкой. Текущие формулировки подготовлены, но не отправлены. CWS-011/012 остаются открыты до финальной сверки и функциональной проверки.
+
+Источники: [Privacy fields](https://developer.chrome.com/docs/webstore/cws-dashboard-privacy), [Program Policies](https://developer.chrome.com/docs/webstore/program-policies/policies), [Troubleshooting violations](https://developer.chrome.com/docs/webstore/troubleshooting), [Declare permissions](https://developer.chrome.com/docs/extensions/develop/concepts/declare-permissions), [Scripting](https://developer.chrome.com/docs/extensions/reference/api/scripting).
 
 ## Команды проверки
 
