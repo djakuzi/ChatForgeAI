@@ -18,8 +18,8 @@
 
 ## Сообщить о технической проблеме
 
-[Создать пользовательскую проблему](https://github.com/djakuzi/ChatForgeAI/issues/new?template=user-problem.md&title=%5B%D0%9F%D0%BE%D0%BB%D1%8C%D0%B7%D0%BE%D0%B2%D0%B0%D1%82%D0%B5%D0%BB%D1%8C%D1%81%D0%BA%D0%B0%D1%8F%20%D0%BF%D1%80%D0%BE%D0%B1%D0%BB%D0%B5%D0%BC%D0%B0%5D%20) — отдельный шаблон GitHub Issues с префиксом «Пользовательская проблема» и метками `bug` и `user-report`. В нём можно указать версии, область расширения, шаги воспроизведения, фактическое и ожидаемое поведение. Для создания обращения нужен аккаунт GitHub. Шаблон доступен после попадания в основную ветку репозитория.
+[Создать пользовательскую проблему](https://github.com/djakuzi/ChatForgeAI/issues/new?template=user-problem.md&title=%5B%D0%9F%D0%BE%D0%BB%D1%8C%D0%B7%D0%BE%D0%B2%D0%B0%D1%82%D0%B5%D0%BB%D1%8C%D1%81%D0%BA%D0%B0%D1%8F%20%D0%BF%D1%80%D0%BE%D0%B1%D0%BB%D0%B5%D0%BC%D0%B0%5D%20) — отдельный шаблон GitHub Issues с префиксом «Пользовательская проблема» и метками `bug` и `user-report`. В нём можно указать версии, область расширения, шаги воспроизведения, фактическое и ожидаемое поведение. Для создания обращения нужен аккаунт GitHub.
 
-[Список открытых обращений](https://github.com/djakuzi/ChatForgeAI/issues). GitHub Issues — публичные; не размещайте персональные данные, приватные диалоги, адреса частных чатов или секреты.
+[Пользовательские обращения](https://github.com/djakuzi/ChatForgeAI/issues?q=is%3Aissue+label%3Auser-report) · [Все открытые обращения](https://github.com/djakuzi/ChatForgeAI/issues). GitHub Issues — публичные; не размещайте персональные данные, приватные диалоги, адреса частных чатов или секреты.
 
 [Политика конфиденциальности](../project/legal/privacy-policy.md).
