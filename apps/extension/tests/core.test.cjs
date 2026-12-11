@@ -59,7 +59,8 @@ function fixture(fakeClock = false) {
     retryChangesState = true,
     retryClicks = 0,
     noticeText = '',
-    noticeUrgent = true;
+    noticeUrgent = true,
+    challengePresent = false;
   const sel = { removeAllRanges() {}, addRange() {} };
   const base = { isConnected: true, getClientRects: () => [1], closest: () => null };
   const editor = {
@@ -172,7 +173,9 @@ function fixture(fakeClock = false) {
           ? [thread]
           : s.includes('[role="alert"]') && noticeText
             ? [notice]
-            : [];
+            : s.includes('iframe[title*=') && challengePresent
+              ? [base]
+              : [];
     },
     createRange: () => ({ selectNodeContents() {}, collapse() {} }),
     execCommand(cmd, _b, txt) {
@@ -323,6 +326,9 @@ function fixture(fakeClock = false) {
     setNotice(v, urgent = true) {
       noticeText = v;
       noticeUrgent = urgent;
+    },
+    setChallenge(v) {
+      challengePresent = v;
     },
     get retryClicks() {
       return retryClicks;
@@ -1116,6 +1122,44 @@ test('Classic stops on unknown urgent notices but not unrelated status text', as
   assert.equal((await g.message('STATUS')).mode, 'running');
   assert.equal(g.clicks, 0);
   await g.message('STOP');
+});
+
+test('visible challenge or sign-in control blocks a new run', async () => {
+  const f = fixture(true);
+  f.setChallenge(true);
+  const status = await f.message('START', { delay: 0 });
+  assert.equal(status.mode, 'stopped');
+  assert.equal(f.clicks, 0);
+});
+
+test('visible challenge cancels Classic without sending', async () => {
+  const f = fixture(true);
+  await f.message('START', { delay: 0 });
+  f.setChallenge(true);
+  f.tick();
+  assert.equal((await f.message('STATUS')).mode, 'stopped');
+  f.setChallenge(false);
+  f.advanceTime(60000);
+  assert.equal(f.clicks, 0);
+});
+
+test('challenge appearing during Retry delay prevents the scheduled retry', async () => {
+  const f = fixture(true);
+  await f.message('START', { automationMode: 'smart', delay: 0 });
+  await settleSmart(f);
+  f.setBody('');
+  f.setRetryPresent(true);
+  f.setNotice('Network error.');
+  f.setState('error');
+  f.tick();
+  await settleSmart(f);
+  assert.equal((await f.message('STATUS')).technicalRecovery.reason, 'Ошибка генерации');
+  f.setChallenge(true);
+  f.tick();
+  f.advanceTime(60000);
+  assert.equal((await f.message('STATUS')).mode, 'stopped');
+  assert.equal(f.retryClicks, 0);
+  assert.equal(f.clicks, 1);
 });
 
 test('Smart Task recovery has a fixed budget and respects explicit stop', async () => {

@@ -13,6 +13,8 @@ function createChatGptAdapter({ localThreads, getCreation }) {
     modal:
       '[aria-modal="true"], [role="alertdialog"], dialog[open], [role="dialog"][data-state="open"]:not([aria-modal="false"])',
     notice: '[role="alert"], [role="status"], [aria-live="assertive"]',
+    challenge:
+      'iframe[title*="captcha" i], iframe[aria-label*="captcha" i], iframe[title*="human verification" i], iframe[title*="security challenge" i], input[type="password"]',
   };
   const interrupted = new Set([
     'cancelled',
@@ -153,7 +155,13 @@ function createChatGptAdapter({ localThreads, getCreation }) {
       editor?.querySelector('[contenteditable="false"], img, video, audio, [data-type="mention"]'),
     );
   }
+  // Do not inspect challenge frames or interact with sign-in fields. Stop on visible signals.
+  function challengeVisible() {
+    return all(document, S.challenge).length > 0;
+  }
   function blocked(ctx) {
+    if (challengeVisible())
+      return 'Обнаружена проверка безопасности или форма входа. Проверьте чат вручную.';
     if (all(document, S.modal).length)
       return 'Открыто окно, требующее внимания. Закройте его и запустите снова.';
     if (
@@ -183,6 +191,7 @@ function createChatGptAdapter({ localThreads, getCreation }) {
       ctx.busy ||
       !['error', 'failed'].includes(ctx.state) ||
       readFinalResponse(ctx.turn) ||
+      challengeVisible() ||
       all(document, S.modal).length
     )
       return null;

@@ -44,6 +44,14 @@ Google требует возможность подтвердить содерж
 
 Дополнительные источники: [Spam and Abuse](https://developer.chrome.com/docs/webstore/program-policies/spam-and-abuse), [Additional Requirements for Manifest V3](https://developer.chrome.com/docs/webstore/program-policies/mv3-requirements), [Troubleshooting violations](https://developer.chrome.com/docs/webstore/troubleshooting).
 
+## Дополнительный контроль видимых challenge-элементов
+
+На [de6d489](https://github.com/djakuzi/ChatForgeAI/commit/de6d489b967436d0e4e7e79ac84e4befa207f7e4) все три CI success, [отчёт ZIP](https://github.com/djakuzi/ChatForgeAI/actions/runs/48781781620/artifacts/16520612252) сформирован. Это не финальная production-сборка.
+
+Обнаруженный ранее пробел частично закрыт: адаптер останавливается на видимом iframe с явным заголовком/ARIA-меткой CAPTCHA, human verification или security challenge, а также на видимом password input. Это консервативные DOM-признаки, не утверждение о конкретной текущей разметке ChatGPT. Содержимое iframe и поля пароля не читается; взаимодействия с проверкой безопасности или входом нет. Retry использует тот же запрет, даже если ранее распознано сетевое уведомление. Observer учитывает изменение title. Три регрессионных сценария проверяют блокировку старта, остановку Classic и запрет отложенного Retry. Новый CI ещё не подтверждён.
+
+Остаток CWS-006: реальные варианты интерфейса, неизвестные формы ограничений, iframe без доступной метки, изменения видимости через CSS и проверка итоговой сборки. После исчезновения барьера автоматического возобновления не предусматривается. CWS-007/008/013 не закрываются этим исправлением; допустимость извлечения Output и подтверждение динамического содержимого/получателя остаются отдельными блокерами. Не запускать реальную автоматизацию без разрешения сервиса.
+
 ## Следующие действия
 
 1. Закрыть пробелы fail-closed в CWS-006 и проверить CI.

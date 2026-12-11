@@ -90,6 +90,7 @@ function observeChatGptPage({
       'aria-disabled',
       'aria-hidden',
       'aria-label',
+      'title',
       'role',
       'disabled',
       'type',
