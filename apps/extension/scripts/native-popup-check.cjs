@@ -6,6 +6,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const puppeteer = require('puppeteer');
+const { prepareDraftRegression } = require('./privacy-regression-fixture.cjs');
 const checkOrchestrator = require('./orchestrator-check.cjs');
 const checkDraft = require('./orchestrator-draft-check.cjs');
 const checkDraftTransport = require('./orchestrator-transport-check.cjs');
@@ -13,20 +14,22 @@ const checkSmartTask = require('./smart-task-browser-check.cjs');
 const checkProtectedOrchestrator = require('./orchestrator-protected-check.cjs');
 
 async function main() {
-  const dist = path.resolve(__dirname, '../dist');
-  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'auto-continue-native-'));
+  const source = path.resolve(__dirname, '../dist');
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'auto-continue-native-'));
+  const profile = path.join(temp, 'profile');
   const output = path.resolve(__dirname, '../artifacts/visual');
   fs.mkdirSync(output, { recursive: true });
-  const options = {
-    headless: false,
-    userDataDir: profile,
-    defaultViewport: null,
-    pipe: true,
-    enableExtensions: [dist],
-    args: ['--no-sandbox', '--window-size=1280,900'],
-  };
   let browser;
   try {
+    const dist = prepareDraftRegression(source, temp);
+    const options = {
+      headless: false,
+      userDataDir: profile,
+      defaultViewport: null,
+      pipe: true,
+      enableExtensions: [dist],
+      args: ['--no-sandbox', '--window-size=1280,900'],
+    };
     browser = await puppeteer.launch(options);
     const workerTarget = await browser.waitForTarget(
       (target) => target.type() === 'service_worker' && target.url().endsWith('/background.js'),
@@ -62,9 +65,9 @@ async function main() {
       ),
       undefined,
     );
-    await privacy.screenshot({ path: path.join(output, 'privacy-production-inactive.png') });
+    await privacy.screenshot({ path: path.join(output, 'privacy-draft-fixture.png') });
     await privacy.close();
-    console.log('PRIVACY_PRODUCTION draft=blocked storedConsent=false');
+    console.log('PRIVACY_DRAFT_FIXTURE draft=blocked storedConsent=false');
     const [tab] = await browser.pages();
     await tab.goto('about:blank');
     for (const theme of ['light', 'dark']) {
@@ -188,7 +191,7 @@ async function main() {
     await checkProtectedOrchestrator(dist);
   } finally {
     if (browser) await browser.close();
-    fs.rmSync(profile, { recursive: true, force: true });
+    fs.rmSync(temp, { recursive: true, force: true });
   }
 }
 main().catch((error) => {

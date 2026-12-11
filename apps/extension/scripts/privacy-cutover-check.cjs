@@ -7,7 +7,8 @@ const os = require('node:os');
 const path = require('node:path');
 const puppeteer = require('puppeteer');
 
-const policyUrl = 'https://privacy-fixture.invalid/policy/';
+const fixturePolicyUrl = 'https://privacy-fixture.invalid/policy/';
+const releasePolicyUrl = 'https://djakuzi.github.io/ChatForgeAI/docs/legal/privacy-policy/';
 
 function replaceUnique(source, pattern, replacement) {
   assert.equal([...source.matchAll(pattern)].length, 1, 'Cutover fixture anchor changed');
@@ -23,24 +24,34 @@ async function main() {
     fs.cpSync(dist, extension, { recursive: true });
     const background = path.join(extension, 'background.js');
     const original = fs.readFileSync(background, 'utf8');
-    // Only the disposable browser fixture receives an active policy and a non-public test URL.
-    let strict = replaceUnique(
-      original,
-      /version:["']0\.1["'],active:(?:!1|false)/g,
-      'version:"fixture-cutover-1",active:!0',
-    );
-    strict = replaceUnique(strict, /draftPreview:(?:!0|true)/g, 'draftPreview:!1');
-    strict = replaceUnique(
-      strict,
-      /registerPrivacyConsentMessages\(chrome\.runtime,([$\w]+),null\)/g,
-      (_, lifecycle) =>
-        'registerPrivacyConsentMessages(chrome.runtime,' +
-        lifecycle +
-        ',' +
-        JSON.stringify(policyUrl) +
-        ')',
-    );
-    fs.writeFileSync(background, strict);
+    const draft = /version:["']0\.1["'],active:(?:!1|false)/.test(original);
+    const policyUrl = draft ? fixturePolicyUrl : releasePolicyUrl;
+    const expectedVersion = draft ? 'fixture-cutover-1' : '1.0';
+    if (draft) {
+      // Only a disposable browser fixture receives an active test policy.
+      let strict = replaceUnique(
+        original,
+        /version:["']0\.1["'],active:(?:!1|false)/g,
+        'version:"fixture-cutover-1",active:!0',
+      );
+      strict = replaceUnique(strict, /draftPreview:(?:!0|true)/g, 'draftPreview:!1');
+      strict = replaceUnique(
+        strict,
+        /registerPrivacyConsentMessages\(chrome\.runtime,([$\w]+),null\)/g,
+        (_, lifecycle) =>
+          'registerPrivacyConsentMessages(chrome.runtime,' +
+          lifecycle +
+          ',' +
+          JSON.stringify(policyUrl) +
+          ')',
+      );
+      fs.writeFileSync(background, strict);
+    } else {
+      // Once approved policy is active, test the actual bundle without a policy substitution.
+      assert.match(original, /version:["']1\.0["'],active:(?:!0|true)/);
+      assert.match(original, /draftPreview:(?:!1|false)/);
+      assert.equal(fs.readFileSync(background, 'utf8'), original);
+    }
     browser = await puppeteer.launch({
       headless: false,
       userDataDir: path.join(temp, 'profile'),
@@ -106,7 +117,7 @@ async function main() {
     await waitStatus('Согласие сохранено');
     const accepted = await localState();
     assert.equal(accepted.privacyConsent.revision, 2);
-    assert.equal(accepted.privacyConsent.policyVersion, 'fixture-cutover-1');
+    assert.equal(accepted.privacyConsent.policyVersion, expectedVersion);
     assert.equal(accepted.privacyConsent.decision, 'accepted');
     await waitBlocked();
     await options.bringToFront();
@@ -148,6 +159,7 @@ async function main() {
     assert.equal((await getSettings(4)).ok, false);
     assert.equal((await getSettings(0)).ok, false);
     assert.equal(fs.readFileSync(path.join(dist, 'background.js'), 'utf8'), original);
+    console.log('PRIVACY_CUTOVER_SOURCE ' + (draft ? 'isolated-fixture' : 'unmodified-build'));
     console.log(
       'PRIVACY_CUTOVER_UI decline=true accept=true migrated=true revoke=true reaccept=true fallback=blocked',
     );

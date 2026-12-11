@@ -41,7 +41,7 @@ jobs:
           BASELINE_DIST: ${{ runner.temp }}/before/apps/extension/dist
           CHROME_BIN: google-chrome
         run: npm run visual:check
-      - name: Test installed native popup
+      - name: Test native popup and legacy regressions in disposable fixture
         working-directory: apps/extension
         run: |
           npm install --prefix "$RUNNER_TEMP/popup-smoke" --no-save puppeteer@24.31.0
@@ -54,7 +54,7 @@ jobs:
         working-directory: apps/extension
         run: |
           NODE_PATH="$RUNNER_TEMP/popup-smoke/node_modules" xvfb-run -a node scripts/vault-browser-check.cjs
-      - name: Probe public GitHub from installed extension
+      - name: Probe public GitHub in disposable legacy fixture
         working-directory: apps/extension
         continue-on-error: true
         run: |
@@ -88,7 +88,7 @@ jobs:
               ("03-dashboard.png", "after-dashboard-store-light.png", "file-based UI fixture"),
               ("04-orchestrator.png", "orchestrator-projects.png", "installed extension with synthetic project"),
               ("05-settings.png", "after-options-store-light.png", "file-based UI fixture"),
-              ("reference-privacy-draft.png", "privacy-production-inactive.png", "draft policy; never submit"),
+              ("reference-privacy-draft.png", "privacy-draft-fixture.png", "isolated legacy fixture; never submit"),
           ]
           records = []
           for name, original, provenance in candidates:
