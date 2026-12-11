@@ -65,6 +65,7 @@ jobs:
         run: |
           (cd dist && zip -9 -X -D -q -r "$RUNNER_TEMP/auto-continue.zip" .)
           node scripts/size-budget.cjs "$RUNNER_TEMP/auto-continue.zip"
+          python3 scripts/cws-package-check.py "$RUNNER_TEMP/auto-continue.zip" --revision "$(git rev-parse HEAD)" --report "$RUNNER_TEMP/cws-release-zip-audit.json"
       - name: Build comparison version
         if: needs.prepare.outputs.baseline != ''
         env:

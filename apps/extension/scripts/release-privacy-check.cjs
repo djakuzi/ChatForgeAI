@@ -9,7 +9,9 @@ const policyUrl = 'https://djakuzi.github.io/ChatForgeAI/docs/legal/privacy-poli
 function verifyReleasePrivacy(source, bundle, policy) {
   // Static guard for the current trusted bootstrap, not a substitute for browser tests.
   const sourcePolicies = [
-    ...source.matchAll(/policy:\s*\{\s*version:\s*['"]([^'"]+)['"],\s*active:\s*(true|false)\s*\}/g),
+    ...source.matchAll(
+      /policy:\s*\{\s*version:\s*['"]([^'"]+)['"],\s*active:\s*(true|false)\s*\}/g,
+    ),
   ];
   assert.equal(sourcePolicies.length, 1, 'Expected one source policy configuration');
   assert.equal(sourcePolicies[0][1], '1.0', 'Release requires approved policy 1.0');
