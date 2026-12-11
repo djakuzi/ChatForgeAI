@@ -4,8 +4,8 @@ Workflow `Documentation / Deploy` собирает доступные верси
 
 Адреса после успешной публикации:
 
-- стабильная ветка: `https://djakuzi.github.io/autoChatGpt/docs/`;
-- разработка: `https://djakuzi.github.io/autoChatGpt/docs/development/`.
+- стабильная ветка: `https://djakuzi.github.io/ChatForgeAI/docs/`;
+- разработка: `https://djakuzi.github.io/ChatForgeAI/docs/development/`.
 
 Обе ветки собираются одновременно, чтобы публикация одной версии не затирала другую. Если приложение сайта отсутствует в одной ветке, workflow собирает доступную версию. Переключаться следует только на уже опубликованную ветку.
 
