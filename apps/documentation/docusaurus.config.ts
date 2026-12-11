@@ -15,7 +15,7 @@ import { generateSidebarItems } from './src/navigation/generateSidebarItems';
 import verifyAudienceNavigation from './src/navigation/verifyAudienceNavigation';
 
 const config: Config = {
-  title: 'ChatForge AI',
+  title: 'ChatForge',
   headTags: [
     {
       tagName: 'style',
@@ -125,7 +125,7 @@ const config: Config = {
     },
     navbar: {
       logo: {
-        alt: 'ChatForge AI',
+        alt: 'ChatForge',
         src: 'img/auto-continue-light.svg',
         srcDark: 'img/auto-continue-dark.svg',
       },

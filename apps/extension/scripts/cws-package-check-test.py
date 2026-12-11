@@ -21,7 +21,7 @@ class PackageAuditTests(unittest.TestCase):
         self.dist.mkdir()
         (self.dist / "manifest.json").write_text(json.dumps({
             "manifest_version": 3,
-            "name": "ChatForge AI",
+            "name": "ChatForge",
             "version": "4.3.0",
             "permissions": ["activeTab", "alarms", "scripting", "storage"],
             "optional_host_permissions": ["https://chatgpt.com/*"],

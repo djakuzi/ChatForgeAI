@@ -1,8 +1,8 @@
-# ChatForge AI
+# ChatForge
 
 **Независимое расширение Chrome для управления рабочими процессами в ChatGPT**
 
-ChatForge AI разработан Djakuzi и не является официальным продуктом OpenAI или GitHub.
+ChatForge разработан Djakuzi и не является официальным продуктом OpenAI или GitHub.
 
 Chrome · Manifest V3 · JavaScript · Node.js
 
