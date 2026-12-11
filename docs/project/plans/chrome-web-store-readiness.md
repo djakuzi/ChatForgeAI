@@ -467,6 +467,14 @@ PR [#14](https://github.com/djakuzi/ChatForgeAI/pull/14) слит в main; со�
 
 CI [72e0d76](https://github.com/djakuzi/ChatForgeAI/commit/72e0d76efd5a664fccc318da758f6be12c55ce91): [Verify](https://github.com/djakuzi/ChatForgeAI/actions/runs/48808737299), [Visual](https://github.com/djakuzi/ChatForgeAI/actions/runs/48808737297), [Docs](https://github.com/djakuzi/ChatForgeAI/actions/runs/48808737508) success. Новая ревизия ещё не проверена.
 
+## Кандидат промоплитки и миграция Pages — 2026-12-12
+
+CI [aa0ae21](https://github.com/djakuzi/ChatForgeAI/commit/aa0ae2103ce467e83553c605674a1cff4b603edb) — [Verify](https://github.com/djakuzi/ChatForgeAI/actions/runs/48879595154), [Visual](https://github.com/djakuzi/ChatForgeAI/actions/runs/48879595337), [Docs](https://github.com/djakuzi/ChatForgeAI/actions/runs/48879595084) success. Изолированные PR [#15](https://github.com/djakuzi/ChatForgeAI/pull/15) в main и [#16](https://github.com/djakuzi/ChatForgeAI/pull/16) в development обновляют адреса Pages; на момент записи оба открыты. Не считать сайт развёрнутым, пока не проверены обе ветки и реальные HTTP-страницы. Юридическая редакция остаётся черновиком.
+
+Для малой промоплитки добавлен scripts/store-promo-check.cjs: рендер 440x280 из оригинального branding/logo-512.png без изменения логотипа, тёмный бирюзовый фон, только название ChatForge. Puppeteer уже используется visual CI; отдельная зависимость runtime не добавлена. Проверяются размер логотипа, границы контента, PNG 440x280 RGB 8-bit, SHA256 источника и результата. Отдельный CI-артефакт cws-promo-candidate-NOT-FOR-SUBMISSION содержит PNG и manifest с submissionReady:false. Рендер не запускает ChatGPT и не изображает вымышленные функции или отзывы. Скрипт и дизайн требуют проверки нового CI и визуальной приёмки; локально исходный PNG из GitHub не загрузился, итоговый рендер не просмотрен.
+
+[Требования к изображениям](https://developer.chrome.com/docs/webstore/images) и [рекомендации по карточке](https://developer.chrome.com/docs/webstore/best-listing): 440x280, минимальный текст, единый бренд. Разные официальные страницы расходятся в обязательности плитки; готовим её независимо от этого. Marquee 1400x560 не входит в обязательный объём. Сохранять материалы магазина отдельно от dist. Политика, функциональность, версия и разрешения не меняются.
+
 ## Команды проверки
 
 Из чистого checkout проверяемой ревизии:
