@@ -40,10 +40,7 @@ function createSessionService({
   async function report(message, sender) {
     if (isStopping()) return;
     const revision = await admission.capture();
-    if (
-      revision === null ||
-      (message.privacyRevision ?? (revision === 0 ? 0 : null)) !== revision
-    )
+    if (revision === null || (message.privacyRevision ?? (revision === 0 ? 0 : null)) !== revision)
       throw Error('Обработка данных остановлена.');
     const state = await repository.load();
     const snapshot = summarizeManagerSession(message.snapshot || {});
