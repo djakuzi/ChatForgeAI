@@ -6,6 +6,8 @@
 
 ### Изменено
 
+- Архитектура: Secure Storage включён в строгую проверку TypeScript; типизированы транзакции IndexedDB, метаданные Vault и batch CAS.
+
 - Архитектура: Vault Crypto и Vault Key Repository включены в строгую проверку TypeScript; шифротекст, ключи и результаты расшифровки имеют отдельные контракты.
 
 - Архитектура: Settings Access и Settings Migration включены в строгую проверку TypeScript; входящие поля RPC и защищённые записи имеют отдельные контракты.

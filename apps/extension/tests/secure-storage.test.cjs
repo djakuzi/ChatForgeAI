@@ -361,3 +361,17 @@ test('quota failure after source hook preserves all previous Vault records and r
   assert.equal(await storage.get('migration', 'checkpoint'), 2);
   assert.equal(model.data().get('meta').writes, 4);
 });
+
+test('invalid vault write counter blocks reads and writes without replacing metadata', async () => {
+  const model = fixture();
+  const storage = model.storage();
+  await storage.initialize({ allowCreate: true });
+  await storage.set('tasks', 'one', 'value');
+  const header = model.data().get('meta');
+  header.writes = '1';
+  await assert.rejects(storage.get('tasks', 'one'), /Invalid vault metadata/);
+  await assert.rejects(storage.set('tasks', 'one', 'new'), /Invalid vault metadata/);
+  assert.equal(model.data().get('meta').writes, '1');
+  header.writes = 1;
+  assert.equal(await storage.get('tasks', 'one'), 'value');
+});

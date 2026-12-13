@@ -303,3 +303,8 @@ Vue, TypeScript, Vite и Pinia — целевые решения, а не уже
 
 - Реальные vault-crypto.js и vault-keys.js включены в strict checkJs; общие контракты VaultCiphertext, VaultKeyset, VaultSession и KeyRepository в core/platform/storage/vault/type.ts. Расшифрованные данные и IDB keyset остаются unknown до проверки. Native Web Crypto и IndexedDB используются без замены.
 - Сохранены AES-GCM, HMAC, AAD, версия 2, канонический Base64, non-extractable keys, проверка пары ключей и транзакция identity/active. Отсутствие или повреждение ключей не разрешает их автоматическую замену. Пять отрицательных compile-only проверок, тест malformed envelopes. Исправлены три hunks Prettier Settings из CI 7f9bd3d, где typecheck прошёл. Локальные проверки не проводились; требуется CI. Далее Secure Storage.
+
+### Этап 3.60c — Secure Storage
+
+- Реальный secure-storage.js включён в strict checkJs; типизированы VaultMetadata, batch change/options, lock и storage ports, IDB transaction result. Записи из IDB и расшифрованные данные остаются unknown до проверки. Результат транзакции возвращается после oncomplete.
+- Сохранены версия хранилища, проверка fingerprint, порядок consent/lock, атомарный batch CAS, reservation до шифрования, write budget и отсутствие автоматической замены ключей. Пять отрицательных compile-only проверок, тест malformed write counter. Исправлены два замечания Prettier Vault Crypto/Keys из CI 7b52bdd, где typecheck прошёл. Локальные проверки не проводились; требуется итоговый CI Vault. Далее Worker Bootstrap.

@@ -54,10 +54,13 @@ function createVaultKeyRepository(vaultCrypto, databaseApi = indexedDB) {
         keyRequest.onsuccess = () => {
           try {
             // IDB results are untrusted; restore validates the full keyset.
-            const marker = /** @type {{version?: unknown, vaultId?: unknown} | null | undefined} */ (
-              markerRequest.result
+            const marker =
+              /** @type {{version?: unknown, vaultId?: unknown} | null | undefined} */ (
+                markerRequest.result
+              );
+            const keyset = /** @type {{vaultId?: unknown} | null | undefined} */ (
+              keyRequest.result
             );
-            const keyset = /** @type {{vaultId?: unknown} | null | undefined} */ (keyRequest.result);
             if (marker === undefined && keyset === undefined) {
               if (candidate) {
                 store.add({ version, vaultId: candidate.vaultId }, 'identity');

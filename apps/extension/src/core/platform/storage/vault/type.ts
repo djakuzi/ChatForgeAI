@@ -31,3 +31,37 @@ export type VaultKeyRepository = Readonly<{
   status: () => Promise<'empty' | 'present'>;
   load: (options?: VaultInitialization) => Promise<VaultSession>;
 }>;
+
+export type VaultInitializingMetadata = { version: 1; state: 'initializing' };
+
+export type VaultReadyMetadata = {
+  version: 1;
+  state: 'ready';
+  fingerprint: string;
+  writes: number;
+};
+
+export type VaultMetadata = VaultInitializingMetadata | VaultReadyMetadata;
+
+export type VaultBatchChange = {
+  namespace: string;
+  id: string;
+  expected: unknown;
+} & ({ remove: true; value?: never } | { remove?: never; value: unknown });
+
+export type VaultBatchOptions = {
+  beforeCommit?: () => unknown;
+  minimumWrites?: number;
+};
+
+export type VaultLockApi = {
+  request: <T>(name: string, action: () => Promise<T>) => Promise<T>;
+};
+
+export type SecureStorage = Readonly<{
+  initialize: (options?: VaultInitialization) => Promise<void>;
+  get: (namespace: string, id: string) => Promise<unknown>;
+  set: (namespace: string, id: string, value: unknown) => Promise<void>;
+  batch: (changes: VaultBatchChange[], options?: VaultBatchOptions) => Promise<void>;
+  remove: (namespace: string, id: string) => Promise<void>;
+}>;

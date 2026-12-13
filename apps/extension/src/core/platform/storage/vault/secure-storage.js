@@ -1,6 +1,13 @@
 'use strict';
 
 // Trusted-context API only. Consent changes and future migrations must use the same lock.
+/**
+ * @param {import('./type').VaultKeyRepository} keyRepository
+ * @param {() => boolean | Promise<boolean>} authorize
+ * @param {IDBFactory} [databaseApi]
+ * @param {import('./type').VaultLockApi} [lockApi]
+ * @returns {import('./type').SecureStorage}
+ */
 function createSecureStorage(
   keyRepository,
   authorize,
@@ -12,6 +19,7 @@ function createSecureStorage(
   const version = 1;
   const writeLimit = 1000000;
 
+  /** @returns {Promise<IDBDatabase>} */
   function openDatabase() {
     return new Promise((resolve, reject) => {
       const request = databaseApi.open(database, version);
@@ -31,12 +39,24 @@ function createSecureStorage(
     });
   }
 
+  /**
+   * @template T
+   * @param {IDBDatabase} db
+   * @param {IDBTransactionMode} mode
+   * @param {(store: IDBObjectStore) => () => T} action
+   * @returns {Promise<T>}
+   */
   function transaction(db, mode, action) {
     return new Promise((resolve, reject) => {
       const tx = db.transaction(storeName, mode, { durability: 'strict' });
+      /** @type {(() => T) | undefined} */
       let result;
+      /** @type {unknown} */
       let failure;
-      tx.oncomplete = () => resolve(result?.());
+      tx.oncomplete = () => {
+        if (!result) reject(Error('Vault transaction result missing'));
+        else resolve(result());
+      };
       tx.onabort = () => reject(failure || tx.error || Error('Vault data transaction aborted'));
       try {
         result = action(tx.objectStore(storeName));
@@ -47,20 +67,36 @@ function createSecureStorage(
     });
   }
 
+  /**
+   * @param {IDBDatabase} db
+   * @param {string} key
+   * @returns {Promise<unknown>}
+   */
   const read = (db, key) =>
     transaction(db, 'readonly', (store) => {
       const request = store.get(key);
       return () => request.result;
     });
+  /**
+   * @param {IDBDatabase} db
+   * @param {string} key
+   * @param {unknown} value
+   */
   const put = (db, key, value) =>
     transaction(db, 'readwrite', (store) => {
       store.put(value, key);
+      return () => undefined;
     });
 
   async function checkConsent() {
     if ((await authorize()) !== true) throw Error('Vault access not authorized');
   }
 
+  /**
+   * @template T
+   * @param {(db: IDBDatabase) => Promise<T>} action
+   * @returns {Promise<T>}
+   */
   async function exclusive(action) {
     return lockApi.request('auto-continue-vault-storage', async () => {
       await checkConsent();
@@ -73,28 +109,42 @@ function createSecureStorage(
     });
   }
 
+  /**
+   * @param {IDBDatabase} db
+   * @returns {Promise<import('./type').VaultMetadata | null>}
+   */
   async function state(db) {
-    const { meta, count } = await transaction(db, 'readonly', (store) => {
+    const { meta: input, count } = await transaction(db, 'readonly', (store) => {
       const header = store.get('meta');
       const size = store.count();
-      return () => ({ meta: header.result, count: size.result });
+      return () => ({ meta: /** @type {unknown} */ (header.result), count: size.result });
     });
-    if (meta === undefined && count === 0) return null;
-    if (meta?.version !== version) throw Error('Vault metadata missing or incompatible');
-    if (meta.state === 'initializing' && count === 1) return meta;
+    if (input === undefined && count === 0) return null;
+    if (!input || typeof input !== 'object' || Array.isArray(input))
+      throw Error('Vault metadata missing or incompatible');
+    const meta = /** @type {Record<string, unknown>} */ (input);
+    if (meta.version !== version) throw Error('Vault metadata missing or incompatible');
+    if (meta.state === 'initializing' && count === 1)
+      return /** @type {import('./type').VaultInitializingMetadata} */ (meta);
     if (
       meta.state !== 'ready' ||
       typeof meta.fingerprint !== 'string' ||
+      typeof meta.writes !== 'number' ||
       !Number.isSafeInteger(meta.writes) ||
       meta.writes < 0 ||
       meta.writes < count - 1 ||
       meta.writes > writeLimit
     )
       throw Error('Invalid vault metadata');
-    return meta;
+    return /** @type {import('./type').VaultReadyMetadata} */ (meta);
   }
 
+  /** @param {import('./type').VaultSession} session */
   const fingerprint = (session) => session.index('vault-meta', 'identity');
+  /**
+   * @param {IDBDatabase} db
+   * @param {import('./type').VaultMetadata | null} [meta]
+   */
   async function ready(db, meta) {
     const header = meta || (await state(db));
     if (header?.state !== 'ready') throw Error('Vault is not initialized');
@@ -102,6 +152,11 @@ function createSecureStorage(
     if ((await fingerprint(session)) !== header.fingerprint) throw Error('Vault identity mismatch');
     return { header, session };
   }
+  /**
+   * @param {import('./type').VaultSession} session
+   * @param {string} namespace
+   * @param {string} id
+   */
   const recordKey = async (session, namespace, id) =>
     'record:' + (await session.index(namespace, id));
 
@@ -166,6 +221,7 @@ function createSecureStorage(
         if (!Array.isArray(changes) || !changes.length || changes.length > 4096)
           throw Error('Invalid vault batch size');
         const { header, session } = await ready(db);
+        /** @type {(import('./type').VaultBatchChange & {key: string})[]} */
         const entries = [];
         const seen = new Set();
         for (const change of changes) {
@@ -184,7 +240,7 @@ function createSecureStorage(
         }
         const previous = await transaction(db, 'readonly', (store) => {
           const requests = entries.map((entry) => store.get(entry.key));
-          return () => requests.map((request) => request.result);
+          return () => requests.map((request) => /** @type {unknown} */ (request.result));
         });
         for (const [index, entry] of entries.entries()) {
           const ciphertext = previous[index];
@@ -223,6 +279,7 @@ function createSecureStorage(
             if (entry.remove) store.delete(entry.key);
             else store.put(entry.record, entry.key);
           }
+          return () => undefined;
         });
         await checkConsent();
       });
@@ -234,6 +291,7 @@ function createSecureStorage(
         await checkConsent();
         await transaction(db, 'readwrite', (store) => {
           store.delete(key);
+          return () => undefined;
         });
       });
     },

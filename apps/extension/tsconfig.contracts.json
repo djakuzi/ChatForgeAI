@@ -115,6 +115,7 @@
     "src/core/platform/storage/vault/type.ts",
     "src/core/platform/storage/vault/vault-crypto.js",
     "src/core/platform/storage/vault/vault-keys.js",
+    "src/core/platform/storage/vault/secure-storage.js",
     "tests/types/*.ts"
   ]
 }

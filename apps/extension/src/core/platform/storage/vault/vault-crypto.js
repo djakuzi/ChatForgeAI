@@ -78,8 +78,7 @@ function createVaultCrypto(cryptoApi = crypto) {
       key.extractable === false &&
       algorithm?.name === name &&
       algorithm.length === 256 &&
-      (name !== 'HMAC' ||
-        /** @type {HmacKeyAlgorithm} */ (algorithm).hash?.name === 'SHA-256') &&
+      (name !== 'HMAC' || /** @type {HmacKeyAlgorithm} */ (algorithm).hash?.name === 'SHA-256') &&
       Array.isArray(key.usages) &&
       key.usages.length === usages.length &&
       usages.every((usage) => key.usages.includes(usage)),
