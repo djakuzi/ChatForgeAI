@@ -1,15 +1,11 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
-const vm = require('node:vm');
+const { loadTestModule } = require('./helpers/load-test-module.cjs');
 
-const source = [
-  'src/app/domain/sessions/model.ts',
+const { createQueueExecutionService: create } = loadTestModule(
   'src/app/domain/sessions/runtime/queue-execution.ts',
-]
-  .map(readRuntimeSource)
-  .join('\n');
-const create = vm.runInNewContext(source + '\ncreateQueueExecutionService', { URL });
+  { URL },
+);
 const clone = (value) => JSON.parse(JSON.stringify(value));
 
 function fixture() {

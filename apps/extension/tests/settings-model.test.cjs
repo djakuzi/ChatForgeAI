@@ -2,19 +2,15 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const vm = require('node:vm');
-const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
+const { loadTestModule } = require('./helpers/load-test-module.cjs');
 
-test('settings exports and policy share the same classic settings module', () => {
-  const context = vm.createContext({});
-  const settings = readRuntimeSource('src/app/domain/settings/settings.ts');
-  const policy = readRuntimeSource('src/app/domain/automation/policy.ts');
-  vm.runInContext(settings, context);
-  vm.runInContext(policy, context);
-  assert.ok(Object.isFrozen(context.DEFAULTS));
-  assert.equal(context.validateSettings(context.DEFAULTS), null);
-  const reason = context.continuationStopReason('TASK_COMPLETED', context.DEFAULTS, 20);
-  assert.match(reason, /стоп-слово/);
-  assert.doesNotThrow(() => vm.runInContext(settings + '\n' + policy, context));
-  assert.equal(vm.runInContext('typeof require', context), 'undefined');
+test('settings exports and policy use the real TypeScript module graph', () => {
+  const { DEFAULTS, validateSettings } = loadTestModule('src/app/domain/settings/settings.ts');
+  const { continuationStopReason } = loadTestModule('src/app/domain/automation/policy.ts');
+  assert.ok(Object.isFrozen(DEFAULTS));
+  assert.equal(validateSettings(DEFAULTS), null);
+  assert.match(continuationStopReason('TASK_COMPLETED', DEFAULTS, 20), /стоп-слово/);
+  const other = loadTestModule('src/app/domain/settings/settings.ts');
+  assert.notEqual(other.DEFAULTS, DEFAULTS);
+  assert.equal(other.validateSettings(other.DEFAULTS), null);
 });

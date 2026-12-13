@@ -1,14 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
-const vm = require('node:vm');
-
-const source = [
-  'src/app/domain/sessions/model.ts',
-  'src/app/domain/sessions/runtime/queue-scheduler.ts',
-]
-  .map(readRuntimeSource)
-  .join('\n');
+const { loadTestModule } = require('./helpers/load-test-module.cjs');
 
 function fixture() {
   let timer;
@@ -17,7 +9,7 @@ function fixture() {
   let configReads = 0;
   let due = 0;
   const calls = [];
-  const create = vm.runInNewContext(source + '\ncreateManagerQueueScheduler', {
+  const { createManagerQueueScheduler: create } = loadTestModule('src/app/domain/sessions/runtime/queue-scheduler.ts', {
     Date: { now: () => 1000 },
     setTimeout(fn, delay) {
       timer = fn;

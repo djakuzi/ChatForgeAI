@@ -2,15 +2,11 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
-const vm = require('node:vm');
-const context = vm.createContext({});
-vm.runInContext(
-  readRuntimeSource('src/app/domain/sessions/repository/manager-storage.ts'),
-  context,
+const { loadTestModule } = require('./helpers/load-test-module.cjs');
+
+const { createManagerStorage: create, registerManagerStorageMessages: register } = loadTestModule(
+  'src/app/domain/sessions/repository/manager-storage.ts',
 );
-const create = vm.runInContext('createManagerStorage', context);
-const register = vm.runInContext('registerManagerStorageMessages', context);
 
 function fixture() {
   let revision = 1;

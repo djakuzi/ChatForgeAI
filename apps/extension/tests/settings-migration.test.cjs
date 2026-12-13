@@ -1,15 +1,12 @@
 'use strict';
 
 const assert = require('node:assert/strict');
-const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
-const vm = require('node:vm');
 const test = require('node:test');
-const context = vm.createContext({});
-vm.runInContext(
-  readRuntimeSource('src/app/domain/settings/repository/settings-migration.ts'),
-  context,
+const { loadTestModule } = require('./helpers/load-test-module.cjs');
+
+const { createGlobalSettingsRepository: create } = loadTestModule(
+  'src/app/domain/settings/repository/settings-migration.ts',
 );
-const create = vm.runInContext('createGlobalSettingsRepository', context);
 
 function fixture(initial) {
   const local = initial === undefined ? {} : { settings: structuredClone(initial) };

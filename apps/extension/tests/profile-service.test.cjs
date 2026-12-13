@@ -1,24 +1,15 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
-const vm = require('node:vm');
-
-const source = [
-  'src/app/domain/settings/settings.ts',
-  'src/app/domain/sessions/model.ts',
-  'src/app/domain/profile/service.ts',
-]
-  .map(readRuntimeSource)
-  .join('\n');
+const { loadTestModule } = require('./helpers/load-test-module.cjs');
 
 function fixture() {
   const calls = [];
   let url = 'https://chatgpt.com/';
   let failure;
-  const { create, defaults } = vm.runInNewContext(
-    source + '\n({ create: createProfileService, defaults: DEFAULTS })',
-    { URL },
-  );
+  const { createProfileService: create } = loadTestModule('src/app/domain/profile/service.ts', {
+    URL,
+  });
+  const { DEFAULTS: defaults } = loadTestModule('src/app/domain/settings/settings.ts');
   const prefs = { settings: defaults, profiles: {}, presets: {} };
   const state = { tempProfiles: {} };
   const service = create({

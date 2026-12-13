@@ -1,20 +1,17 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
-const vm = require('node:vm');
+const { loadTestModule } = require('./helpers/load-test-module.cjs');
 
-const source = [
-  'src/app/domain/settings/settings.ts',
-  'src/app/domain/sessions/model.ts',
-  'src/app/domain/sessions/summary.ts',
+const { createSessionStateRepository: createRepository } = loadTestModule(
   'src/app/domain/sessions/repository/session-state.ts',
+  { URL },
+);
+const { createSessionService: createService } = loadTestModule(
   'src/app/domain/sessions/service.ts',
-]
-  .map(readRuntimeSource)
-  .join('\n');
-const { createRepository, createService, summarize } = vm.runInNewContext(
-  source +
-    '\n({ createRepository: createSessionStateRepository, createService: createSessionService, summarize: summarizeManagerSession })',
+  { URL },
+);
+const { summarizeManagerSession: summarize } = loadTestModule(
+  'src/app/domain/sessions/summary.ts',
   { URL },
 );
 

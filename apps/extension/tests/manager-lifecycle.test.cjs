@@ -1,20 +1,13 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
-const vm = require('node:vm');
+const { loadTestModule } = require('./helpers/load-test-module.cjs');
 
-const source = [
-  'src/app/domain/settings/settings.ts',
-  'src/app/domain/sessions/model.ts',
-  'src/app/domain/sessions/summary.ts',
-  'src/core/platform/tool/locking/index.ts',
+const { createManagerLifecycle: create } = loadTestModule(
   'src/app/domain/sessions/runtime/lifecycle.ts',
-]
-  .map(readRuntimeSource)
-  .join('\n');
-const { create, createSerial } = vm.runInNewContext(
-  source + '\n({ create: createManagerLifecycle, createSerial: ToolLocking.createSerialExecutor })',
   { URL },
+);
+const { createSerialExecutor: createSerial } = loadTestModule(
+  'src/core/platform/tool/locking/index.ts',
 );
 
 function fixture() {
