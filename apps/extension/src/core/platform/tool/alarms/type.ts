@@ -15,3 +15,16 @@ export type AlarmsAdapter = Readonly<{
   clear: AlarmsTool['clear'];
   onAlarm: AlarmsTool['onAlarm'];
 }>;
+
+export type AlarmsPlatform = {
+  alarms: Pick<AlarmsAdapter, 'create' | 'clear'> & {
+    onAlarm: {
+      addListener: (listener: (alarm: AlarmEvent) => void) => void;
+      removeListener: (listener: (alarm: AlarmEvent) => void) => void;
+    };
+  };
+};
+
+export type AlarmsFactory = Readonly<{
+  create: (api: AlarmsPlatform) => AlarmsTool;
+}>;

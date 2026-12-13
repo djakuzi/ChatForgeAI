@@ -9,9 +9,5 @@
     "moduleResolution": "Bundler",
     "lib": ["ES2022"]
   },
-  "include": [
-    "src/core/platform/tool/**/type.ts",
-    "src/core/platform/tool/**/tool.js",
-    "tests/types/*.ts"
-  ]
+  "include": ["src/core/platform/tool/**/*.ts", "src/core/platform/tool/**/*.js", "tests/types/*.ts"]
 }

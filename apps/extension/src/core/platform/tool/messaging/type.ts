@@ -13,3 +13,24 @@ export type TabMessageOptions = {
 };
 
 export type MessagingTool = RuntimeMessaging & TabMessaging;
+
+export type RuntimePort = {
+  sendMessage: (message: unknown) => Promise<unknown>;
+};
+
+export type TabMessagePort = {
+  sendMessage: TabMessaging['sendTab'];
+};
+
+export type MessagingPlatform = {
+  runtime?: RuntimePort;
+  tabs?: TabMessagePort;
+};
+
+export type MessagingFactory = Readonly<{
+  create: {
+    (api: { runtime: RuntimePort; tabs: TabMessagePort }): MessagingTool;
+    (api: { runtime: RuntimePort }): RuntimeMessaging;
+    (api: { tabs: TabMessagePort }): TabMessaging;
+  };
+}>;

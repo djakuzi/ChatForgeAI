@@ -1,5 +1,9 @@
 'use strict';
 
+/**
+ * @param {import('../type').AlarmsPlatform} api
+ * @returns {import('../type').AlarmsAdapter}
+ */
 function createChromeAlarmsAdapter(api) {
   return {
     create: (name, details) => api.alarms.create(name, details),
