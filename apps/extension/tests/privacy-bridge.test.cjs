@@ -7,7 +7,7 @@ const vm = require('node:vm');
 const test = require('node:test');
 const context = vm.createContext({});
 vm.runInContext(
-  fs.readFileSync(path.join(__dirname, '../src/platform/chrome/privacy-bridge.js'), 'utf8'),
+  fs.readFileSync(path.join(__dirname, '../src/app/domain/privacy/api/privacy-bridge.js'), 'utf8'),
   context,
 );
 const register = vm.runInContext('registerPrivacyConsentMessages', context);

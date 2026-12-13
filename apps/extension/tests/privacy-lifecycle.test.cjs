@@ -6,11 +6,11 @@ const path = require('node:path');
 const vm = require('node:vm');
 const test = require('node:test');
 const context = vm.createContext({});
-for (const name of ['privacy-consent', 'privacy-lifecycle']) {
-  vm.runInContext(
-    fs.readFileSync(path.join(__dirname, '../src/platform/chrome', name + '.js'), 'utf8'),
-    context,
-  );
+for (const source of [
+  'src/app/domain/privacy/repository/privacy-consent.js',
+  'src/app/domain/privacy/runtime/privacy-lifecycle.js',
+]) {
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', source), 'utf8'), context);
 }
 const createRepository = vm.runInContext('createPrivacyConsentRepository', context);
 const createLifecycle = vm.runInContext('createPrivacyLifecycle', context);

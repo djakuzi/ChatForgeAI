@@ -7,7 +7,10 @@ const vm = require('node:vm');
 const test = require('node:test');
 const context = vm.createContext({});
 vm.runInContext(
-  fs.readFileSync(path.join(__dirname, '../src/platform/chrome/privacy-consent.js'), 'utf8'),
+  fs.readFileSync(
+    path.join(__dirname, '../src/app/domain/privacy/repository/privacy-consent.js'),
+    'utf8',
+  ),
   context,
 );
 const create = vm.runInContext('createPrivacyConsentRepository', context);

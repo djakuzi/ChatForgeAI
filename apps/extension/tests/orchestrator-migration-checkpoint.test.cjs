@@ -8,12 +8,12 @@ const { webcrypto, createHash } = require('node:crypto');
 const { TextEncoder } = require('node:util');
 const context = vm.createContext({ crypto: webcrypto, TextEncoder });
 vm.runInContext(
-  fs.readFileSync('src/platform/chrome/orchestrator-migration-checkpoint.js', 'utf8'),
+  fs.readFileSync('src/app/domain/orchestrator/migration/orchestrator-migration-checkpoint.js', 'utf8'),
   context,
 );
 const create = vm.runInContext('createOrchestratorMigrationCheckpoint', context);
 vm.runInContext(
-  fs.readFileSync('src/platform/chrome/orchestrator-migration-coordinator.js', 'utf8'),
+  fs.readFileSync('src/app/domain/orchestrator/migration/orchestrator-migration-coordinator.js', 'utf8'),
   context,
 );
 const coordinate = vm.runInContext('createOrchestratorMigrationCoordinator', context);

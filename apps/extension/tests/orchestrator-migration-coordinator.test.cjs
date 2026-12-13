@@ -6,7 +6,7 @@ const vm = require('node:vm');
 const { test } = require('node:test');
 const context = vm.createContext({});
 vm.runInContext(
-  fs.readFileSync('src/platform/chrome/orchestrator-migration-coordinator.js', 'utf8'),
+  fs.readFileSync('src/app/domain/orchestrator/migration/orchestrator-migration-coordinator.js', 'utf8'),
   context,
 );
 const create = vm.runInContext('createOrchestratorMigrationCoordinator', context);

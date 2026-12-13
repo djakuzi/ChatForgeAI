@@ -23,20 +23,23 @@ async function main() {
       'smart-journal-storage',
       'src/app/domain/automation/smart/repository/smart-journal-storage.js',
     ],
-    ['orchestrator-legacy-source', 'src/platform/chrome/orchestrator-legacy-source.js'],
-    ['orchestrator-migration', 'src/platform/chrome/orchestrator-migration.js'],
+    [
+      'orchestrator-legacy-source',
+      'src/app/domain/orchestrator/migration/orchestrator-legacy-source.js',
+    ],
+    ['orchestrator-migration', 'src/app/domain/orchestrator/migration/orchestrator-migration.js'],
     [
       'orchestrator-migration-checkpoint',
-      'src/platform/chrome/orchestrator-migration-checkpoint.js',
+      'src/app/domain/orchestrator/migration/orchestrator-migration-checkpoint.js',
     ],
     [
       'orchestrator-migration-coordinator',
-      'src/platform/chrome/orchestrator-migration-coordinator.js',
+      'src/app/domain/orchestrator/migration/orchestrator-migration-coordinator.js',
     ],
-    ['privacy-admission', 'src/platform/chrome/privacy-admission.js'],
-    ['privacy-consent', 'src/platform/chrome/privacy-consent.js'],
-    ['privacy-lifecycle', 'src/platform/chrome/privacy-lifecycle.js'],
-    ['privacy-bridge', 'src/platform/chrome/privacy-bridge.js'],
+    ['privacy-admission', 'src/app/domain/privacy/runtime/privacy-admission.js'],
+    ['privacy-consent', 'src/app/domain/privacy/repository/privacy-consent.js'],
+    ['privacy-lifecycle', 'src/app/domain/privacy/runtime/privacy-lifecycle.js'],
+    ['privacy-bridge', 'src/app/domain/privacy/api/privacy-bridge.js'],
   ]) {
     fs.copyFileSync(path.join(__dirname, '..', source), path.join(extension, name + '.js'));
   }

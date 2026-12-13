@@ -8,7 +8,7 @@ const source = [
   'src/core/platform/tool/messaging/adapters/chrome.adapter.js',
   'src/core/platform/tool/messaging/tool.js',
   'src/core/platform/tool/messaging/index.js',
-  'src/platform/chrome/privacy-client.js',
+  'src/app/domain/privacy/api/privacy-client.js',
 ]
   .map((file) => fs.readFileSync(file, 'utf8'))
   .join('\n');

@@ -7,7 +7,10 @@ const { test } = require('node:test');
 const { webcrypto } = require('node:crypto');
 const { TextEncoder } = require('node:util');
 const context = vm.createContext({ crypto: webcrypto, TextEncoder });
-vm.runInContext(fs.readFileSync('src/platform/chrome/orchestrator-migration.js', 'utf8'), context);
+vm.runInContext(
+  fs.readFileSync('src/app/domain/orchestrator/migration/orchestrator-migration.js', 'utf8'),
+  context,
+);
 const create = vm.runInContext('createOrchestratorMigration', context);
 
 function fixture() {

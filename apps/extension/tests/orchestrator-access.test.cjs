@@ -5,7 +5,10 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const { test } = require('node:test');
 const context = vm.createContext({ AbortController });
-vm.runInContext(fs.readFileSync('src/platform/chrome/orchestrator-access.js', 'utf8'), context);
+vm.runInContext(
+  fs.readFileSync('src/app/domain/orchestrator/api/orchestrator-access.js', 'utf8'),
+  context,
+);
 const create = vm.runInContext('createOrchestratorAccess', context);
 const register = vm.runInContext('registerOrchestratorMessages', context);
 

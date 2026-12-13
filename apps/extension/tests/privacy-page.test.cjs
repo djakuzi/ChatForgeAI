@@ -37,7 +37,7 @@ function fixture() {
     'src/core/platform/tool/messaging/adapters/chrome.adapter.js',
     'src/core/platform/tool/messaging/tool.js',
     'src/core/platform/tool/messaging/index.js',
-    'src/platform/chrome/privacy-client.js',
+    'src/app/domain/privacy/api/privacy-client.js',
     'src/app/privacy/page-gate.js',
   ])
     vm.runInContext(fs.readFileSync(path, 'utf8'), context);

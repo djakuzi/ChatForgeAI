@@ -39,7 +39,7 @@ function verifyReleasePrivacy(source, bundle, policy) {
 if (require.main === module) {
   const root = path.resolve(__dirname, '..');
   verifyReleasePrivacy(
-    fs.readFileSync(path.join(root, 'src/platform/chrome/privacy-bootstrap.js'), 'utf8'),
+    fs.readFileSync(path.join(root, 'src/app/setup/worker/privacy-bootstrap.js'), 'utf8'),
     fs.readFileSync(path.join(root, 'dist/background.js'), 'utf8'),
     fs.readFileSync(path.join(root, '../../docs/project/legal/privacy-policy.md'), 'utf8'),
   );

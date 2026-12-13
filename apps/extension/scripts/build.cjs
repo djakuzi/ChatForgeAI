@@ -58,7 +58,7 @@ write(
     'src/core/platform/tool/messaging/adapters/chrome.adapter.js',
     'src/core/platform/tool/messaging/tool.js',
     'src/core/platform/tool/messaging/index.js',
-    'src/platform/chrome/privacy-client.js',
+    'src/app/domain/privacy/api/privacy-client.js',
     'src/app/domain/automation/runtime/controller.js',
   ]
     .map(read)
@@ -69,10 +69,10 @@ write(
   [
     "'use strict';",
     "importScripts('settings.js', 'session-model.js', 'orchestrator-model.js', 'orchestrator-store.js');",
-    read('src/platform/chrome/privacy-consent.js'),
-    read('src/platform/chrome/privacy-lifecycle.js'),
-    read('src/platform/chrome/privacy-admission.js'),
-    read('src/platform/chrome/privacy-bridge.js'),
+    read('src/app/domain/privacy/repository/privacy-consent.js'),
+    read('src/app/domain/privacy/runtime/privacy-lifecycle.js'),
+    read('src/app/domain/privacy/runtime/privacy-admission.js'),
+    read('src/app/domain/privacy/api/privacy-bridge.js'),
     read('src/core/platform/storage/vault/vault-crypto.js'),
     read('src/core/platform/storage/vault/vault-keys.js'),
     read('src/core/platform/storage/vault/secure-storage.js'),
@@ -80,13 +80,13 @@ write(
     read('src/app/domain/settings/api/settings-access.js'),
     read('src/app/domain/sessions/repository/manager-storage.js'),
     read('src/app/domain/automation/smart/repository/smart-journal-storage.js'),
-    read('src/platform/chrome/orchestrator-records.js'),
-    read('src/platform/chrome/orchestrator-legacy-source.js'),
-    read('src/platform/chrome/orchestrator-migration.js'),
-    read('src/platform/chrome/orchestrator-migration-checkpoint.js'),
-    read('src/platform/chrome/orchestrator-migration-coordinator.js'),
-    read('src/platform/chrome/orchestrator-access.js'),
-    read('src/platform/chrome/privacy-bootstrap.js'),
+    read('src/app/domain/orchestrator/repository/orchestrator-records.js'),
+    read('src/app/domain/orchestrator/migration/orchestrator-legacy-source.js'),
+    read('src/app/domain/orchestrator/migration/orchestrator-migration.js'),
+    read('src/app/domain/orchestrator/migration/orchestrator-migration-checkpoint.js'),
+    read('src/app/domain/orchestrator/migration/orchestrator-migration-coordinator.js'),
+    read('src/app/domain/orchestrator/api/orchestrator-access.js'),
+    read('src/app/setup/worker/privacy-bootstrap.js'),
     ...leaseRuntimeSources.map(read),
     ...chatInjectionSources.map(read),
     ...permissionSources.map(read),
@@ -103,7 +103,7 @@ write(
     'src/core/platform/tool/messaging/adapters/chrome.adapter.js',
     'src/core/platform/tool/messaging/tool.js',
     'src/core/platform/tool/messaging/index.js',
-    'src/platform/chrome/privacy-client.js',
+    'src/app/domain/privacy/api/privacy-client.js',
     'src/app/privacy/page-gate.js',
   ]
     .map(read)
@@ -134,7 +134,10 @@ write('session-model.js', read('src/app/domain/sessions/model.js'));
 write('orchestrator-model.js', read('src/app/domain/orchestrator/model.js'));
 write(
   'orchestrator-store.js',
-  ['src/core/integrations/github/release.js', 'src/platform/chrome/orchestrator.js']
+  [
+    'src/core/integrations/github/release.js',
+    'src/app/domain/orchestrator/repository/orchestrator.js',
+  ]
     .map(read)
     .join('\n'),
 );

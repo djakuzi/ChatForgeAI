@@ -4,7 +4,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
-const source = fs.readFileSync('src/platform/chrome/privacy-admission.js', 'utf8');
+const source = fs.readFileSync('src/app/domain/privacy/runtime/privacy-admission.js', 'utf8');
 const create = vm.runInNewContext(source + '\ncreatePrivacyAdmission');
 
 function fixture() {

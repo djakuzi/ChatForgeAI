@@ -5,9 +5,15 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const { test } = require('node:test');
 const context = vm.createContext({ structuredClone, fetch });
-vm.runInContext(fs.readFileSync('src/platform/chrome/orchestrator-records.js', 'utf8'), context);
+vm.runInContext(
+  fs.readFileSync('src/app/domain/orchestrator/repository/orchestrator-records.js', 'utf8'),
+  context,
+);
 const create = vm.runInContext('createOrchestratorRecords', context);
-for (const file of ['src/app/domain/orchestrator/model.js', 'src/platform/chrome/orchestrator.js'])
+for (const file of [
+  'src/app/domain/orchestrator/model.js',
+  'src/app/domain/orchestrator/repository/orchestrator.js',
+])
   vm.runInContext(fs.readFileSync(file, 'utf8'), context);
 const openProtected = vm.runInContext('protectedOrchestratorStoreApi', context);
 const workflow = vm.runInContext('orchestratorDefaultWorkflow', context);
