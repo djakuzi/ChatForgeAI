@@ -100,3 +100,8 @@ declare const createSmartContinuationService: typeof import('../../src/app/domai
 // Transitional controller bindings for classic consumers.
 declare const createControllerStatus: typeof import('../../src/app/domain/automation/runtime/controller-status').createControllerStatus;
 declare const createControllerCommands: typeof import('../../src/app/domain/automation/runtime/controller-commands').createControllerCommands;
+
+// Transitional privacy and journal bindings for classic consumers.
+declare const createPrivacyClient: typeof import('../../src/app/domain/privacy/api/privacy-client').createPrivacyClient;
+declare const createSmartJournalService: typeof import('../../src/app/domain/automation/runtime/smart-journal').createSmartJournalService;
+declare const createSmartAttemptService: typeof import('../../src/app/domain/automation/runtime/smart-attempt').createSmartAttemptService;

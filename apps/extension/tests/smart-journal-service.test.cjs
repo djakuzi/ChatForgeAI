@@ -1,9 +1,9 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
+const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
 const vm = require('node:vm');
 
-const source = fs.readFileSync('src/app/domain/automation/runtime/smart-journal.js', 'utf8');
+const source = readRuntimeSource('src/app/domain/automation/runtime/smart-journal.ts');
 const createJournal = vm.runInNewContext(source + '\ncreateSmartJournalService');
 const clone = (value) => JSON.parse(JSON.stringify(value));
 

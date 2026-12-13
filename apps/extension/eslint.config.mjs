@@ -166,8 +166,6 @@ export default [
   },
   {
     files: [
-      'src/app/domain/automation/runtime/smart-journal.js',
-      'src/app/domain/automation/runtime/smart-attempt.js',
       'src/app/domain/automation/runtime/orchestrator-bridge.js',
       'src/app/domain/automation/smart/*.js',
       'src/app/domain/sessions/runtime/queue-scheduler.js',
@@ -187,7 +185,6 @@ export default [
       'src/app/domain/privacy/repository/privacy-consent.js',
       'src/app/domain/privacy/runtime/privacy-lifecycle.js',
       'src/app/domain/privacy/runtime/privacy-admission.js',
-      'src/app/domain/privacy/api/privacy-client.js',
       'src/app/domain/privacy/api/privacy-bridge.js',
       'src/app/domain/settings/repository/settings-migration.js',
       'src/app/domain/settings/api/settings-access.js',

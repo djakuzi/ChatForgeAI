@@ -40,6 +40,9 @@ const moduleBindings = Object.freeze({
   'src/app/domain/automation/runtime/manual-interaction.ts': 'createManualInteractionService',
   'src/app/domain/automation/runtime/controller-status.ts': 'createControllerStatus',
   'src/app/domain/automation/runtime/controller-commands.ts': 'createControllerCommands',
+  'src/app/domain/privacy/api/privacy-client.ts': 'createPrivacyClient',
+  'src/app/domain/automation/runtime/smart-journal.ts': 'createSmartJournalService',
+  'src/app/domain/automation/runtime/smart-attempt.ts': 'createSmartAttemptService',
   'src/app/domain/automation/runtime/smart-continuation.ts': 'createSmartContinuationService',
   'src/app/domain/settings/settings.ts': Object.freeze([
     'SMART_TASK_MARKER_FIELDS',
@@ -97,6 +100,9 @@ const moduleBindings = Object.freeze({
 // Bind explicit TS imports to the already-loaded classic shared module.
 // Getters preserve lazy access for consumers and avoid duplicate Settings instances.
 const classicImports = Object.freeze({
+  'src/app/domain/privacy/api/privacy-client.ts': {
+    '../../../../core/platform/tool/messaging': ['ToolMessaging'],
+  },
   'src/app/domain/automation/policy.ts': { '../settings/settings': ['matchesStop'] },
   'src/app/domain/automation/smart/protocol.ts': {
     '../../settings/settings': ['SMART_TASK_MARKER_FIELDS', 'smartMarker'],

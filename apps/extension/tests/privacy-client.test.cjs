@@ -6,7 +6,7 @@ const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
 const vm = require('node:vm');
 const source = [
   'src/core/platform/tool/messaging/index.ts',
-  'src/app/domain/privacy/api/privacy-client.js',
+  'src/app/domain/privacy/api/privacy-client.ts',
 ]
   .map(readRuntimeSource)
   .join('\n');

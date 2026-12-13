@@ -1,3 +1,4 @@
+import { createPrivacyClient } from '../../src/app/domain/privacy/api/privacy-client';
 import type { ControllerMessage } from '../../src/app/domain/automation/runtime/controller.type';
 import type { ChatContext } from '../../src/core/integrations/chatgpt/type';
 

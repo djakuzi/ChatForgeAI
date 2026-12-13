@@ -35,7 +35,7 @@ function fixture() {
   const context = vm.createContext({ document, chrome });
   for (const path of [
     'src/core/platform/tool/messaging/index.ts',
-    'src/app/domain/privacy/api/privacy-client.js',
+    'src/app/domain/privacy/api/privacy-client.ts',
     'src/app/privacy/page-gate.js',
   ])
     vm.runInContext(readRuntimeSource(path), context);

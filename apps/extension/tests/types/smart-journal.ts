@@ -1,3 +1,5 @@
+import { createSmartAttemptService } from '../../src/app/domain/automation/runtime/smart-attempt';
+import { createSmartJournalService } from '../../src/app/domain/automation/runtime/smart-journal';
 import type { ChatContext } from '../../src/core/integrations/chatgpt/type';
 import type { SmartAttemptOptions } from '../../src/app/domain/automation/runtime/smart-attempt.type';
 import type { SmartJournalOptions } from '../../src/app/domain/automation/runtime/smart-journal.type';

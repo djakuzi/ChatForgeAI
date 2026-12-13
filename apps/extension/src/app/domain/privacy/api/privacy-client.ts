@@ -1,16 +1,12 @@
-'use strict';
+import { ToolMessaging } from '../../../../core/platform/tool/messaging';
+import type { RuntimePort } from '../../../../core/platform/tool/messaging/type';
+import type { PrivacyClient } from './privacy-client.type';
 
 // Bind an existing document to one admitted revision. Never silently adopt a later
 // consent decision or resume work in a document that already lost admission.
-/**
- * @param {import('../../../../core/platform/tool/messaging/type').RuntimePort} runtime
- * @param {() => void} onHalt
- * @returns {import('./privacy-client.type').PrivacyClient}
- */
-function createPrivacyClient(runtime, onHalt) {
+export function createPrivacyClient(runtime: RuntimePort, onHalt: () => void): PrivacyClient {
   const messaging = ToolMessaging.create({ runtime });
-  /** @type {number | null} */
-  let revision = null;
+  let revision: number | null = null;
   let halted = false;
 
   function halt() {

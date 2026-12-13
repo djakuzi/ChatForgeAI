@@ -1,21 +1,22 @@
-'use strict';
+import type { ChatContext } from '../../../../core/integrations/chatgpt/type';
+import type {
+  DurableChatContext,
+  JournalRequestArgs,
+  SmartJournal,
+  SmartJournalOptions,
+} from './smart-journal.type';
 
 // Own the journal transport and local checkpoint bookkeeping, not run transitions.
-/**
- * @param {import('./smart-journal.type').SmartJournalOptions} options
- * @returns {import('./smart-journal.type').SmartJournal}
- */
-function createSmartJournalService({ send, keyFor, getToken, getRoute }) {
-  /** @type {string | null} */
-  let checkpointId = null;
-  /** @type {Promise<boolean> | null} */
-  let checkpointClearing = null;
+export function createSmartJournalService({
+  send,
+  keyFor,
+  getToken,
+  getRoute,
+}: SmartJournalOptions): SmartJournal {
+  let checkpointId: string | null = null;
+  let checkpointClearing: Promise<boolean> | null = null;
 
-  /**
-   * @param {import('../../../../core/integrations/chatgpt/type').ChatContext} ctx
-   * @returns {ctx is import('./smart-journal.type').DurableChatContext}
-   */
-  function durableRoute(ctx) {
+  function durableRoute(ctx: ChatContext): ctx is DurableChatContext {
     return Boolean(
       ctx.route.id &&
       !ctx.route.id.startsWith('local-chatgpt:') &&
@@ -25,8 +26,7 @@ function createSmartJournalService({ send, keyFor, getToken, getRoute }) {
     );
   }
 
-  /** @param {import('./smart-journal.type').JournalRequestArgs} args */
-  async function request(...[type, own, ctx, id, extra]) {
+  async function request(...[type, own, ctx, id, extra]: JournalRequestArgs) {
     try {
       return await send({
         type,
@@ -62,7 +62,7 @@ function createSmartJournalService({ send, keyFor, getToken, getRoute }) {
     checkpointId = checkpointClearing = null;
   }
 
-  return Object.freeze({
+  return Object.freeze<SmartJournal>({
     durableRoute,
     request,
     clear,

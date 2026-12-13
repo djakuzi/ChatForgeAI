@@ -1,12 +1,11 @@
-'use strict';
+import type { ChatContext } from '../../../../core/integrations/chatgpt/type';
+import type { SmartAttemptOptions, SmartAttemptService } from './smart-attempt.type';
+import type { CheckpointCandidate } from './smart-journal.type';
+import type { SubmissionAttempt } from './type';
 
 // Submission owns the active attempt and the actual browser effect.
 // Journal confirmation must precede counting a successful Smart Task send.
-/**
- * @param {import('./smart-attempt.type').SmartAttemptOptions} options
- * @returns {import('./smart-attempt.type').SmartAttemptService}
- */
-function createSmartAttemptService({
+export function createSmartAttemptService({
   journal,
   getToken,
   isCurrent,
@@ -15,9 +14,8 @@ function createSmartAttemptService({
   setPhase,
   stop,
   refresh,
-}) {
-  /** @param {import('./type').SubmissionAttempt} owned */
-  function reserve(owned) {
+}: SmartAttemptOptions): SmartAttemptService {
+  function reserve(owned: SubmissionAttempt) {
     const own = getToken();
     owned.reservationStarted = true;
     setPhase('Smart Task: запись попытки', 'preparing');
@@ -33,18 +31,13 @@ function createSmartAttemptService({
     });
   }
 
-  /**
-   * @param {import('./type').SubmissionAttempt} owned
-   * @param {import('../../../../core/integrations/chatgpt/type').ChatContext} ctx
-   */
-  function confirm(owned, ctx) {
+  function confirm(owned: SubmissionAttempt, ctx: ChatContext) {
     const own = getToken();
     owned.confirming = true;
-    /** @type {import('./smart-journal.type').CheckpointCandidate | null} */
-    const checkpoint =
+    const checkpoint: CheckpointCandidate | null =
       journal.durableRoute(ctx) &&
       ctx.key !== owned.key &&
-      ['complete', 'in_progress'].includes(/** @type {string} */ (ctx.state))
+      ['complete', 'in_progress'].includes(ctx.state as string)
         ? {
             version: 1,
             route: ctx.route.path,
