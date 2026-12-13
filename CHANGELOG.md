@@ -6,6 +6,8 @@
 
 ### Изменено
 
+- Архитектура: Worker Bootstrap включён в строгую проверку TypeScript; проверена на уровне контрактов композиция Privacy, Settings, Manager, Orchestrator и Smart Journal с Vault.
+
 - Архитектура: Secure Storage включён в строгую проверку TypeScript; типизированы транзакции IndexedDB, метаданные Vault и batch CAS.
 
 - Архитектура: Vault Crypto и Vault Key Repository включены в строгую проверку TypeScript; шифротекст, ключи и результаты расшифровки имеют отдельные контракты.

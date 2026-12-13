@@ -256,6 +256,7 @@ function createSecureStorage(
           throw Error('Vault encryption budget exhausted');
         await checkConsent();
         if (writes) await put(db, 'meta', { ...header, writes: header.writes + writes });
+        /** @type {{key: string, remove: boolean, record: import('./type').VaultCiphertext | undefined}[]} */
         const prepared = [];
         for (const entry of entries) {
           await checkConsent();

@@ -3,34 +3,38 @@
 // Strict release candidate: no legacy admission without explicit policy consent.
 // Public distribution is separately gated by release-privacy-check and the approved policy.
 (() => {
+  const host = /** @type {typeof globalThis & import('./type').WorkerHost} */ (globalThis);
+  const platform = /** @type {import('./type').WorkerPlatform} */ (
+    /** @type {unknown} */ (chrome)
+  );
   const repository = createPrivacyConsentRepository({
-    storage: chrome.storage.local,
+    storage: platform.storage.local,
     policy: { version: '1.0', active: true },
   });
   const lifecycle = createPrivacyLifecycle({
     repository,
-    storage: chrome.storage.local,
-    quiesce: () => globalThis.stopPrivacyRuntime(),
-    reset: () => globalThis.resetPrivacyRuntime(),
+    storage: platform.storage.local,
+    quiesce: () => host.stopPrivacyRuntime(),
+    reset: () => host.resetPrivacyRuntime(),
   });
-  globalThis.privacyAdmission = createPrivacyAdmission(lifecycle, { draftPreview: false });
-  registerPrivacyAdmissionMessages(chrome.runtime, globalThis.privacyAdmission);
+  host.privacyAdmission = createPrivacyAdmission(lifecycle, { draftPreview: false });
+  registerPrivacyAdmissionMessages(platform.runtime, host.privacyAdmission);
   registerPrivacyConsentMessages(
-    chrome.runtime,
+    platform.runtime,
     lifecycle,
     'https://djakuzi.github.io/ChatForgeAI/docs/legal/privacy-policy/',
   );
   const keys = createVaultKeyRepository(createVaultCrypto());
-  globalThis.globalSettingsAccess = createSettingsAccess({
-    admission: globalThis.privacyAdmission,
+  host.globalSettingsAccess = createSettingsAccess({
+    admission: host.privacyAdmission,
     lifecycle,
-    legacy: chrome.storage.local,
+    legacy: platform.storage.local,
     lockApi: navigator.locks,
     protectedRepository(authorize) {
       const storage = createSecureStorage(keys, authorize);
       const repository = createGlobalSettingsRepository({
         storage,
-        legacy: chrome.storage.local,
+        legacy: platform.storage.local,
         defaults: DEFAULTS,
         validate: validateSettings,
         authorize,
@@ -38,32 +42,35 @@
       return { repository, storage };
     },
   });
-  registerSettingsMessages(chrome.runtime, globalThis.globalSettingsAccess);
-  globalThis.managerStorage = createManagerStorage({
-    admission: globalThis.privacyAdmission,
+  registerSettingsMessages(platform.runtime, host.globalSettingsAccess);
+  host.managerStorage = createManagerStorage({
+    admission: host.privacyAdmission,
     lifecycle,
-    legacy: chrome.storage.local,
+    legacy: platform.storage.local,
     lockApi: navigator.locks,
     vault: (authorize) => createSecureStorage(keys, authorize),
   });
-  registerManagerStorageMessages(chrome.runtime, globalThis.managerStorage);
+  registerManagerStorageMessages(platform.runtime, host.managerStorage);
+  /** @param {() => Promise<boolean>} authorize */
   const orchestratorVault = (authorize) => createSecureStorage(keys, authorize);
+  /** @param {AbortSignal} signal */
   function orchestratorContext(signal) {
+    /** @param {number} value */
     const authorize = async (value) =>
-      !signal.aborted && (await globalThis.privacyAdmission.authorize(value)) && !signal.aborted;
+      !signal.aborted && (await host.privacyAdmission.authorize(value)) && !signal.aborted;
     return {
       authorize,
       admission: { authorize },
       lifecycle: { authorize },
-      legacy: chrome.storage.local,
-      source: (revision) =>
+      legacy: platform.storage.local,
+      source: (/** @type {number} */ revision) =>
         createOrchestratorLegacySource({ authorize: () => authorize(revision) }),
       vault: orchestratorVault,
       lockApi: navigator.locks,
     };
   }
-  globalThis.orchestratorAccess = createOrchestratorAccess({
-    admission: globalThis.privacyAdmission,
+  host.orchestratorAccess = createOrchestratorAccess({
+    admission: host.privacyAdmission,
     async advanceMigration(revision, signal) {
       const context = orchestratorContext(signal);
       const coordinator = createOrchestratorMigrationCoordinator({
@@ -79,7 +86,7 @@
     async openStore(revision, signal) {
       const { authorize, admission, lifecycle: protectedLifecycle } = orchestratorContext(signal);
       if (!(await authorize(revision))) throw Error('Orchestrator access not authorized');
-      const flags = await chrome.storage.local.get('orchestratorVaultState');
+      const flags = await platform.storage.local.get('orchestratorVaultState');
       if (flags.orchestratorVaultState !== 'ready')
         throw Error('Orchestrator migration incomplete');
       if (!(await authorize(revision))) throw Error('Orchestrator access not authorized');
@@ -89,6 +96,7 @@
         vault: orchestratorVault,
         lockApi: navigator.locks,
       });
+      /** @type {import('../../../core/integrations/github/type').GitHubRequest} */
       const request = async (url, options) => {
         if (!(await authorize(revision))) throw Error('Orchestrator access not authorized');
         const signals = options.signal ? [signal, options.signal] : [signal];
@@ -97,11 +105,11 @@
       return protectedOrchestratorStoreApi(records, revision, authorize, request);
     },
   });
-  registerOrchestratorMessages(chrome.runtime, globalThis.orchestratorAccess);
-  globalThis.smartJournalStorage = createSmartJournalStorage({
-    admission: globalThis.privacyAdmission,
+  registerOrchestratorMessages(platform.runtime, host.orchestratorAccess);
+  host.smartJournalStorage = createSmartJournalStorage({
+    admission: host.privacyAdmission,
     lifecycle,
-    legacy: chrome.storage.local,
+    legacy: platform.storage.local,
     lockApi: navigator.locks,
     vault: (authorize) => createSecureStorage(keys, authorize),
   });

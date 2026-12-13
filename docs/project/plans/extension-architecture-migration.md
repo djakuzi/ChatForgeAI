@@ -308,3 +308,8 @@ Vue, TypeScript, Vite и Pinia — целевые решения, а не уже
 
 - Реальный secure-storage.js включён в strict checkJs; типизированы VaultMetadata, batch change/options, lock и storage ports, IDB transaction result. Записи из IDB и расшифрованные данные остаются unknown до проверки. Результат транзакции возвращается после oncomplete.
 - Сохранены версия хранилища, проверка fingerprint, порядок consent/lock, атомарный batch CAS, reservation до шифрования, write budget и отсутствие автоматической замены ключей. Пять отрицательных compile-only проверок, тест malformed write counter. Исправлены два замечания Prettier Vault Crypto/Keys из CI 7b52bdd, где typecheck прошёл. Локальные проверки не проводились; требуется итоговый CI Vault. Далее Worker Bootstrap.
+
+### Этап 3.61 — Worker Bootstrap
+
+- Реальный privacy-bootstrap.js включён в strict checkJs; WorkerHost и WorkerPlatform связывают полные сервисные контракты с узкими worker-портами. Проверяется совместимость Privacy, Settings, Manager, Orchestrator, Smart Journal и Secure Storage. Типизированы abort-aware migration context и GitHub transport. Classic worker globals пока сохраняются; сборка и manifest не менялись.
+- Пять отрицательных compile-only проверок и проверки структурной совместимости потребителей. Исправлен implicit any[] prepared batch в Secure Storage из CI c988742. Локальные проверки не проводились; требуется итоговый CI composition. Далее инвентаризация оставшихся classic scripts и план TS/ESM сборки.

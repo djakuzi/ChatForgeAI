@@ -27,7 +27,7 @@ export type ManagerPlatform = TabsPlatform<
   };
 
 // Worker bootstrap owns these services and installs them before use.
-// Its complete implementation is checked in a later stage.
+// The typed worker composition root installs the full service contracts.
 export type ManagerHost = {
   managerStorage: ManagerStorage;
   privacyAdmission: {
