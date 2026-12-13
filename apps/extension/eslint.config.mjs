@@ -93,6 +93,7 @@ export default [
         smartTaskInitialState: 'readonly',
         smartTaskDecision: 'readonly',
         parseSmartTaskStatus: 'readonly',
+        createSmartStatusReader: 'readonly',
         SMART_TASK_LIMITS: 'readonly',
         observeChatGptPage: 'readonly',
         createPopupView: 'readonly',
@@ -246,6 +247,17 @@ export default [
       'src/app/theme.js',
     ],
     rules: { 'no-redeclare': ['error', { builtinGlobals: false }] },
+  },
+  {
+    files: ['src/core/integrations/chatgpt/**/*.js'],
+    languageOptions: {
+      globals: {
+        parseSmartTaskStatus: 'off',
+        smartTaskHasMarker: 'off',
+        smartMarker: 'off',
+        createSmartStatusReader: 'off',
+      },
+    },
   },
   {
     files: ['**/*.cjs', 'eslint.config.mjs'],

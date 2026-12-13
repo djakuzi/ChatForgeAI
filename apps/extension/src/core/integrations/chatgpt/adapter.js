@@ -122,29 +122,20 @@ function createChatGptAdapter({ localThreads, getCreation }) {
       .filter(Boolean)
       .join('\n');
   }
-  function readSmartTaskStatus(turn, response, settings) {
-    const marker = parseSmartTaskStatus(response, settings);
-    if (!marker) return smartTaskHasMarker(response, settings) ? null : 'NO_STATUS';
+  function hasStandaloneFinalParagraph(turn, expectedText) {
     const body = all(turn, S.body)
       .filter((node) => node.innerText.trim())
       .at(-1);
-    if (!body) return null;
+    if (!body) return false;
     const paragraph = body.matches('p') ? body : lastVisible(body, 'p');
     // innerText flattens Markdown. Accept only an unformatted standalone paragraph,
-    // never a status from a code block, quote, list or table.
-    if (
-      !paragraph ||
-      paragraph.innerText.trim() !== smartMarker(marker, settings) ||
-      paragraph.children.length ||
-      paragraph.closest('pre, code, blockquote, li, ul, ol, table, [role="listitem"]')
-    )
-      return null;
-    if (settings?.smartDisabledMarkers?.includes(marker)) {
-      return ['TASK_CONFIRMATION', 'TASK_NEEDS_INPUT', 'TASK_BLOCKED'].includes(marker)
-        ? 'DISABLED_SAFETY'
-        : 'NO_STATUS';
-    }
-    return marker;
+    // never a value from a code block, quote, list or table.
+    return Boolean(
+      paragraph &&
+      paragraph.innerText.trim() === expectedText &&
+      !paragraph.children.length &&
+      !paragraph.closest('pre, code, blockquote, li, ul, ol, table, [role="listitem"]'),
+    );
   }
   function text(editor) {
     return (editor?.textContent || '').replace(/[\u200B\uFEFF]/g, '');
@@ -280,7 +271,7 @@ function createChatGptAdapter({ localThreads, getCreation }) {
     blocked,
     checks,
     readFinalResponse,
-    readSmartTaskStatus,
+    hasStandaloneFinalParagraph,
     retryControl,
     rememberLocal,
   };

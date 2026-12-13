@@ -38,3 +38,18 @@ function smartTaskHasMarker(response, settings = {}) {
     [id, smartMarker(id, settings)].some((value) => lower.includes(value.toLocaleLowerCase())),
   );
 }
+
+// The App interprets status values; the DOM integration only verifies structure.
+function createSmartStatusReader(hasStandaloneFinalParagraph) {
+  return function readSmartTaskStatus(turn, response, settings) {
+    const marker = parseSmartTaskStatus(response, settings);
+    if (!marker) return smartTaskHasMarker(response, settings) ? null : 'NO_STATUS';
+    if (!hasStandaloneFinalParagraph(turn, smartMarker(marker, settings))) return null;
+    if (settings?.smartDisabledMarkers?.includes(marker)) {
+      return ['TASK_CONFIRMATION', 'TASK_NEEDS_INPUT', 'TASK_BLOCKED'].includes(marker)
+        ? 'DISABLED_SAFETY'
+        : 'NO_STATUS';
+    }
+    return marker;
+  };
+}

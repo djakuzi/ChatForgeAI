@@ -40,10 +40,11 @@
     blocked,
     checks,
     readFinalResponse,
-    readSmartTaskStatus,
+    hasStandaloneFinalParagraph,
     retryControl,
     rememberLocal,
   } = createChatGptAdapter({ localThreads, getCreation: () => run.creation });
+  const readSmartTaskStatus = createSmartStatusReader(hasStandaloneFinalParagraph);
   function keyFor(r) {
     return r.id ? `chat:${r.id}` : `new:${run.token}`;
   }
