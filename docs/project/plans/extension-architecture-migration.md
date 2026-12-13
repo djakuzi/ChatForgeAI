@@ -439,3 +439,13 @@ Vue, TypeScript, Vite и Pinia — целевые решения, а не уже
 - Явные imports Session Model; обновлены runtime reader, source graph, unit fixtures и compile-only imports. Classic bridge остаётся временным. Новых зависимостей нет.
 - TypeScript contracts 1c36f9d прошли. Полный Verify/Visual нового кода и локальные тесты не подтверждены.
 - Далее Manager Storage, Commands, Lifecycle и Composition.
+
+### Этап 3.67c — Manager Lifecycle
+
+- lifecycle.ts заменяет classic JS с явными imports Session Model/Summary. Сохранены stop barrier, drain/reset, последовательная обработка, cleanup, подтверждение STOP. Обновлены source graph, reader, fixtures и compile-only imports.
+- Все три CI проверки на b7965c6 прошли. CI 477aafb на момент проверки выполнялся.
+
+### Этап 3.67d — Manager Storage
+
+- manager-storage.ts заменяет classic JS. Сохранены ключи и формат Vault, bounds, migration markers, проверки admission/lifecycle, lock, порядок записи и sender checks. Обновлены source graph, reader, unit/browser fixtures и compile-only imports. Classic bridge остаётся временным; новых зависимостей нет.
+- Локальные проверки не запускались; полный CI новой ревизии требуется подтвердить. Далее Manager Commands и Composition.

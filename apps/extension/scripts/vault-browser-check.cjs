@@ -19,7 +19,7 @@ async function main() {
     ['secure-storage', 'src/core/platform/storage/vault/secure-storage.ts'],
     ['settings-migration', 'src/app/domain/settings/repository/settings-migration.js'],
     ['settings-access', 'src/app/domain/settings/api/settings-access.js'],
-    ['manager-storage', 'src/app/domain/sessions/repository/manager-storage.js'],
+    ['manager-storage', 'src/app/domain/sessions/repository/manager-storage.ts'],
     [
       'smart-journal-storage',
       'src/app/domain/automation/smart/repository/smart-journal-storage.js',

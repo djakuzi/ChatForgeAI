@@ -95,6 +95,10 @@ const moduleBindings = Object.freeze({
   'src/app/domain/sessions/runtime/queue-scheduler.ts': 'createManagerQueueScheduler',
   'src/app/domain/sessions/runtime/queue-execution.ts': 'createQueueExecutionService',
   'src/app/domain/sessions/runtime/lifecycle.ts': 'createManagerLifecycle',
+  'src/app/domain/sessions/repository/manager-storage.ts': Object.freeze([
+    'createManagerStorage',
+    'registerManagerStorageMessages',
+  ]),
   'src/app/domain/profile/service.ts': 'createProfileService',
   'src/app/domain/chat/runtime/service.ts': 'createChatRuntimeService',
   'src/app/domain/chat/runtime/content-script.ts': 'injectChatContent',

@@ -90,7 +90,7 @@
     "src/app/domain/sessions/runtime/lifecycle.type.ts",
     "src/app/domain/sessions/runtime/lifecycle.ts",
     "src/app/domain/sessions/repository/manager-storage.type.ts",
-    "src/app/domain/sessions/repository/manager-storage.js",
+    "src/app/domain/sessions/repository/manager-storage.ts",
     "src/app/domain/sessions/runtime/manager.type.ts",
     "src/app/domain/sessions/runtime/manager.js",
     "src/app/domain/sessions/runtime/lease.type.ts",

@@ -1,3 +1,4 @@
+import { createManagerStorage } from '../../src/app/domain/sessions/repository/manager-storage';
 import type { ManagerStorageOptions } from '../../src/app/domain/sessions/repository/manager-storage.type';
 import type { ManagerHost } from '../../src/app/domain/sessions/runtime/manager.type';
 

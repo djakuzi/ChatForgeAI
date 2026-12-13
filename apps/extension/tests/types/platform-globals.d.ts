@@ -119,3 +119,5 @@ declare const createSessionService: typeof import('../../src/app/domain/sessions
 declare const createManagerQueueScheduler: typeof import('../../src/app/domain/sessions/runtime/queue-scheduler').createManagerQueueScheduler;
 declare const createQueueExecutionService: typeof import('../../src/app/domain/sessions/runtime/queue-execution').createQueueExecutionService;
 declare const createManagerLifecycle: typeof import('../../src/app/domain/sessions/runtime/lifecycle').createManagerLifecycle;
+declare const createManagerStorage: typeof import('../../src/app/domain/sessions/repository/manager-storage').createManagerStorage;
+declare const registerManagerStorageMessages: typeof import('../../src/app/domain/sessions/repository/manager-storage').registerManagerStorageMessages;

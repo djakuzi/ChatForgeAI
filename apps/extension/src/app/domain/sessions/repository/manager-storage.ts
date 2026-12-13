@@ -1,31 +1,29 @@
-'use strict';
+import type { ManagerDataPatch } from '../type';
+import type {
+  ManagerStorage,
+  ManagerStorageOptions,
+  ManagerStorageRecord,
+  ManagerStorageRuntime,
+  ManagerStorageVault,
+  ManagerStoredData,
+} from './manager-storage.type';
 
 // One encrypted record for the four bounded collections; manager serialization owns read/modify/write.
 // No tab messaging while this repository holds its lock.
-/**
- * @param {import('./manager-storage.type').ManagerStorageOptions} options
- * @returns {import('./manager-storage.type').ManagerStorage}
- */
-function createManagerStorage({ admission, lifecycle, legacy, vault, lockApi }) {
-  /** @type {(keyof import('./manager-storage.type').ManagerStoredData)[]} */
-  const keys = ['managerConfig', 'chatProfiles', 'savedProfiles', 'chatHistory'];
+export function createManagerStorage({
+  admission,
+  lifecycle,
+  legacy,
+  vault,
+  lockApi,
+}: ManagerStorageOptions): ManagerStorage {
+  const keys: (keyof ManagerStoredData)[] = ['managerConfig', 'chatProfiles', 'savedProfiles', 'chatHistory'];
   const marker = 'managerVaultState';
   const signal = 'managerDataRevision';
-  /**
-   * @param {unknown} a
-   * @param {unknown} b
-   */
-  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-  /**
-   * @param {unknown} value
-   * @returns {value is Record<string, unknown>}
-   */
-  const object = (value) => Boolean(value && typeof value === 'object' && !Array.isArray(value));
-  /**
-   * @param {unknown} data
-   * @returns {import('./manager-storage.type').ManagerStoredData}
-   */
-  function normalize(data) {
+  const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+  const object = (value: unknown): value is Record<string, unknown> =>
+    Boolean(value && typeof value === 'object' && !Array.isArray(value));
+  function normalize(data: unknown): ManagerStoredData {
     if (!object(data)) throw Error('Invalid manager data');
     const value = {
       managerConfig: data.managerConfig === undefined ? {} : data.managerConfig,
@@ -44,10 +42,9 @@ function createManagerStorage({ admission, lifecycle, legacy, vault, lockApi }) 
     )
       throw Error('Invalid manager data');
     // Collection bounds and envelope are validated; nested legacy data is unchanged.
-    return /** @type {import('./manager-storage.type').ManagerStoredData} */ (value);
+    return value as ManagerStoredData;
   }
-  /** @param {number} revision */
-  async function check(revision) {
+  async function check(revision: number) {
     if (!(await admission.authorize(revision))) throw Error('Manager access not authorized');
   }
   async function source() {
@@ -60,11 +57,7 @@ function createManagerStorage({ admission, lifecycle, legacy, vault, lockApi }) 
       'orchestratorVaultState',
     ]);
   }
-  /**
-   * @param {import('./manager-storage.type').ManagerStorageVault} storage
-   * @returns {Promise<import('./manager-storage.type').ManagerStorageRecord>}
-   */
-  async function protectedRecord(storage) {
+  async function protectedRecord(storage: ManagerStorageVault): Promise<ManagerStorageRecord> {
     const record = await storage.get('manager', 'persistent');
     if (
       !object(record) ||
@@ -76,13 +69,9 @@ function createManagerStorage({ admission, lifecycle, legacy, vault, lockApi }) 
     )
       throw Error('Protected manager data missing or invalid');
     // Preserve the original protected record for exact migration equality checks.
-    return /** @type {import('./manager-storage.type').ManagerStorageRecord} */ (record);
+    return record as ManagerStorageRecord;
   }
-  /**
-   * @param {import('./manager-storage.type').ManagerStorageVault} storage
-   * @param {number} revision
-   */
-  async function migrate(storage, revision) {
+  async function migrate(storage: ManagerStorageVault, revision: number) {
     let old = await source();
     if (old[marker] !== undefined && old[marker] !== 'committing' && old[marker] !== 'ready')
       throw Error('Unknown manager migration state');
@@ -127,11 +116,7 @@ function createManagerStorage({ admission, lifecycle, legacy, vault, lockApi }) 
     return record;
   }
 
-  /**
-   * @param {number | null} revision
-   * @param {import('../type').ManagerDataPatch} [patch]
-   */
-  async function run(revision, patch) {
+  async function run(revision: number | null, patch?: ManagerDataPatch) {
     if (typeof revision !== 'number' || !Number.isSafeInteger(revision) || revision < 0)
       throw Error('Invalid consent revision');
     return lockApi.request('auto-continue-manager-storage', async () => {
@@ -172,24 +157,23 @@ function createManagerStorage({ admission, lifecycle, legacy, vault, lockApi }) 
   }
 
   return Object.freeze({
-    async get(revision) {
+    async get(revision?: number | null) {
       return run(revision === undefined ? await admission.capture() : revision);
     },
-    async set(patch, revision) {
+    async set(patch: ManagerDataPatch, revision?: number | null) {
       return run(revision === undefined ? await admission.capture() : revision, patch);
     },
   });
 }
 
-/**
- * @param {import('./manager-storage.type').ManagerStorageRuntime} runtime
- * @param {import('./manager-storage.type').ManagerStorage} storage
- */
-function registerManagerStorageMessages(runtime, storage) {
+export function registerManagerStorageMessages(
+  runtime: ManagerStorageRuntime,
+  storage: ManagerStorage,
+) {
   const pages = ['popup.html', 'dashboard.html'].map((name) => runtime.getURL(name));
   runtime.onMessage.addListener((raw, sender, respond) => {
     const message =
-      raw && typeof raw === 'object' ? /** @type {Record<string, unknown>} */ (raw) : null;
+      raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : null;
     if (message?.type !== 'MANAGER_DATA') return;
     const url = (sender.url || '').split('#')[0];
     if (
