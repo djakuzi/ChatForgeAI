@@ -587,3 +587,9 @@ Vue, TypeScript, Vite и Pinia — целевые решения, а не уже
 - dashboard.ts заменяет classic JS с явными imports Permissions, Sessions, Settings, Smart Prompts, Privacy Page и Theme. Типизированы ManagerListResult, card registry, selection, DOM controls, command results и storage changes. Сохранены revision guard, refresh coalescing, focus restoration, queue controls, profile editor, history, notifications и consent checks. HTML/CSS не изменены.
 - TypeScript contracts предыдущей ревизии 32d8baa прошли; исправлен Prettier diff Options. Обновлены source graph, reader, contracts и bundle regression. Локальные и полные CI проверки новой ревизии не подтверждены.
 - Далее последний JS entrypoint Orchestrator. Classic bridge пока сохраняется.
+
+### Этап 3.80 — Orchestrator Entry
+
+- orchestrator.ts заменяет последний classic JS исходник с явными imports Model, Business API, Repository, Permissions, Clipboard, Chat Runtime, Privacy Page, Theme и Migration Runner. Типизированы draft workflow, UI controls, selected project/task, migration transport, native tab/port boundaries и access operation names. Сохранены consent/revision guards, workflow editing, explicit membership, auto-turn claim/finish, native locks, cancellation, verification и local preview isolation. HTML/CSS не изменены.
+- Обновлены source graph, reader, contracts и regression: все runtime sources теперь .ts. Исправлены замечания Prettier Dashboard из CI e13ad2f. Полные проверки новой ревизии не подтверждены.
+- Далее полноценная модульная сборка и удаление classic bridge; отсутствие JS исходников не означает завершённую архитектурную миграцию.

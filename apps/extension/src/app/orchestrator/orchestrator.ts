@@ -1,8 +1,133 @@
-'use strict';
+import { ToolClipboard } from '../../core/platform/tool/clipboard';
+import { ToolPermissions } from '../../core/platform/tool/permissions';
+import { injectChatContent } from '../domain/chat/runtime/content-script';
+import {
+  ORCHESTRATOR_LIMITS,
+  orchestratorDefaultWorkflow,
+  orchestratorFindTab,
+  orchestratorNeedsPreflight,
+  orchestratorNext,
+  orchestratorNode,
+  orchestratorPrompt,
+  orchestratorReport,
+  orchestratorRotationCandidates,
+} from '../domain/orchestrator/model';
+import { orchestratorTerminal } from '../domain/orchestrator/repository/business-api';
+import { openOrchestratorStore } from '../domain/orchestrator/repository/orchestrator';
+import { createPrivacyPage, requestGlobalSettings } from '../privacy/page-gate';
+import {
+  applyTheme,
+  clearUiNoticeHistory,
+  resetUiFieldErrors,
+  showUiNotice,
+  uiFieldError,
+} from '../theme';
+import {
+  createOrchestratorMigrationRunner,
+  orchestratorMigrationFailure,
+} from './migration-runner';
+import type { RuntimePort } from '../../core/platform/tool/messaging/type';
+import type { PermissionsPlatform } from '../../core/platform/tool/permissions/type';
+import type { ChatScriptingPlatform } from '../domain/chat/runtime/type';
+import type {
+  AccessOperation,
+  MigrationStatus,
+  OrchestratorDataReply,
+} from '../domain/orchestrator/api/orchestrator-access.type';
+import type { ReleaseVerification } from '../domain/orchestrator/api/github-verification.type';
+import type {
+  OrchestratorLimits,
+  OrchestratorTab,
+  RecoveryAction,
+  StoredOrchestratorTask,
+  TaskState,
+  TransitionStatus,
+  WorkflowTemplate,
+} from '../domain/orchestrator/model.type';
+import type {
+  OrchestratorRepository,
+  StoredOrchestratorProject,
+  TaskSummary,
+} from '../domain/orchestrator/repository/orchestrator.type';
+
+type DraftNode = WorkflowTemplate & { chatUrl?: string };
+type WorkerStore = OrchestratorRepository & { migrationAdvance: () => Promise<MigrationStatus> };
+type NativeTab = OrchestratorTab & { windowId?: number; status?: string };
+type AutoReply = { ok?: boolean; response?: string; reason?: string };
+type AutoPort = {
+  disconnect: () => void;
+  postMessage: (message: { expectedRoute: string; prompt: string }) => void;
+  onDisconnect: { addListener: (listener: () => void) => void };
+  onMessage: { addListener: (listener: (message: AutoReply | null) => void) => void };
+};
+
+declare const chrome: PermissionsPlatform &
+  ChatScriptingPlatform & {
+    runtime: RuntimePort;
+    tabs: {
+      query: (query: { url: string }) => Promise<NativeTab[]>;
+      create: (options: { url: string }) => Promise<NativeTab>;
+      get: (id: number) => Promise<NativeTab>;
+      update: (id: number, options: { active: boolean }) => Promise<unknown>;
+      sendMessage: (
+        id: number,
+        message: Record<string, unknown>,
+        options?: { frameId: number },
+      ) => Promise<AutoReply | null>;
+      connect: (id: number, options: { name: string; frameId: number }) => AutoPort;
+    };
+    windows: { update: (id: number, options: { focused: boolean }) => Promise<unknown> };
+    storage: {
+      local: { get: (key: string) => Promise<Record<string, unknown>> };
+      onChanged: {
+        addListener: (listener: (changes: Record<string, unknown>, area: string) => void) => void;
+      };
+    };
+  };
+
+type OrchestratorControls = Record<
+  | '#project-name'
+  | '#project-route'
+  | '#github-repo'
+  | '#semver-policy'
+  | '#membership'
+  | '#replacement-chat'
+  | '#rotation-membership'
+  | '#recovery-confirm',
+  HTMLInputElement
+> &
+  Record<
+    | '#project-context'
+    | '#github-workflows'
+    | '#task-prompt'
+    | '#artifact-output'
+    | '#prepared-prompt'
+    | '#handoff-result'
+    | '#release-evidence'
+    | '#recovery-reason',
+    HTMLTextAreaElement
+  > &
+  Record<'#project-select' | '#artifact-select' | '#recovery-action', HTMLSelectElement> &
+  Record<
+    | '#add-agent'
+    | '#auto-run'
+    | '#copy-artifact'
+    | '#delete-project'
+    | '#edit-project'
+    | '#new-project'
+    | '#next-page'
+    | '#prev-page'
+    | '#refresh'
+    | '#start-next',
+    HTMLButtonElement
+  >;
 
 (() => {
-  const $ = (selector) => document.querySelector(selector);
-  const statuses = {
+  const $ = <K extends string>(selector: K) =>
+    document.querySelector<HTMLElement>(selector) as K extends keyof OrchestratorControls
+      ? OrchestratorControls[K]
+      : HTMLElement;
+  const statuses: Record<TaskState, string> = {
     queued: 'В очереди',
     running: 'Ожидает результат агента',
     awaiting_session: 'Требуется новый чат',
@@ -12,7 +137,7 @@
     completed: 'Завершена',
     cancelled: 'Остановлена',
   };
-  const limitLabels = {
+  const limitLabels: Record<keyof OrchestratorLimits, string> = {
     retries: 'Повторы',
     reviews: 'Циклы исправлений',
     iterations: 'Итерации этапа',
@@ -20,23 +145,23 @@
     steps: 'Всего шагов',
   };
   const pageSize = 20;
-  let store;
-  let migrationRunner;
-  let migrationStore;
-  let projects = [];
-  let summaries = [];
+  let store: OrchestratorRepository | undefined;
+  let migrationRunner: ReturnType<typeof createOrchestratorMigrationRunner> | undefined;
+  let migrationStore: WorkerStore | undefined;
+  let projects: StoredOrchestratorProject[] = [];
+  let summaries: TaskSummary[] = [];
   let selectedProjectId = '';
-  let selectedTask;
-  let editingId;
-  let editingVersion;
-  let draftNodes = [];
+  let selectedTask: StoredOrchestratorTask | null | undefined;
+  let editingId: string | undefined;
+  let editingVersion: number | null | undefined;
+  let draftNodes: DraftNode[] = [];
   let page = 0;
   let busy = false;
   let autoRunning = false;
   let autoStop = false;
   let privacyHalted = false;
-  let autoPort = null;
-  let abortAutoResponse = null;
+  let autoPort: AutoPort | null = null;
+  let abortAutoResponse: (() => void) | null = null;
   const autoLock = 'auto-continue-orchestrator-run';
   const privacyPage = createPrivacyPage(() => {
     privacyHalted = true;
@@ -45,21 +170,29 @@
     migrationRunner?.stop();
     migrationStore?.close();
     store?.close();
-    projects = summaries = draftNodes = [];
-    selectedTask = editingId = editingVersion = undefined;
+    projects = [];
+    summaries = [];
+    draftNodes = [];
+    selectedTask = undefined;
+    editingId = undefined;
+    editingVersion = undefined;
     selectedProjectId = '';
     clearUiNoticeHistory();
     $('main').replaceChildren();
   });
 
-  function element(tag, text, className) {
+  function element<K extends keyof HTMLElementTagNameMap>(
+    tag: K,
+    text?: string,
+    className?: string,
+  ): HTMLElementTagNameMap[K] {
     const node = document.createElement(tag);
     if (text !== undefined) node.textContent = text;
     if (className) node.className = className;
     return node;
   }
 
-  function button(label, action, disabled = false) {
+  function button(label: string, action: () => unknown, disabled = false) {
     const node = element('button', label, 'button button-secondary');
     node.type = 'button';
     node.disabled = disabled;
@@ -67,27 +200,31 @@
     return node;
   }
 
-  function field(label, control) {
+  function field(label: string, control: HTMLElement) {
     const wrapper = element('label', undefined, 'field');
     wrapper.append(element('span', label), control);
     return wrapper;
   }
 
-  function notice(text = '', tone = 'info', contextOverride) {
+  function notice(
+    text = '',
+    tone: Parameters<typeof showUiNotice>[2] = 'info',
+    contextOverride?: string,
+  ) {
     if (privacyHalted) return;
     const context = !$('#project-editor').hidden
       ? $('#editor-title').textContent
       : selectedTask
-        ? orchestratorNode(selectedTask).name + ' · Шаг ' + selectedTask.step
+        ? orchestratorNode(selectedTask).name + ' · Шаг ' + selectedTask!.step
         : 'AI Orchestrator';
-    showUiNotice($('#notice'), text, tone, contextOverride || context);
+    showUiNotice($('#notice'), text, tone, (contextOverride || context) as string);
   }
 
   function project() {
     return projects.find((item) => item.id === selectedProjectId);
   }
 
-  async function run(action) {
+  async function run(action: () => unknown | Promise<unknown>) {
     if (!store || busy || privacyHalted) return;
     busy = true;
     $('main').setAttribute('aria-busy', 'true');
@@ -96,20 +233,20 @@
       if (!(await privacyPage.check())) return;
       await action();
     } catch (error) {
-      notice('Ошибка: ' + error.message, 'error');
+      notice('Ошибка: ' + (error as Error).message, 'error');
     } finally {
       busy = false;
       $('main').setAttribute('aria-busy', 'false');
     }
   }
 
-  function selectOption(value, label) {
+  function selectOption(value: string | number, label: string) {
     const option = element('option', label);
-    option.value = value;
+    option.value = String(value);
     return option;
   }
 
-  function renderLimits(limits = ORCHESTRATOR_LIMITS) {
+  function renderLimits(limits: OrchestratorLimits = ORCHESTRATOR_LIMITS) {
     const container = $('#limit-fields');
     container.replaceChildren();
     for (const [key, label] of Object.entries(limitLabels)) {
@@ -118,7 +255,7 @@
       input.min = '1';
       input.max = '1000';
       input.required = true;
-      input.value = limits[key];
+      input.value = String(limits[key as keyof OrchestratorLimits]);
       input.dataset.limit = key;
       container.append(field(label, input));
     }
@@ -126,9 +263,9 @@
 
   function renderRoles() {
     const container = $('#agent-editor');
-    const expandedId = container.querySelector('details[open]')?.dataset.agentId;
+    const expandedId = container.querySelector<HTMLDetailsElement>('details[open]')?.dataset.agentId;
     container.replaceChildren();
-    const updateSummaries = [];
+    const updateSummaries: (() => void)[] = [];
     for (const [index, agent] of draftNodes.entries()) {
       const card = element('details', undefined, 'orchestrator-agent');
       card.dataset.agentId = agent.id;
@@ -206,7 +343,7 @@
           }
           select.value = target || '';
           select.addEventListener('change', () => {
-            agent.transitions[status] = select.value;
+            agent.transitions[status as TransitionStatus] = select.value;
             updateSummary();
           });
         }
@@ -217,14 +354,14 @@
               APPROVED: 'При одобрении',
               CHANGES_REQUIRED: 'При замечаниях',
               RELEASED: 'После релиза',
-            }[status] || status,
+            }[status as TransitionStatus] || status,
             select,
           ),
         );
       }
       body.append(transitions);
       const actions = element('div', undefined, 'manager-actions');
-      function move(delta) {
+      function move(delta: number) {
         const next = index + delta;
         [draftNodes[index], draftNodes[next]] = [draftNodes[next], draftNodes[index]];
         renderRoles();
@@ -245,7 +382,7 @@
     $('#add-agent').disabled = draftNodes.length >= 30;
   }
 
-  async function openEditor(existing) {
+  async function openEditor(existing?: StoredOrchestratorProject) {
     resetUiFieldErrors($('#project-form'));
     editingId = existing?.id || crypto.randomUUID();
     editingVersion = existing ? (existing.version ?? 0) : null;
@@ -331,7 +468,7 @@
     $('#copy-artifact').disabled = !artifact;
   }
 
-  function renderTask(previous) {
+  function renderTask(previous?: StoredOrchestratorTask | null) {
     const task = selectedTask;
     $('#task-detail').hidden = !task;
     if (!task) {
@@ -423,8 +560,8 @@
     $('#verification-report').textContent = task.verification
       ? (task.verification.method === 'github' ? 'GitHub: ' : 'Ручная проверка: ') +
         task.verification.evidence +
-        (task.verification.checks?.length
-          ? ' · CI: ' + task.verification.checks.map((check) => check.file).join(', ')
+        ((task.verification as ReleaseVerification).checks?.length
+          ? ' · CI: ' + (task.verification as ReleaseVerification).checks.map((check) => check.file).join(', ')
           : '')
       : '';
     $('#artifacts').hidden = !task.artifacts.length;
@@ -448,10 +585,10 @@
     renderArtifact();
   }
 
-  async function selectTask(id) {
+  async function selectTask(id?: string) {
     if (!(await privacyPage.check())) return;
     const previous = selectedTask;
-    const task = id ? await store.task(id) : null;
+    const task = id ? await store!.task(id) : null;
     if (!privacyPage.active()) return;
     selectedTask = task;
     renderTaskList();
@@ -460,7 +597,7 @@
 
   async function refresh() {
     if (!(await privacyPage.check())) return;
-    const loadedProjects = await store.projects();
+    const loadedProjects = await store!.projects();
     if (!privacyPage.active()) return;
     projects = loadedProjects;
     if (!project()) selectedProjectId = projects[0]?.id || '';
@@ -471,7 +608,7 @@
     select.value = selectedProjectId;
     select.disabled = !projects.length;
     if (!(await privacyPage.check())) return;
-    const loadedSummaries = selectedProjectId ? await store.tasks(selectedProjectId) : [];
+    const loadedSummaries = selectedProjectId ? await store!.tasks(selectedProjectId) : [];
     if (!privacyPage.active()) return;
     summaries = loadedSummaries;
     const current =
@@ -483,17 +620,17 @@
   }
 
   $('#dashboard').addEventListener('click', () => (location.href = 'dashboard.html'));
-  const projectOverflow = document.querySelector('.project-overflow');
+  const projectOverflow = document.querySelector<HTMLDetailsElement>('.project-overflow')!;
   projectOverflow.addEventListener('click', (event) => {
-    if (event.target.closest('#delete-project')) projectOverflow.open = false;
+    if ((event.target as HTMLElement).closest('#delete-project')) projectOverflow.open = false;
   });
   document.addEventListener('click', (event) => {
-    if (!projectOverflow.contains(event.target)) projectOverflow.open = false;
+    if (!projectOverflow.contains(event.target as Node)) projectOverflow.open = false;
   });
   projectOverflow.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && projectOverflow.open) {
       projectOverflow.open = false;
-      projectOverflow.querySelector('summary').focus();
+      projectOverflow.querySelector<HTMLElement>('summary')!.focus();
     }
   });
   $('#refresh').addEventListener('click', () => run(refresh));
@@ -525,11 +662,11 @@
     renderRoles();
   });
   // Report the first invalid control of each form, including the exclusive role accordion.
-  const revealingInvalid = new WeakSet();
+  const revealingInvalid = new WeakSet<HTMLFormElement>();
   $('main').addEventListener(
     'invalid',
     (event) => {
-      const form = event.target.form;
+      const form = (event.target as HTMLInputElement).form;
       if (!form || form.noValidate) return;
       if (revealingInvalid.has(form)) {
         // Cancel only native error reporting, not the failed constraint or submit guard.
@@ -538,10 +675,10 @@
       }
       revealingInvalid.add(form);
       setTimeout(() => revealingInvalid.delete(form), 0);
-      const details = event.target.closest('details');
+      const details = (event.target as HTMLElement).closest('details');
       if (details) details.open = true;
       const context = form.id === 'task-form' ? 'Новая задача' : undefined;
-      notice(uiFieldError(event.target).summary, 'error', context);
+      notice(uiFieldError(event.target as HTMLInputElement).summary, 'error', context);
     },
     true,
   );
@@ -549,12 +686,12 @@
     event.preventDefault();
     run(async () => {
       const limits = Object.fromEntries(
-        [...document.querySelectorAll('[data-limit]')].map((input) => [
+        [...document.querySelectorAll<HTMLInputElement>('[data-limit]')].map((input) => [
           input.dataset.limit,
           Number(input.value),
         ]),
       );
-      await store.saveProject(
+      await store!.saveProject(
         {
           id: editingId,
           name: $('#project-name').value,
@@ -566,13 +703,13 @@
             .value.split(/\r?\n/)
             .map((file) => file.trim())
             .filter(Boolean),
-          confirmedMembership: $('#membership').checked,
+          confirmedMembership: $('#membership').checked as true,
           workflow: draftNodes,
           limits,
         },
         editingVersion,
       );
-      selectedProjectId = editingId;
+      selectedProjectId = editingId!;
       selectedTask = null;
       page = 0;
       $('#project-editor').hidden = true;
@@ -582,7 +719,7 @@
   $('#delete-project').addEventListener('click', () =>
     run(async () => {
       if (!confirm('Удалить проект и все его локальные артефакты?')) return;
-      await store.removeProject(selectedProjectId, project().version ?? 0);
+      await store!.removeProject(selectedProjectId, project()!.version ?? 0);
       selectedProjectId = '';
       selectedTask = null;
       await refresh();
@@ -591,7 +728,7 @@
   $('#task-form').addEventListener('submit', (event) => {
     event.preventDefault();
     run(async () => {
-      const id = await store.enqueue(
+      const id = await store!.enqueue(
         selectedProjectId,
         crypto.randomUUID(),
         $('#task-prompt').value,
@@ -604,10 +741,10 @@
   });
   $('#start-next').addEventListener('click', () =>
     run(async () => {
-      const resume = project().queuePaused === true;
+      const resume = project()!.queuePaused === true;
       if (resume && !confirm('Предыдущие внешние действия проверены? Возобновить очередь проекта?'))
         return;
-      const task = await store.startNext(selectedProjectId, resume);
+      const task = await store!.startNext(selectedProjectId, resume);
       await refresh();
       if (task) await selectTask(task.id);
     }),
@@ -622,9 +759,9 @@
   });
   async function currentRunningTask() {
     if (!(await privacyPage.check())) throw Error('Обработка данных недоступна.');
-    const current = await store.task(selectedTask.id);
+    const current = await store!.task(selectedTask!.id);
     if (!(await privacyPage.check())) throw Error('Обработка данных недоступна.');
-    if (current.step !== selectedTask.step || current.state !== 'running') {
+    if (current.step !== selectedTask!.step || current.state !== 'running') {
       await refresh();
       throw Error('Состояние задачи изменилось. Проверьте текущий этап.');
     }
@@ -640,7 +777,7 @@
     if (autoStop || privacyHalted) throw Error('Автоматическая передача остановлена.');
   }
 
-  async function autoChatTab(task) {
+  async function autoChatTab(task: StoredOrchestratorTask) {
     if (!(await privacyPage.check())) throw Error('Обработка данных недоступна.');
     ensureAutoRunning();
     let tab = orchestratorFindTab(task, await chrome.tabs.query({ url: 'https://chatgpt.com/*' }));
@@ -648,30 +785,30 @@
     const deadline = Date.now() + 30000;
     while (Date.now() < deadline) {
       ensureAutoRunning();
-      const current = await chrome.tabs.get(tab.id);
+      const current = await chrome.tabs.get(tab.id!);
       if (current.status === 'complete' && orchestratorFindTab(task, [current])) {
-        await chrome.tabs.update(tab.id, { active: true });
-        await chrome.windows.update(tab.windowId, { focused: true });
+        await chrome.tabs.update(tab.id!, { active: true });
+        await chrome.windows.update(tab.windowId!, { focused: true });
         try {
-          await chrome.tabs.sendMessage(tab.id, { type: 'SESSION_STATUS' });
+          await chrome.tabs.sendMessage(tab.id!, { type: 'SESSION_STATUS' });
         } catch (error) {
-          if (!/Receiving end does not exist/i.test(error.message)) throw error;
-          await injectChatContent(chrome, tab.id);
+          if (!/Receiving end does not exist/i.test((error as Error).message)) throw error;
+          await injectChatContent(chrome, tab.id!);
         }
-        return tab.id;
+        return tab.id!;
       }
       await new Promise((resolve) => setTimeout(resolve, 300));
     }
     throw Error('Назначенный чат не загрузился.');
   }
 
-  function autoResponse(tabId, task) {
+  function autoResponse(tabId: number, task: StoredOrchestratorTask): Promise<string> {
     ensureAutoRunning();
-    return new Promise((resolve, reject) => {
+    return new Promise<string>((resolve, reject) => {
       const port = chrome.tabs.connect(tabId, { name: 'orchestrator-turn', frameId: 0 });
       autoPort = port;
       let finished = false;
-      function finish(error, response) {
+      function finish(error: unknown, response?: string) {
         if (finished) return;
         finished = true;
         if (autoPort === port) {
@@ -682,7 +819,7 @@
           port.disconnect();
         } catch {}
         if (error) reject(error);
-        else resolve(response);
+        else resolve(response!);
       }
       abortAutoResponse = () =>
         finish(Error('Передача остановлена. Проверьте уже отправленный запрос в чате.'));
@@ -705,7 +842,7 @@
     });
   }
 
-  async function executeAutoTask(id) {
+  async function executeAutoTask(id: string) {
     let raw = '';
     if (privacyHalted) throw Error('Обработка данных остановлена.');
     autoRunning = true;
@@ -714,15 +851,15 @@
     try {
       while (!autoStop && !privacyHalted) {
         if (!(await privacyPage.check())) break;
-        const task = await store.task(id);
+        const task = await store!.task(id);
         if (task.state !== 'running') break;
-        if (orchestratorNeedsPreflight(task)) await store.checkPreflight(id, task.step);
-        const current = await store.task(id);
+        if (orchestratorNeedsPreflight(task)) await store!.checkPreflight(id, task.step);
+        const current = await store!.task(id);
         const tabId = await autoChatTab(current);
         ensureAutoRunning();
         if (!(await privacyPage.check())) break;
         const token = crypto.randomUUID();
-        const claimed = await store.claimAutoTurn(id, current.step, token);
+        const claimed = await store!.claimAutoTurn(id, current.step, token);
         raw = '';
         try {
           ensureAutoRunning();
@@ -730,22 +867,22 @@
           raw = await autoResponse(tabId, claimed);
           if (!(await privacyPage.check())) break;
           ensureAutoRunning();
-          const next = await store.accept(id, raw, token);
+          const next = await store!.accept(id, raw, token);
           raw = '';
           if (!autoStop && next.state === 'awaiting_verification' && next.config.githubRepo)
-            await store.verifyGitHub(id, next.step);
+            await store!.verifyGitHub(id, next.step);
         } finally {
-          if (!privacyHalted) await store.finishAutoTurn(id, token);
+          if (!privacyHalted) await store!.finishAutoTurn(id, token);
         }
         await refresh();
       }
       if (!autoStop) notice('Автоматическая цепочка завершила доступные шаги.');
     } finally {
       autoRunning = false;
-      autoPort?.disconnect();
+      (autoPort as AutoPort | null)?.disconnect();
       autoPort = null;
       await refresh();
-      if (!privacyHalted && raw && selectedTask?.id === id && selectedTask.state === 'running')
+      if (!privacyHalted && raw && selectedTask?.id === id && selectedTask!.state === 'running')
         $('#handoff-result').value = raw;
     }
   }
@@ -761,7 +898,7 @@
       const permissionTool = ToolPermissions.create(chrome);
       if (!(await permissionTool.contains({ origins: ['https://chatgpt.com/*'] })))
         throw Error('Разрешите доступ к ChatGPT в центре управления.');
-      const id = selectedTask.id;
+      const id = selectedTask!.id;
       await navigator.locks.request(autoLock, { ifAvailable: true }, async (lock) => {
         if (!lock) throw Error('Автоматическая цепочка уже запущена в другой вкладке.');
         await executeAutoTask(id);
@@ -778,8 +915,8 @@
       if (!confirm('Проверьте, что предыдущая отправка завершена. Продолжить вручную?')) return;
       await navigator.locks.request(autoLock, { ifAvailable: true }, async (lock) => {
         if (!lock) throw Error('Сначала остановите работающую цепочку.');
-        const task = await store.task(selectedTask.id);
-        await store.finishAutoTurn(task.id, task.autoTurn?.token);
+        const task = await store!.task(selectedTask!.id);
+        await store!.finishAutoTurn(task.id, task.autoTurn?.token as string);
         await refresh();
       });
     }),
@@ -787,7 +924,7 @@
 
   $('#check-preflight').addEventListener('click', () =>
     run(async () => {
-      await store.checkPreflight(selectedTask.id, selectedTask.step);
+      await store!.checkPreflight(selectedTask!.id, selectedTask!.step);
       await refresh();
       notice('CI одобренной ревизии подтверждён.', 'success');
     }),
@@ -810,7 +947,7 @@
     run(async () => {
       const task = await currentRunningTask();
       const url = orchestratorNode(task).chatUrl;
-      let tab;
+      let tab: NativeTab | null | undefined;
       try {
         tab = orchestratorFindTab(task, await chrome.tabs.query({ url: 'https://chatgpt.com/*' }));
       } catch {
@@ -818,8 +955,8 @@
       }
       if (tab) {
         try {
-          await chrome.tabs.update(tab.id, { active: true });
-          await chrome.windows.update(tab.windowId, { focused: true });
+          await chrome.tabs.update(tab.id!, { active: true });
+          await chrome.windows.update(tab.windowId!, { focused: true });
           return;
         } catch {
           notice('Не удалось переключиться на существующую вкладку. Откройте её вручную.', 'error');
@@ -839,22 +976,22 @@
       if (!tab)
         throw Error('Откройте назначенный чат и разрешите доступ к нему в центре управления.');
       const expectedRoute = new URL(orchestratorNode(task).chatUrl).pathname;
-      await chrome.tabs.update(tab.id, { active: true });
-      await chrome.windows.update(tab.windowId, { focused: true });
+      await chrome.tabs.update(tab.id!, { active: true });
+      await chrome.windows.update(tab.windowId!, { focused: true });
       try {
-        await chrome.tabs.sendMessage(tab.id, { type: 'SESSION_STATUS' });
+        await chrome.tabs.sendMessage(tab.id!, { type: 'SESSION_STATUS' });
       } catch (error) {
-        if (!/Receiving end does not exist/i.test(error.message)) throw error;
-        await injectChatContent(chrome, tab.id);
+        if (!/Receiving end does not exist/i.test((error as Error).message)) throw error;
+        await injectChatContent(chrome, tab.id!);
       }
       const current = await currentRunningTask();
       if (
         orchestratorNode(current).chatUrl !== orchestratorNode(task).chatUrl ||
-        !orchestratorFindTab(current, [await chrome.tabs.get(tab.id)])
+        !orchestratorFindTab(current, [await chrome.tabs.get(tab.id!)])
       )
         throw Error('Назначенный чат изменился. Черновик не подготовлен.');
       const result = await chrome.tabs.sendMessage(
-        tab.id,
+        tab.id!,
         {
           type: 'ORCHESTRATOR_PREPARE_DRAFT',
           expectedRoute,
@@ -869,11 +1006,11 @@
   $('#handoff-form').addEventListener('submit', (event) => {
     event.preventDefault();
     run(async () => {
-      const task = await store.accept(selectedTask.id, $('#handoff-result').value);
+      const task = await store!.accept(selectedTask!.id, $('#handoff-result').value);
       await refresh();
       if (task.state === 'awaiting_verification' && task.config.githubRepo) {
         try {
-          await store.verifyGitHub(task.id, task.step);
+          await store!.verifyGitHub(task.id, task.step);
           selectedTask = null;
         } finally {
           await refresh();
@@ -882,8 +1019,8 @@
     });
   });
   async function currentRotationTask() {
-    const task = await store.task(selectedTask.id);
-    if (task.step !== selectedTask.step || task.state !== 'awaiting_session') {
+    const task = await store!.task(selectedTask!.id);
+    if (task.step !== selectedTask!.step || task.state !== 'awaiting_session') {
       await refresh();
       throw Error('Состояние задачи изменилось. Проверьте текущий этап.');
     }
@@ -903,7 +1040,7 @@
     run(async () => {
       const task = await currentRotationTask();
       const tabs = await chrome.tabs.query({ url: 'https://chatgpt.com/*' });
-      const candidates = orchestratorRotationCandidates(task, await store.projects(), tabs);
+      const candidates = orchestratorRotationCandidates(task, await store!.projects(), tabs);
       await currentRotationTask();
       const list = $('#rotation-chats');
       list.replaceChildren();
@@ -920,11 +1057,11 @@
   $('#rotation-form').addEventListener('submit', (event) => {
     event.preventDefault();
     run(async () => {
-      await store.replaceSession(
-        selectedTask.id,
-        selectedTask.step,
+      await store!.replaceSession(
+        selectedTask!.id,
+        selectedTask!.step,
         $('#replacement-chat').value,
-        $('#rotation-membership').checked,
+        $('#rotation-membership').checked as true,
       );
       await refresh();
     });
@@ -933,9 +1070,9 @@
     event.preventDefault();
     run(async () => {
       try {
-        if (selectedTask.config.githubRepo)
-          await store.verifyGitHub(selectedTask.id, selectedTask.step);
-        else await store.verify(selectedTask.id, selectedTask.step, $('#release-evidence').value);
+        if (selectedTask!.config.githubRepo)
+          await store!.verifyGitHub(selectedTask!.id, selectedTask!.step);
+        else await store!.verify(selectedTask!.id, selectedTask!.step, $('#release-evidence').value);
         selectedTask = null;
       } finally {
         await refresh();
@@ -946,10 +1083,10 @@
     event.preventDefault();
     run(async () => {
       if (!$('#recovery-confirm').checked) throw Error('Подтвердите проверку внешних действий.');
-      await store.recover(
-        selectedTask.id,
-        selectedTask.step,
-        $('#recovery-action').value,
+      await store!.recover(
+        selectedTask!.id,
+        selectedTask!.step,
+        $('#recovery-action').value as RecoveryAction,
         $('#recovery-reason').value,
       );
       await refresh();
@@ -958,21 +1095,21 @@
   $('#cancel-task').addEventListener('click', () =>
     run(async () => {
       if (!confirm('Остановить локальную задачу? Действия в ChatGPT не будут отменены.')) return;
-      await store.cancel(selectedTask.id, selectedTask.step, selectedTask.state);
+      await store!.cancel(selectedTask!.id, selectedTask!.step, selectedTask!.state);
       await refresh();
     }),
   );
   $('#delete-task').addEventListener('click', () =>
     run(async () => {
       if (!confirm('Удалить локальную запись и все её артефакты?')) return;
-      await store.removeTask(selectedTask.id);
+      await store!.removeTask(selectedTask!.id);
       selectedTask = null;
       await refresh();
     }),
   );
   $('#export-report').addEventListener('click', () =>
     run(async () => {
-      const task = await store.task(selectedTask.id);
+      const task = await store!.task(selectedTask!.id);
       const url = URL.createObjectURL(
         new Blob([orchestratorReport(task)], { type: 'application/json' }),
       );
@@ -1013,17 +1150,17 @@
     }
   });
 
-  function workerStore(revision) {
+  function workerStore(revision: number): WorkerStore {
     let closed = false;
-    async function call(operation, args) {
+    async function call(operation: AccessOperation, args: unknown[]) {
       if (closed || !(await privacyPage.check()) || privacyPage.revision() !== revision || closed)
         throw Error('Обработка данных недоступна.');
-      const response = await chrome.runtime.sendMessage({
+      const response = (await chrome.runtime.sendMessage({
         type: 'ORCHESTRATOR_DATA',
         privacyRevision: revision,
         operation,
         args,
-      });
+      })) as OrchestratorDataReply | null;
       if (closed || !(await privacyPage.check()) || privacyPage.revision() !== revision || closed)
         throw Error('Обработка данных остановлена.');
       if (response?.ok !== true) {
@@ -1033,7 +1170,7 @@
       }
       return response.result;
     }
-    const operations = [
+    const operations: AccessOperation[] = [
       'migrationAdvance',
       'projects',
       'tasks',
@@ -1054,14 +1191,14 @@
       'removeProject',
     ];
     return Object.freeze({
-      ...Object.fromEntries(operations.map((name) => [name, (...args) => call(name, args)])),
+      ...Object.fromEntries(operations.map((name) => [name, (...args: unknown[]) => call(name, args)])),
       close: () => (closed = true),
-    });
+    }) as WorkerStore;
   }
 
   $('#migration-retry').addEventListener('click', () => location.reload());
 
-  async function prepareProtectedStore(revision) {
+  async function prepareProtectedStore(revision: number) {
     const panel = $('#migration-panel');
     const status = $('#migration-status');
     panel.hidden = false;
@@ -1095,7 +1232,7 @@
       candidate.close();
       store = undefined;
       if (!(await privacyPage.check())) return;
-      const failure = orchestratorMigrationFailure(error?.code);
+      const failure = orchestratorMigrationFailure((error as { code?: unknown } | null)?.code);
       status.textContent = failure.message;
       $('#migration-retry').hidden = !failure.retry;
     } finally {
@@ -1119,15 +1256,15 @@
       if (!(await privacyPage.check())) return;
       store = await openOrchestratorStore();
     } else {
-      await prepareProtectedStore(revision);
+      await prepareProtectedStore(revision as number);
       return;
     }
     if (!privacyPage.active()) {
-      store.close();
+      store!.close();
       return;
     }
     await refresh();
     if (privacyPage.active()) $('#new-project').disabled = false;
   }
-  init().catch((error) => notice('Не удалось открыть хранилище: ' + error.message, 'error'));
+  init().catch((error) => notice('Не удалось открыть хранилище: ' + (error as Error).message, 'error'));
 })();

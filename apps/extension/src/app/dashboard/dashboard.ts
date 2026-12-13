@@ -23,7 +23,10 @@ import type { RuntimePort } from '../../core/platform/tool/messaging/type';
 import type { LogEntry } from '../domain/automation/runtime/log.type';
 import type { AutomationSettings, RunMode } from '../domain/automation/runtime/type';
 import type { ManagedChatTab } from '../domain/chat/runtime/type';
-import type { ManagerCommand, ManagerListResult } from '../domain/sessions/api/manager-commands.type';
+import type {
+  ManagerCommand,
+  ManagerListResult,
+} from '../domain/sessions/api/manager-commands.type';
 import type { ManagerSession, SessionState } from '../domain/sessions/type';
 import type { ManagerTabChange } from '../domain/sessions/runtime/lifecycle.type';
 import type { ManagerStoredData } from '../domain/sessions/repository/manager-storage.type';
@@ -226,10 +229,7 @@ type DashboardControls = Record<
     $('#stop-all').disabled =
       busy || !data.tabs.some((tab) => activeMode(mode(tab)) || mode(tab) === 'queued');
   }
-  async function action(
-    type: 'START' | 'PAUSE' | 'RESUME' | 'STOP' | 'STOP_ALL',
-    ids: number[],
-  ) {
+  async function action(type: 'START' | 'PAUSE' | 'RESUME' | 'STOP' | 'STOP_ALL', ids: number[]) {
     if (busy) return;
     busy = true;
     message();
@@ -398,7 +398,9 @@ type DashboardControls = Record<
       else $('#chat-list').append(next.card);
       cards.set(tab.id, { ...next, signature });
       if (focusIndex >= 0)
-        next.card.querySelectorAll<HTMLElement>('button,input')[focusIndex]?.focus({ preventScroll: true });
+        next.card
+          .querySelectorAll<HTMLElement>('button,input')
+          [focusIndex]?.focus({ preventScroll: true });
     }
     $('#metric-total').textContent = String(data.tabs.length);
     $('#metric-running').textContent = String(counts.running);
@@ -512,9 +514,9 @@ type DashboardControls = Record<
   function syncSmartFields() {
     const hidden = $('#chat-mode').value !== 'smart';
     $('#chat-smart-fields').hidden = hidden;
-    for (const field of $('#chat-smart-fields').querySelectorAll<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>(
-      'input, textarea, select',
-    ))
+    for (const field of $('#chat-smart-fields').querySelectorAll<
+      HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
+    >('input, textarea, select'))
       field.disabled = hidden;
   }
   let preservedDisabledMarkers: AutomationSettings['smartDisabledMarkers'] = [];
@@ -687,7 +689,8 @@ type DashboardControls = Record<
   $('#global-settings').addEventListener('click', () => chrome.runtime.openOptionsPage());
   $('#select-all').addEventListener('change', (event) => {
     selected.clear();
-    if ((event.target as HTMLInputElement).checked) data.tabs.forEach((tab) => selected.add(tab.id));
+    if ((event.target as HTMLInputElement).checked)
+      data.tabs.forEach((tab) => selected.add(tab.id));
     for (const [id, record] of cards) record.check.checked = selected.has(id);
     controls();
   });
@@ -715,7 +718,11 @@ type DashboardControls = Record<
   $('#profile-fields').addEventListener('input', updateSmartPreview);
   $('#profile-fields').addEventListener('change', updateSmartPreview);
   $('#reset-smart-prompts').addEventListener('click', () => {
-    for (const key of [...SMART_TASK_TEMPLATE_FIELDS, 'smartStrategy', 'smartMissingStatus'] as const)
+    for (const key of [
+      ...SMART_TASK_TEMPLATE_FIELDS,
+      'smartStrategy',
+      'smartMissingStatus',
+    ] as const)
       (document.getElementById(key) as HTMLInputElement).value = DEFAULTS[key];
     $('#smartStartEnabled').checked = DEFAULTS.smartStartEnabled;
     updateSmartPreview();
@@ -759,7 +766,9 @@ type DashboardControls = Record<
     const tab = data.tabs.find((tab) => tab.route === item.route);
     showUiNotice(
       $('#run-notice'),
-      item.reason || runStateLabel(item as Parameters<typeof runStateLabel>[0]) || 'Проверьте состояние запуска.',
+      item.reason ||
+        runStateLabel(item as Parameters<typeof runStateLabel>[0]) ||
+        'Проверьте состояние запуска.',
       tone,
       tab ? name(tab) : 'Автоматизация чата',
     );

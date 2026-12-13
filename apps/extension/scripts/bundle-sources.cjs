@@ -116,7 +116,7 @@ for (const view of views) {
       ? [...chatInjectionSources, ...clipboardSources]
       : []),
     ...(view === 'orchestrator' ? ['src/app/orchestrator/migration-runner.ts'] : []),
-    `src/app/${view}/${view}.${view !== 'orchestrator' ? 'ts' : 'js'}`,
+    `src/app/${view}/${view}.ts`,
   ];
 }
 

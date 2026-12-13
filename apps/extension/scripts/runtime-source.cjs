@@ -9,6 +9,7 @@ const root = path.resolve(__dirname, '..');
 // Transitional explicit bindings. Only registered modules and value imports can
 // use this adapter. Full module graphs will use a dedicated bundling stage.
 const moduleBindings = Object.freeze({
+  'src/app/orchestrator/orchestrator.ts': Object.freeze([]),
   'src/app/dashboard/dashboard.ts': Object.freeze([]),
   'src/app/options/options.ts': Object.freeze([]),
   'src/app/popup/popup.ts': Object.freeze([]),
@@ -226,6 +227,33 @@ const moduleBindings = Object.freeze({
 // Bind explicit TS imports to the already-loaded classic shared module.
 // Getters preserve lazy access for consumers and avoid duplicate Settings instances.
 const classicImports = Object.freeze({
+  'src/app/orchestrator/orchestrator.ts': {
+    '../../core/platform/tool/clipboard': ['ToolClipboard'],
+    '../../core/platform/tool/permissions': ['ToolPermissions'],
+    '../domain/chat/runtime/content-script': ['injectChatContent'],
+    '../domain/orchestrator/model': [
+      'ORCHESTRATOR_LIMITS',
+      'orchestratorDefaultWorkflow',
+      'orchestratorFindTab',
+      'orchestratorNeedsPreflight',
+      'orchestratorNext',
+      'orchestratorNode',
+      'orchestratorPrompt',
+      'orchestratorReport',
+      'orchestratorRotationCandidates',
+    ],
+    '../domain/orchestrator/repository/business-api': ['orchestratorTerminal'],
+    '../domain/orchestrator/repository/orchestrator': ['openOrchestratorStore'],
+    '../privacy/page-gate': ['createPrivacyPage', 'requestGlobalSettings'],
+    '../theme': [
+      'applyTheme',
+      'clearUiNoticeHistory',
+      'resetUiFieldErrors',
+      'showUiNotice',
+      'uiFieldError',
+    ],
+    './migration-runner': ['createOrchestratorMigrationRunner', 'orchestratorMigrationFailure'],
+  },
   'src/app/dashboard/dashboard.ts': {
     '../../core/platform/tool/permissions': ['ToolPermissions'],
     '../domain/automation/smart/prompts': ['smartTaskStartPrompt'],

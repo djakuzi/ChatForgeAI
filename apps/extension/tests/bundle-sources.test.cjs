@@ -227,9 +227,14 @@ test('options retains an isolated side-effect entry', () => {
 
 test('dashboard retains its permission adapter and isolated entry', () => {
   const entry = 'src/app/dashboard/dashboard.ts';
-  assert.deepEqual(bundles['dashboard.js'], [
-    'src/core/platform/tool/permissions/index.ts',
-    entry,
-  ]);
+  assert.deepEqual(bundles['dashboard.js'], ['src/core/platform/tool/permissions/index.ts', entry]);
   assert.deepEqual(moduleBindings[entry], []);
+});
+
+test('all runtime sources are TypeScript; orchestrator retains its side-effect entry', () => {
+  const entry = 'src/app/orchestrator/orchestrator.ts';
+  assert.equal(bundles['orchestrator.js'].at(-1), entry);
+  assert.deepEqual(moduleBindings[entry], []);
+  assert.deepEqual(scripts(path.join(root, 'src')), []);
+  assert.ok(Object.values(bundles).flat().every((file) => file.endsWith('.ts')));
 });
