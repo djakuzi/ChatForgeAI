@@ -22,7 +22,9 @@ function fixture() {
   const core = vm.createContext({ getComputedStyle: () => ({ visibility: 'visible' }) });
   vm.runInContext(fs.readFileSync('src/core/integrations/chatgpt/adapter.js', 'utf8'), core);
   const adapter = vm.runInContext('createChatGptAdapter({ localThreads: new Map() })', core);
-  const app = vm.createContext({ hasStandaloneFinalParagraph: adapter.hasStandaloneFinalParagraph });
+  const app = vm.createContext({
+    hasStandaloneFinalParagraph: adapter.hasStandaloneFinalParagraph,
+  });
   for (const file of [
     'src/app/domain/settings/settings.js',
     'src/app/domain/automation/smart/protocol.js',
