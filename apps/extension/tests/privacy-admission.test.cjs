@@ -105,6 +105,8 @@ test('admission messages accept only own top-level active pages or ChatGPT conte
   assert.equal((await ask(chat)).revision, 3);
   assert.equal((await ask(chat, { expectedRevision: 2 })).ok, false);
   assert.equal((await ask(chat, { expectedRevision: '3' })).ok, false);
+  assert.equal((await ask(chat, { expectedRevision: null })).ok, false);
+  assert.equal((await ask(chat, { expectedRevision: 3.5 })).ok, false);
   for (const sender of [
     { ...chat, id: 'other' },
     { ...chat, frameId: 1 },

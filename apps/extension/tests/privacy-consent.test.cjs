@@ -155,3 +155,16 @@ test('repeating the same decision does not change the stored revision or time', 
   assert.equal(f.records.privacyConsent.revision, 1);
   assert.equal(f.records.privacyConsent.decidedAt, 100);
 });
+
+test('consent record rejects non-numeric revision or time without granting access', async () => {
+  const f = fixture();
+  const repo = f.repository();
+  await decide(repo, 'accepted');
+  f.records.privacyConsent.revision = '1';
+  assert.equal((await repo.get()).status, 'invalid');
+  assert.equal(await repo.authorize(), false);
+  f.records.privacyConsent.revision = 1;
+  f.records.privacyConsent.decidedAt = '100';
+  assert.equal((await repo.get()).status, 'invalid');
+  assert.equal(await repo.authorize(), false);
+});

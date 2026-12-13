@@ -1,8 +1,7 @@
 'use strict';
 
-const shutdownHost = /** @type {typeof globalThis & import('./shutdown.type').PrivacyShutdownHost} */ (
-  globalThis
-);
+const shutdownHost =
+  /** @type {typeof globalThis & import('./shutdown.type').PrivacyShutdownHost} */ (globalThis);
 
 /**
  * @param {unknown} response
@@ -11,9 +10,9 @@ const shutdownHost = /** @type {typeof globalThis & import('./shutdown.type').Pr
 function privacyStopAcknowledged(response) {
   return Boolean(
     response &&
-      typeof response === 'object' &&
-      !Array.isArray(response) &&
-      /** @type {Record<string, unknown>} */ (response).ok === true,
+    typeof response === 'object' &&
+    !Array.isArray(response) &&
+    /** @type {Record<string, unknown>} */ (response).ok === true,
   );
 }
 
@@ -28,6 +27,7 @@ shutdownHost.stopPrivacyRuntime = async () => {
   const discovered = await leaseTabs.query({ url: 'https://chatgpt.com/*' });
   const targets = new Set(
     [...known, ...discovered.map((tab) => tab.id)].filter(
+      /** @returns {id is number} */
       (id) => typeof id === 'number' && Number.isInteger(id),
     ),
   );

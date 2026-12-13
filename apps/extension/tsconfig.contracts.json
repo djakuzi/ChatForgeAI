@@ -104,6 +104,9 @@
     "src/app/domain/automation/smart/journal-rpc.js",
     "src/app/domain/privacy/runtime/shutdown.type.ts",
     "src/app/domain/privacy/runtime/shutdown.js",
+    "src/app/domain/privacy/type.ts",
+    "src/app/domain/privacy/repository/privacy-consent.js",
+    "src/app/domain/privacy/runtime/privacy-admission.js",
     "tests/types/*.ts"
   ]
 }

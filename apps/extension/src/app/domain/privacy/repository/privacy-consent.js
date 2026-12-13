@@ -2,6 +2,10 @@
 
 // Trusted bootstrap metadata only. Never store user content in the consent record.
 // Mutation lock order: settings migration -> vault storage. authorize() is read-only.
+/**
+ * @param {import('../type').PrivacyConsentOptions} options
+ * @returns {import('../type').PrivacyConsentRepository}
+ */
 function createPrivacyConsentRepository({
   storage,
   policy,
@@ -15,20 +19,29 @@ function createPrivacyConsentRepository({
   if (typeof policyVersion !== 'string' || !policyVersion.trim() || policyVersion.length > 64)
     throw Error('Invalid privacy policy version');
 
-  function valid(record) {
+  /**
+   * @param {unknown} input
+   * @returns {input is import('../type').PrivacyConsentRecord}
+   */
+  function valid(input) {
+    if (!input || typeof input !== 'object' || Array.isArray(input)) return false;
+    const record = /** @type {Record<string, unknown>} */ (input);
     return (
-      record &&
       Object.keys(record).length === 4 &&
       typeof record.policyVersion === 'string' &&
       record.policyVersion.length > 0 &&
       record.policyVersion.length <= 64 &&
+      typeof record.decision === 'string' &&
       decisions.includes(record.decision) &&
+      typeof record.revision === 'number' &&
       Number.isSafeInteger(record.revision) &&
       record.revision > 0 &&
+      typeof record.decidedAt === 'number' &&
       Number.isSafeInteger(record.decidedAt) &&
       record.decidedAt >= 0
     );
   }
+  /** @returns {Promise<import('../type').PrivacyConsentState>} */
   async function get() {
     const record = (await storage.get(key))[key];
     const base = { policyVersion, active };
@@ -37,6 +50,7 @@ function createPrivacyConsentRepository({
     const status = record.policyVersion === policyVersion ? record.decision : 'required';
     return { ...base, status, revision: record.revision };
   }
+  /** @param {number} [expectedRevision] */
   async function authorize(expectedRevision) {
     const state = await get();
     return (
@@ -45,6 +59,7 @@ function createPrivacyConsentRepository({
       (expectedRevision === undefined || state.revision === expectedRevision)
     );
   }
+  /** @param {import('../type').PrivacyDecisionRequest} request */
   function decide({ decision, version, expectedRevision }) {
     return lockApi.request('auto-continue-settings-migration', () =>
       lockApi.request('auto-continue-vault-storage', async () => {
@@ -61,7 +76,10 @@ function createPrivacyConsentRepository({
         const record = { policyVersion, decision, revision: state.revision + 1, decidedAt };
         await storage.set({ [key]: record });
         const saved = (await storage.get(key))[key];
-        if (!valid(saved) || Object.keys(record).some((field) => saved[field] !== record[field]))
+        const fields = /** @type {(keyof import('../type').PrivacyConsentRecord)[]} */ (
+          Object.keys(record)
+        );
+        if (!valid(saved) || fields.some((field) => saved[field] !== record[field]))
           throw Error('Consent write verification failed');
         return get();
       }),

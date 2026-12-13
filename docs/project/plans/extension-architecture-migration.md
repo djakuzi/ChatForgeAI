@@ -282,3 +282,9 @@ Vue, TypeScript, Vite и Pinia — целевые решения, а не уже
 
 - Реальный shutdown.js включён в strict checkJs; выделен узкий PrivacyShutdownHost с Manager и Orchestrator lifecycle ports. Unknown stop reply подтверждается только объектом с ok === true; числовые ID вкладок и ошибки транспорта обработаны явно. Сохранены порядок drain/stop, общий lease executor, Web Lock и требования подтверждения перед reset; неопределённые записи не удаляются.
 - Пять отрицательных compile-only проверок, расширен тест остановки malformed acknowledgement. Исправлен TS2345 и два hunks Prettier Journal RPC из CI 29e59dd. Локальные проверки не проводились; требуется итоговый CI Worker RPC. Далее Privacy Admission / Consent / Lifecycle, Settings и Vault.
+
+### Этап 3.59a — Privacy Consent и Admission
+
+- Реальные privacy-consent.js и privacy-admission.js включены в strict checkJs; общие контракты PrivacyDecision, ConsentState, persisted record, admission source/reply и storage/lock ports в privacy/type.ts. Invalid state сохраняет nullable revision, неизвестные поля источника допуска проверяются до авторизации.
+- Сохранены версия политики, lock order settings → vault, CAS, четыре поля записи и read-back verification, fail-closed admission, точный origin и sender checks, draft preview только для прежней ревизии 0. Production bootstrap не изменён. Пять отрицательных compile-only проверок, тест неверных типов persisted revision/time, расширена проверка malformed expectedRevision.
+- Исправлены TS2345 nullable tab ID в shutdown.js явным type predicate и два hunks Prettier из CI b510f74. Локальные проверки не проводились; требуется CI. Далее Privacy Lifecycle и Consent Bridge.

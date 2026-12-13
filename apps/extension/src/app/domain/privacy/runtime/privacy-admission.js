@@ -2,6 +2,11 @@
 
 // Read the persistent state for each admission. Never cache an accepted policy in the worker.
 // Revision zero is reserved for the existing unpublished draft's regression mode.
+/**
+ * @param {import('../type').PrivacyAdmissionSource} lifecycle
+ * @param {{draftPreview?: boolean}} [options]
+ * @returns {import('../type').PrivacyAdmission}
+ */
 function createPrivacyAdmission(lifecycle, { draftPreview = false } = {}) {
   async function capture() {
     try {
@@ -17,6 +22,7 @@ function createPrivacyAdmission(lifecycle, { draftPreview = false } = {}) {
       if (
         state.active !== true ||
         state.status !== 'accepted' ||
+        typeof state.revision !== 'number' ||
         !Number.isSafeInteger(state.revision) ||
         state.revision <= 0
       )
@@ -38,11 +44,19 @@ function createPrivacyAdmission(lifecycle, { draftPreview = false } = {}) {
 
 // Read-only admission protocol. Only own top-level extension pages and ChatGPT
 // content scripts may request a revision; callers cannot select the policy or bypass it.
+/**
+ * @param {import('../type').PrivacyAdmissionRuntime} runtime
+ * @param {import('../type').PrivacyAdmission} admission
+ */
 function registerPrivacyAdmissionMessages(runtime, admission) {
   const pages = ['popup.html', 'options.html', 'dashboard.html', 'orchestrator.html'].map((name) =>
     runtime.getURL(name),
   );
-  runtime.onMessage.addListener((message, sender, respond) => {
+  runtime.onMessage.addListener((raw, sender, respond) => {
+    const message =
+      raw && typeof raw === 'object' && !Array.isArray(raw)
+        ? /** @type {Record<string, unknown>} */ (raw)
+        : null;
     if (message?.type !== 'PRIVACY_ADMISSION') return;
     if (
       sender.id !== runtime.id ||
@@ -61,7 +75,10 @@ function registerPrivacyAdmissionMessages(runtime, admission) {
     } catch {}
     if (!page && !chat) return;
     const expected = message.expectedRevision;
-    if (expected !== undefined && (!Number.isSafeInteger(expected) || expected < 0)) {
+    if (
+      expected !== undefined &&
+      (typeof expected !== 'number' || !Number.isSafeInteger(expected) || expected < 0)
+    ) {
       respond({ ok: false });
       return;
     }
@@ -70,7 +87,8 @@ function registerPrivacyAdmissionMessages(runtime, admission) {
       .then(
         (revision) =>
           respond(
-            Number.isSafeInteger(revision) &&
+            typeof revision === 'number' &&
+              Number.isSafeInteger(revision) &&
               revision >= 0 &&
               (expected === undefined || expected === revision)
               ? { ok: true, revision }
