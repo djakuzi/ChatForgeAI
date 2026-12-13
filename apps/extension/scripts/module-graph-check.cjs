@@ -28,6 +28,12 @@ function verifyModuleGraph(meta) {
       input.imports.every((item) => !item.external),
       'External runtime dependency: ' + file,
     );
+    if (file.startsWith('src/core/')) {
+      assert.ok(
+        input.imports.every((item) => !item.path.startsWith('src/app/')),
+        'Core must not depend on App: ' + file,
+      );
+    }
   }
   const outputs = Object.entries(meta.outputs);
   assert.equal(outputs.length, Object.keys(entries).length, 'Unexpected output count');
@@ -37,6 +43,12 @@ function verifyModuleGraph(meta) {
     const [, output] = matches[0];
     assert.equal(output.entryPoint, entry, 'Wrong composition root for ' + name);
     assert.deepEqual(output.imports, [], 'Entry must be self-contained: ' + name);
+    for (const file of Object.keys(output.inputs)) {
+      if (file.startsWith('src/core/platform/storage/vault/'))
+        assert.equal(name, 'background', 'Vault must remain worker-only: ' + file);
+      if (file.startsWith('src/core/integrations/chatgpt/'))
+        assert.equal(name, 'content', 'ChatGPT DOM must remain content-only: ' + file);
+    }
   }
 }
 

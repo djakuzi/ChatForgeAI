@@ -18,7 +18,7 @@ function metadata() {
     outputs: Object.fromEntries(
       Object.entries(entries).map(([name, entryPoint]) => [
         'output/' + name + '.js',
-        { entryPoint, imports: [] },
+        { entryPoint, imports: [], inputs: {} },
       ]),
     ),
   };
@@ -36,12 +36,33 @@ test('module graph rejects missing modules, external imports and split runtime o
   assert.throws(() => verifyModuleGraph(missing), /Runtime sources missing/);
 
   const external = metadata();
-  external.inputs[entries.content].imports.push({ external: true });
+  external.inputs[entries.content].imports.push({ external: true, path: 'remote' });
   assert.throws(() => verifyModuleGraph(external), /External runtime dependency/);
 
   const split = metadata();
   split.outputs['output/content.js'].imports.push({ path: './chunk.js' });
   assert.throws(() => verifyModuleGraph(split), /self-contained/);
+});
+
+test('module graph enforces Core direction and trusted runtime boundaries', () => {
+  const valid = metadata();
+  const vault = 'src/core/platform/storage/vault/vault-crypto.ts';
+  const chatgpt = 'src/core/integrations/chatgpt/adapter.ts';
+  valid.outputs['output/background.js'].inputs[vault] = { bytesInOutput: 1 };
+  valid.outputs['output/content.js'].inputs[chatgpt] = { bytesInOutput: 1 };
+  assert.doesNotThrow(() => verifyModuleGraph(valid));
+
+  const reversed = metadata();
+  reversed.inputs[chatgpt].imports.push({ path: entries.popup, external: false });
+  assert.throws(() => verifyModuleGraph(reversed), /Core must not depend on App/);
+
+  const exposedVault = metadata();
+  exposedVault.outputs['output/popup.js'].inputs[vault] = { bytesInOutput: 1 };
+  assert.throws(() => verifyModuleGraph(exposedVault), /Vault must remain worker-only/);
+
+  const exposedDom = metadata();
+  exposedDom.outputs['output/background.js'].inputs[chatgpt] = { bytesInOutput: 1 };
+  assert.throws(() => verifyModuleGraph(exposedDom), /ChatGPT DOM must remain content-only/);
 });
 
 test('worker entry preserves bootstrap, lease registration, shutdown and manager order', () => {

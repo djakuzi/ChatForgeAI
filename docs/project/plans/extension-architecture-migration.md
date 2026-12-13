@@ -646,3 +646,14 @@ Vue, TypeScript, Vite и Pinia — целевые решения, а не уже
 - Extension / Visual сохраняет существующую classic regression job и baseline comparison. Module candidate privacy, file-based visual и native browser checks вынесены в независимую matrix job (fail-fast: false), каждая устанавливает lockfile и собирает candidate напрямую. Артефакты визуальных проверок разделены по scenario; старые screenshot/store gates сохранены. Отсутствует зависимость candidate checks от classic build.
 - npm run check -- --module-candidate использует тот же verifier для version/manifest/permissions/icons/HTML/JS, с точной module allowlist и release privacy guard. Добавлено в Verify и module browser jobs. Default npm run check и production dist по-прежнему classic.
 - Browser parity ещё не подтверждён; production switch не выполнен. Для следующего шага необходимо получить результаты независимых candidate jobs и исправить выявленные регрессии, не отменяя проверку бессодержательными commits.
+
+### Этапы 3.81i–3.82 — Production module switch
+
+- CI e554488: module visual/native/privacy прошли; classic Verify и Vault fixture обнаружили устаревшие пути JS. Исправлено в b15b892, на котором все workflow прошли, включая 527/527 unit tests, Vault restart и ZIP audit.
+- В a304c98 production dist переключён на тот же esbuild packager, что и candidate: семь автономных runtime-entrypoints, 19 файлов, прежний manifest и бюджеты. Classic baseline временно остаётся отдельной командой; VM harness больше не читает старый dist/settings.js.
+- CI production switch необходимо подтвердить отдельно, прежде чем удалять classic baseline и мигрировать оставшиеся VM fixtures.
+
+### Этап 3.83 — Границы модульного графа
+
+- Metafile проверяет реальные runtime-импорты: Core не импортирует App, Vault входит только в worker, DOM-интеграция ChatGPT только в content. Добавлены отрицательные тесты трёх нарушений и положительный сценарий.
+- Проверка покрытия прежнего classic-каталога временно сохранена. Следующий шаг — удалить standalone classic builder после полного production gate, затем перевести тестовые fixtures на модульные imports и убрать transitional reader.
