@@ -55,3 +55,15 @@ declare const runStateLabel: typeof import('../../src/app/domain/settings/settin
 declare const runDuration: typeof import('../../src/app/domain/settings/settings').runDuration;
 declare const validSmartCheckpoint: typeof import('../../src/app/domain/settings/settings').validSmartCheckpoint;
 declare const continuationStopReason: typeof import('../../src/app/domain/automation/policy').continuationStopReason;
+
+// Transitional Session model bindings for classic consumers.
+declare const chatRoute: typeof import('../../src/app/domain/sessions/model').chatRoute;
+declare const sessionKey: typeof import('../../src/app/domain/sessions/model').sessionKey;
+declare const activeMode: typeof import('../../src/app/domain/sessions/model').activeMode;
+declare const managerConfig: typeof import('../../src/app/domain/sessions/model').managerConfig;
+declare const automationSettings: typeof import('../../src/app/domain/sessions/model').automationSettings;
+declare const queueCandidate: typeof import('../../src/app/domain/sessions/model').queueCandidate;
+declare const runOutcome: typeof import('../../src/app/domain/sessions/model').runOutcome;
+declare const historyStats: typeof import('../../src/app/domain/sessions/model').historyStats;
+declare const requireManagerStatusReply: typeof import('../../src/app/domain/sessions/model').requireManagerStatusReply;
+declare const summarizeManagerSession: typeof import('../../src/app/domain/sessions/summary').summarizeManagerSession;

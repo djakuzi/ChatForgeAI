@@ -1,7 +1,8 @@
-'use strict';
+import { DEFAULTS } from '../settings/settings';
+import type { AutomationSettings } from '../automation/runtime/type';
+import type { ActiveRunMode, ManagerConfig, RunHistoryCandidate, RunOutcome } from './type';
 
-/** @param {string | null | undefined} url */
-function chatRoute(url) {
+export function chatRoute(url: string | null | undefined) {
   if (typeof url !== 'string') return null;
   try {
     const parsed = new URL(url);
@@ -12,11 +13,7 @@ function chatRoute(url) {
     return null;
   }
 }
-/**
- * @param {string | null | undefined} route
- * @param {string | number} tabId
- */
-function sessionKey(route, tabId) {
+export function sessionKey(route: string | null | undefined, tabId: string | number) {
   const match = route?.match(/\/c\/([^/]+)$/);
   if (!match) return 'tab:' + tabId;
   try {
@@ -26,19 +23,11 @@ function sessionKey(route, tabId) {
     return 'chat:' + match[1];
   }
 }
-/**
- * @param {unknown} mode
- * @returns {mode is import('./type').ActiveRunMode}
- */
-function activeMode(mode) {
+export function activeMode(mode: unknown): mode is ActiveRunMode {
   return mode === 'starting' || mode === 'running' || mode === 'paused';
 }
-/**
- * @param {unknown} [input]
- * @returns {import('./type').ManagerConfig}
- */
-function managerConfig(input = {}) {
-  const value = /** @type {{limit?: unknown, stagger?: unknown} | null} */ (input);
+export function managerConfig(input: unknown = {}): ManagerConfig {
+  const value = input as { limit?: unknown; stagger?: unknown } | null;
   const limit = Number(value?.limit);
   const stagger = Number(value?.stagger);
   return {
@@ -46,37 +35,26 @@ function managerConfig(input = {}) {
     stagger: Number.isInteger(stagger) && stagger >= 0 && stagger <= 60000 ? stagger : 2000,
   };
 }
-/**
- * @param {Partial<import('../automation/runtime/type').AutomationSettings> | null | undefined} globalSettings
- * @param {Partial<import('../automation/runtime/type').AutomationSettings> | null | undefined} overrides
- * @returns {import('../automation/runtime/type').AutomationSettings}
- */
-function automationSettings(globalSettings, overrides) {
+export function automationSettings(
+  globalSettings: Partial<AutomationSettings> | null | undefined,
+  overrides: Partial<AutomationSettings> | null | undefined,
+): AutomationSettings {
   const merged = { ...DEFAULTS, ...globalSettings, ...overrides };
   merged.theme = globalSettings?.theme || DEFAULTS.theme;
-  const keys = /** @type {(keyof typeof DEFAULTS)[]} */ (Object.keys(DEFAULTS));
+  const keys = Object.keys(DEFAULTS) as (keyof typeof DEFAULTS)[];
   // Preserve the existing key projection. Callers still validate the merged values.
-  return /** @type {import('../automation/runtime/type').AutomationSettings} */ (
-    Object.fromEntries(keys.map((key) => [key, merged[key]]))
-  );
+  return Object.fromEntries(keys.map((key) => [key, merged[key]])) as AutomationSettings;
 }
-/**
- * @template T
- * @param {readonly T[]} queue
- * @param {Record<string, {mode?: unknown}>} sessions
- * @param {number} limit
- * @returns {T | null}
- */
-function queueCandidate(queue, sessions, limit) {
+export function queueCandidate<T>(
+  queue: readonly T[],
+  sessions: Record<string, { mode?: unknown }>,
+  limit: number,
+): T | null {
   if (Object.values(sessions).filter((item) => activeMode(item.mode)).length >= limit) return null;
   return queue[0] || null;
 }
 
-/**
- * @param {import('./type').RunHistoryCandidate} item
- * @returns {import('./type').RunOutcome}
- */
-function runOutcome(item) {
+export function runOutcome(item: RunHistoryCandidate): RunOutcome {
   if (item.attemptUncertain) return 'attention';
   if (item.stopCode === 'completed' || item.stateCode === 'completed') return 'completed';
   if (
@@ -95,8 +73,7 @@ function runOutcome(item) {
   return 'other';
 }
 
-/** @param {readonly import('./type').RunHistoryCandidate[]} history */
-function historyStats(history) {
+export function historyStats(history: readonly RunHistoryCandidate[]) {
   const stats = {
     total: history.length,
     completed: 0,
@@ -128,14 +105,9 @@ function historyStats(history) {
 
 // A transport reply is not proof of an effect. Check the minimum status shape
 // before recording a session; other fields are normalized by Session Service.
-/**
- * @param {unknown} input
- * @param {string} fallback
- * @returns {Record<string, unknown>}
- */
-function requireManagerStatusReply(input, fallback) {
+export function requireManagerStatusReply(input: unknown, fallback: string): Record<string, unknown> {
   if (!input || typeof input !== 'object' || Array.isArray(input)) throw Error(fallback);
-  const reply = /** @type {Record<string, unknown>} */ (input);
+  const reply = input as Record<string, unknown>;
   if (reply.rejected) throw Error(String(reply.reason || fallback));
   if (!activeMode(reply.mode) && reply.mode !== 'stopped') throw Error(fallback);
   return reply;

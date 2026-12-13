@@ -118,7 +118,7 @@ test('Smart Task durable journal survives worker restart and forbids replay of a
     };
     const source = [
       'src/app/domain/settings/settings.ts',
-      'src/app/domain/sessions/model.js',
+      'src/app/domain/sessions/model.ts',
       ...toolSources,
       ...runtimeSources,
     ]

@@ -43,6 +43,18 @@ const moduleBindings = Object.freeze({
     'validSmartCheckpoint',
   ]),
   'src/app/domain/automation/policy.ts': 'continuationStopReason',
+  'src/app/domain/sessions/model.ts': Object.freeze([
+    'chatRoute',
+    'sessionKey',
+    'activeMode',
+    'managerConfig',
+    'automationSettings',
+    'queueCandidate',
+    'runOutcome',
+    'historyStats',
+    'requireManagerStatusReply',
+  ]),
+  'src/app/domain/sessions/summary.ts': 'summarizeManagerSession',
   'src/app/domain/orchestrator/release-model.ts': Object.freeze([
     'orchestratorGitHubRepo',
     'orchestratorWorkflows',
@@ -55,6 +67,11 @@ const moduleBindings = Object.freeze({
 // Getters preserve lazy access for consumers and avoid duplicate Settings instances.
 const classicImports = Object.freeze({
   'src/app/domain/automation/policy.ts': { '../settings/settings': ['matchesStop'] },
+  'src/app/domain/sessions/model.ts': { '../settings/settings': ['DEFAULTS'] },
+  'src/app/domain/sessions/summary.ts': {
+    '../settings/settings': ['RUN_STATE_LABELS'],
+    './model': ['activeMode'],
+  },
 });
 const compiled = new Map();
 

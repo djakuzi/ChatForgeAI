@@ -74,7 +74,7 @@ const bundles = {
     ...chatInjectionSources,
     ...permissionSources,
     'src/core/platform/tool/alarms/index.ts',
-    'src/app/domain/sessions/summary.js',
+    'src/app/domain/sessions/summary.ts',
     'src/app/domain/sessions/runtime/queue-scheduler.js',
     'src/app/domain/profile/service.js',
     'src/app/domain/sessions/repository/session-state.js',
@@ -90,7 +90,7 @@ const bundles = {
     'src/app/domain/privacy/api/privacy-client.js',
     'src/app/privacy/page-gate.js',
   ],
-  'session-model.js': ['src/app/domain/sessions/model.js'],
+  'session-model.js': ['src/app/domain/sessions/model.ts'],
   'orchestrator-model.js': [
     'src/app/domain/orchestrator/release-model.ts',
     'src/app/domain/orchestrator/model.js',

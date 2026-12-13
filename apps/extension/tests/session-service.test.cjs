@@ -5,8 +5,8 @@ const vm = require('node:vm');
 
 const source = [
   'src/app/domain/settings/settings.ts',
-  'src/app/domain/sessions/model.js',
-  'src/app/domain/sessions/summary.js',
+  'src/app/domain/sessions/model.ts',
+  'src/app/domain/sessions/summary.ts',
   'src/app/domain/sessions/repository/session-state.js',
   'src/app/domain/sessions/service.js',
 ]

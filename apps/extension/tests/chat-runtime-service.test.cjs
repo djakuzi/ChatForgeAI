@@ -1,10 +1,13 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
+const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
 const vm = require('node:vm');
 
-const source = ['src/app/domain/sessions/model.js', 'src/app/domain/chat/runtime/service.js']
-  .map((file) => fs.readFileSync(file, 'utf8'))
+const source = [
+  'src/app/domain/sessions/model.ts',
+  'src/app/domain/chat/runtime/service.js',
+]
+  .map(readRuntimeSource)
   .join('\n');
 const create = vm.runInNewContext(source + '\ncreateChatRuntimeService', { URL });
 

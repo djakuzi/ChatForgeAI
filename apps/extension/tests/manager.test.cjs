@@ -1,12 +1,11 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
-const fs = require('node:fs');
 const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
 
 const sources = [
   'src/app/domain/settings/settings.ts',
-  'src/app/domain/sessions/model.js',
+  'src/app/domain/sessions/model.ts',
   'src/core/platform/tool/locking/index.ts',
   'src/core/platform/tool/storage/index.ts',
   'src/core/platform/tool/messaging/index.ts',
@@ -15,7 +14,7 @@ const sources = [
   'src/app/domain/chat/runtime/content-script.js',
   'src/core/platform/tool/permissions/index.ts',
   'src/core/platform/tool/alarms/index.ts',
-  'src/app/domain/sessions/summary.js',
+  'src/app/domain/sessions/summary.ts',
   'src/app/domain/sessions/runtime/queue-scheduler.js',
   'src/app/domain/profile/service.js',
   'src/app/domain/sessions/repository/session-state.js',
@@ -403,7 +402,7 @@ test('Smart Task profile and preset preserve individual policy snapshots', async
 
 test('history statistics distinguish limits, uncertain stops and legacy outcomes', () => {
   const stats = vm.runInNewContext(
-    fs.readFileSync('src/app/domain/sessions/model.js', 'utf8') +
+    readRuntimeSource('src/app/domain/sessions/model.ts') +
       `\nhistoryStats([
       { stopCode: 'completed', iterations: 3, startedAt: 1000, endedAt: 4000 },
       { stopCode: 'time_limit', iterations: 2, startedAt: 5000, endedAt: 9000 },

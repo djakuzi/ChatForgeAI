@@ -63,9 +63,9 @@ async function main() {
     path.join(extension, 'settings.js'),
     readRuntimeSource('src/app/domain/settings/settings.ts'),
   );
-  fs.copyFileSync(
-    path.join(__dirname, '../src/app/domain/sessions/model.js'),
+  fs.writeFileSync(
     path.join(extension, 'sessions-model.js'),
+    readRuntimeSource('src/app/domain/sessions/model.ts'),
   );
   fs.writeFileSync(
     path.join(extension, 'popup.html'),

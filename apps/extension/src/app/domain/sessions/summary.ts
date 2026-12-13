@@ -1,27 +1,20 @@
-'use strict';
+import { RUN_STATE_LABELS } from '../settings/settings';
+import { activeMode } from './model';
+import type { ManagerSession } from './type';
 
-/**
- * @param {unknown} input
- * @returns {import('./type').ManagerSession}
- */
-function summarizeManagerSession(input) {
+export function summarizeManagerSession(input: unknown): ManagerSession {
   if (!input || typeof input !== 'object' || Array.isArray(input))
     throw Error('Invalid session snapshot');
-  const status = /** @type {Record<string, unknown>} */ (input);
+  const status = input as Record<string, unknown>;
   const mode = activeMode(status.mode) ? status.mode : 'stopped';
   const stateCode =
     typeof status.stateCode === 'string' && Object.hasOwn(RUN_STATE_LABELS, status.stateCode)
-      ? /** @type {keyof typeof RUN_STATE_LABELS} */ (status.stateCode)
+      ? (status.stateCode as keyof typeof RUN_STATE_LABELS)
       : null;
-  const waiting = /** @type {Record<string, unknown> | null | undefined} */ (status.smartWaiting);
-  const recovery = /** @type {Record<string, unknown> | null | undefined} */ (
-    status.technicalRecovery
-  );
-  /**
-   * @param {unknown} value
-   * @returns {number | null}
-   */
-  const timestamp = (value) => (typeof value === 'number' && Number.isFinite(value) ? value : null);
+  const waiting = status.smartWaiting as Record<string, unknown> | null | undefined;
+  const recovery = status.technicalRecovery as Record<string, unknown> | null | undefined;
+  const timestamp = (value: unknown): number | null =>
+    typeof value === 'number' && Number.isFinite(value) ? value : null;
   return {
     mode,
     phase: String(status.phase || '').slice(0, 160),
