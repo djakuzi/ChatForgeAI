@@ -36,8 +36,8 @@
 | `core/platform/tool/scripting/index.ts` | типизированное выполнение скриптов через платформенный адаптер |
 | `app/domain/chat/runtime` | поиск вкладок ChatGPT, проверка маршрута, подключение content script и команды контроллеру; без самостоятельного запуска |
 | `core/platform/tool/permissions/index.ts` | типизированная проверка, запрос и события разрешений; без выбора origin и автоматического запроса |
-| `core/platform/tool/alarms` | одноразовые фоновые события, отмена и подписка через платформенный адаптер |
-| `core/platform/tool/clipboard` | запись текста через Web Clipboard API; без чтения и автоматического копирования |
+| `core/platform/tool/alarms/index.ts` | одноразовые фоновые события, отмена и подписка через платформенный адаптер |
+| `core/platform/tool/clipboard/index.ts` | запись текста через Web Clipboard API; без чтения и автоматического копирования |
 | `app/domain/sessions/api/manager-commands.js` | диспетчеризация MANAGER, refresh, управление запуском и чтение журнала; допуск по ревизии |
 | `app/domain/sessions/runtime` | композиция manager, lease, queue-scheduler, queue-execution и lifecycle; сериализация общая для manager, независимая от lease |
 | `app/domain/automation/smart/journal-rpc.js` | типизированный журнал попыток и checkpoint RPC под общей lease-сериализацией, ограниченная проекция для Popup |

@@ -338,3 +338,9 @@ Vue, TypeScript, Vite и Pinia — целевые решения, а не уже
 - Реализации и фабрики перенесены в tabs/index.ts, scripting/index.ts, permissions/index.ts. Девять старых JS удалены; generic native types, receiver, original listener/disposal, порядок injection, синхронное начало permissions.request и отсутствие retry сохранены. Core не принимает предметных решений об origin, route и допуске.
 - Временный classic bridge регистрирует шесть TS-модулей. Обновлены source graph, worker/popup fixtures и compile-only imports. Исправлен дополнительный Smart Task restart fixture в locks.test.cjs: использует общий reader вместо чтения TS как JS.
 - CI 438e997 прошёл typecheck, сборку и дошёл до тестов; ошибка Cannot use import statement outside a module в Smart Task restart fixture исправлена в 12501d6. Локальные проверки нового коммита не проводились; требуется итоговый CI. Permissions и manifest не изменены. Далее Alarms и Clipboard, затем Vault и integrations.
+
+### Этап 3.62e — Core Alarms и Clipboard
+
+- Реализации и фабрики перенесены в alarms/index.ts и clipboard/index.ts. Шесть старых JS удалены; сохранены one-shot alarms, receiver, original listener/disposal, синхронное начало clipboard.writeText и отсутствие retry/fallback. Core не принимает предметных решений о расписании, пользовательском жесте или содержимом clipboard.
+- Все восемь Core Tools имеют TypeScript runtime и явные exports; временный classic bridge регистрирует восемь модулей. Обновлены source graph, worker/popup fixtures и compile-only imports. Это завершение переноса исходников Tools, а не устранение classic globals или полноценная ESM-сборка.
+- Локальные проверки нового коммита не проводились; требуется итоговый CI. Manifest, permissions и версия не изменены. Далее Vault и integrations, затем переход к явному runtime dependency graph.

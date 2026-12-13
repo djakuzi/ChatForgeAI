@@ -6,6 +6,8 @@
 
 ### Изменено
 
+- Архитектура: Alarms и Clipboard перенесены на TypeScript; все восемь Core Tools имеют явные exports.
+
 - Архитектура: Tabs, Scripting и Permissions перенесены на TypeScript; исправлен reader Smart Task restart fixture.
 
 - Архитектура: Core Storage и Messaging перенесены на TypeScript с явными экспортами; переходный bridge сохраняет повторную инъекцию content script.
