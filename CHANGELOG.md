@@ -30,6 +30,8 @@
 
 - Архитектура: перенесены Vault и защищённые репозитории Settings, Sessions и Smart Task; исправлен отдельный браузерный стенд Vault.
 
+- Архитектура: перенесены оставшиеся модули Orchestrator и Privacy, worker bootstrap выделен в app/setup; удалён исходный каталог src/platform/chrome.
+
 ## [4.4.0] — кандидат к выпуску
 
 ### Добавлено

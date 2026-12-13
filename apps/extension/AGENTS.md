@@ -14,7 +14,9 @@
 - `src/app/domain/privacy/runtime` — остановка и сброс runtime после отзыва согласия.
 - `src/core/platform/storage/vault` — защищённое хранилище, криптография и ключи; только доверенный контекст.
 - `src/app/domain` — специализированные репозитории и API настроек, сессий и Smart Task.
-- `src/platform/chrome` — оставшиеся Orchestrator и Privacy модули.
+- `src/app/domain/orchestrator` — модели, API, репозитории и миграции Orchestrator.
+- `src/app/domain/privacy` — admission, consent, lifecycle и RPC.
+- `src/app/setup/worker` — композиция зависимостей доверенного worker.
 - `assets` — иконки и исходные ресурсы.
 - `scripts`, `tests` — сборка, проверки и тестирование.
 

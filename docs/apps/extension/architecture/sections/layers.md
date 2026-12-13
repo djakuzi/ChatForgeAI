@@ -29,7 +29,9 @@
 | `app/domain/settings/repository`, `api` | миграция и доступ к настройкам |
 | `app/domain/sessions/repository` | защищённые коллекции менеджера |
 | `app/domain/automation/smart/repository` | защищённый журнал попыток |
-| `platform/chrome` | оставшиеся Orchestrator и Privacy модули |
+| `app/domain/orchestrator/api`, `repository`, `migration` | доступ, хранение и миграции Orchestrator |
+| `app/domain/privacy/api`, `repository`, `runtime` | согласие, проверка допуска, lifecycle и RPC |
+| `app/setup/worker` | композиция зависимостей и регистрация доверенного worker |
 
 Контроллер координирует отправку; `observer.js` в интеграции ChatGPT владеет подписками и MutationObserver. Чистая функция в `policy.js` определяет завершение по стоп-слову или лимиту; `readFinalResponse` в адаптере собирает видимые финальные части ответа. Адаптер читает контекст и признаки интерфейса, модуль composer управляет вставкой и безопасной очисткой поля, а turn сравнивает идентичность ходов. Контроллер пока использует браузерные события и отдельные DOM-операции; это не независимый от браузера движок. Правила настроек не обращаются к DOM и проверяются отдельно.
 
