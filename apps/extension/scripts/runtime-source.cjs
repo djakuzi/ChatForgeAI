@@ -106,6 +106,7 @@ const moduleBindings = Object.freeze({
     'isAlive',
   ]),
   'src/app/domain/sessions/runtime/lease-rpc.ts': Object.freeze([]),
+  'src/app/domain/automation/smart/journal-rpc.ts': Object.freeze(['isSmartJournalRequest', 'smartAttempt']),
   'src/app/domain/sessions/api/manager-commands.ts': 'createManagerCommands',
   'src/app/domain/sessions/repository/manager-storage.ts': Object.freeze([
     'createManagerStorage',
@@ -127,6 +128,11 @@ const moduleBindings = Object.freeze({
 // Bind explicit TS imports to the already-loaded classic shared module.
 // Getters preserve lazy access for consumers and avoid duplicate Settings instances.
 const classicImports = Object.freeze({
+  'src/app/domain/automation/smart/journal-rpc.ts': {
+    '../../sessions/model': ['automationSettings', 'chatRoute', 'sessionKey'],
+    '../../sessions/runtime/lease-context': ['leaseTabs', 'locks', 'serialized'],
+    '../../settings/settings': ['validSmartCheckpoint'],
+  },
   'src/app/domain/sessions/runtime/lease-context.ts': {
     '../../../../core/platform/tool/locking': ['ToolLocking'],
     '../../../../core/platform/tool/messaging': ['ToolMessaging'],

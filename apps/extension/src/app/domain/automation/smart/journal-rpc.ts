@@ -1,19 +1,25 @@
-'use strict';
+import { automationSettings, chatRoute, sessionKey } from '../../sessions/model';
+import { leaseTabs, locks, serialized } from '../../sessions/runtime/lease-context';
+import { validSmartCheckpoint } from '../../settings/settings';
+import type {
+  JournalHost,
+  JournalPlatform,
+  JournalRpcCandidate,
+  JournalRpcReply,
+  JournalTabSender,
+} from './journal-rpc.type';
+import type { SmartJournalData } from './repository/smart-journal-storage.type';
 
-const journalHost = /** @type {typeof globalThis & import('./journal-rpc.type').JournalHost} */ (
-  globalThis
-);
-const journalPlatform = /** @type {import('./journal-rpc.type').JournalPlatform} */ (
-  /** @type {unknown} */ (chrome)
-);
+// The classic privacy runtime owns this mutable stop barrier until its migration.
+declare const privacyRuntimeStopping: boolean;
+declare const chrome: JournalPlatform;
 
-/**
- * @param {unknown} raw
- * @returns {raw is import('./journal-rpc.type').JournalRpcCandidate}
- */
-function isSmartJournalRequest(raw) {
+const journalHost = globalThis as typeof globalThis & JournalHost;
+const journalPlatform = chrome;
+
+export function isSmartJournalRequest(raw: unknown): raw is JournalRpcCandidate {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return false;
-  const message = /** @type {Record<string, unknown>} */ (raw);
+  const message = raw as Record<string, unknown>;
   return (
     typeof message.type === 'string' &&
     [
@@ -28,12 +34,10 @@ function isSmartJournalRequest(raw) {
 }
 
 // Durable metadata only. Unconfirmed records must never be silently evicted.
-/**
- * @param {import('./journal-rpc.type').JournalRpcCandidate} message
- * @param {import('./journal-rpc.type').JournalTabSender} sender
- * @returns {Promise<import('./journal-rpc.type').JournalRpcReply>}
- */
-async function smartAttempt(message, sender) {
+export async function smartAttempt(
+  message: JournalRpcCandidate,
+  sender: JournalTabSender,
+): Promise<JournalRpcReply> {
   if (typeof message.token !== 'string')
     return { ok: false, reason: 'Smart Task: блокировка чата потеряна.' };
   // Checkpoint removal is narrowly scoped safety cleanup, never a data-returning operation.
@@ -83,11 +87,7 @@ async function smartAttempt(message, sender) {
   )
     return { ok: false, reason: 'Защищённый журнал недоступен.' };
   // Preview compatibility only; protected records are checked by the repository.
-  const stored = snapshot
-    ? snapshot.data
-    : /** @type {import('./repository/smart-journal-storage.type').SmartJournalData} */ (
-        legacy?.smartAttempts || {}
-      );
+  const stored = snapshot ? snapshot.data : ((legacy?.smartAttempts || {}) as SmartJournalData);
   const save = async () => {
     if (!(await allowed())) throw Error('Journal access not authorized');
     if (protectedRevision !== null) {
@@ -219,7 +219,7 @@ journalPlatform.runtime.onMessage.addListener((message, sender, respond) => {
     sender.frameId !== 0
   )
     return;
-  const tabSender = /** @type {import('./journal-rpc.type').JournalTabSender} */ (sender);
+  const tabSender = sender as JournalTabSender;
   serialized(() => smartAttempt(message, tabSender)).then(respond, () =>
     respond({
       ok: false,
@@ -233,7 +233,7 @@ journalPlatform.runtime.onMessage.addListener((message, sender, respond) => {
 journalPlatform.runtime.onMessage.addListener((raw, sender, respond) => {
   const message =
     raw && typeof raw === 'object' && !Array.isArray(raw)
-      ? /** @type {Record<string, unknown>} */ (raw)
+      ? (raw as Record<string, unknown>)
       : null;
   if (
     message?.type !== 'SMART_JOURNAL_VIEW' ||
@@ -243,7 +243,7 @@ journalPlatform.runtime.onMessage.addListener((raw, sender, respond) => {
     (sender.documentLifecycle && sender.documentLifecycle !== 'active')
   )
     return;
-  serialized(async () => {
+  serialized<JournalRpcReply>(async () => {
     const revision = message.privacyRevision;
     if (typeof revision !== 'number' || !Number.isSafeInteger(revision) || revision <= 0)
       return { ok: false };
@@ -276,7 +276,7 @@ journalPlatform.runtime.onMessage.addListener((raw, sender, respond) => {
               validSmartCheckpoint(checkpoint) &&
               checkpoint.route === route
                 ? {
-                    valid: /** @type {const} */ (true),
+                    valid: true as const,
                     route,
                     turnKey: checkpoint.turnKey,
                     deadlineAt: checkpoint.deadlineAt,

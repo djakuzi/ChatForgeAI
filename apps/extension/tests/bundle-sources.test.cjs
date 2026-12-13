@@ -110,3 +110,14 @@ test('lease context and RPC are worker-only and share the same runtime source li
     assert.equal(files.includes(rpc), bundle === 'background.js');
   }
 });
+
+test('Smart Journal RPC runs only in the worker after lease context and stop state', () => {
+  const journal = 'src/app/domain/automation/smart/journal-rpc.ts';
+  const context = 'src/app/domain/sessions/runtime/lease-context.ts';
+  const stop = 'src/app/domain/privacy/runtime/stop-state.js';
+  assert.ok(leaseRuntimeSources.indexOf(context) < leaseRuntimeSources.indexOf(journal));
+  assert.ok(leaseRuntimeSources.indexOf(stop) < leaseRuntimeSources.indexOf(journal));
+  for (const [bundle, files] of Object.entries(bundles)) {
+    assert.equal(files.includes(journal), bundle === 'background.js');
+  }
+});

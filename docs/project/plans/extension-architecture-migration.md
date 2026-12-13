@@ -467,3 +467,9 @@ Vue, TypeScript, Vite и Pinia — целевые решения, а не уже
 - lease-context.ts и lease-rpc.ts заменяют classic JS. Явные imports Core Tools, Session Model и Lease Context; один serial executor, session key locks, liveness probe, capacity, sender/token/consent checks, owner cleanup и отсутствие replay сохранены.
 - Обновлены shared worker/Vault runtime list, reader, fixtures и compile-only imports. Добавлена проверка worker-only source graph. Classic privacy stop-state остаётся общим mutable binding до следующего этапа; временный bridge не заменяет модульную сборку.
 - Локальные тесты и новый полный CI не подтверждены. Далее Smart Journal RPC и Privacy Runtime.
+
+### Этап 3.68b — Smart Journal RPC
+
+- journal-rpc.ts заменяет classic JS с явными imports Session Model, Lease Context и Settings. Сохранены общий serial executor, sender/route/token/consent checks, reserve/confirm/review, checkpoint take/clear, защита от replay, bounded journal и ограниченный Popup view. Legacy preview и Vault cutover не изменены.
+- Обновлены shared worker/Vault runtime list, reader, fixtures и compile-only imports. Добавлена проверка worker-only source graph. Classic stop-state сохраняется до миграции Privacy Runtime. Локальные тесты и новый полный CI не подтверждены.
+- Далее Privacy Runtime.

@@ -1,3 +1,4 @@
+import { smartAttempt } from '../../src/app/domain/automation/smart/journal-rpc';
 import type {
   JournalRpcCandidate,
   JournalTabSender,

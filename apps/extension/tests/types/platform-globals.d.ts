@@ -129,3 +129,5 @@ declare const leaseMessaging: typeof import('../../src/app/domain/sessions/runti
 declare const leaseTabs: typeof import('../../src/app/domain/sessions/runtime/lease-context').leaseTabs;
 declare const locks: typeof import('../../src/app/domain/sessions/runtime/lease-context').locks;
 declare const isAlive: typeof import('../../src/app/domain/sessions/runtime/lease-context').isAlive;
+declare const isSmartJournalRequest: typeof import('../../src/app/domain/automation/smart/journal-rpc').isSmartJournalRequest;
+declare const smartAttempt: typeof import('../../src/app/domain/automation/smart/journal-rpc').smartAttempt;
