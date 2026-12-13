@@ -12,8 +12,8 @@
 | `app/domain/automation/runtime/log.ts`, `reporter.js` | ограниченный диагностический журнал, инкрементальная выдача и дедупликация SESSION_REPORT |
 | `app/domain/automation/runtime/timers.ts` | независимые таймеры абсолютного дедлайна и следующего наблюдения; контроллер определяет режим и действия |
 | `app/domain/automation/runtime/effect-admission.ts` | жизненный цикл ожидающего допуска Send/Retry; контроллер проверяет актуальность и повторно инспектирует DOM |
-| `app/domain/automation/runtime/smart-journal.js` | транспорт Smart Task RPC, канонический маршрут, идентификатор и аннулирование контрольной точки; не владеет переходами запуска |
-| `app/domain/automation/runtime/smart-attempt.js` | резервирование, подтверждение и формирование checkpoint; проверка актуальности ответа без самостоятельной отправки |
+| `app/domain/automation/runtime/smart-journal.ts` | транспорт Smart Task RPC, канонический маршрут, идентификатор и аннулирование контрольной точки; не владеет переходами запуска |
+| `app/domain/automation/runtime/smart-attempt.ts` | резервирование, подтверждение и формирование checkpoint; проверка актуальности ответа без самостоятельной отправки |
 | `app/domain/automation/runtime/technical-recovery.ts` | состояние, бюджет и расписание технического восстановления; проверка контекста и допуск Retry через внедрённые зависимости |
 | `app/domain/automation/runtime/smart-continuation.ts` | чтение статуса, план продолжения и ожидание, подготовка промпта; чистая модель решений и commit состояния отделены |
 | `app/domain/automation/runtime/submission.ts` | активная попытка, composer, проверка перед отправкой, допуск и подтверждение; общие переходы и счётчик у контроллера |

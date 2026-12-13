@@ -410,3 +410,10 @@ Vue, TypeScript, Vite и Pinia — целевые решения, а не уже
 - controller-status.ts и controller-commands.ts заменяют два classic JS. Сохранены раздельные worker snapshot и public status, privacy rejection, проверки RPC sender, route, lease, manual review и restore, асинхронный ответ и порядок обработки команд.
 - Обновлены source graph, reader, unit fixtures и compile-only imports. Исправлен Prettier import в manual-interaction.ts. Предыдущий CI: Extension / Visual: in_progress; Extension / Verify: failure; Documentation / Verify: success; typecheck предыдущей ревизии success, Verify остановился на Prettier. Новый CI и локальные тесты не подтверждены.
 - Controller entry остаётся JS до переноса четырёх зависимостей: Privacy Client, Smart Journal, Smart Attempt, Orchestrator Bridge. Далее их миграция и явная композиция Controller. Classic bridge остаётся временным.
+
+### Этап 3.66e — Privacy Client, Smart Journal и Smart Attempt
+
+- privacy-client.ts, smart-journal.ts и smart-attempt.ts заменяют три classic JS. Сохранены привязка документа к admitted revision, необратимый halt, journal request tuples, canonical route predicate, checkpoint clearing и проверка актуальности attempt после RPC.
+- Privacy Client явно импортирует ToolMessaging из Core; временный classic bridge сопоставляет этот импорт с существующим shared binding. Сохранены injected ports Smart Journal и Smart Attempt. Обновлены content/privacy-page source graph, reader, unit fixtures и compile-only imports.
+- Предыдущий CI: Extension / Verify: in_progress; Extension / Visual: in_progress; Documentation / Verify: success. TypeScript contracts a88ec71 прошли. Новый CI и локальные тесты не подтверждены.
+- Далее Orchestrator Bridge и Controller Composition. Classic bridge остаётся временным до полноценной модульной сборки.

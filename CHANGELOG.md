@@ -6,6 +6,8 @@
 
 ### Изменено
 
+- Архитектура: Privacy Client, Smart Journal и Smart Attempt перенесены на TypeScript; Privacy Client явно импортирует Core Messaging.
+
 - Архитектура: Controller Status и Controller Commands перенесены на TypeScript с сохранением snapshot, RPC и privacy-контрактов.
 
 - Архитектура: Run Lifecycle, Manual Interaction и Smart Continuation перенесены на TypeScript с явными экспортами и сохранением runtime-контрактов.
