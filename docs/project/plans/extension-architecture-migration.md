@@ -503,3 +503,9 @@ Vue, TypeScript, Vite и Pinia — целевые решения, а не уже
 - smart-journal-storage.ts заменяет classic JS с явными типами storage options, journal record/data, Vault port и CAS update. Сохранены ключи, schema version, проверка записей, checkpoint unknown, limit 200, consent checks, staging/readback, cutover markers, lock order и отказ от plaintext fallback.
 - Обновлены source graph, reader, unit/browser fixtures и compile-only imports. Исправлен Prettier diff settings-migration.ts из CI c8f4f97; TypeScript contracts предыдущей ревизии прошли. Новые локальные и полные CI проверки не подтверждены.
 - Далее Orchestrator Records и Legacy Source.
+
+### Этап 3.69c — Orchestrator Records и Legacy Source
+
+- orchestrator-records.ts и orchestrator-legacy-source.ts заменяют classic JS. Типизированы generics транзакций, кеш записей, root/generation, IDB source ports, page proof и hash callbacks. Сохранены CAS batch, закрытие транзакций, schema version 3, keepalive, paging и atomic cleanup receipts.
+- Обновлены source graph, reader, unit/browser fixtures и compile-only imports. Исправлен Prettier diff smart-journal-storage.ts и runtime-source.cjs из CI 70dadc9; TypeScript contracts предыдущей ревизии прошли. Новые локальные и полные CI проверки не подтверждены.
+- Далее Orchestrator Migration и Migration Checkpoint.

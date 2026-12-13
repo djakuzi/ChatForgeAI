@@ -1,13 +1,12 @@
 'use strict';
 
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
 const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
 const vm = require('node:vm');
 const { test } = require('node:test');
 const context = vm.createContext({ structuredClone, fetch });
 vm.runInContext(
-  fs.readFileSync('src/app/domain/orchestrator/repository/orchestrator-records.js', 'utf8'),
+  readRuntimeSource('src/app/domain/orchestrator/repository/orchestrator-records.ts'),
   context,
 );
 const create = vm.runInContext('createOrchestratorRecords', context);

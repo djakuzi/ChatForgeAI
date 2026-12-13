@@ -1,16 +1,22 @@
+import { createOrchestratorLegacySource } from '../../src/app/domain/orchestrator/migration/orchestrator-legacy-source';
 import type {
   LegacyMigrationOptions,
+  LegacySourceOptions,
   MigrationCoordinatorOptions,
   MigrationPosition,
   MigrationVault,
 } from '../../src/app/domain/orchestrator/migration/migration.type';
 
+declare const sourceOptions: LegacySourceOptions;
 declare const options: MigrationCoordinatorOptions;
 declare const legacyOptions: LegacyMigrationOptions;
 declare const vault: MigrationVault;
 declare const position: MigrationPosition;
 
 export async function checkMigrationContracts() {
+  const source = createOrchestratorLegacySource(sourceOptions);
+  // @ts-expect-error Source pages cannot address migration metadata.
+  await source.page('migration');
   const coordinator = createOrchestratorMigrationCoordinator(options);
   const legacy = createOrchestratorMigration(legacyOptions);
   const status = await coordinator.advance(1);

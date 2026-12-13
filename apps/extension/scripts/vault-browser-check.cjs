@@ -26,7 +26,7 @@ async function main() {
     ],
     [
       'orchestrator-legacy-source',
-      'src/app/domain/orchestrator/migration/orchestrator-legacy-source.js',
+      'src/app/domain/orchestrator/migration/orchestrator-legacy-source.ts',
     ],
     ['orchestrator-migration', 'src/app/domain/orchestrator/migration/orchestrator-migration.js'],
     [

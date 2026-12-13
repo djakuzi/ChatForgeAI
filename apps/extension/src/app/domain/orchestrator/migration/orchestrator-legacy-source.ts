@@ -1,18 +1,24 @@
-'use strict';
+import type {
+  LegacySource,
+  LegacySourceOptions,
+  LegacyTransactionAction,
+  MigrationCheck,
+  MigrationDigest,
+  MigrationHashes,
+  MigrationKind,
+  MigrationPage,
+  MigrationRow,
+  PageProof,
+} from './migration.type';
 
 // Version 3 fences legacy writers and adds a content-free atomic cleanup receipt.
-/**
- * @param {import('./migration.type').LegacySourceOptions} options
- * @returns {import('./migration.type').LegacySource}
- */
-function createOrchestratorLegacySource({
+export function createOrchestratorLegacySource({
   authorize,
   databaseApi = indexedDB,
   keyRange = IDBKeyRange,
-}) {
+}: LegacySourceOptions): LegacySource {
   const name = 'auto-continue-orchestrator';
-  /** @type {import('./migration.type').MigrationKind[]} */
-  const stores = ['projects', 'tasks', 'summaries'];
+  const stores: MigrationKind[] = ['projects', 'tasks', 'summaries'];
   const metadata = 'migration';
   const transactionStores = [...stores, metadata];
   const encoder = new TextEncoder();
@@ -21,8 +27,7 @@ function createOrchestratorLegacySource({
     if ((await authorize()) !== true) throw Error('Orchestrator source access not authorized');
   }
 
-  /** @returns {Promise<IDBDatabase>} */
-  function open() {
+  function open(): Promise<IDBDatabase> {
     return new Promise((resolve, reject) => {
       const request = databaseApi.open(name, 3);
       let blocked = false;
@@ -68,28 +73,18 @@ function createOrchestratorLegacySource({
     });
   }
 
-  /**
-   * @template T
-   * @param {IDBTransactionMode} mode
-   * @param {import('./migration.type').LegacyTransactionAction<T>} action
-   * @returns {Promise<T>}
-   */
-  async function run(mode, action) {
+  async function run<T>(mode: IDBTransactionMode, action: LegacyTransactionAction<T>): Promise<T> {
     await check();
     const db = await open();
     try {
       await check();
-      /** @type {Promise<T>} */
-      const completion = new Promise((resolve, reject) => {
+      const completion = new Promise<T>((resolve, reject) => {
         const tx = db.transaction(transactionStores, mode, { durability: 'strict' });
-        /** @type {T} */
-        let result;
-        /** @type {unknown} */
-        let failure;
+        let result: T;
+        let failure: unknown;
         tx.oncomplete = () => resolve(result);
         tx.onabort = () => reject(failure || tx.error || Error('Legacy transaction aborted'));
-        /** @param {unknown} error */
-        function abort(error) {
+        function abort(error: unknown) {
           failure = error;
           tx.abort();
         }
@@ -111,20 +106,16 @@ function createOrchestratorLegacySource({
     }
   }
 
-  /**
-   * @template T
-   * @param {IDBObjectStore} store
-   * @param {() => Promise<T>} action
-   * @param {(value: T) => void} resume
-   * @param {(error: unknown) => void} fail
-   * @param {() => boolean} stopped
-   */
-  function whileActive(store, action, resume, fail, stopped) {
+  function whileActive<T>(
+    store: IDBObjectStore,
+    action: () => Promise<T>,
+    resume: (value: T) => void,
+    fail: (error: unknown) => void,
+    stopped: () => boolean,
+  ) {
     let settled = false;
-    /** @type {T} */
-    let value;
-    /** @type {unknown} */
-    let error;
+    let value: T;
+    let error: unknown;
     Promise.resolve()
       .then(action)
       .then(
@@ -159,23 +150,20 @@ function createOrchestratorLegacySource({
   }
 
   return Object.freeze({
-    /** @returns {Promise<boolean>} */
-    cleanupReceipt() {
-      return run('readonly', (tx, finish) => {
+    cleanupReceipt(): Promise<boolean> {
+      return run<boolean>('readonly', (tx, finish) => {
         const request = tx.objectStore(metadata).get('cleanup');
         request.onsuccess = () => finish(request.result === true);
       });
     },
     // Exclusive lower bound prevents duplicates between pages. Stop at a row count
     // or a byte target; a single large record is still returned to guarantee progress.
-    /**
-     * @param {import('./migration.type').MigrationKind} kind
-     * @param {string | null} [after]
-     * @param {number} [limit]
-     * @param {number} [byteTarget]
-     * @returns {Promise<import('./migration.type').MigrationPage>}
-     */
-    page(kind, after = null, limit = 16, byteTarget = 4 * 1024 * 1024) {
+    page(
+      kind: MigrationKind,
+      after: string | null = null,
+      limit = 16,
+      byteTarget = 4 * 1024 * 1024,
+    ): Promise<MigrationPage> {
       if (
         !stores.includes(kind) ||
         (after !== null && (typeof after !== 'string' || !after || after.length > 100)) ||
@@ -187,9 +175,8 @@ function createOrchestratorLegacySource({
         byteTarget > 16 * 1024 * 1024
       )
         throw Error('Invalid Orchestrator source page');
-      return run('readonly', (tx, finish, abort) => {
-        /** @type {import('./migration.type').MigrationRow[]} */
-        const rows = [];
+      return run<MigrationPage>('readonly', (tx, finish, abort) => {
+        const rows: MigrationRow[] = [];
         let bytes = 0;
         const request = tx
           .objectStore(kind)
@@ -201,7 +188,7 @@ function createOrchestratorLegacySource({
               finish({ rows, next: null });
               return;
             }
-            const value = /** @type {import('./migration.type').MigrationRow} */ (cursor.value);
+            const value = cursor.value as MigrationRow;
             if (
               typeof cursor.primaryKey !== 'string' ||
               !cursor.primaryKey ||
@@ -229,13 +216,11 @@ function createOrchestratorLegacySource({
     },
     // The coordinator supplies a verified, encrypted page proof in generation order.
     // The source retains only a numeric receipt, never IDs, cursors or hashes.
-    /**
-     * @param {import('./migration.type').PageProof} proof
-     * @param {import('./migration.type').MigrationCheck} beforeClear
-     * @param {import('./migration.type').MigrationDigest} hashRow
-     * @returns {Promise<number>}
-     */
-    async clearPage(proof, beforeClear, hashRow) {
+    async clearPage(
+      proof: PageProof,
+      beforeClear: MigrationCheck,
+      hashRow: MigrationDigest,
+    ): Promise<number> {
       const { generation, kind, hashes, next } = proof;
       if (
         !Number.isSafeInteger(generation) ||
@@ -256,10 +241,9 @@ function createOrchestratorLegacySource({
       )
         throw Error('Invalid Orchestrator cleanup page');
       await beforeClear();
-      return run('readwrite', (tx, finish, abort) => {
+      return run<number>('readwrite', (tx, finish, abort) => {
         let failed = false;
-        /** @param {unknown} error */
-        const fail = (error) => {
+        const fail = (error: unknown) => {
           if (failed) return;
           failed = true;
           abort(error);
@@ -286,7 +270,7 @@ function createOrchestratorLegacySource({
                 if (replay || index === hashes.length) {
                   if (
                     cursor &&
-                    (next === null || (replay && /** @type {string} */ (cursor.primaryKey) <= next))
+                    (next === null || (replay && (cursor.primaryKey as string) <= next))
                   )
                     throw Error('Legacy Orchestrator cleanup source mismatch');
                   whileActive(
@@ -336,19 +320,13 @@ function createOrchestratorLegacySource({
       });
     },
     // Final receipt is written only while all source stores are confirmed empty.
-    /**
-     * @param {number} generation
-     * @param {import('./migration.type').MigrationCheck} beforeClear
-     * @returns {Promise<number>}
-     */
-    async finishPagedCleanup(generation, beforeClear) {
+    async finishPagedCleanup(generation: number, beforeClear: MigrationCheck): Promise<number> {
       if (!Number.isSafeInteger(generation) || generation < 3 || generation > 100053)
         throw Error('Invalid Orchestrator final cleanup generation');
       await beforeClear();
-      return run('readwrite', (tx, finish, abort) => {
+      return run<number>('readwrite', (tx, finish, abort) => {
         let failed = false;
-        /** @param {unknown} error */
-        const fail = (error) => {
+        const fail = (error: unknown) => {
           if (failed) return;
           failed = true;
           abort(error);
@@ -392,22 +370,18 @@ function createOrchestratorLegacySource({
     },
     // A pending IDB request keeps the strict transaction alive while WebCrypto runs.
     // The continuation always executes in an IDB callback, never in the crypto promise.
-    /**
-     * @param {import('./migration.type').MigrationHashes} expected
-     * @param {import('./migration.type').MigrationCheck} beforeClear
-     * @param {import('./migration.type').MigrationDigest} hashRow
-     * @returns {Promise<boolean>}
-     */
-    async clearHashed(expected, beforeClear, hashRow) {
+    async clearHashed(
+      expected: MigrationHashes,
+      beforeClear: MigrationCheck,
+      hashRow: MigrationDigest,
+    ): Promise<boolean> {
       await beforeClear();
-      return run('readwrite', (tx, finish, abort) => {
-        /** @type {Map<import('./migration.type').MigrationKind, Map<string, string>>} */
-        const expectedRows = new Map();
+      return run<boolean>('readwrite', (tx, finish, abort) => {
+        const expectedRows = new Map<MigrationKind, Map<string, string>>();
         for (const kind of stores) {
           const rows = expected[kind];
           if (!Array.isArray(rows)) throw Error('Invalid expected legacy hashes');
-          /** @type {Map<string, string>} */
-          const map = new Map();
+          const map = new Map<string, string>();
           for (const row of rows) {
             if (
               typeof row?.id !== 'string' ||
@@ -422,15 +396,13 @@ function createOrchestratorLegacySource({
           expectedRows.set(kind, map);
         }
         let failed = false;
-        /** @param {unknown} error */
-        function fail(error) {
+        function fail(error: unknown) {
           if (failed) return;
           failed = true;
           abort(error);
         }
 
-        /** @param {number} index */
-        function scan(index) {
+        function scan(index: number) {
           if (index === stores.length) {
             whileActive(
               tx.objectStore(stores[0]),

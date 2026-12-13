@@ -62,7 +62,8 @@ export function createSmartJournalStorage({
       'managerVaultState',
       'orchestratorVaultState',
     ]);
-  const dataFrom = (old: Record<string, unknown>) => validate(old[key] === undefined ? {} : old[key]);
+  const dataFrom = (old: Record<string, unknown>) =>
+    validate(old[key] === undefined ? {} : old[key]);
 
   async function read(storage: SmartJournalVault): Promise<SmartJournalRecord> {
     const record = await storage.get('smart-journal', 'attempts');
@@ -121,7 +122,10 @@ export function createSmartJournalStorage({
     return record;
   }
 
-  async function run(revision: number, update?: { expectedRevision: number; data: SmartJournalData }) {
+  async function run(
+    revision: number,
+    update?: { expectedRevision: number; data: SmartJournalData },
+  ) {
     if (!Number.isSafeInteger(revision) || revision <= 0) throw Error('Invalid consent revision');
     return lockApi.request('auto-continue-smart-journal', async () => {
       await check(revision);

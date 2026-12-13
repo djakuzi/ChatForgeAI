@@ -1,12 +1,22 @@
-'use strict';
+import type {
+  OrchestratorRecords,
+  OrchestratorRecordsOptions,
+  OrchestratorRoot,
+  RecordChange,
+  RecordEntry,
+  RecordKind,
+  RecordsReadTransaction,
+  RecordsWriteTransaction,
+} from './orchestrator-records.type';
 
 // Internal transaction adapter, not an RPC surface. Migration must provision the root
 // and validate relationships before this repository can be exposed to the UI.
-/**
- * @param {import('./orchestrator-records.type').OrchestratorRecordsOptions} options
- * @returns {import('./orchestrator-records.type').OrchestratorRecords}
- */
-function createOrchestratorRecords({ admission, lifecycle, vault, lockApi }) {
+export function createOrchestratorRecords({
+  admission,
+  lifecycle,
+  vault,
+  lockApi,
+}: OrchestratorRecordsOptions): OrchestratorRecords {
   const namespaces = {
     project: 'orchestrator-project',
     task: 'orchestrator-task',
@@ -14,36 +24,17 @@ function createOrchestratorRecords({ admission, lifecycle, vault, lockApi }) {
   };
   const rootNamespace = 'orchestrator-control';
   const rootId = 'root';
-  /**
-   * @template T
-   * @param {T} value
-   */
-  const clone = (value) => structuredClone(value);
-  /**
-   * @param {unknown} a
-   * @param {unknown} b
-   */
-  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-  /**
-   * @param {unknown} id
-   * @returns {id is string}
-   */
-  const validId = (id) => typeof id === 'string' && id.length > 0 && id.length <= 100;
+  const clone = <T>(value: T) => structuredClone(value);
+  const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+  const validId = (id: unknown): id is string =>
+    typeof id === 'string' && id.length > 0 && id.length <= 100;
 
-  /**
-   * @param {unknown} value
-   * @returns {Record<string, unknown> | null}
-   */
-  const record = (value) =>
+  const record = (value: unknown): Record<string, unknown> | null =>
     value && typeof value === 'object' && !Array.isArray(value)
-      ? /** @type {Record<string, unknown>} */ (value)
+      ? (value as Record<string, unknown>)
       : null;
 
-  /**
-   * @param {unknown} input
-   * @returns {import('./orchestrator-records.type').OrchestratorRoot}
-   */
-  function validateRoot(input) {
+  function validateRoot(input: unknown): OrchestratorRoot {
     const root = record(input);
     if (
       root?.version !== 1 ||
@@ -59,14 +50,11 @@ function createOrchestratorRecords({ admission, lifecycle, vault, lockApi }) {
     return { version: 1, generation: root.generation, projectIds: root.projectIds };
   }
 
-  /**
-   * @template T
-   * @param {number} revision
-   * @param {boolean} writable
-   * @param {(tx: import('./orchestrator-records.type').RecordsWriteTransaction) => T | Promise<T>} action
-   * @returns {Promise<T>}
-   */
-  async function run(revision, writable, action) {
+  async function run<T>(
+    revision: number,
+    writable: boolean,
+    action: (tx: RecordsWriteTransaction) => T | Promise<T>,
+  ): Promise<T> {
     if (!Number.isSafeInteger(revision) || revision <= 0) throw Error('Invalid consent revision');
     const check = async () => {
       if (!(await admission.authorize(revision))) throw Error('Orchestrator access not authorized');
@@ -77,17 +65,12 @@ function createOrchestratorRecords({ admission, lifecycle, vault, lockApi }) {
       const rawRoot = await storage.get(rootNamespace, rootId);
       const root = validateRoot(rawRoot);
       const projectIds = new Set(root.projectIds);
-      /** @type {Map<string, Promise<import('./orchestrator-records.type').RecordEntry>>} */
-      const cache = new Map();
+      const cache = new Map<string, Promise<RecordEntry>>();
       let active = true;
       function requireActive() {
         if (!active) throw Error('Orchestrator transaction closed');
       }
-      /**
-       * @param {import('./orchestrator-records.type').RecordKind} kind
-       * @param {string} id
-       */
-      async function entry(kind, id) {
+      async function entry(kind: RecordKind, id: string) {
         requireActive();
         if (!Object.hasOwn(namespaces, kind) || !validId(id))
           throw Error('Invalid Orchestrator record key');
@@ -109,8 +92,7 @@ function createOrchestratorRecords({ admission, lifecycle, vault, lockApi }) {
         if (!item) throw Error('Orchestrator transaction entry missing');
         return item;
       }
-      /** @type {import('./orchestrator-records.type').RecordsWriteTransaction} */
-      const tx = Object.freeze({
+      const tx = Object.freeze<RecordsWriteTransaction>({
         projectIds() {
           requireActive();
           return [...projectIds];
@@ -152,8 +134,7 @@ function createOrchestratorRecords({ admission, lifecycle, vault, lockApi }) {
         active = false;
       }
       await check();
-      /** @type {import('./orchestrator-records.type').RecordChange[]} */
-      const changes = [];
+      const changes: RecordChange[] = [];
       for (const pending of cache.values()) {
         const { namespace, id, expected, value } = await pending;
         if (!same(expected, value)) {
@@ -184,7 +165,9 @@ function createOrchestratorRecords({ admission, lifecycle, vault, lockApi }) {
   }
 
   return Object.freeze({
-    read: (revision, action) => run(revision, false, action),
-    write: (revision, action) => run(revision, true, action),
+    read: <T>(revision: number, action: (tx: RecordsReadTransaction) => T | Promise<T>) =>
+      run(revision, false, action),
+    write: <T>(revision: number, action: (tx: RecordsWriteTransaction) => T | Promise<T>) =>
+      run(revision, true, action),
   });
 }
