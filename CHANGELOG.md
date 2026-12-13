@@ -6,6 +6,8 @@
 
 ### Изменено
 
+- Архитектура: Core Storage и Messaging перенесены на TypeScript с явными экспортами; переходный bridge сохраняет повторную инъекцию content script.
+
 - Архитектура: первый Core Tool (Locking) перенесён на TypeScript с явными экспортами и временным classic bridge. Восстановлены статические privacy fixture anchors.
 
 - Архитектура: граф classic-сборки вынесен в единый каталог источников; тесты контролируют полноту и порядок entry points перед переходом к TS/ESM.

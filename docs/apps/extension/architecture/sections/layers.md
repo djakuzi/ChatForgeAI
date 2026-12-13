@@ -30,8 +30,8 @@
 | `core/integrations/github/client.js` | GET-клиент публичного GitHub API, фиксированный origin и закрытый набор endpoints |
 | `app/domain/orchestrator/api/github-verification.js` | проверка SemVer, релизного плана, утверждённой ревизии и CI evidence |
 | `core/platform/tool/locking/index.ts` | независимые последовательные исполнители, явные TS exports; временный classic binding |
-| `core/platform/tool/storage` | доступ к одной записи сессионного хранилища через адаптер; без доступа к Vault |
-| `core/platform/tool/messaging` | транспорт сообщений worker, вкладок и UI; без знания RPC и допуска |
+| `core/platform/tool/storage/index.ts` | типизированный доступ к одной записи сессионного хранилища через адаптер; без доступа к Vault |
+| `core/platform/tool/messaging/index.ts` | типизированный транспорт worker, вкладок и UI; без знания RPC и допуска, совместимый с повторной инъекцией |
 | `core/platform/tool/tabs` | чтение, поиск, создание и активация вкладок, подписки на события; без правил маршрутизации |
 | `core/platform/tool/scripting` | выполнение скриптов через платформенный адаптер |
 | `app/domain/chat/runtime` | поиск вкладок ChatGPT, проверка маршрута, подключение content script и команды контроллеру; без самостоятельного запуска |
