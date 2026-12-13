@@ -101,6 +101,7 @@ write(
     read('src/app/domain/chat/runtime/service.js'),
     read('src/app/domain/sessions/runtime/queue-execution.js'),
     read('src/app/domain/sessions/api/manager-commands.js'),
+    read('src/app/domain/sessions/runtime/lifecycle.js'),
     read('src/app/domain/sessions/runtime/manager.js'),
   ].join('\n'),
 );

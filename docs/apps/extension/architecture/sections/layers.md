@@ -23,7 +23,7 @@
 | `core/platform/tool/alarms` | одноразовые фоновые события, отмена и подписка через платформенный адаптер |
 | `core/platform/tool/clipboard` | запись текста через Web Clipboard API; без чтения и автоматического копирования |
 | `app/domain/sessions/api/manager-commands.js` | диспетчеризация MANAGER, refresh, управление запуском и чтение журнала; допуск по ревизии |
-| `app/domain/sessions/runtime` | lease, manager, queue-scheduler и queue-execution; сериализация, планирование и выполнение разделены |
+| `app/domain/sessions/runtime` | композиция manager, lease, queue-scheduler, queue-execution и lifecycle; сериализация общая для manager, независимая от lease |
 | `app/domain/automation/smart/journal-rpc.js` | журнал попыток и checkpoint RPC под общей lease-сериализацией |
 | `app/domain/privacy/runtime` | остановка, подтверждение и сброс runtime при отзыве согласия |
 | `core/platform/storage/vault` | криптография, ключи и защищённое хранилище с обязательной авторизацией |
