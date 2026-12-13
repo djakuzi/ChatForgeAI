@@ -48,7 +48,7 @@ test('worker retains shared scripts, bootstrap and the contiguous lease runtime'
   assert.ok(start > 0);
   assert.deepEqual(worker.slice(start, start + leaseRuntimeSources.length), leaseRuntimeSources);
   assert.equal(worker[start - 1], 'src/app/setup/worker/privacy-bootstrap.js');
-  assert.equal(worker.at(-1), 'src/app/domain/sessions/runtime/manager.js');
+  assert.equal(worker.at(-1), 'src/app/domain/sessions/runtime/manager.ts');
 });
 
 test('content and page controllers execute after their shared dependencies', () => {
@@ -88,5 +88,14 @@ test('content controller is a side-effect entry without a classic export', () =>
   assert.equal(bundles['content.js'].at(-1), entry);
   for (const [bundle, files] of Object.entries(bundles)) {
     if (bundle !== 'content.js') assert.ok(!files.includes(entry));
+  }
+});
+
+test('session manager is a worker-only side-effect entry without a classic export', () => {
+  const entry = 'src/app/domain/sessions/runtime/manager.ts';
+  assert.deepEqual(moduleBindings[entry], []);
+  assert.equal(bundles['background.js'].at(-1), entry);
+  for (const [bundle, files] of Object.entries(bundles)) {
+    if (bundle !== 'background.js') assert.ok(!files.includes(entry));
   }
 });

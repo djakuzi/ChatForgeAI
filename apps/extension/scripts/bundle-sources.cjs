@@ -83,7 +83,7 @@ const bundles = {
     'src/app/domain/sessions/runtime/queue-execution.ts',
     'src/app/domain/sessions/api/manager-commands.ts',
     'src/app/domain/sessions/runtime/lifecycle.ts',
-    'src/app/domain/sessions/runtime/manager.js',
+    'src/app/domain/sessions/runtime/manager.ts',
   ],
   'privacy-page.js': [
     'src/core/platform/tool/messaging/index.ts',

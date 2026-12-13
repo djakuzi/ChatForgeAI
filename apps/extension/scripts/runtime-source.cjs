@@ -95,6 +95,7 @@ const moduleBindings = Object.freeze({
   'src/app/domain/sessions/runtime/queue-scheduler.ts': 'createManagerQueueScheduler',
   'src/app/domain/sessions/runtime/queue-execution.ts': 'createQueueExecutionService',
   'src/app/domain/sessions/runtime/lifecycle.ts': 'createManagerLifecycle',
+  'src/app/domain/sessions/runtime/manager.ts': Object.freeze([]),
   'src/app/domain/sessions/api/manager-commands.ts': 'createManagerCommands',
   'src/app/domain/sessions/repository/manager-storage.ts': Object.freeze([
     'createManagerStorage',
@@ -116,6 +117,24 @@ const moduleBindings = Object.freeze({
 // Bind explicit TS imports to the already-loaded classic shared module.
 // Getters preserve lazy access for consumers and avoid duplicate Settings instances.
 const classicImports = Object.freeze({
+  'src/app/domain/sessions/runtime/manager.ts': {
+    '../../../../core/platform/tool/alarms': ['ToolAlarms'],
+    '../../../../core/platform/tool/locking': ['ToolLocking'],
+    '../../../../core/platform/tool/messaging': ['ToolMessaging'],
+    '../../../../core/platform/tool/permissions': ['ToolPermissions'],
+    '../../../../core/platform/tool/storage': ['ToolStorage'],
+    '../../../../core/platform/tool/tabs': ['ToolTabs'],
+    '../../chat/runtime/content-script': ['injectChatContent'],
+    '../../chat/runtime/service': ['createChatRuntimeService'],
+    '../../profile/service': ['createProfileService'],
+    '../api/manager-commands': ['createManagerCommands'],
+    '../model': ['managerConfig'],
+    '../repository/session-state': ['createSessionStateRepository'],
+    '../service': ['createSessionService'],
+    './lifecycle': ['createManagerLifecycle'],
+    './queue-execution': ['createQueueExecutionService'],
+    './queue-scheduler': ['createManagerQueueScheduler'],
+  },
   'src/app/domain/sessions/api/manager-commands.ts': {
     '../model': ['activeMode', 'chatRoute', 'managerConfig', 'requireManagerStatusReply'],
   },
