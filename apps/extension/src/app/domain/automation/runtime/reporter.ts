@@ -1,11 +1,13 @@
-'use strict';
+import type { SessionReporter, SessionReporterOptions } from './reporter.type';
 
 // Suppress duplicate reports; a late failure must not invalidate a newer report.
-/**
- * @param {import('./reporter.type').SessionReporterOptions} options
- * @returns {import('./reporter.type').SessionReporter}
- */
-function createSessionReporter({ instanceId, canReport, snapshot, getPrivacyRevision, send }) {
+export function createSessionReporter({
+  instanceId,
+  canReport,
+  snapshot,
+  getPrivacyRevision,
+  send,
+}: SessionReporterOptions): SessionReporter {
   let lastReport = '';
   let reportSequence = 0;
 

@@ -1,13 +1,13 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
+const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
 const vm = require('node:vm');
 
 const source = [
-  'src/app/domain/automation/runtime/log.js',
-  'src/app/domain/automation/runtime/reporter.js',
+  'src/app/domain/automation/runtime/log.ts',
+  'src/app/domain/automation/runtime/reporter.ts',
 ]
-  .map((file) => fs.readFileSync(file, 'utf8'))
+  .map(readRuntimeSource)
   .join('\n');
 const { createLog, createReporter } = vm.runInNewContext(
   source + '\n({ createLog: createAutomationLog, createReporter: createSessionReporter })',

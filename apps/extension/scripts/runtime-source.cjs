@@ -25,6 +25,10 @@ const moduleBindings = Object.freeze({
   'src/core/integrations/chatgpt/composer.ts': 'createChatGptComposer',
   'src/core/integrations/chatgpt/observer.ts': 'observeChatGptPage',
   'src/app/domain/automation/turn.ts': 'sameTurn',
+  'src/app/domain/automation/runtime/timers.ts': 'createAutomationTimers',
+  'src/app/domain/automation/runtime/log.ts': 'createAutomationLog',
+  'src/app/domain/automation/runtime/reporter.ts': 'createSessionReporter',
+  'src/app/domain/automation/runtime/effect-admission.ts': 'createEffectAdmission',
   'src/app/domain/settings/settings.ts': Object.freeze([
     'SMART_TASK_MARKER_FIELDS',
     'smartMarker',

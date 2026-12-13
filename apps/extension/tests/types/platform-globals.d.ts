@@ -78,3 +78,9 @@ declare const smartTaskContinuationPrompt: typeof import('../../src/app/domain/a
 declare const SMART_TASK_LIMITS: typeof import('../../src/app/domain/automation/smart/state-machine').SMART_TASK_LIMITS;
 declare const smartTaskInitialState: typeof import('../../src/app/domain/automation/smart/state-machine').smartTaskInitialState;
 declare const smartTaskDecision: typeof import('../../src/app/domain/automation/smart/state-machine').smartTaskDecision;
+
+// Transitional automation runtime bindings for classic consumers.
+declare const createAutomationTimers: typeof import('../../src/app/domain/automation/runtime/timers').createAutomationTimers;
+declare const createAutomationLog: typeof import('../../src/app/domain/automation/runtime/log').createAutomationLog;
+declare const createSessionReporter: typeof import('../../src/app/domain/automation/runtime/reporter').createSessionReporter;
+declare const createEffectAdmission: typeof import('../../src/app/domain/automation/runtime/effect-admission').createEffectAdmission;

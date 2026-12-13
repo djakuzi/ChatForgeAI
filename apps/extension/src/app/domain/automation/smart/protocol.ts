@@ -7,7 +7,10 @@ export const SMART_TASK_MARKERS = Object.freeze(
   Object.keys(SMART_TASK_MARKER_FIELDS) as SmartMarker[],
 );
 
-export function parseSmartTaskStatus(response: unknown, settings: SmartSettings = {}): SmartMarker | null {
+export function parseSmartTaskStatus(
+  response: unknown,
+  settings: SmartSettings = {},
+): SmartMarker | null {
   if (typeof response !== 'string') return null;
   const lines = response.trimEnd().split(/\r?\n/);
   const marker = (lines.at(-1) as string).trim();

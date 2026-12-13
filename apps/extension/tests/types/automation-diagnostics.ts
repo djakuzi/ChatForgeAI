@@ -1,3 +1,5 @@
+import { createAutomationLog } from '../../src/app/domain/automation/runtime/log';
+import { createSessionReporter } from '../../src/app/domain/automation/runtime/reporter';
 import type {
   ControllerStatusOptions,
   SessionSnapshot,

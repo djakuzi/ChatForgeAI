@@ -1,21 +1,18 @@
-'use strict';
+import type {
+  AutomationLog,
+  AutomationLogOptions,
+  LogEntry,
+  LogLevel,
+  LogReadOptions,
+  LogSnapshot,
+} from './log.type';
 
 // Own bounded diagnostic entries and their incremental read contract.
-/**
- * @param {import('./log.type').AutomationLogOptions} options
- * @returns {import('./log.type').AutomationLog}
- */
-function createAutomationLog({ instanceId, getSettings }) {
-  /** @type {import('./log.type').LogEntry[]} */
-  const logs = [];
+export function createAutomationLog({ instanceId, getSettings }: AutomationLogOptions): AutomationLog {
+  const logs: LogEntry[] = [];
   let logRevision = 0;
 
-  /**
-   * @param {string} message
-   * @param {boolean} [detail]
-   * @param {import('./log.type').LogLevel} [level]
-   */
-  function add(message, detail = false, level = detail ? 'debug' : 'info') {
+  function add(message: string, detail = false, level: LogLevel = detail ? 'debug' : 'info') {
     const settings = getSettings();
     if (detail && !settings.debug) return;
     logs.push({ time: Date.now(), message, level });
@@ -28,8 +25,7 @@ function createAutomationLog({ instanceId, getSettings }) {
     logRevision++;
   }
 
-  /** @param {import('./log.type').LogReadOptions} [options] */
-  function snapshot(options = {}) {
+  function snapshot(options: LogReadOptions = {}): LogSnapshot {
     return {
       logRevision,
       logCount: logs.length,

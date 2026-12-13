@@ -1,12 +1,14 @@
-'use strict';
+import type {
+  EffectAdmission,
+  EffectAdmissionOptions,
+  EffectRequest,
+  RecoveryState,
+  SubmissionAttempt,
+} from './type';
 
 // A fresh worker reply is usable only for this exact effect and run. The caller
 // must re-inspect the current DOM; no button is retained across the boundary.
-/**
- * @param {import('./type').EffectAdmissionOptions} options
- * @returns {import('./type').EffectAdmission}
- */
-function createEffectAdmission({
+export function createEffectAdmission({
   getToken,
   getTimeout,
   setTimer,
@@ -15,29 +17,26 @@ function createEffectAdmission({
   halt,
   isCurrent,
   onPermit,
-}) {
-  /** @type {import('./type').EffectRequest | null} */
-  let pending = null;
+}: EffectAdmissionOptions): EffectAdmission {
+  let pending: EffectRequest | null = null;
 
   function cancel() {
     if (pending) clearTimer(pending.timer);
     pending = null;
   }
 
-  /**
-   * @param {'submit' | 'retry'} kind
-   * @param {import('./type').SubmissionAttempt | import('./type').RecoveryState} subject
-   */
-  function authorize(kind, subject) {
+  function authorize(kind: 'submit', subject: SubmissionAttempt): void;
+  function authorize(kind: 'retry', subject: RecoveryState): void;
+  function authorize(kind: 'submit' | 'retry', subject: SubmissionAttempt | RecoveryState): void {
     if (pending?.kind === kind && pending.subject === subject) return;
     cancel();
     // The public overloads preserve the kind/subject pairing.
-    const request = /** @type {import('./type').EffectRequest} */ ({
+    const request = {
       kind,
       subject,
       token: getToken(),
       timer: null,
-    });
+    } as EffectRequest;
     pending = request;
     request.timer = setTimer(() => {
       if (pending === request) halt();
