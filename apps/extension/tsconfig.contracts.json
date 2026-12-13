@@ -125,6 +125,7 @@
     "src/app/popup/view.ts",
     "src/app/popup/popup.ts",
     "src/app/options/options.ts",
+    "src/app/dashboard/dashboard.ts",
     "tests/types/*.ts"
   ]
 }

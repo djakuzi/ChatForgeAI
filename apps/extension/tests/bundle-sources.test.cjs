@@ -224,3 +224,12 @@ test('options retains an isolated side-effect entry', () => {
   assert.deepEqual(bundles['options.js'], [entry]);
   assert.deepEqual(moduleBindings[entry], []);
 });
+
+test('dashboard retains its permission adapter and isolated entry', () => {
+  const entry = 'src/app/dashboard/dashboard.ts';
+  assert.deepEqual(bundles['dashboard.js'], [
+    'src/core/platform/tool/permissions/index.ts',
+    entry,
+  ]);
+  assert.deepEqual(moduleBindings[entry], []);
+});

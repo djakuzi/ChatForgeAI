@@ -1,10 +1,114 @@
-'use strict';
+import { ToolPermissions } from '../../core/platform/tool/permissions';
+import { smartTaskStartPrompt } from '../domain/automation/smart/prompts';
+import {
+  activeMode,
+  automationSettings,
+  historyStats,
+  managerConfig,
+  runOutcome,
+  sessionKey,
+} from '../domain/sessions/model';
+import {
+  DEFAULTS,
+  SMART_TASK_MARKER_FIELDS,
+  SMART_TASK_TEMPLATE_FIELDS,
+  runDuration,
+  runStateLabel,
+  validateSettings,
+} from '../domain/settings/settings';
+import { createPrivacyPage, requestManagerData } from '../privacy/page-gate';
+import { applyTheme, resetUiFieldErrors, showUiNotice } from '../theme';
+import type { PermissionsPlatform } from '../../core/platform/tool/permissions/type';
+import type { RuntimePort } from '../../core/platform/tool/messaging/type';
+import type { LogEntry } from '../domain/automation/runtime/log.type';
+import type { AutomationSettings, RunMode } from '../domain/automation/runtime/type';
+import type { ManagedChatTab } from '../domain/chat/runtime/type';
+import type { ManagerCommand, ManagerListResult } from '../domain/sessions/api/manager-commands.type';
+import type { ManagerSession, SessionState } from '../domain/sessions/type';
+import type { ManagerTabChange } from '../domain/sessions/runtime/lifecycle.type';
+import type { ManagerStoredData } from '../domain/sessions/repository/manager-storage.type';
+
+type DashboardState = Omit<ManagerListResult, 'nextAt'> & { nextAt?: number };
+type CardMode = RunMode | 'ready' | 'queued' | 'complete';
+type CardRecord = { card: HTMLElement; check: HTMLInputElement; signature: string };
+type DashboardReply<A extends ManagerCommand['action']> = A extends 'LIST'
+  ? ManagerListResult
+  : A extends 'LOG'
+    ? { logs: LogEntry[] }
+    : { ok: true };
+type Change<T> = { oldValue?: T; newValue?: T };
+type DashboardChanges = {
+  manager?: Change<SessionState>;
+  chatHistory?: Change<ManagerSession[]>;
+} & Record<string, Change<unknown> | undefined>;
+
+declare const chrome: PermissionsPlatform & {
+  runtime: RuntimePort & { openOptionsPage: () => Promise<unknown> };
+  tabs: {
+    update: (id: number, options: { active: boolean }) => Promise<{ windowId?: number }>;
+    create: (options: { url: string }) => Promise<unknown>;
+    onCreated: { addListener: (listener: () => void) => void };
+    onRemoved: { addListener: (listener: () => void) => void };
+    onUpdated: { addListener: (listener: (id: number, change: ManagerTabChange) => void) => void };
+  };
+  windows: { update: (id: number, options: { focused: boolean }) => Promise<unknown> };
+  storage: {
+    onChanged: {
+      addListener: (listener: (changes: DashboardChanges, area: string) => Promise<void>) => void;
+    };
+  };
+};
+
+type DashboardControls = Record<
+  | '#select-all'
+  | '#parallel-limit'
+  | '#start-delay'
+  | '#smartStartEnabled'
+  | '#chat-wait-initial'
+  | '#chat-wait-max'
+  | '#chat-wait-checks'
+  | '#chat-wait-minutes'
+  | '#chat-error-retries'
+  | '#smartRecoveryEnabled'
+  | '#smartRecoveryChecks'
+  | '#smartRecoveryDelay'
+  | '#smartRecoveryBackoff'
+  | '#chat-clarifications'
+  | '#chat-message'
+  | '#chat-delay'
+  | '#chat-limit'
+  | '#chat-time-limit'
+  | '#chat-stop'
+  | '#chat-case'
+  | '#chat-name'
+  | '#inherit'
+  | '#preset-name',
+  HTMLInputElement
+> &
+  Record<'#chat-mode' | '#chat-match' | '#preset', HTMLSelectElement> &
+  Record<'#chat-guidance' | '#smart-start-preview', HTMLTextAreaElement> &
+  Record<
+    | '#start-selected'
+    | '#pause-selected'
+    | '#resume-selected'
+    | '#stop-selected'
+    | '#stop-all'
+    | '#delete-preset',
+    HTMLButtonElement
+  > & {
+    '#profile-fields': HTMLFieldSetElement;
+    '#profile-dialog': HTMLDialogElement;
+    '#log-dialog': HTMLDialogElement;
+  };
 
 (() => {
-  const $ = (selector) => document.querySelector(selector);
-  const selected = new Set();
-  const cards = new Map();
-  let data = {
+  const $ = <K extends string>(selector: K) =>
+    document.querySelector<HTMLElement>(selector) as K extends keyof DashboardControls
+      ? DashboardControls[K]
+      : HTMLElement;
+  const selected = new Set<number>();
+  const cards = new Map<number, CardRecord>();
+  let data: DashboardState = {
     tabs: [],
     sessions: {},
     queue: [],
@@ -16,19 +120,19 @@
     settings: {},
     config: managerConfig(),
   };
-  let editing = null;
+  let editing: ManagedChatTab | null = null;
   let permission = false;
   let busy = false;
   let loading = false;
   let dirty = false;
-  let timer = null;
+  let timer: number | null = null;
   const privacyPage = createPrivacyPage(() => {
-    clearTimeout(timer);
+    clearTimeout(timer as number);
     dirty = false;
   });
   const origins = ['https://chatgpt.com/*'];
   const permissionTool = ToolPermissions.create(chrome);
-  const labels = {
+  const labels: Record<CardMode, string> = {
     ready: 'Готов к запуску',
     queued: 'В очереди',
     starting: 'Подключение',
@@ -37,13 +141,17 @@
     stopped: 'Остановлен',
     complete: 'Завершён',
   };
-  function element(tag, text, className) {
+  function element<K extends keyof HTMLElementTagNameMap>(
+    tag: K,
+    text?: string,
+    className?: string,
+  ): HTMLElementTagNameMap[K] {
     const node = document.createElement(tag);
     if (text !== undefined) node.textContent = text;
     if (className) node.className = className;
     return node;
   }
-  function button(label, action, primary = false) {
+  function button(label: string, action: () => unknown, primary = false) {
     const node = element(
       'button',
       label,
@@ -56,27 +164,30 @@
   function message(text = '') {
     showUiNotice($('#manager-notice'), text, 'error', 'Все чаты');
   }
-  async function request(action, extra = {}) {
+  async function request<A extends ManagerCommand['action']>(
+    action: A,
+    extra: Record<string, unknown> = {},
+  ): Promise<DashboardReply<A>> {
     if (!(await privacyPage.check())) throw Error('Обработка данных недоступна.');
-    const result = await chrome.runtime.sendMessage({
+    const result = (await chrome.runtime.sendMessage({
       type: 'MANAGER',
       action,
       ...extra,
       privacyRevision: privacyPage.revision(),
-    });
+    })) as (DashboardReply<A> & { error?: string }) | null;
     if (!privacyPage.active()) throw Error('Обработка данных недоступна.');
     if (!result || result.error) throw Error(result?.error || 'Нет ответа от менеджера.');
     return result;
   }
-  function profileFor(tab) {
+  function profileFor(tab: ManagedChatTab) {
     const key = sessionKey(tab.route, tab.id);
     const profile = key.startsWith('tab:') ? data.tempProfiles?.[key] : data.profiles[key];
     return key.startsWith('tab:') && profile?.route !== tab.route ? undefined : profile;
   }
-  function effective(tab) {
+  function effective(tab: ManagedChatTab) {
     return automationSettings(data.settings, profileFor(tab)?.settings);
   }
-  function mode(tab) {
+  function mode(tab: ManagedChatTab): CardMode {
     if (data.queue.some((item) => item.id === tab.id)) return 'queued';
     const session = data.sessions[tab.id];
     if (!session) return 'ready';
@@ -90,7 +201,7 @@
       return 'complete';
     return session.mode;
   }
-  function name(tab) {
+  function name(tab: ManagedChatTab) {
     return profileFor(tab)?.name || tab.title || 'ChatGPT';
   }
   function controls() {
@@ -115,7 +226,10 @@
     $('#stop-all').disabled =
       busy || !data.tabs.some((tab) => activeMode(mode(tab)) || mode(tab) === 'queued');
   }
-  async function action(type, ids) {
+  async function action(
+    type: 'START' | 'PAUSE' | 'RESUME' | 'STOP' | 'STOP_ALL',
+    ids: number[],
+  ) {
     if (busy) return;
     busy = true;
     message();
@@ -123,13 +237,13 @@
     try {
       await request(type, { ids });
     } catch (error) {
-      message(error.message);
+      message((error as Error).message);
     } finally {
       busy = false;
       await refresh();
     }
   }
-  async function openTab(id) {
+  async function openTab(id: number) {
     try {
       if (!(await privacyPage.check())) return;
       const tab = await chrome.tabs.update(id, { active: true });
@@ -139,7 +253,12 @@
       await refresh();
     }
   }
-  function buildCard(tab, state, settings, session) {
+  function buildCard(
+    tab: ManagedChatTab,
+    state: CardMode,
+    settings: AutomationSettings,
+    session?: ManagerSession,
+  ) {
     const card = element('article', undefined, 'chat-card');
     card.dataset.mode = state;
     const heading = element('div', undefined, 'chat-heading');
@@ -160,7 +279,7 @@
         state === 'queued' || state === 'ready'
           ? labels[state]
           : session?.stateCode
-            ? runStateLabel(session)
+            ? runStateLabel(session as Parameters<typeof runStateLabel>[0])
             : labels[state] || state,
         'chat-state',
       ),
@@ -254,7 +373,7 @@
     for (const tab of data.tabs) {
       const state = mode(tab);
       if (state === 'starting') counts.running++;
-      if (Object.hasOwn(counts, state)) counts[state]++;
+      if (Object.hasOwn(counts, state)) counts[state as keyof typeof counts]++;
       const settings = effective(tab);
       const session = data.sessions[tab.id];
       const signature = JSON.stringify([
@@ -271,18 +390,20 @@
       const next = buildCard(tab, state, settings, session);
       const focused = previous?.card.contains(document.activeElement);
       const focusIndex = focused
-        ? [...previous.card.querySelectorAll('button,input')].indexOf(document.activeElement)
+        ? [...previous!.card.querySelectorAll<HTMLElement>('button,input')].indexOf(
+            document.activeElement as HTMLElement,
+          )
         : -1;
       if (previous) previous.card.replaceWith(next.card);
       else $('#chat-list').append(next.card);
       cards.set(tab.id, { ...next, signature });
       if (focusIndex >= 0)
-        next.card.querySelectorAll('button,input')[focusIndex]?.focus({ preventScroll: true });
+        next.card.querySelectorAll<HTMLElement>('button,input')[focusIndex]?.focus({ preventScroll: true });
     }
-    $('#metric-total').textContent = data.tabs.length;
-    $('#metric-running').textContent = counts.running;
-    $('#metric-paused').textContent = counts.paused;
-    $('#metric-queued').textContent = counts.queued;
+    $('#metric-total').textContent = String(data.tabs.length);
+    $('#metric-running').textContent = String(counts.running);
+    $('#metric-paused').textContent = String(counts.paused);
+    $('#metric-queued').textContent = String(counts.queued);
     $('#capacity').textContent =
       'Занято ' + (counts.running + counts.paused) + ' из ' + data.config.limit + ' слотов';
     $('#empty').hidden = Boolean(data.tabs.length);
@@ -290,8 +411,8 @@
   }
   function renderHistory() {
     const stats = historyStats(data.history);
-    for (const key of ['total', 'completed', 'limit', 'attention'])
-      $('#history-' + key).textContent = stats[key];
+    for (const key of ['total', 'completed', 'limit', 'attention'] as const)
+      $('#history-' + key).textContent = String(stats[key]);
     const duration = stats.timed
       ? runDuration({ startedAt: 0, endedAt: stats.duration }) + ' (' + stats.timed + ' запусков)'
       : 'нет данных';
@@ -307,12 +428,12 @@
     const entries = data.history.map((item) =>
       element(
         'li',
-        new Date(item.endedAt).toLocaleString() +
+        new Date(item.endedAt as number).toLocaleString() +
           ' · ' +
           item.iterations +
           ' отправок · ' +
           (runDuration(item) ? runDuration(item) + ' · ' : '') +
-          (item.reason || runStateLabel(item)),
+          (item.reason || runStateLabel(item as Parameters<typeof runStateLabel>[0])),
       ),
     );
     $('#history-list').replaceChildren(
@@ -337,7 +458,7 @@
               await request('FORGET', { key });
               await refresh();
             } catch (error) {
-              message(error.message);
+              message((error as Error).message);
             }
           }),
         );
@@ -348,7 +469,7 @@
   }
   function refreshLater() {
     if (!privacyPage.active()) return;
-    clearTimeout(timer);
+    clearTimeout(timer as number);
     timer = setTimeout(refresh, 200);
   }
   async function refresh() {
@@ -372,14 +493,14 @@
       data = incoming;
       applyTheme(data.settings.theme || DEFAULTS.theme);
       if (!$('#scheduler').contains(document.activeElement)) {
-        $('#parallel-limit').value = data.config.limit;
-        $('#start-delay').value = data.config.stagger / 1000;
+        $('#parallel-limit').value = String(data.config.limit);
+        $('#start-delay').value = String(data.config.stagger / 1000);
         resetUiFieldErrors($('#scheduler'));
       }
       render();
       renderHistory();
     } catch (error) {
-      message(error.message);
+      message((error as Error).message);
     } finally {
       loading = false;
       if (dirty) {
@@ -391,11 +512,13 @@
   function syncSmartFields() {
     const hidden = $('#chat-mode').value !== 'smart';
     $('#chat-smart-fields').hidden = hidden;
-    for (const field of $('#chat-smart-fields').querySelectorAll('input, textarea, select'))
+    for (const field of $('#chat-smart-fields').querySelectorAll<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>(
+      'input, textarea, select',
+    ))
       field.disabled = hidden;
   }
-  let preservedDisabledMarkers = [];
-  function fillFields(settings) {
+  let preservedDisabledMarkers: AutomationSettings['smartDisabledMarkers'] = [];
+  function fillFields(settings: AutomationSettings) {
     settings = automationSettings(data.settings, settings);
     preservedDisabledMarkers = settings.smartDisabledMarkers;
     $('#chat-mode').value = settings.automationMode;
@@ -405,26 +528,26 @@
       ...SMART_TASK_TEMPLATE_FIELDS,
       'smartStrategy',
       'smartMissingStatus',
-    ])
-      document.getElementById(key).value = settings[key];
+    ] as const)
+      (document.getElementById(key) as HTMLInputElement).value = settings[key];
     $('#smartStartEnabled').checked = settings.smartStartEnabled;
-    $('#chat-wait-initial').value = settings.smartWaitInitial;
-    $('#chat-wait-max').value = settings.smartWaitMax;
-    $('#chat-wait-checks').value = settings.smartWaitChecks;
-    $('#chat-wait-minutes').value = settings.smartWaitMinutes;
-    $('#chat-error-retries').value = settings.smartErrorRetries;
+    $('#chat-wait-initial').value = String(settings.smartWaitInitial);
+    $('#chat-wait-max').value = String(settings.smartWaitMax);
+    $('#chat-wait-checks').value = String(settings.smartWaitChecks);
+    $('#chat-wait-minutes').value = String(settings.smartWaitMinutes);
+    $('#chat-error-retries').value = String(settings.smartErrorRetries);
     $('#smartRecoveryEnabled').checked = settings.smartRecoveryEnabled;
-    $('#smartRecoveryChecks').value = settings.smartRecoveryChecks;
-    $('#smartRecoveryDelay').value = settings.smartRecoveryDelay;
+    $('#smartRecoveryChecks').value = String(settings.smartRecoveryChecks);
+    $('#smartRecoveryDelay').value = String(settings.smartRecoveryDelay);
     $('#smartRecoveryBackoff').checked = settings.smartRecoveryBackoff;
-    $('#chat-clarifications').value = settings.smartClarifications;
+    $('#chat-clarifications').value = String(settings.smartClarifications);
     syncSmartFields();
     resetUiFieldErrors($('#profile-fields'));
     $('#profile-error').textContent = '';
     $('#chat-message').value = settings.message;
-    $('#chat-delay').value = settings.delay / 1000;
-    $('#chat-limit').value = settings.maxIterations;
-    $('#chat-time-limit').value = settings.maxRunMinutes;
+    $('#chat-delay').value = String(settings.delay / 1000);
+    $('#chat-limit').value = String(settings.maxIterations);
+    $('#chat-time-limit').value = String(settings.maxRunMinutes);
     $('#chat-stop').value = settings.stopWord;
     $('#chat-match').value = settings.matchMode;
     $('#chat-case').checked = settings.caseSensitive;
@@ -433,7 +556,7 @@
   function readFields() {
     return automationSettings(data.settings, {
       smartDisabledMarkers: preservedDisabledMarkers,
-      automationMode: $('#chat-mode').value,
+      automationMode: $('#chat-mode').value as AutomationSettings['automationMode'],
       smartGuidance: $('#chat-guidance').value,
       smartStartEnabled: $('#smartStartEnabled').checked,
       ...Object.fromEntries(
@@ -442,7 +565,7 @@
           ...SMART_TASK_TEMPLATE_FIELDS,
           'smartStrategy',
           'smartMissingStatus',
-        ].map((key) => [key, document.getElementById(key).value]),
+        ].map((key) => [key, (document.getElementById(key) as HTMLInputElement).value]),
       ),
       smartWaitInitial: Number($('#chat-wait-initial').value),
       smartWaitMax: Number($('#chat-wait-max').value),
@@ -459,7 +582,7 @@
       maxIterations: Number($('#chat-limit').value),
       maxRunMinutes: Number($('#chat-time-limit').value),
       stopWord: $('#chat-stop').value,
-      matchMode: $('#chat-match').value,
+      matchMode: $('#chat-match').value as AutomationSettings['matchMode'],
       caseSensitive: $('#chat-case').checked,
     });
   }
@@ -480,7 +603,7 @@
     $('#preset').replaceChildren(...options);
     $('#delete-preset').disabled = true;
   }
-  function edit(tab) {
+  function edit(tab: ManagedChatTab) {
     editing = tab;
     const profile = profileFor(tab);
     $('#chat-name').value = profile?.name || '';
@@ -513,20 +636,20 @@
       $('#profile-dialog').close();
       await refresh();
     } catch (error) {
-      $('#profile-error').textContent = error.message;
+      $('#profile-error').textContent = (error as Error).message;
     }
   }
-  async function presetAction(remove) {
+  async function presetAction(remove: boolean) {
     try {
       const name = remove ? $('#preset').value : $('#preset-name').value;
       await request('PRESET', { name, settings: readFields(), remove });
       await refresh();
       presets();
     } catch (error) {
-      $('#profile-error').textContent = error.message;
+      $('#profile-error').textContent = (error as Error).message;
     }
   }
-  async function logs(tab) {
+  async function logs(tab: ManagedChatTab) {
     $('#chat-log').replaceChildren(element('li', 'Загрузка…'));
     $('#log-dialog').showModal();
     try {
@@ -544,7 +667,7 @@
           : [element('li', 'Журнал пуст.')]),
       );
     } catch (error) {
-      $('#chat-log').replaceChildren(element('li', error.message));
+      $('#chat-log').replaceChildren(element('li', (error as Error).message));
     }
   }
   $('#grant').addEventListener('click', async () => {
@@ -553,7 +676,7 @@
       await permissionTool.request({ origins });
       await refresh();
     } catch (error) {
-      message(error.message);
+      message((error as Error).message);
     }
   });
   $('#refresh').addEventListener('click', refresh);
@@ -564,11 +687,11 @@
   $('#global-settings').addEventListener('click', () => chrome.runtime.openOptionsPage());
   $('#select-all').addEventListener('change', (event) => {
     selected.clear();
-    if (event.target.checked) data.tabs.forEach((tab) => selected.add(tab.id));
+    if ((event.target as HTMLInputElement).checked) data.tabs.forEach((tab) => selected.add(tab.id));
     for (const [id, record] of cards) record.check.checked = selected.has(id);
     controls();
   });
-  for (const type of ['START', 'PAUSE', 'RESUME', 'STOP']) {
+  for (const type of ['START', 'PAUSE', 'RESUME', 'STOP'] as const) {
     $('#' + type.toLowerCase() + '-selected').addEventListener('click', () =>
       action(type, [...selected]),
     );
@@ -585,15 +708,15 @@
       });
       await refresh();
     } catch (error) {
-      message(error.message);
+      message((error as Error).message);
     }
   });
   $('#chat-mode').addEventListener('change', syncSmartFields);
   $('#profile-fields').addEventListener('input', updateSmartPreview);
   $('#profile-fields').addEventListener('change', updateSmartPreview);
   $('#reset-smart-prompts').addEventListener('click', () => {
-    for (const key of [...SMART_TASK_TEMPLATE_FIELDS, 'smartStrategy', 'smartMissingStatus'])
-      document.getElementById(key).value = DEFAULTS[key];
+    for (const key of [...SMART_TASK_TEMPLATE_FIELDS, 'smartStrategy', 'smartMissingStatus'] as const)
+      (document.getElementById(key) as HTMLInputElement).value = DEFAULTS[key];
     $('#smartStartEnabled').checked = DEFAULTS.smartStartEnabled;
     updateSmartPreview();
   });
@@ -612,7 +735,7 @@
   $('#profile-form').addEventListener(
     'invalid',
     (event) => {
-      const details = event.target.closest('details');
+      const details = (event.target as HTMLElement).closest('details');
       if (details) details.open = true;
     },
     true,
@@ -629,14 +752,14 @@
       await request('CLEAR_HISTORY');
       await refresh();
     } catch (error) {
-      message(error.message);
+      message((error as Error).message);
     }
   });
-  function notifyRun(item, tone) {
+  function notifyRun(item: ManagerSession, tone: 'success' | 'warning') {
     const tab = data.tabs.find((tab) => tab.route === item.route);
     showUiNotice(
       $('#run-notice'),
-      item.reason || runStateLabel(item) || 'Проверьте состояние запуска.',
+      item.reason || runStateLabel(item as Parameters<typeof runStateLabel>[0]) || 'Проверьте состояние запуска.',
       tone,
       tab ? name(tab) : 'Автоматизация чата',
     );
@@ -660,7 +783,7 @@
       try {
         const stored = await requestManagerData(privacyPage);
         const previous = data.history[0];
-        data.history = stored.chatHistory;
+        data.history = (stored as Pick<ManagerStoredData, 'chatHistory'>).chatHistory;
         const item = data.history[0];
         if (item && JSON.stringify(item) !== JSON.stringify(previous)) {
           const outcome = runOutcome(item);

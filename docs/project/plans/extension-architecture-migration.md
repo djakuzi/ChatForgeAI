@@ -581,3 +581,9 @@ Vue, TypeScript, Vite и Pinia — целевые решения, а не уже
 - options.ts заменяет classic JS с явными imports Settings, Smart Prompts, Privacy Page и Theme. Типизированы named form controls, настройки, CAS revision, native validation, section navigation. Сохранены radio theme, draft preview, disabled markers, explicit save/reset и privacy checks. HTML/CSS не изменены.
 - Исправлены три ошибки TypeScript Popup из CI cae3d6e: динамические DOM selectors и strategy/missing policy values; применён точный Prettier diff. Обновлены source graph, reader, contracts и bundle regression. Новые локальные и полные CI проверки не подтверждены.
 - Далее Dashboard и Orchestrator; classic bridge пока сохраняется.
+
+### Этап 3.79 — Dashboard Entry
+
+- dashboard.ts заменяет classic JS с явными imports Permissions, Sessions, Settings, Smart Prompts, Privacy Page и Theme. Типизированы ManagerListResult, card registry, selection, DOM controls, command results и storage changes. Сохранены revision guard, refresh coalescing, focus restoration, queue controls, profile editor, history, notifications и consent checks. HTML/CSS не изменены.
+- TypeScript contracts предыдущей ревизии 32d8baa прошли; исправлен Prettier diff Options. Обновлены source graph, reader, contracts и bundle regression. Локальные и полные CI проверки новой ревизии не подтверждены.
+- Далее последний JS entrypoint Orchestrator. Classic bridge пока сохраняется.

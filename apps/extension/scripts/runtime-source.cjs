@@ -9,6 +9,7 @@ const root = path.resolve(__dirname, '..');
 // Transitional explicit bindings. Only registered modules and value imports can
 // use this adapter. Full module graphs will use a dedicated bundling stage.
 const moduleBindings = Object.freeze({
+  'src/app/dashboard/dashboard.ts': Object.freeze([]),
   'src/app/options/options.ts': Object.freeze([]),
   'src/app/popup/popup.ts': Object.freeze([]),
   'src/app/privacy/privacy.ts': Object.freeze([]),
@@ -225,6 +226,28 @@ const moduleBindings = Object.freeze({
 // Bind explicit TS imports to the already-loaded classic shared module.
 // Getters preserve lazy access for consumers and avoid duplicate Settings instances.
 const classicImports = Object.freeze({
+  'src/app/dashboard/dashboard.ts': {
+    '../../core/platform/tool/permissions': ['ToolPermissions'],
+    '../domain/automation/smart/prompts': ['smartTaskStartPrompt'],
+    '../domain/sessions/model': [
+      'activeMode',
+      'automationSettings',
+      'historyStats',
+      'managerConfig',
+      'runOutcome',
+      'sessionKey',
+    ],
+    '../domain/settings/settings': [
+      'DEFAULTS',
+      'SMART_TASK_MARKER_FIELDS',
+      'SMART_TASK_TEMPLATE_FIELDS',
+      'runDuration',
+      'runStateLabel',
+      'validateSettings',
+    ],
+    '../privacy/page-gate': ['createPrivacyPage', 'requestManagerData'],
+    '../theme': ['applyTheme', 'resetUiFieldErrors', 'showUiNotice'],
+  },
   'src/app/options/options.ts': {
     '../domain/automation/smart/prompts': ['smartTaskStartPrompt'],
     '../domain/settings/settings': [

@@ -49,7 +49,8 @@ function fill(settings: Readonly<AutomationSettings>) {
       continue;
     }
     if (field.type === 'checkbox') field.checked = value as boolean;
-    else field.value = String(['delay', 'uiTimeout'].includes(key) ? (value as number) / 1000 : value);
+    else
+      field.value = String(['delay', 'uiTimeout'].includes(key) ? (value as number) / 1000 : value);
   }
   applyTheme(form.elements.theme.value);
   updateSmartPreview();
