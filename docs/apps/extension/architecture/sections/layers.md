@@ -21,7 +21,7 @@
 | `app/domain/automation/runtime/manual-interaction.ts` | обработка ручной отправки, остановки, Retry, редактирования и перехода по ссылке; подписки остаются у Observer |
 | `app/domain/automation/runtime/generation-lifecycle.ts` | состояние генерации, pending, manual; стабилизация ответа, запуск Classic или Smart continuation |
 | `app/domain/automation/runtime/run-lifecycle.ts` | явное состояние запуска и переходы begin/stop/pause/resume/hold; получение lease, восстановление и освобождение ресурсов |
-| `app/domain/automation/runtime/orchestrator-bridge.js` | подготовка черновика и одноразовый обмен через порт, проверки допуска, отправка и подтверждение ответа |
+| `app/domain/automation/runtime/orchestrator-bridge.ts` | подготовка черновика и одноразовый обмен через порт, проверки допуска, отправка и подтверждение ответа |
 | `app/domain/automation/runtime/controller-commands.ts` | маршрутизация входящих RPC, проверки источника, согласия и маршрута; ручная проверка Smart Task с общим lease |
 | `app/domain/automation/runtime/controller-status.ts` | worker snapshot и публичный status, диагностика, Smart Waiting/Recovery, неопределённость отправки и восстановление |
 | `app/domain/sessions` | модели сессий, маршрутов и очереди |

@@ -417,3 +417,11 @@ Vue, TypeScript, Vite и Pinia — целевые решения, а не уже
 - Privacy Client явно импортирует ToolMessaging из Core; временный classic bridge сопоставляет этот импорт с существующим shared binding. Сохранены injected ports Smart Journal и Smart Attempt. Обновлены content/privacy-page source graph, reader, unit fixtures и compile-only imports.
 - Предыдущий CI: Extension / Verify: in_progress; Extension / Visual: in_progress; Documentation / Verify: success. TypeScript contracts a88ec71 прошли. Новый CI и локальные тесты не подтверждены.
 - Далее Orchestrator Bridge и Controller Composition. Classic bridge остаётся временным до полноценной модульной сборки.
+
+### Этап 3.66f — Orchestrator Bridge и Controller Composition
+
+- orchestrator-bridge.ts сохраняет shared draft lease, проверку sender/route/consent, подготовку черновика, одноразовую отправку, подтверждение и stable response, cancellation и cleanup. Обновлены unit fixture и compile-only imports.
+- controller.ts использует явные imports Core ChatGPT, Privacy, Settings, Smart Task, runtime services и models. Сохранены narrow Chrome ports, singleton guard, порядок инициализации и подписок. Runtime reader поддерживает side-effect entry без нового глобального экспорта; зарегистрированные imports временно связываются с classic globals. Source graph test проверяет, что точка входа последняя в content.js и отсутствует в остальных bundles.
+- Git tree: automation/runtime — 0 JS, 30 TS (включая типы); src — 43 JS и 94 TS. Это завершение переноса исходников content runtime, а не полноценной ESM-сборки.
+- Предыдущий CI: Extension / Visual: cancelled; Documentation / Verify: success; Extension / Verify: cancelled. TypeScript contracts 474baee прошли, полный Verify/Visual отменены при обновлении ветки. CI новой ревизии и локальные тесты не подтверждены.
+- Далее Session Manager: Profile, Chat Runtime, Session State/Service, Queue и Manager Composition; затем остальные worker services и UI. Полноценная модульная сборка остаётся отдельной задачей.

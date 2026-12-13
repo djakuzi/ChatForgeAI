@@ -6,6 +6,8 @@
 
 ### Изменено
 
+- Архитектура: Orchestrator Bridge и Controller перенесены на TypeScript; точка входа content script использует явные импорты зависимостей без нового глобального экспорта.
+
 - Архитектура: Privacy Client, Smart Journal и Smart Attempt перенесены на TypeScript; Privacy Client явно импортирует Core Messaging.
 
 - Архитектура: Controller Status и Controller Commands перенесены на TypeScript с сохранением snapshot, RPC и privacy-контрактов.
