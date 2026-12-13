@@ -1,3 +1,8 @@
+import {
+  createChatGptAdapter,
+  createChatGptComposer,
+  observeChatGptPage,
+} from '../../src/core/integrations/chatgpt/index';
 import type {
   ChatContext,
   ChatGptAdapter,

@@ -24,3 +24,8 @@ declare const createVaultKeyRepository: typeof import('../../src/core/platform/s
 declare const createSecureStorage: typeof import('../../src/core/platform/storage/vault/secure-storage').createSecureStorage;
 
 declare const createGitHubRepositoryClient: typeof import('../../src/core/integrations/github/client').createGitHubRepositoryClient;
+
+// Classic content compatibility bindings for reinjection.
+declare const createChatGptAdapter: typeof import('../../src/core/integrations/chatgpt/adapter').createChatGptAdapter;
+declare const createChatGptComposer: typeof import('../../src/core/integrations/chatgpt/composer').createChatGptComposer;
+declare const observeChatGptPage: typeof import('../../src/core/integrations/chatgpt/observer').observeChatGptPage;

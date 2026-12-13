@@ -68,3 +68,16 @@ test('Vault implementations are bundled only in the trusted worker', () => {
     );
   }
 });
+
+test('ChatGPT DOM implementations are bundled only in content', () => {
+  const sources = Object.keys(moduleBindings).filter((file) =>
+    file.includes('/integrations/chatgpt/'),
+  );
+  assert.equal(sources.length, 3);
+  for (const [bundle, files] of Object.entries(bundles)) {
+    assert.deepEqual(
+      files.filter((file) => sources.includes(file)),
+      bundle === 'content.js' ? sources : [],
+    );
+  }
+});

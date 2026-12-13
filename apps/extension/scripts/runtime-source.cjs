@@ -21,6 +21,9 @@ const moduleBindings = Object.freeze({
   'src/core/platform/storage/vault/vault-keys.ts': 'createVaultKeyRepository',
   'src/core/platform/storage/vault/secure-storage.ts': 'createSecureStorage',
   'src/core/integrations/github/client.ts': 'createGitHubRepositoryClient',
+  'src/core/integrations/chatgpt/adapter.ts': 'createChatGptAdapter',
+  'src/core/integrations/chatgpt/composer.ts': 'createChatGptComposer',
+  'src/core/integrations/chatgpt/observer.ts': 'observeChatGptPage',
 });
 const compiled = new Map();
 
@@ -58,9 +61,10 @@ function compileModule(file, binding) {
     );
     // No browser module loader or ambient CommonJS globals. Reject value imports.
     if (/\brequire\s*\(/.test(output)) throw Error('Unsupported runtime import: ' + file);
-    // Content scripts may be injected again in the same realm. Preserve the legacy
-    // messaging var binding; worker-only factories remain lexical constants.
-    const declaration = binding === 'ToolMessaging' ? 'var ' : 'const ';
+    // Content scripts may be injected again in the same realm. Preserve legacy
+    // var/function bindings for the content integration; other bindings stay const.
+    const reinjectable = binding === 'ToolMessaging' || file.includes('/integrations/chatgpt/');
+    const declaration = reinjectable ? 'var ' : 'const ';
     return [
       declaration + binding + ' = (() => {',
       'const exports = {};',

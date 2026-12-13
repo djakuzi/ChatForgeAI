@@ -1,7 +1,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
-const fs = require('node:fs');
+const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
 
 function setup() {
   let value = '';
@@ -16,7 +16,7 @@ function setup() {
     },
   };
   const context = vm.createContext({ document, window: { getSelection: () => selection } });
-  vm.runInContext(fs.readFileSync('src/core/integrations/chatgpt/composer.js', 'utf8'), context);
+  vm.runInContext(readRuntimeSource('src/core/integrations/chatgpt/composer.ts'), context);
   const composer = context.createChatGptComposer({ visible: () => true, text: () => value });
   return {
     editor,

@@ -1,10 +1,6 @@
-'use strict';
+import type { ChatGptObserverOptions } from './type';
 
-/**
- * @param {import('./type').ChatGptObserverOptions} options
- * @returns {() => void}
- */
-function observeChatGptPage({
+export function observeChatGptPage({
   selectors,
   draft,
   refresh,
@@ -13,7 +9,7 @@ function observeChatGptPage({
   manualSubmit,
   formSubmit,
   pageHide,
-}) {
+}: ChatGptObserverOptions): () => void {
   const abort = new AbortController();
   const options = { capture: true, signal: abort.signal };
   document.addEventListener('click', click, options);
@@ -22,7 +18,7 @@ function observeChatGptPage({
   document.addEventListener(
     'keydown',
     (e) => {
-      const target = /** @type {Element} */ (e.target);
+      const target = e.target as Element;
       if (
         e.isTrusted &&
         e.key === 'Enter' &&
@@ -32,7 +28,7 @@ function observeChatGptPage({
         !e.ctrlKey &&
         !e.metaKey &&
         target.closest?.(selectors.editor) &&
-        draft(/** @type {HTMLElement | null} */ (target.closest(selectors.editor)))
+        draft(target.closest(selectors.editor) as HTMLElement | null)
       )
         manualSubmit(target.closest(selectors.form));
     },
@@ -48,12 +44,11 @@ function observeChatGptPage({
   window.addEventListener('online', refresh, options);
   window.addEventListener('offline', refresh, options);
   window.addEventListener('popstate', refresh, options);
-  const navigationWindow = /** @type {Window & { navigation?: EventTarget }} */ (window);
+  const navigationWindow = window as Window & { navigation?: EventTarget };
   navigationWindow.navigation?.addEventListener('currententrychange', refresh, options);
   window.addEventListener('pagehide', pageHide, options);
   // Leading and trailing checks: never debounce indefinitely during streaming.
-  /** @type {ReturnType<typeof setTimeout> | null} */
-  let timer = null;
+  let timer: ReturnType<typeof setTimeout> | null = null;
   let dirty = false;
   function flush() {
     timer = null;
@@ -74,10 +69,10 @@ function observeChatGptPage({
     // State and identity changes must not wait behind streaming text mutations.
     if (
       records?.some((record) =>
-        immediateAttributes.has(/** @type {string} */ (record.attributeName)),
+        immediateAttributes.has(record.attributeName as string),
       )
     ) {
-      clearTimeout(/** @type {ReturnType<typeof setTimeout> | undefined} */ (timer));
+      clearTimeout(timer ?? undefined);
       timer = null;
     }
     if (timer === null) flush();
@@ -114,7 +109,7 @@ function observeChatGptPage({
   return () => {
     observer.disconnect();
     abort.abort();
-    clearTimeout(/** @type {ReturnType<typeof setTimeout> | undefined} */ (timer));
+    clearTimeout(timer ?? undefined);
     timer = null;
     dirty = false;
   };

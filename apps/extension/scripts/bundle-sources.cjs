@@ -24,9 +24,9 @@ const views = ['popup', 'options', 'dashboard', 'orchestrator', 'privacy'];
 
 const bundles = {
   'content.js': [
-    'src/core/integrations/chatgpt/adapter.js',
-    'src/core/integrations/chatgpt/composer.js',
-    'src/core/integrations/chatgpt/observer.js',
+    'src/core/integrations/chatgpt/adapter.ts',
+    'src/core/integrations/chatgpt/composer.ts',
+    'src/core/integrations/chatgpt/observer.ts',
     'src/app/domain/automation/turn.js',
     'src/app/domain/automation/policy.js',
     'src/app/domain/automation/smart/protocol.js',

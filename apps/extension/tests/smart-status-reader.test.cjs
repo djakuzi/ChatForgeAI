@@ -3,6 +3,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
 const vm = require('node:vm');
 
 function node(overrides = {}) {
@@ -20,7 +21,7 @@ function node(overrides = {}) {
 
 function fixture() {
   const core = vm.createContext({ getComputedStyle: () => ({ visibility: 'visible' }) });
-  vm.runInContext(fs.readFileSync('src/core/integrations/chatgpt/adapter.js', 'utf8'), core);
+  vm.runInContext(readRuntimeSource('src/core/integrations/chatgpt/adapter.ts'), core);
   const adapter = vm.runInContext('createChatGptAdapter({ localThreads: new Map() })', core);
   const app = vm.createContext({
     hasStandaloneFinalParagraph: adapter.hasStandaloneFinalParagraph,

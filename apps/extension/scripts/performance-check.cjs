@@ -9,8 +9,16 @@ async function measurePerformance(client, evaluate, source, name) {
   // Compare each revision using its own source layout.
   const current = path.join(source, 'core/integrations/chatgpt');
   const integration = fs.existsSync(current) ? current : path.join(source, 'integrations/chatgpt');
-  const adapter = fs.readFileSync(path.join(integration, 'adapter.js'), 'utf8');
-  const observer = fs.readFileSync(path.join(integration, 'observer.js'), 'utf8');
+  function readIntegration(name) {
+    const ts = path.join(integration, name + '.ts');
+    if (!fs.existsSync(ts)) return fs.readFileSync(path.join(integration, name + '.js'), 'utf8');
+    // Use the reader belonging to the measured revision, not the current checkout.
+    const root = path.resolve(source, '..');
+    const { readRuntimeSource } = require(path.join(root, 'scripts/runtime-source.cjs'));
+    return readRuntimeSource(path.relative(root, ts).split(path.sep).join('/'));
+  }
+  const adapter = readIntegration('adapter');
+  const observer = readIntegration('observer');
   const setup = [
     'document.body.replaceChildren();',
     "const thread = document.createElement('main');",
