@@ -27,7 +27,8 @@
 | `app/domain/sessions` | модели сессий, маршрутов и очереди |
 | `app/domain/orchestrator` | модели проектов, задач и графов |
 | `core/integrations/chatgpt` | селекторы, чтение DOM, контекст чата, подписки и предварительная диагностика |
-| `core/integrations/github` | технический клиент публичного GitHub API |
+| `core/integrations/github/client.js` | GET-клиент публичного GitHub API, фиксированный origin и закрытый набор endpoints |
+| `app/domain/orchestrator/api/github-verification.js` | проверка SemVer, релизного плана, утверждённой ревизии и CI evidence |
 | `core/platform/tool/locking` | независимые последовательные исполнители; без знания о сессиях и lease |
 | `core/platform/tool/storage` | доступ к одной записи сессионного хранилища через адаптер; без доступа к Vault |
 | `core/platform/tool/messaging` | транспорт сообщений worker, вкладок и UI; без знания RPC и допуска |

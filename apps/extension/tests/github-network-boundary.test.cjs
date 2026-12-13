@@ -8,7 +8,9 @@ const vm = require('node:vm');
 const github = vm.runInNewContext(
   fs.readFileSync('src/app/domain/orchestrator/model.js', 'utf8') +
     '\n' +
-    fs.readFileSync('src/core/integrations/github/release.js', 'utf8') +
+    fs.readFileSync('src/core/integrations/github/client.js', 'utf8') +
+    '\n' +
+    fs.readFileSync('src/app/domain/orchestrator/api/github-verification.js', 'utf8') +
     '\n({ orchestratorVerifyBaseline, orchestratorVerifyPreflight, orchestratorVerifyGitHub })',
   { AbortSignal },
 );

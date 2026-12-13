@@ -4,29 +4,22 @@ async function orchestratorVerifyBaseline(repository, input, request = fetch) {
   const repo = orchestratorGitHubRepo(repository);
   const plan = orchestratorReleasePlan(input);
   if (!repo) throw Error('Missing GitHub repository');
-  const base = 'https://api.github.com/repos/' + repo;
-  const options = {
-    method: 'GET',
-    credentials: 'omit',
-    redirect: 'error',
-    cache: 'no-store',
-    signal: AbortSignal.timeout(15000),
-  };
-  const response = await request(base + '/releases/latest', options);
+  const client = createGitHubRepositoryClient(repo, request);
+  const response = await client.latestRelease();
   if (plan.baseTag === null) {
     if (response.status !== 404)
       throw Error('First release requires no existing stable GitHub release');
-    const metadata = await request(base, options);
+    const metadata = await client.metadata();
     if (!metadata.ok) throw Error('GitHub repository HTTP ' + metadata.status);
     const info = await metadata.json();
     if (info.private !== false || info.full_name?.toLowerCase() !== repo.toLowerCase())
       throw Error('Cannot verify public GitHub repository identity');
-    const releases = await request(base + '/releases?per_page=1', options);
+    const releases = await client.releases();
     if (!releases.ok) throw Error('GitHub releases HTTP ' + releases.status);
     const published = await releases.json();
     if (!Array.isArray(published) || published.length)
       throw Error('First release requires an empty release history');
-    const tags = await request(base + '/tags?per_page=1', options);
+    const tags = await client.tags();
     if (tags.ok) {
       const existing = await tags.json();
       if (!Array.isArray(existing) || existing.length)
@@ -54,10 +47,7 @@ async function orchestratorVerifyBaseline(repository, input, request = fetch) {
     throw Error('GitHub baseline is not a stable published release');
   if (release.tag_name !== plan.baseTag)
     throw Error('GitHub latest release differs from planned baseline: ' + release.tag_name);
-  const target = await request(
-    base + '/git/ref/tags/' + encodeURIComponent(plan.targetTag),
-    options,
-  );
+  const target = await client.tagRef(plan.targetTag);
   if (target.ok) throw Error('Planned release tag already exists');
   if (target.status !== 404) throw Error('GitHub target tag HTTP ' + target.status);
   return {
@@ -69,32 +59,16 @@ async function orchestratorVerifyBaseline(repository, input, request = fetch) {
   };
 }
 
-function orchestratorGitHubReader(repository, request) {
-  const base = 'https://api.github.com/repos/' + repository;
-  const signal = AbortSignal.timeout(15000);
-  return async function get(suffix) {
-    const response = await request(base + suffix, {
-      method: 'GET',
-      credentials: 'omit',
-      redirect: 'error',
-      cache: 'no-store',
-      signal,
-    });
-    if (!response.ok) throw Error('GitHub verification HTTP ' + response.status);
-    return response.json();
-  };
+async function readGitHubVerificationResponse(pending) {
+  const response = await pending;
+  if (!response.ok) throw Error('GitHub verification HTTP ' + response.status);
+  return response.json();
 }
 
-function orchestratorCheckWorkflows(repository, workflows, revision, get) {
+function orchestratorCheckWorkflows(repository, workflows, revision, client) {
   return Promise.all(
     workflows.map(async (file) => {
-      const data = await get(
-        '/actions/workflows/' +
-          encodeURIComponent(file) +
-          '/runs?head_sha=' +
-          revision +
-          '&event=push&per_page=100',
-      );
+      const data = await readGitHubVerificationResponse(client.workflowRuns(file, revision));
       const runs = data.workflow_runs;
       if (
         !Array.isArray(runs) ||
@@ -131,8 +105,8 @@ async function orchestratorVerifyPreflight(task, request = fetch) {
   const revision = task.approvedRevision;
   if (!repository || !/^[a-f0-9]{40}$/.test(revision || '') || revision !== task.revision)
     throw Error('Missing approved GitHub revision for CI preflight');
-  const get = orchestratorGitHubReader(repository, request);
-  const checks = await orchestratorCheckWorkflows(repository, workflows, revision, get);
+  const client = createGitHubRepositoryClient(repository, request);
+  const checks = await orchestratorCheckWorkflows(repository, workflows, revision, client);
   return { method: 'github', revision, checks, at: Date.now() };
 }
 
@@ -143,25 +117,25 @@ async function orchestratorVerifyGitHub(task, request = fetch) {
   if (!repository || !/^[a-f0-9]{40}$/.test(task.approvedRevision || ''))
     throw Error('Missing GitHub verification configuration');
   if (task.revision !== task.approvedRevision) throw Error('Unapproved release revision');
-  const get = orchestratorGitHubReader(repository, request);
-  const release = await get('/releases/tags/' + encodeURIComponent(tag));
+  const client = createGitHubRepositoryClient(repository, request);
+  const release = await readGitHubVerificationResponse(client.releaseByTag(tag));
   if (release.tag_name !== tag || release.draft !== false || !release.published_at)
     throw Error('GitHub release is not published');
   const published = Date.parse(release.published_at);
   if (!Number.isFinite(published) || published < task.createdAt)
     throw Error('GitHub release predates this task');
-  const ref = await get('/git/ref/tags/' + encodeURIComponent(tag));
+  const ref = await readGitHubVerificationResponse(client.tagRef(tag));
   if (ref.ref !== 'refs/tags/' + tag) throw Error('GitHub tag reference differs');
   let object = ref.object;
   for (let depth = 0; object?.type === 'tag' && depth < 5; depth++) {
     if (!/^[a-f0-9]{40}$/.test(object.sha)) throw Error('Invalid GitHub tag object');
-    const annotated = await get('/git/tags/' + object.sha);
+    const annotated = await readGitHubVerificationResponse(client.annotatedTag(object.sha));
     if (annotated.sha !== object.sha) throw Error('GitHub tag object differs');
     object = annotated.object;
   }
   if (object?.type !== 'commit' || object.sha !== task.approvedRevision)
     throw Error('Published GitHub tag does not match approved commit');
-  const checks = await orchestratorCheckWorkflows(repository, workflows, object.sha, get);
+  const checks = await orchestratorCheckWorkflows(repository, workflows, object.sha, client);
   return {
     method: 'github',
     checks,

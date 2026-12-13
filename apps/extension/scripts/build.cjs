@@ -159,7 +159,8 @@ write('orchestrator-model.js', read('src/app/domain/orchestrator/model.js'));
 write(
   'orchestrator-store.js',
   [
-    'src/core/integrations/github/release.js',
+    'src/core/integrations/github/client.js',
+    'src/app/domain/orchestrator/api/github-verification.js',
     'src/app/domain/orchestrator/repository/orchestrator.js',
   ]
     .map(read)
