@@ -6,6 +6,8 @@
 
 ### Изменено
 
+- Архитектура: Run Lifecycle, Manual Interaction и Smart Continuation перенесены на TypeScript с явными экспортами и сохранением runtime-контрактов.
+
 - Архитектура: Submission, Navigation, Technical Recovery и Generation Lifecycle перенесены на TypeScript с явными экспортами и сохранением runtime-контрактов.
 
 - Архитектура: Automation Timers, Log, Reporter и Effect Admission перенесены на TypeScript с явными экспортами и сохранением текущих runtime-контрактов.

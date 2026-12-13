@@ -397,3 +397,10 @@ Vue, TypeScript, Vite и Pinia — целевые решения, а не уже
 - Обновлены runtime reader, source graph, unit fixtures и compile-only imports. Сохранены injected ports; classic bridge остаётся до полноценной модульной сборки.
 - Исправлено форматирование log.ts из CI b6e968b. Предыдущий CI: Documentation / Verify: in_progress; Extension / Verify: failure; Extension / Visual: in_progress. Новый CI и локальные тесты не подтверждены.
 - Далее Run Lifecycle, Manual Interaction и Smart Continuation; затем Controller и композиция.
+
+### Этап 3.66c — Run Lifecycle, Manual Interaction и Smart Continuation
+
+- run-lifecycle.ts, manual-interaction.ts и smart-continuation.ts заменяют три classic JS. Сохранены start/stop/pause/resume, lease и checkpoint transitions, повторная проверка контекста после асинхронных операций, trusted manual events, пользовательский черновик, проверка pending turn и Smart Task decision budgets.
+- Run Lifecycle сохраняет generic TStatus и типизированные options; обновлены source graph, reader, unit fixtures и compile-only imports. Classic bridge остаётся до полноценной модульной сборки.
+- Исправлено форматирование technical-recovery.ts из CI 7140227. Предыдущий CI: Documentation / Verify: in_progress; Extension / Visual: in_progress; Extension / Verify: failure. Новый CI и локальные тесты не подтверждены.
+- Далее Controller Status, Controller Commands и Controller composition.
