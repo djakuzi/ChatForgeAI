@@ -17,8 +17,13 @@
     authorize: () => globalThis.privacyAdmission.authorize(),
     onDue: () => serial(pump).catch(() => {}),
   });
+  const chatRuntime = createChatRuntimeService({
+    tabTool,
+    messaging,
+    inject: (id) => injectChatContent(chrome, id),
+  });
   const profiles = createProfileService({
-    target,
+    target: chatRuntime.requireRoute,
     preferences,
     persist: (changes) => globalThis.managerStorage.set(changes),
   });
@@ -43,27 +48,6 @@
       history: data.chatHistory || [],
     };
   }
-  async function tabs() {
-    const list = await tabTool.query({ url: 'https://chatgpt.com/*' });
-    return list
-      .map((tab) => ({
-        id: tab.id,
-        route: chatRoute(tab.url),
-        title: (tab.title || 'ChatGPT').slice(0, 160),
-      }))
-      .filter((tab) => Number.isInteger(tab.id) && tab.route);
-  }
-  async function target(id, route) {
-    const tab = await tabTool.get(id);
-    if (chatRoute(tab.url) !== route) throw Error('Вкладка закрыта или чат изменился.');
-    return tab;
-  }
-  async function send(id, type, extra = {}) {
-    return messaging.sendTab(id, { type, ...extra });
-  }
-  async function connect(id) {
-    await injectChatContent(chrome, id);
-  }
   async function pump() {
     const revision = await globalThis.privacyAdmission.capture();
     if (privacyStopping || revision === null) return;
@@ -86,12 +70,12 @@
     try {
       if (!(await permissionTool.contains({ origins: ['https://chatgpt.com/*'] })))
         throw Error('Доступ к ChatGPT отозван.');
-      await target(item.id, item.route);
-      await connect(item.id);
-      await target(item.id, item.route);
+      await chatRuntime.requireRoute(item.id, item.route);
+      await chatRuntime.connect(item.id);
+      await chatRuntime.requireRoute(item.id, item.route);
       if (privacyStopping || !(await globalThis.privacyAdmission.authorize(revision)))
         throw Error('Обработка данных остановлена.');
-      const status = await send(item.id, 'START', {
+      const status = await chatRuntime.send(item.id, 'START', {
         expectedRoute: item.route,
         settings: item.settings,
       });
@@ -115,7 +99,7 @@
   async function list() {
     const state = await load();
     const prefs = await preferences();
-    const available = await tabs();
+    const available = await chatRuntime.listTabs();
     const granted = await permissionTool.contains({ origins: ['https://chatgpt.com/*'] });
     // Refresh only known active controllers when the dashboard explicitly opens/refreshes.
     for (const id of Object.keys(state.sessions)) {
@@ -144,7 +128,7 @@
       }
       if (!activeMode(state.sessions[id].mode)) continue;
       try {
-        const status = await send(Number(id), 'SESSION_STATUS');
+        const status = await chatRuntime.send(Number(id), 'SESSION_STATUS');
         if (status) await sessions.record(state, id, status);
         else throw Error('Нет ответа');
       } catch (error) {
@@ -192,7 +176,7 @@
     } else if (message.action === 'PRESET') {
       await profiles.savePreset(prefs, message);
     } else if (message.action === 'START') {
-      const available = await tabs();
+      const available = await chatRuntime.listTabs();
       if (!(await permissionTool.contains({ origins: ['https://chatgpt.com/*'] })))
         throw Error('Разрешите доступ к ChatGPT.');
       const ids = [...new Set(message.ids || [])];
@@ -235,7 +219,7 @@
         try {
           if (type !== 'STOP' && !(await globalThis.privacyAdmission.authorize(revision)))
             throw Error('Обработка данных остановлена.');
-          const status = await send(
+          const status = await chatRuntime.send(
             id,
             type,
             type === 'STOP' ? {} : { expectedRoute: session.route },
@@ -248,8 +232,8 @@
         }
       }
     } else if (message.action === 'LOG') {
-      const tab = await target(message.id, message.route);
-      const status = await send(tab.id, 'STATUS');
+      const tab = await chatRuntime.requireRoute(message.id, message.route);
+      const status = await chatRuntime.send(tab.id, 'STATUS');
       return { logs: (status?.logs || []).slice(-1000) };
     } else if (message.action === 'CLEAR_HISTORY') {
       await globalThis.managerStorage.set({ chatHistory: [] });
@@ -371,7 +355,7 @@
       for (const [id, session] of Object.entries(state.sessions)) {
         if (!activeMode(session.mode)) continue;
         try {
-          await sessions.record(state, id, await send(Number(id), 'STOP'));
+          await sessions.record(state, id, await chatRuntime.send(Number(id), 'STOP'));
         } catch {
           session.reason = 'Доступ отозван. Проверьте вкладку.';
         }

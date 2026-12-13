@@ -18,7 +18,7 @@
 | `core/platform/tool/messaging` | транспорт сообщений worker, вкладок и UI; без знания RPC и допуска |
 | `core/platform/tool/tabs` | чтение, поиск, создание и активация вкладок, подписки на события; без правил маршрутизации |
 | `core/platform/tool/scripting` | выполнение скриптов через платформенный адаптер |
-| `app/domain/chat/runtime` | порядок подключения локального content script ChatGPT |
+| `app/domain/chat/runtime` | поиск вкладок ChatGPT, проверка маршрута, подключение content script и команды контроллеру; без самостоятельного запуска |
 | `core/platform/tool/permissions` | проверка, запрос и события разрешений; без выбора origin и автоматического запроса |
 | `core/platform/tool/alarms` | одноразовые фоновые события, отмена и подписка через платформенный адаптер |
 | `core/platform/tool/clipboard` | запись текста через Web Clipboard API; без чтения и автоматического копирования |

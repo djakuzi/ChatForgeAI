@@ -98,6 +98,7 @@ write(
     read('src/app/domain/profile/service.js'),
     read('src/app/domain/sessions/repository/session-state.js'),
     read('src/app/domain/sessions/service.js'),
+    read('src/app/domain/chat/runtime/service.js'),
     read('src/app/domain/sessions/runtime/manager.js'),
   ].join('\n'),
 );
