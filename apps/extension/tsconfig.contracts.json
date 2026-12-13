@@ -62,6 +62,9 @@
     "src/app/domain/orchestrator/api/github-verification.type.ts",
     "src/app/domain/orchestrator/repository/orchestrator.type.ts",
     "src/app/domain/orchestrator/repository/business-api.js",
+    "src/app/domain/orchestrator/repository/orchestrator.js",
+    "src/app/domain/orchestrator/repository/orchestrator-records.js",
+    "src/app/domain/orchestrator/repository/orchestrator-records.type.ts",
     "src/app/domain/orchestrator/api/orchestrator-access.type.ts",
     "src/app/domain/orchestrator/api/orchestrator-access.js",
     "tests/types/*.ts"

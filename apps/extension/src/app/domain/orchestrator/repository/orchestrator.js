@@ -1,5 +1,10 @@
 'use strict';
 
+/**
+ * @template T
+ * @param {IDBRequest<T>} request
+ * @returns {Promise<T>}
+ */
 function orchestratorRequest(request) {
   return new Promise((resolve, reject) => {
     request.onsuccess = () => resolve(request.result);
@@ -7,13 +12,23 @@ function orchestratorRequest(request) {
   });
 }
 
+/**
+ * @template T
+ * @param {IDBDatabase} db
+ * @param {IDBTransactionMode} mode
+ * @param {(tx: IDBTransaction) => T | Promise<T>} action
+ * @returns {Promise<T>}
+ */
 function orchestratorTransaction(db, mode, action) {
   return new Promise((resolve, reject) => {
     const tx = db.transaction(['projects', 'tasks', 'summaries'], mode);
+    /** @type {T} */
     let result;
+    /** @type {unknown} */
     let failure;
     tx.oncomplete = () => resolve(result);
     tx.onabort = () => reject(failure || tx.error || Error('Transaction aborted'));
+    /** @param {unknown} error */
     function abort(error) {
       failure = error;
       try {
@@ -32,6 +47,7 @@ function orchestratorTransaction(db, mode, action) {
   });
 }
 
+/** @returns {Promise<import('./orchestrator.type').OrchestratorRepository>} */
 function openOrchestratorStore() {
   const request = indexedDB.open('auto-continue-orchestrator', 1);
   request.onupgradeneeded = () => {
@@ -52,17 +68,46 @@ function openOrchestratorStore() {
 }
 
 // Keep business transitions independent of the persistence implementation.
+/** @param {IDBDatabase} db */
 function orchestratorStoreApi(db) {
+  /**
+   * @template T
+   * @param {IDBTransactionMode} mode
+   * @param {(tx: import('./orchestrator.type').OrchestratorWriteTransaction) => T | Promise<T>} action
+   * @returns {Promise<T>}
+   */
   function run(mode, action) {
     return orchestratorTransaction(db, mode, (tx) => {
       const projects = tx.objectStore('projects');
       const tasks = tx.objectStore('tasks');
       const summaries = tx.objectStore('summaries');
+      // Legacy IndexedDB records use the existing persisted schema; these
+      // assertions are a compatibility boundary, not full record validation.
       return action({
-        projects: () => orchestratorRequest(projects.getAll()),
-        project: (id) => orchestratorRequest(projects.get(id)),
-        task: (id) => orchestratorRequest(tasks.get(id)),
-        summaries: (id) => orchestratorRequest(summaries.index('projectId').getAll(id)),
+        projects: () =>
+          orchestratorRequest(
+            /** @type {IDBRequest<import('./orchestrator.type').StoredOrchestratorProject[]>} */ (
+              projects.getAll()
+            ),
+          ),
+        project: (id) =>
+          orchestratorRequest(
+            /** @type {IDBRequest<import('./orchestrator.type').StoredOrchestratorProject | undefined>} */ (
+              projects.get(id)
+            ),
+          ),
+        task: (id) =>
+          orchestratorRequest(
+            /** @type {IDBRequest<import('../model.type').StoredOrchestratorTask | undefined>} */ (
+              tasks.get(id)
+            ),
+          ),
+        summaries: (id) =>
+          orchestratorRequest(
+            /** @type {IDBRequest<import('./orchestrator.type').TaskSummary[]>} */ (
+              summaries.index('projectId').getAll(id)
+            ),
+          ),
         putProject: (value) => orchestratorRequest(projects.put(value)),
         putTask: (value) =>
           Promise.all([
@@ -86,14 +131,33 @@ function orchestratorStoreApi(db) {
 }
 
 // Staged worker-owned adapter. Migration must finish before this API is exposed.
+/**
+ * @param {import('./orchestrator-records.type').OrchestratorRecords} records
+ * @param {number} revision
+ * @param {import('./orchestrator-records.type').RecordsAuthorization} authorize
+ * @param {import('../../../../core/integrations/github/type').GitHubRequest} [request]
+ */
 function protectedOrchestratorStoreApi(records, revision, authorize, request = fetch) {
   let closed = false;
   async function check() {
     if (closed || !(await authorize(revision))) throw Error('Orchestrator access not authorized');
   }
+  /**
+   * @template T
+   * @param {'read' | 'write'} mode
+   * @param {(tx: import('./orchestrator.type').OrchestratorWriteTransaction) => T | Promise<T>} action
+   * @returns {Promise<T>}
+   */
   async function run(mode, action) {
     await check();
-    const result = await records[mode](revision, async (tx) => {
+    /**
+     * @param {import('./orchestrator-records.type').RecordsWriteTransaction} tx
+     */
+    const adapt = async (tx) => {
+      /**
+       * @param {string} id
+       * @returns {Promise<import('./orchestrator.type').TaskSummary[]>}
+       */
       async function summaries(id) {
         const rows = await tx.get('summaries', id);
         if (!tx.projectIds().includes(id)) {
@@ -101,20 +165,30 @@ function protectedOrchestratorStoreApi(records, revision, authorize, request = f
           return [];
         }
         if (!Array.isArray(rows)) throw Error('Protected Orchestrator summaries missing');
-        return rows;
+        return /** @type {import('./orchestrator.type').TaskSummary[]} */ (rows);
       }
+      // Migration provisions these records; keep the existing identity checks.
+      // The assertions do not validate every persisted domain field.
       return action({
         async projects() {
           const rows = [];
           for (const id of tx.projectIds()) {
-            const row = await tx.get('project', id);
+            const row = /** @type {import('./orchestrator.type').StoredOrchestratorProject | undefined} */ (
+              await tx.get('project', id)
+            );
             if (row?.id !== id) throw Error('Protected Orchestrator project missing');
             rows.push(row);
           }
           return rows.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
         },
-        project: (id) => tx.get('project', id),
-        task: (id) => tx.get('task', id),
+        project: async (id) =>
+          /** @type {import('./orchestrator.type').StoredOrchestratorProject | undefined} */ (
+            await tx.get('project', id)
+          ),
+        task: async (id) =>
+          /** @type {import('../model.type').StoredOrchestratorTask | undefined} */ (
+            await tx.get('task', id)
+          ),
         summaries,
         async putProject(value) {
           if (!tx.projectIds().includes(value.id)) {
@@ -129,7 +203,9 @@ function protectedOrchestratorStoreApi(records, revision, authorize, request = f
         async putTask(value) {
           const rows = await summaries(value.projectId);
           const index = rows.findIndex((row) => row.id === value.id);
-          const previous = await tx.get('task', value.id);
+          const previous = /** @type {import('../model.type').StoredOrchestratorTask | undefined} */ (
+            await tx.get('task', value.id)
+          );
           if (
             !tx.projectIds().includes(value.projectId) ||
             (previous !== undefined && previous.projectId !== value.projectId) ||
@@ -159,7 +235,13 @@ function protectedOrchestratorStoreApi(records, revision, authorize, request = f
           await tx.remove('project', id);
         },
       });
-    });
+    };
+    const result =
+      mode === 'write'
+        ? await records.write(revision, adapt)
+        : await records.read(revision, (tx) =>
+            adapt(/** @type {import('./orchestrator-records.type').RecordsWriteTransaction} */ (tx)),
+          );
     await check();
     return result;
   }

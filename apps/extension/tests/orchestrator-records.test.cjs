@@ -173,3 +173,20 @@ test('protected business adapter preserves queue, claims, summaries and project 
   api.close();
   await assert.rejects(api.projects(), /not authorized/);
 });
+
+test('malformed protected roots are rejected before invoking transaction actions', async () => {
+  const f = fixture();
+  for (const root of [
+    null,
+    { version: 1, generation: '0', projectIds: [] },
+    { version: 1, generation: 0, projectIds: ['p', 'p'] },
+    { version: 1, generation: 0, projectIds: [null] },
+  ]) {
+    f.disk.set(f.rootKey, root);
+    await assert.rejects(
+      f.storage.read(1, () => assert.fail('Unexpected transaction action')),
+      /root missing or invalid/,
+    );
+  }
+  assert.equal(f.batches(), 0);
+});

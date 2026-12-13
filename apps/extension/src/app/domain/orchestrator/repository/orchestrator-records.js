@@ -2,6 +2,10 @@
 
 // Internal transaction adapter, not an RPC surface. Migration must provision the root
 // and validate relationships before this repository can be exposed to the UI.
+/**
+ * @param {import('./orchestrator-records.type').OrchestratorRecordsOptions} options
+ * @returns {import('./orchestrator-records.type').OrchestratorRecords}
+ */
 function createOrchestratorRecords({ admission, lifecycle, vault, lockApi }) {
   const namespaces = {
     project: 'orchestrator-project',
@@ -10,13 +14,40 @@ function createOrchestratorRecords({ admission, lifecycle, vault, lockApi }) {
   };
   const rootNamespace = 'orchestrator-control';
   const rootId = 'root';
+  /**
+   * @template T
+   * @param {T} value
+   */
   const clone = (value) => structuredClone(value);
+  /**
+   * @param {unknown} a
+   * @param {unknown} b
+   */
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  /**
+   * @param {unknown} id
+   * @returns {id is string}
+   */
   const validId = (id) => typeof id === 'string' && id.length > 0 && id.length <= 100;
 
-  function validateRoot(root) {
+  /**
+   * @param {unknown} value
+   * @returns {Record<string, unknown> | null}
+   */
+  const record = (value) =>
+    value && typeof value === 'object' && !Array.isArray(value)
+      ? /** @type {Record<string, unknown>} */ (value)
+      : null;
+
+  /**
+   * @param {unknown} input
+   * @returns {import('./orchestrator-records.type').OrchestratorRoot}
+   */
+  function validateRoot(input) {
+    const root = record(input);
     if (
       root?.version !== 1 ||
+      typeof root.generation !== 'number' ||
       !Number.isSafeInteger(root.generation) ||
       root.generation < 0 ||
       !Array.isArray(root.projectIds) ||
@@ -25,8 +56,16 @@ function createOrchestratorRecords({ admission, lifecycle, vault, lockApi }) {
       new Set(root.projectIds).size !== root.projectIds.length
     )
       throw Error('Protected Orchestrator root missing or invalid');
+    return { version: 1, generation: root.generation, projectIds: root.projectIds };
   }
 
+  /**
+   * @template T
+   * @param {number} revision
+   * @param {boolean} writable
+   * @param {(tx: import('./orchestrator-records.type').RecordsWriteTransaction) => T | Promise<T>} action
+   * @returns {Promise<T>}
+   */
   async function run(revision, writable, action) {
     if (!Number.isSafeInteger(revision) || revision <= 0) throw Error('Invalid consent revision');
     const check = async () => {
@@ -35,14 +74,19 @@ function createOrchestratorRecords({ admission, lifecycle, vault, lockApi }) {
     return lockApi.request('auto-continue-orchestrator-records', async () => {
       await check();
       const storage = vault(() => lifecycle.authorize(revision));
-      const root = await storage.get(rootNamespace, rootId);
-      validateRoot(root);
+      const rawRoot = await storage.get(rootNamespace, rootId);
+      const root = validateRoot(rawRoot);
       const projectIds = new Set(root.projectIds);
+      /** @type {Map<string, Promise<import('./orchestrator-records.type').RecordEntry>>} */
       const cache = new Map();
       let active = true;
       function requireActive() {
         if (!active) throw Error('Orchestrator transaction closed');
       }
+      /**
+       * @param {import('./orchestrator-records.type').RecordKind} kind
+       * @param {string} id
+       */
       async function entry(kind, id) {
         requireActive();
         if (!Object.hasOwn(namespaces, kind) || !validId(id))
@@ -62,8 +106,10 @@ function createOrchestratorRecords({ admission, lifecycle, vault, lockApi }) {
         }
         const item = await cache.get(key);
         requireActive();
+        if (!item) throw Error('Orchestrator transaction entry missing');
         return item;
       }
+      /** @type {import('./orchestrator-records.type').RecordsWriteTransaction} */
       const tx = Object.freeze({
         projectIds() {
           requireActive();
@@ -77,17 +123,17 @@ function createOrchestratorRecords({ admission, lifecycle, vault, lockApi }) {
           if (value === undefined) throw Error('Invalid Orchestrator record');
           const item = await entry(kind, id);
           if (kind === 'project') {
-            if (value?.id !== id) throw Error('Project ID mismatch');
+            if (record(value)?.id !== id) throw Error('Project ID mismatch');
             if (!projectIds.has(id) && projectIds.size >= 50) throw Error('Project limit reached');
             projectIds.add(id);
           }
-          if (kind === 'task' && value?.id !== id) throw Error('Task ID mismatch');
+          if (kind === 'task' && record(value)?.id !== id) throw Error('Task ID mismatch');
           if (
             kind === 'summaries' &&
             (!Array.isArray(value) ||
               value.length > 1000 ||
-              value.some((row) => row?.projectId !== id || !validId(row.id)) ||
-              new Set(value.map((row) => row.id)).size !== value.length)
+              value.some((row) => record(row)?.projectId !== id || !validId(record(row)?.id)) ||
+              new Set(value.map((row) => record(row)?.id)).size !== value.length)
           )
             throw Error('Invalid Orchestrator summaries');
           item.value = clone(value);
@@ -106,6 +152,7 @@ function createOrchestratorRecords({ admission, lifecycle, vault, lockApi }) {
         active = false;
       }
       await check();
+      /** @type {import('./orchestrator-records.type').RecordChange[]} */
       const changes = [];
       for (const pending of cache.values()) {
         const { namespace, id, expected, value } = await pending;
@@ -124,11 +171,11 @@ function createOrchestratorRecords({ admission, lifecycle, vault, lockApi }) {
         changes.push({
           namespace: rootNamespace,
           id: rootId,
-          expected: root,
+          expected: rawRoot,
           value: { version: 1, generation: root.generation + 1, projectIds: ids },
         });
         await storage.batch(changes);
-      } else if (!same(await storage.get(rootNamespace, rootId), root)) {
+      } else if (!same(await storage.get(rootNamespace, rootId), rawRoot)) {
         throw Error('Orchestrator read generation conflict');
       }
       await check();
