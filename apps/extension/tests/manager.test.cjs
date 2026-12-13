@@ -8,6 +8,9 @@ const sources = [
   'src/core/sessions/model.js',
   'src/core/platform/tool/locking/tool.js',
   'src/core/platform/tool/locking/index.js',
+  'src/core/platform/tool/storage/adapters/chrome-session.adapter.js',
+  'src/core/platform/tool/storage/tool.js',
+  'src/core/platform/tool/storage/index.js',
   'src/platform/chrome/sessions.js',
 ]
   .map((path) => fs.readFileSync(path, 'utf8'))

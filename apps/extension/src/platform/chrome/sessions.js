@@ -4,13 +4,14 @@
 (() => {
   const alarm = 'multi-chat-queue';
   const serial = ToolLocking.createSerialExecutor();
+  const sessionStorage = ToolStorage.createSessionRecord('manager');
   let timer = null;
   let timerAt = null;
   let alarmKnown = false;
   let privacyStopping = false;
   async function load() {
     return (
-      (await chrome.storage.session.get('manager')).manager || {
+      (await sessionStorage.read()) || {
         sessions: {},
         queue: [],
         nextAt: 0,
@@ -21,7 +22,7 @@
   }
   async function save(state) {
     state.revision = (state.revision || 0) + 1;
-    await chrome.storage.session.set({ manager: state });
+    await sessionStorage.write(state);
   }
   async function preferences() {
     const data = await globalThis.managerStorage.get();

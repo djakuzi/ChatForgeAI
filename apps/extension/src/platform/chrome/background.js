@@ -1,10 +1,11 @@
 'use strict';
 // Serialize leases even if the worker is suspended between requests.
 const serialized = ToolLocking.createSerialExecutor();
+const leaseStorage = ToolStorage.createSessionRecord('locks');
 let privacyRuntimeStopping = false;
 let privacyStopConfirmed = false;
 async function locks() {
-  return (await chrome.storage.session.get('locks')).locks || {};
+  return (await leaseStorage.read()) || {};
 }
 async function isAlive(tabId, token) {
   try {
@@ -284,7 +285,7 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
           changed = true;
         }
       }
-      if (changed) await chrome.storage.session.set({ locks: all });
+      if (changed) await leaseStorage.write(all);
       return { ok: true };
     }
     if (
@@ -328,7 +329,7 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
     if (privacyRuntimeStopping || !(await globalThis.privacyAdmission.authorize(revision)))
       return { ok: false, reason: 'Обработка данных остановлена.' };
     all[message.key] = { tabId, token, privacyRevision: revision };
-    await chrome.storage.session.set({ locks: all });
+    await leaseStorage.write(all);
     return { ok: true };
   }).then(respond, () => respond({ ok: false, reason: 'Не удалось проверить блокировку чата' }));
   return true;
@@ -343,7 +344,7 @@ chrome.tabs.onRemoved.addListener((tabId) =>
         changed = true;
       }
     }
-    if (changed) await chrome.storage.session.set({ locks: all });
+    if (changed) await leaseStorage.write(all);
   }),
 );
 

@@ -3,10 +3,7 @@ const assert = require('node:assert/strict');
 const vm = require('node:vm');
 const fs = require('node:fs');
 
-const source = [
-  'src/core/platform/tool/locking/tool.js',
-  'src/core/platform/tool/locking/index.js',
-]
+const source = ['src/core/platform/tool/locking/tool.js', 'src/core/platform/tool/locking/index.js']
   .map((file) => fs.readFileSync(file, 'utf8'))
   .join('\n');
 const { createSerialExecutor } = vm.runInNewContext(source + '\nToolLocking', { Promise });

@@ -3,11 +3,14 @@ const assert = require('node:assert/strict');
 const vm = require('node:vm');
 const fs = require('node:fs');
 
-const lockingSources = [
+const toolSources = [
   'src/core/platform/tool/locking/tool.js',
   'src/core/platform/tool/locking/index.js',
+  'src/core/platform/tool/storage/adapters/chrome-session.adapter.js',
+  'src/core/platform/tool/storage/tool.js',
+  'src/core/platform/tool/storage/index.js',
 ];
-const backgroundSource = [...lockingSources, 'src/platform/chrome/background.js']
+const backgroundSource = [...toolSources, 'src/platform/chrome/background.js']
   .map((file) => fs.readFileSync(file, 'utf8'))
   .join('\n');
 
@@ -112,7 +115,7 @@ test('Smart Task durable journal survives worker restart and forbids replay of a
     const source = [
       'src/core/settings/settings.js',
       'src/core/sessions/model.js',
-      ...lockingSources,
+      ...toolSources,
       'src/platform/chrome/background.js',
     ]
       .map((file) => fs.readFileSync(file, 'utf8'))
