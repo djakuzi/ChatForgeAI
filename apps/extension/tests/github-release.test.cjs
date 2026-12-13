@@ -1,7 +1,6 @@
 'use strict';
 
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
 const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
 const { test } = require('node:test');
 const vm = require('node:vm');
@@ -11,7 +10,7 @@ const source =
   '\n' +
   readRuntimeSource('src/core/integrations/github/client.ts') +
   '\n' +
-  fs.readFileSync('src/app/domain/orchestrator/api/github-verification.js', 'utf8');
+  readRuntimeSource('src/app/domain/orchestrator/api/github-verification.ts');
 const verify = vm.runInNewContext(source + '\norchestratorVerifyGitHub', { AbortSignal });
 const preflight = vm.runInNewContext(source + '\norchestratorVerifyPreflight', { AbortSignal });
 const verifyBaseline = vm.runInNewContext(source + '\norchestratorVerifyBaseline', {

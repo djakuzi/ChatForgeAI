@@ -150,3 +150,19 @@ test('orchestrator model uses the shared release model before the classic consum
     assert.equal(files.includes(model), bundle === 'orchestrator-model.js');
   }
 });
+
+test('GitHub verification consumes the shared client in the orchestrator store bundle', () => {
+  const verification = 'src/app/domain/orchestrator/api/github-verification.ts';
+  const client = 'src/core/integrations/github/client.ts';
+  const store = bundles['orchestrator-store.js'];
+  assert.ok(store.includes(client));
+  assert.ok(store.indexOf(verification) > store.indexOf(client));
+  assert.deepEqual(moduleBindings[verification], [
+    'orchestratorVerifyBaseline',
+    'orchestratorVerifyPreflight',
+    'orchestratorVerifyGitHub',
+  ]);
+  for (const [bundle, files] of Object.entries(bundles)) {
+    assert.equal(files.includes(verification), bundle === 'orchestrator-store.js');
+  }
+});

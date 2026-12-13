@@ -169,7 +169,6 @@ export default [
       'src/app/domain/orchestrator/repository/orchestrator.js',
       'src/app/privacy/page-gate.js',
       'src/app/orchestrator/migration-runner.js',
-      'src/app/domain/orchestrator/api/github-verification.js',
       'src/app/popup/view.js',
       'src/app/theme.js',
     ],

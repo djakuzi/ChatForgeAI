@@ -173,3 +173,6 @@ declare const orchestratorReplaceSession: typeof import('../../src/app/domain/or
 declare const orchestratorContextArtifacts: typeof import('../../src/app/domain/orchestrator/model').orchestratorContextArtifacts;
 declare const orchestratorPrompt: typeof import('../../src/app/domain/orchestrator/model').orchestratorPrompt;
 declare const orchestratorReport: typeof import('../../src/app/domain/orchestrator/model').orchestratorReport;
+declare const orchestratorVerifyBaseline: typeof import('../../src/app/domain/orchestrator/api/github-verification').orchestratorVerifyBaseline;
+declare const orchestratorVerifyPreflight: typeof import('../../src/app/domain/orchestrator/api/github-verification').orchestratorVerifyPreflight;
+declare const orchestratorVerifyGitHub: typeof import('../../src/app/domain/orchestrator/api/github-verification').orchestratorVerifyGitHub;

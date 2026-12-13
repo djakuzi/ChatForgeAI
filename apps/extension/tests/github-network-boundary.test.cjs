@@ -2,7 +2,6 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
 const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
 const vm = require('node:vm');
 
@@ -11,7 +10,7 @@ const github = vm.runInNewContext(
     '\n' +
     readRuntimeSource('src/core/integrations/github/client.ts') +
     '\n' +
-    fs.readFileSync('src/app/domain/orchestrator/api/github-verification.js', 'utf8') +
+    readRuntimeSource('src/app/domain/orchestrator/api/github-verification.ts') +
     '\n({ orchestratorVerifyBaseline, orchestratorVerifyPreflight, orchestratorVerifyGitHub })',
   { AbortSignal },
 );

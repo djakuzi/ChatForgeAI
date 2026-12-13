@@ -19,7 +19,13 @@ import {
   orchestratorWorkflows,
 } from './release-model';
 
-export const ORCHESTRATOR_LIMITS = { retries: 3, reviews: 5, iterations: 50, rotations: 10, steps: 300 };
+export const ORCHESTRATOR_LIMITS = {
+  retries: 3,
+  reviews: 5,
+  iterations: 50,
+  rotations: 10,
+  steps: 300,
+};
 
 export function orchestratorText(value: unknown, label: string, max: number) {
   if (typeof value !== 'string' || !value.trim() || value.length > max)
@@ -331,7 +337,11 @@ export function orchestratorProject(value: unknown): OrchestratorProject {
   };
 }
 
-export function orchestratorTask(project: OrchestratorProject, id: unknown, prompt: unknown): OrchestratorTask {
+export function orchestratorTask(
+  project: OrchestratorProject,
+  id: unknown,
+  prompt: unknown,
+): OrchestratorTask {
   return {
     id: orchestratorText(id, 'task id', 100),
     projectId: project.id,
@@ -395,11 +405,17 @@ export function orchestratorNeedsPreflight(task: OrchestratorTask) {
   );
 }
 
-export function orchestratorFail<TTask extends OrchestratorTask>(task: TTask, reason: string): TTask {
+export function orchestratorFail<TTask extends OrchestratorTask>(
+  task: TTask,
+  reason: string,
+): TTask {
   return { ...task, state: 'failed', reason };
 }
 
-export function orchestratorApply<TTask extends OrchestratorTask>(task: TTask, raw: unknown): TTask {
+export function orchestratorApply<TTask extends OrchestratorTask>(
+  task: TTask,
+  raw: unknown,
+): TTask {
   if (task.state !== 'running') throw Error('Task is not accepting results');
   if (typeof raw !== 'string') throw Error('Результат должен быть текстом JSON.');
   if (raw.length > 200000) throw Error(`JSON результата: ${raw.length} символов, максимум 200000.`);
@@ -428,7 +444,13 @@ export function orchestratorApply<TTask extends OrchestratorTask>(task: TTask, r
       `Поле output: ${result.output.length} символов, максимум 32000. Сократите ответ агента.`,
     );
   const output = result.output.trim();
-  const artifact: TaskArtifact = { step: task.step, agentId: node.id, status, output, source: 'agent' };
+  const artifact: TaskArtifact = {
+    step: task.step,
+    agentId: node.id,
+    status,
+    output,
+    source: 'agent',
+  };
   const next = { ...task, step: task.step + 1, artifacts: [...task.artifacts, artifact] };
   const limits = task.config.limits;
   if (status === 'BLOCKED') return { ...next, state: 'blocked', reason: output };
@@ -503,7 +525,10 @@ export function orchestratorApply<TTask extends OrchestratorTask>(task: TTask, r
   return { ...next, agentId: target, iterations: 0, retries: 0, reason: null };
 }
 
-export function orchestratorAccept<TTask extends OrchestratorTask>(task: TTask, raw: unknown): TTask {
+export function orchestratorAccept<TTask extends OrchestratorTask>(
+  task: TTask,
+  raw: unknown,
+): TTask {
   const next = orchestratorApply(task, raw);
   if (next.step > task.config.limits.steps && next.state !== 'completed')
     return orchestratorFail(next, 'Task step limit reached');
@@ -573,7 +598,10 @@ export function orchestratorRecover<TTask extends OrchestratorTask>(
   };
 }
 
-export function orchestratorReplaceSession<TTask extends OrchestratorTask>(task: TTask, chatUrl: unknown): TTask {
+export function orchestratorReplaceSession<TTask extends OrchestratorTask>(
+  task: TTask,
+  chatUrl: unknown,
+): TTask {
   if (task.state !== 'awaiting_session') throw Error('Task is not awaiting a session');
   const chat = orchestratorChat(chatUrl, task.config.projectRoute);
   if (

@@ -539,3 +539,9 @@ Vue, TypeScript, Vite и Pinia — целевые решения, а не уже
 - model.ts заменяет classic JS с явным import release-model, typed workflow, transitions, task envelope, context artifacts и generic task/tab selectors. Сохранены workflow validation, exact revision approval, SemVer checks, recovery, session rotation, limits и prompt/report protocol. Classic bindings пока сохраняют прежние имена для UI и business repository.
 - Обновлены source graph, reader, unit fixtures и compile-only imports; добавлена проверка порядка shared model bundle. Применён точный Prettier diff bootstrap из CI ec2c2fa. Локальные и полные CI проверки новой ревизии не подтверждены.
 - Далее GitHub Verification, Orchestrator Business API и Repository.
+
+### Этап 3.72 — GitHub Verification
+
+- github-verification.ts заменяет classic JS с явными imports публичного Core GitHub API и Release Model. Экспортируются только baseline, preflight и release verification; вспомогательные функции остаются внутренними. Сохранены read-only transport, runtime validation untrusted JSON, exact approved SHA, tag proof, publication timestamp и CI evidence.
+- Обновлены source graph, reader, network-boundary/release fixtures и compile-only imports. Добавлена проверка порядка shared client и verification. Применён точный Prettier diff Orchestrator Model из CI 3f8fe27. Локальные и полные CI проверки новой ревизии не подтверждены.
+- Далее Orchestrator Business API и Repository.

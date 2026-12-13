@@ -1,3 +1,8 @@
+import {
+  orchestratorVerifyBaseline,
+  orchestratorVerifyGitHub,
+  orchestratorVerifyPreflight,
+} from '../../src/app/domain/orchestrator/api/github-verification';
 import { orchestratorReleasePlan } from '../../src/app/domain/orchestrator/release-model';
 import type { ReleasePlan } from '../../src/app/domain/orchestrator/release-model.type';
 import type {

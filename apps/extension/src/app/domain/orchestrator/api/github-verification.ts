@@ -1,23 +1,36 @@
-'use strict';
+import { createGitHubRepositoryClient } from '../../../../core/integrations/github';
+import type {
+  GitHubRepositoryClient,
+  GitHubRequest,
+  GitHubResponse,
+} from '../../../../core/integrations/github';
+import {
+  orchestratorGitHubRepo,
+  orchestratorReleasePlan,
+  orchestratorReleaseTag,
+  orchestratorWorkflows,
+} from '../release-model';
+import type {
+  BaselineVerification,
+  GitHubPreflightTask,
+  GitHubReleaseTask,
+  PreflightVerification,
+  ReleaseVerification,
+  WorkflowEvidence,
+} from './github-verification.type';
 
 // JSON is untrusted until the evidence checks below validate the fields in use.
-/**
- * @param {unknown} value
- * @returns {Record<string, unknown> | null}
- */
-function orchestratorVerificationRecord(value) {
+function orchestratorVerificationRecord(value: unknown): Record<string, unknown> | null {
   return value && typeof value === 'object' && !Array.isArray(value)
-    ? /** @type {Record<string, unknown>} */ (value)
+    ? (value as Record<string, unknown>)
     : null;
 }
 
-/**
- * @param {unknown} repository
- * @param {unknown} input
- * @param {import('../../../../core/integrations/github/type').GitHubRequest} [request]
- * @returns {Promise<import('./github-verification.type').BaselineVerification>}
- */
-async function orchestratorVerifyBaseline(repository, input, request = fetch) {
+export async function orchestratorVerifyBaseline(
+  repository: unknown,
+  input: unknown,
+  request: GitHubRequest = fetch,
+): Promise<BaselineVerification> {
   const repo = orchestratorGitHubRepo(repository);
   const plan = orchestratorReleasePlan(input);
   if (!repo) throw Error('Missing GitHub repository');
@@ -81,25 +94,20 @@ async function orchestratorVerifyBaseline(repository, input, request = fetch) {
   };
 }
 
-/**
- * @param {Promise<import('../../../../core/integrations/github/type').GitHubResponse>} pending
- */
-async function readGitHubVerificationResponse(pending) {
+async function readGitHubVerificationResponse(pending: Promise<GitHubResponse>) {
   const response = await pending;
   if (!response.ok) throw Error('GitHub verification HTTP ' + response.status);
   return orchestratorVerificationRecord(await response.json());
 }
 
-/**
- * @param {string} repository
- * @param {string[]} workflows
- * @param {string} revision
- * @param {import('../../../../core/integrations/github/type').GitHubRepositoryClient} client
- * @returns {Promise<import('./github-verification.type').WorkflowEvidence[]>}
- */
-function orchestratorCheckWorkflows(repository, workflows, revision, client) {
+function orchestratorCheckWorkflows(
+  repository: string,
+  workflows: string[],
+  revision: string,
+  client: GitHubRepositoryClient,
+): Promise<WorkflowEvidence[]> {
   return Promise.all(
-    workflows.map(async (file) => {
+    workflows.map(async (file): Promise<WorkflowEvidence> => {
       const data = await readGitHubVerificationResponse(client.workflowRuns(file, revision));
       const runs = data?.workflow_runs;
       if (
@@ -144,12 +152,10 @@ function orchestratorCheckWorkflows(repository, workflows, revision, client) {
   );
 }
 
-/**
- * @param {import('./github-verification.type').GitHubPreflightTask} task
- * @param {import('../../../../core/integrations/github/type').GitHubRequest} [request]
- * @returns {Promise<import('./github-verification.type').PreflightVerification>}
- */
-async function orchestratorVerifyPreflight(task, request = fetch) {
+export async function orchestratorVerifyPreflight(
+  task: GitHubPreflightTask,
+  request: GitHubRequest = fetch,
+): Promise<PreflightVerification> {
   const repository = orchestratorGitHubRepo(task.config.githubRepo);
   const workflows = orchestratorWorkflows(task.config.githubWorkflows, repository);
   const revision = task.approvedRevision;
@@ -165,12 +171,10 @@ async function orchestratorVerifyPreflight(task, request = fetch) {
   return { method: 'github', revision, checks, at: Date.now() };
 }
 
-/**
- * @param {import('./github-verification.type').GitHubReleaseTask} task
- * @param {import('../../../../core/integrations/github/type').GitHubRequest} [request]
- * @returns {Promise<import('./github-verification.type').ReleaseVerification>}
- */
-async function orchestratorVerifyGitHub(task, request = fetch) {
+export async function orchestratorVerifyGitHub(
+  task: GitHubReleaseTask,
+  request: GitHubRequest = fetch,
+): Promise<ReleaseVerification> {
   const repository = orchestratorGitHubRepo(task.config.githubRepo);
   const tag = orchestratorReleaseTag(task.releaseTag);
   const workflows = orchestratorWorkflows(task.config.githubWorkflows, repository);

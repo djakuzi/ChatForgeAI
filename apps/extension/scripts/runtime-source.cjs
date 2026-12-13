@@ -21,6 +21,11 @@ const moduleBindings = Object.freeze({
   'src/core/platform/storage/vault/vault-keys.ts': 'createVaultKeyRepository',
   'src/core/platform/storage/vault/secure-storage.ts': 'createSecureStorage',
   'src/core/integrations/github/client.ts': 'createGitHubRepositoryClient',
+  'src/app/domain/orchestrator/api/github-verification.ts': Object.freeze([
+    'orchestratorVerifyBaseline',
+    'orchestratorVerifyPreflight',
+    'orchestratorVerifyGitHub',
+  ]),
   'src/core/integrations/chatgpt/adapter.ts': 'createChatGptAdapter',
   'src/core/integrations/chatgpt/composer.ts': 'createChatGptComposer',
   'src/core/integrations/chatgpt/observer.ts': 'observeChatGptPage',
@@ -188,6 +193,15 @@ const moduleBindings = Object.freeze({
 // Bind explicit TS imports to the already-loaded classic shared module.
 // Getters preserve lazy access for consumers and avoid duplicate Settings instances.
 const classicImports = Object.freeze({
+  'src/app/domain/orchestrator/api/github-verification.ts': {
+    '../../../../core/integrations/github': ['createGitHubRepositoryClient'],
+    '../release-model': [
+      'orchestratorGitHubRepo',
+      'orchestratorReleasePlan',
+      'orchestratorReleaseTag',
+      'orchestratorWorkflows',
+    ],
+  },
   'src/app/domain/orchestrator/model.ts': {
     './release-model': [
       'orchestratorGitHubRepo',

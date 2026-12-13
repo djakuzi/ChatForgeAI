@@ -57,7 +57,7 @@
     "src/app/domain/orchestrator/model.type.ts",
     "src/app/domain/orchestrator/release-model.ts",
     "src/app/domain/orchestrator/release-model.type.ts",
-    "src/app/domain/orchestrator/api/github-verification.js",
+    "src/app/domain/orchestrator/api/github-verification.ts",
     "src/app/domain/orchestrator/api/github-verification.type.ts",
     "src/app/domain/orchestrator/repository/orchestrator.type.ts",
     "src/app/domain/orchestrator/repository/business-api.js",

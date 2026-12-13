@@ -97,7 +97,7 @@ const bundles = {
   ],
   'orchestrator-store.js': [
     'src/core/integrations/github/client.ts',
-    'src/app/domain/orchestrator/api/github-verification.js',
+    'src/app/domain/orchestrator/api/github-verification.ts',
     'src/app/domain/orchestrator/repository/business-api.js',
     'src/app/domain/orchestrator/repository/orchestrator.js',
   ],
