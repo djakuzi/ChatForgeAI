@@ -32,10 +32,10 @@
 | `core/platform/tool/locking/index.ts` | независимые последовательные исполнители, явные TS exports; временный classic binding |
 | `core/platform/tool/storage/index.ts` | типизированный доступ к одной записи сессионного хранилища через адаптер; без доступа к Vault |
 | `core/platform/tool/messaging/index.ts` | типизированный транспорт worker, вкладок и UI; без знания RPC и допуска, совместимый с повторной инъекцией |
-| `core/platform/tool/tabs` | чтение, поиск, создание и активация вкладок, подписки на события; без правил маршрутизации |
-| `core/platform/tool/scripting` | выполнение скриптов через платформенный адаптер |
+| `core/platform/tool/tabs/index.ts` | типизированный транспорт вкладок и подписки на события; без правил маршрутизации |
+| `core/platform/tool/scripting/index.ts` | типизированное выполнение скриптов через платформенный адаптер |
 | `app/domain/chat/runtime` | поиск вкладок ChatGPT, проверка маршрута, подключение content script и команды контроллеру; без самостоятельного запуска |
-| `core/platform/tool/permissions` | проверка, запрос и события разрешений; без выбора origin и автоматического запроса |
+| `core/platform/tool/permissions/index.ts` | типизированная проверка, запрос и события разрешений; без выбора origin и автоматического запроса |
 | `core/platform/tool/alarms` | одноразовые фоновые события, отмена и подписка через платформенный адаптер |
 | `core/platform/tool/clipboard` | запись текста через Web Clipboard API; без чтения и автоматического копирования |
 | `app/domain/sessions/api/manager-commands.js` | диспетчеризация MANAGER, refresh, управление запуском и чтение журнала; допуск по ревизии |
