@@ -2,31 +2,11 @@
 (() => {
   const INSTANCE = '__chatgptAutoContinueController_v1__';
   if (globalThis[INSTANCE]) return;
-  let mode = 'stopped',
-    reason = 'Запуск ещё не выполнялся',
-    phase = 'Остановлено',
-    stateCode = 'ready',
-    stopCode = null,
-    startedAt = null,
-    endedAt = null,
-    deadlineAt = null,
-    iterations = 0,
-    settings = { ...DEFAULTS };
-  let smartStartupPending = false;
-  let restoredTurn = null;
-  let smartState = smartTaskInitialState(),
-    smartHold = false;
-  let token = null,
-    route = null,
-    boundPath = null,
-    unsubscribe = null,
-    creation = null,
-    runningRefresh = false,
-    again = false,
-    verified = false,
-    attemptUncertain = false;
+  const run = createAutomationRunState(DEFAULTS, smartTaskInitialState);
+  let runningRefresh = false,
+    again = false;
   const instanceId = crypto.randomUUID();
-  const log = createAutomationLog({ instanceId, getSettings: () => settings });
+  const log = createAutomationLog({ instanceId, getSettings: () => run.settings });
   const { add } = log;
   const reporter = createSessionReporter({
     instanceId,
@@ -53,20 +33,20 @@
     readSmartTaskStatus,
     retryControl,
     rememberLocal,
-  } = createChatGptAdapter({ localThreads, getCreation: () => creation });
+  } = createChatGptAdapter({ localThreads, getCreation: () => run.creation });
   function keyFor(r) {
-    return r.id ? `chat:${r.id}` : `new:${token}`;
+    return r.id ? `chat:${r.id}` : `new:${run.token}`;
   }
   function setPhase(value, code) {
-    phase = value;
-    stateCode = code;
+    run.phase = value;
+    run.stateCode = code;
   }
   const timers = createAutomationTimers({
     now: () => Date.now(),
     setTimer: (callback, delay) => setTimeout(callback, delay),
     clearTimer: (handle) => clearTimeout(handle),
-    getDeadline: () => deadlineAt,
-    isStopped: () => mode === 'stopped',
+    getDeadline: () => run.deadlineAt,
+    isStopped: () => run.mode === 'stopped',
     onExpire: () => stop('Достигнут лимит времени запуска.', 'time_limit'),
     onRefresh: refresh,
   });
@@ -80,16 +60,16 @@
   });
 
   const effects = createEffectAdmission({
-    getToken: () => token,
-    getTimeout: () => settings.uiTimeout,
+    getToken: () => run.token,
+    getTimeout: () => run.settings.uiTimeout,
     setTimer: (callback, delay) => setTimeout(callback, delay),
     clearTimer: (handle) => clearTimeout(handle),
     check: privacy.check,
     halt: privacy.halt,
     isCurrent: (request) =>
       !privacyHalted &&
-      mode === 'running' &&
-      token === request.token &&
+      run.mode === 'running' &&
+      run.token === request.token &&
       (request.kind === 'submit'
         ? submissionService.current() === request.subject
         : recoveryService.current() === request.subject),
@@ -98,8 +78,8 @@
   const { cancel: cancelEffectCheck, authorize: authorizeEffect } = effects;
 
   async function prepareDraft(message) {
-    const reject = (reason) => ({ ok: false, reason });
-    if (privacyHalted || mode !== 'stopped' || draftLease || attemptUncertain)
+    const reject = (why) => ({ ok: false, reason: why });
+    if (privacyHalted || run.mode !== 'stopped' || draftLease || run.attemptUncertain)
       return reject('Остановите автоматизацию и проверьте предыдущую отправку.');
     if (
       typeof message.prompt !== 'string' ||
@@ -135,7 +115,7 @@
       const current = context();
       if (
         draftLease !== own ||
-        mode !== 'stopped' ||
+        run.mode !== 'stopped' ||
         !ready(current) ||
         current.editor !== before.editor ||
         current.key !== before.key
@@ -197,9 +177,9 @@
       try {
         if (!(await privacy.check())) throw Error('Обработка данных остановлена.');
         if (
-          mode !== 'stopped' ||
+          run.mode !== 'stopped' ||
           draftLease ||
-          attemptUncertain ||
+          run.attemptUncertain ||
           typeof message.prompt !== 'string' ||
           !message.prompt.trim() ||
           message.prompt.length > 200000
@@ -255,7 +235,7 @@
         let ctx = check();
         if (
           draftLease !== own ||
-          mode !== 'stopped' ||
+          run.mode !== 'stopped' ||
           !sameTurn(before, ctx) ||
           ctx.editor !== before.editor ||
           ctx.state !== 'complete' ||
@@ -360,8 +340,8 @@
   const journalService = createSmartJournalService({
     send: (message) => chrome.runtime.sendMessage(message),
     keyFor,
-    getToken: () => token,
-    getRoute: () => route,
+    getToken: () => run.token,
+    getRoute: () => run.route,
   });
   const {
     durableRoute: durableSmartRoute,
@@ -370,16 +350,16 @@
   } = journalService;
   const { reserve: reserveSmart, confirm: confirmSmart } = createSmartAttemptService({
     journal: journalService,
-    getToken: () => token,
-    isCurrent: (own, owned) => token === own && submissionService.current() === owned,
-    isRunning: () => mode === 'running',
+    getToken: () => run.token,
+    isCurrent: (own, owned) => run.token === own && submissionService.current() === owned,
+    isRunning: () => run.mode === 'running',
     checkpointState: () => ({
-      settings,
-      startedAt,
-      deadlineAt,
-      iterations: iterations + 1,
+      settings: run.settings,
+      startedAt: run.startedAt,
+      deadlineAt: run.deadlineAt,
+      iterations: run.iterations + 1,
       recoveryChecks: recoveryService.checks(),
-      smartState,
+      smartState: run.smartState,
     }),
     setPhase,
     stop,
@@ -387,16 +367,16 @@
   });
   const recoveryService = createTechnicalRecoveryService({
     getState: () => ({
-      settings,
+      settings: run.settings,
       attempt: submissionService.current(),
-      smartHold,
+      smartHold: run.smartHold,
       generation: generationService.generation(),
       pending: generationService.pending(),
-      smartStartupPending,
-      mode,
-      iterations,
+      smartStartupPending: run.smartStartupPending,
+      mode: run.mode,
+      iterations: run.iterations,
     }),
-    getToken: () => token,
+    getToken: () => run.token,
     setGeneration: (value) => generationService.setGeneration(value),
     isOffline: () => window.navigator?.onLine === false,
     journal: journalService,
@@ -414,9 +394,9 @@
     add,
   });
   const submissionService = createSubmissionService({
-    getSettings: () => settings,
+    getSettings: () => run.settings,
     takePending: () => generationService.takePending(),
-    isRunning: () => mode === 'running',
+    isRunning: () => run.mode === 'running',
     createId: () => crypto.randomUUID(),
     now: () => Date.now(),
     defer: (callback) => queueMicrotask(callback),
@@ -435,13 +415,13 @@
     confirmSmart,
     authorizeEffect,
     recordSubmission: (owned) => {
-      if (owned.kind === 'smart-start') smartStartupPending = false;
-      if (owned.waiting?.smartPlan) smartState = owned.waiting.smartPlan.decision.nextState;
+      if (owned.kind === 'smart-start') run.smartStartupPending = false;
+      if (owned.waiting?.smartPlan) run.smartState = owned.waiting.smartPlan.decision.nextState;
     },
     recordConfirmation: () => {
-      iterations++;
-      verified = true;
-      return iterations;
+      run.iterations++;
+      run.verified = true;
+      return run.iterations;
     },
     setManual: (value) => generationService.setManual(value),
     timeExpired,
@@ -455,7 +435,12 @@
   });
   const { send, advance, release: releaseAttempt } = submissionService;
   const { inspect: continueSmart } = createSmartContinuationService({
-    getState: () => ({ pending: generationService.pending(), settings, smartState, iterations }),
+    getState: () => ({
+      pending: generationService.pending(),
+      settings: run.settings,
+      smartState: run.smartState,
+      iterations: run.iterations,
+    }),
     readStatus: readSmartTaskStatus,
     decide: smartTaskDecision,
     marker: smartMarker,
@@ -468,25 +453,30 @@
     send,
   });
   const navigationService = createNavigationService({
-    getState: () => ({ token, route, manual: generationService.manual(), creation }),
+    getState: () => ({
+      token: run.token,
+      route: run.route,
+      manual: generationService.manual(),
+      creation: run.creation,
+    }),
     getTime: () => Date.now(),
     getArea: () => document.querySelector('[data-app-shell-active-page="true"]') || document,
     getAttempt: submissionService.current,
-    isCurrent: (own) => token === own && mode !== 'stopped',
+    isCurrent: (own) => run.token === own && run.mode !== 'stopped',
     all,
     selectors: S,
     cancelEffectCheck,
     prepareMove: (next, nextCreation, localId) => {
-      creation = nextCreation;
+      run.creation = nextCreation;
       if (localId) rememberLocal(next.path, localId);
-      generationService.setManual({ ...creation, path: next.path });
+      generationService.setManual({ ...run.creation, path: next.path });
       clock();
       generationService.clearObserved();
       releaseAttempt();
-      route = next;
+      run.route = next;
     },
     bindPath: (value) => {
-      boundPath = value;
+      run.boundPath = value;
     },
     keyFor,
     send: (message) => chrome.runtime.sendMessage(message),
@@ -500,29 +490,39 @@
   const { moveRoute } = navigationService;
   const { manualSubmit, formSubmit, click, edit } = createManualInteractionService({
     context,
-    getState: () => ({ token, restoredTurn, pending: generationService.pending(), creation }),
+    getState: () => ({
+      token: run.token,
+      restoredTurn: run.restoredTurn,
+      pending: generationService.pending(),
+      creation: run.creation,
+    }),
     getAttempt: submissionService.current,
     getRecovery: recoveryService.current,
-    getTimeout: () => settings.uiTimeout,
+    getTimeout: () => run.settings.uiTimeout,
     getDocument: () => document,
     now: () => Date.now(),
-    isCurrent: (own) => token === own && mode !== 'stopped',
+    isCurrent: (own) => run.token === own && run.mode !== 'stopped',
     all,
     selectors: S,
     clearCheckpoint,
     clearPending: () => generationService.setPending(null),
     setManual: (value) => generationService.setManual(value),
     cancelNavigationEvidence: () => {
-      if (creation) creation = null;
-      if (generationService.manual() && !route.id) generationService.setManual(null);
+      if (run.creation) run.creation = null;
+      if (generationService.manual() && !run.route.id) generationService.setManual(null);
     },
     retryControl,
     clock,
     stop,
   });
   const generationService = createGenerationLifecycleService({
-    getRun: () => ({ mode, settings, iterations, smartStartupPending }),
-    getSettings: () => settings,
+    getRun: () => ({
+      mode: run.mode,
+      settings: run.settings,
+      iterations: run.iterations,
+      smartStartupPending: run.smartStartupPending,
+    }),
+    getSettings: () => run.settings,
     sameTurn,
     readFinalResponse,
     continuationStopReason,
@@ -536,8 +536,61 @@
     stop,
     add,
   });
+  const runLifecycle = createRunLifecycleService({
+    run,
+    defaults: DEFAULTS,
+    smartTaskInitialState,
+    validateSettings,
+    validSmartCheckpoint,
+    isPrivacyHalted: () => privacyHalted,
+    getDraftLease: () => draftLease,
+    getHostname: () => location.hostname,
+    createId: () => crypto.randomUUID(),
+    now: () => Date.now(),
+    context,
+    allowed,
+    draft,
+    blocked,
+    sameTurn,
+    privacy,
+    journalService,
+    durableSmartRoute,
+    smartJournal,
+    clearCheckpoint,
+    navigationService,
+    generationService,
+    recoveryService,
+    submissionService,
+    releaseAttempt,
+    cancelEffectCheck,
+    timers,
+    armDeadline,
+    timeExpired,
+    clock,
+    keyFor,
+    sendMessage: (message) => chrome.runtime.sendMessage(message),
+    releaseLease,
+    observe: (pageHide) =>
+      observeChatGptPage({
+        selectors: S,
+        draft,
+        refresh,
+        click,
+        edit,
+        manualSubmit,
+        formSubmit,
+        pageHide,
+      }),
+    setPhase,
+    log,
+    add,
+    report,
+    refresh,
+    status,
+  });
+  const { begin, pause, resume } = runLifecycle;
   async function reviewSmartAttempt(message) {
-    if (privacyHalted || mode !== 'stopped' || draftLease || message.acknowledged !== true)
+    if (privacyHalted || run.mode !== 'stopped' || draftLease || message.acknowledged !== true)
       return { ok: false, reason: 'Smart Task: остановите запуск и подтвердите ручную проверку.' };
     const before = context();
     if (!durableSmartRoute(before) || before.route.path !== message.expectedRoute)
@@ -566,8 +619,8 @@
         expectedAttemptId: message.expectedAttemptId,
       });
       if (!privacyHalted && result?.ok && sameTurn(fresh, context())) {
-        attemptUncertain = false;
-        reason = 'Smart Task: попытка проверена вручную. Повтор того же хода запрещён.';
+        run.attemptUncertain = false;
+        run.reason = 'Smart Task: попытка проверена вручную. Повтор того же хода запрещён.';
         report();
       }
       return result;
@@ -583,114 +636,66 @@
       chrome.runtime.sendMessage({ type: 'LOCK_RELEASE', token: old }).catch(() => {});
     } catch {}
   }
-  function stop(why = 'Остановлено пользователем', code = 'error') {
-    if (mode === 'stopped') return;
-    cancelEffectCheck();
-    const old = token;
-    // Keep an eligible checkpoint on pagehide only; all intentional stops invalidate it.
-    const clearing = code !== 'page_closed' ? clearCheckpoint() : journalService.clearing();
-    journalService.reset();
-    restoredTurn = null;
-    navigationService.reset();
-    mode = 'stopped';
-    reason = why;
-    stopCode = code;
-    endedAt = Date.now();
-    timers.clearDeadline();
-    setPhase(
-      'Остановлено',
-      code === 'completed'
-        ? 'completed'
-        : ['time_limit', 'iteration_limit'].includes(code)
-          ? 'limit'
-          : ['user_stop', 'manual_stop', 'navigation', 'page_closed'].includes(code)
-            ? 'stopped'
-            : code === 'blocked'
-              ? 'attention'
-              : 'error',
-    );
-    unsubscribe?.();
-    unsubscribe = null;
-    clock();
-    generationService.reset();
-    creation = null;
-    smartStartupPending = false;
-    recoveryService.clear();
-    smartHold = false;
-    const attempt = submissionService.current();
-    attemptUncertain = Boolean(attempt?.phase === 'submitted' || attempt?.reservationStarted);
-    releaseAttempt();
-    add(
-      why,
-      false,
-      code === 'completed' ? 'success' : stateCode === 'stopped' ? 'info' : 'warning',
-    );
-    if (old) {
-      if (clearing) clearing.finally(() => releaseLease(old));
-      else releaseLease(old);
-    }
-    token = null;
-    route = null;
-    boundPath = null;
-    report();
+  function stop(why, code) {
+    return runLifecycle.stop(why, code);
   }
   function smartWaiting() {
     const plan = generationService.pending()?.smartPlan;
-    if (mode !== 'running' || phase !== 'Smart Task: ожидание события' || !plan) return {};
+    if (run.mode !== 'running' || run.phase !== 'Smart Task: ожидание события' || !plan) return {};
     return {
       smartWaiting: {
         dueAt: plan.dueAt,
         check: plan.decision.nextState.waitChecks,
-        limit: settings.smartWaitChecks,
+        limit: run.settings.smartWaitChecks,
       },
     };
   }
   function recoveryStatus() {
     const recovery = recoveryService.current();
-    return mode === 'running' && recovery
+    return run.mode === 'running' && recovery
       ? {
           technicalRecovery: {
             reason: recovery.reason,
             dueAt: recovery.dueAt,
             check: recovery.check,
-            limit: settings.smartRecoveryChecks,
+            limit: run.settings.smartRecoveryChecks,
           },
         }
       : {};
   }
   function snapshot() {
     return {
-      mode,
-      phase,
+      mode: run.mode,
+      phase: run.phase,
       stateCode:
-        mode === 'paused'
-          ? smartHold
+        run.mode === 'paused'
+          ? run.smartHold
             ? 'attention'
             : 'paused'
-          : mode === 'stopped' && attemptUncertain
+          : run.mode === 'stopped' && run.attemptUncertain
             ? 'attention'
-            : stateCode,
-      stopCode,
-      startedAt,
-      endedAt,
-      deadlineAt,
-      nextActionAt: mode === 'running' ? timers.scheduledAt() : null,
+            : run.stateCode,
+      stopCode: run.stopCode,
+      startedAt: run.startedAt,
+      endedAt: run.endedAt,
+      deadlineAt: run.deadlineAt,
+      nextActionAt: run.mode === 'running' ? timers.scheduledAt() : null,
       recoveryChecks: recoveryService.checks(),
-      reason,
-      iterations,
-      maxIterations: settings.maxIterations,
-      route: boundPath || path().path,
-      attemptUncertain: attemptUncertain || submissionService.current()?.phase === 'submitted',
+      reason: run.reason,
+      iterations: run.iterations,
+      maxIterations: run.settings.maxIterations,
+      route: run.boundPath || path().path,
+      attemptUncertain: run.attemptUncertain || submissionService.current()?.phase === 'submitted',
       ...smartWaiting(),
       ...recoveryStatus(),
-      ...(smartHold ? { smartHold: true, canResume: generationService.hasWork() } : {}),
-      ...(restoredTurn ? { restored: true } : {}),
+      ...(run.smartHold ? { smartHold: true, canResume: generationService.hasWork() } : {}),
+      ...(run.restoredTurn ? { restored: true } : {}),
     };
   }
   function status(options = {}) {
     if (privacyHalted)
       return { mode: 'stopped', rejected: true, reason: 'Обработка данных остановлена.' };
-    if (mode !== 'stopped') timeExpired();
+    if (run.mode !== 'stopped') timeExpired();
     report();
     let ctx;
     try {
@@ -702,188 +707,27 @@
       canRestoreTurn: Boolean(ctx?.state === 'complete' && !ctx.busy),
       instanceId,
       reportSequence: reporter.sequence(),
-      verified,
+      verified: run.verified,
       ...log.snapshot(options),
       route: ctx?.route.path || location.pathname,
       checks: ctx ? checks(ctx) : [],
       settings: {
-        automationMode: settings.automationMode,
-        message: settings.message,
-        delay: settings.delay,
-        stopWord: settings.stopWord,
-        maxRunMinutes: settings.maxRunMinutes,
-        smartCompletedMarker: settings.smartCompletedMarker,
-        smartStrategy: settings.smartStrategy,
-        smartStartEnabled: settings.smartStartEnabled,
-        ...(mode !== 'stopped' && settings.automationMode === 'smart'
-          ? { smartContinuation: smartTaskContinuationPrompt('TASK_CONTINUE', settings) }
+        automationMode: run.settings.automationMode,
+        message: run.settings.message,
+        delay: run.settings.delay,
+        stopWord: run.settings.stopWord,
+        maxRunMinutes: run.settings.maxRunMinutes,
+        smartCompletedMarker: run.settings.smartCompletedMarker,
+        smartStrategy: run.settings.smartStrategy,
+        smartStartEnabled: run.settings.smartStartEnabled,
+        ...(run.mode !== 'stopped' && run.settings.automationMode === 'smart'
+          ? { smartContinuation: smartTaskContinuationPrompt('TASK_CONTINUE', run.settings) }
           : {}),
       },
     };
   }
-  async function begin(s, restoreId = null) {
-    if (privacyHalted || mode !== 'stopped' || draftLease) return status();
-    startedAt = endedAt = deadlineAt = null;
-    recoveryService.setChecks(0);
-    settings = restoreId ? { ...DEFAULTS, automationMode: 'smart' } : { ...DEFAULTS, ...s };
-    journalService.reset();
-    restoredTurn = null;
-    stateCode = 'attention';
-    stopCode = null;
-    const err = validateSettings(settings);
-    if (err) {
-      reason = err;
-      return status();
-    }
-    if (settings.automationMode === 'smart' && attemptUncertain) {
-      reason = 'Проверьте неподтверждённую отправку вручную перед новым запуском.';
-      return status();
-    }
-    const ctx = context();
-    if (restoreId && (!durableSmartRoute(ctx) || ctx.state !== 'complete' || ctx.busy)) {
-      reason = 'Для восстановления нужен тот же завершённый ход. Проверьте чат.';
-      return status();
-    }
-    if (location.hostname !== 'chatgpt.com' || !allowed(ctx.route.path)) {
-      reason = 'Откройте поддерживаемый чат на chatgpt.com.';
-      return status();
-    }
-    if (!ctx.editor || draft(ctx.editor) || (ctx.route.id && !ctx.thread) || blocked(ctx)) {
-      reason = 'Проверка чата не пройдена. Посмотрите подробности ниже.';
-      return status();
-    }
-    token = crypto.randomUUID();
-    const own = token;
-    mode = 'starting';
-    setPhase('Проверка', 'preparing');
-    reason = null;
-    startedAt = Date.now();
-    endedAt = null;
-    deadlineAt = settings.maxRunMinutes ? startedAt + settings.maxRunMinutes * 60000 : null;
-    armDeadline();
-    route = ctx.route;
-    boundPath = route.path;
-    iterations = 0;
-    verified = false;
-    attemptUncertain = false;
-    log.clear();
-    report();
-    let lease;
-    try {
-      lease = await chrome.runtime.sendMessage({
-        type: 'LOCK_ACQUIRE',
-        key: keyFor(route),
-        token: own,
-      });
-    } catch {
-      lease = { ok: false };
-    }
-    if (token !== own || mode !== 'starting') {
-      if (lease?.ok) releaseLease(own);
-      return status();
-    }
-    if (timeExpired()) return status();
-    if (!lease?.ok) {
-      stop(lease?.reason || 'Не удалось получить блокировку чата.');
-      return status();
-    }
-    let checkpoint = null;
-    if (
-      settings.automationMode === 'smart' &&
-      ctx.route.id &&
-      !ctx.route.id.startsWith('local-chatgpt:')
-    ) {
-      const journal = restoreId
-        ? await smartJournal('SMART_CHECKPOINT_TAKE', own, ctx, null, {
-            expectedAttemptId: restoreId,
-            turnKey: ctx.key,
-          })
-        : await smartJournal('SMART_ATTEMPT_CHECK', own, ctx, null, { discardCheckpoint: true });
-      if (token !== own || mode !== 'starting') return status();
-      if (!journal?.ok) {
-        stop(journal?.reason || 'Smart Task: не удалось проверить журнал отправки.');
-        attemptUncertain = Boolean(journal?.uncertain);
-        return status();
-      }
-      if (restoreId) {
-        checkpoint = journal.checkpoint;
-        if (
-          !validSmartCheckpoint(checkpoint) ||
-          checkpoint.route !== ctx.route.path ||
-          checkpoint.turnKey !== ctx.key
-        ) {
-          stop('Сохранённая сессия недействительна.', 'blocked');
-          return status();
-        }
-        settings = { ...DEFAULTS, ...checkpoint.settings };
-        startedAt = checkpoint.startedAt;
-        deadlineAt = checkpoint.deadlineAt;
-        iterations = checkpoint.iterations;
-        armDeadline();
-      }
-    }
-    if (!(await privacy.check()) || token !== own || mode !== 'starting') return status();
-    if (timeExpired()) return status();
-    // Re-check after the asynchronous lock acquisition and journal check.
-    const fresh = context();
-    if (
-      fresh.route.path !== route.path ||
-      !fresh.editor ||
-      draft(fresh.editor) ||
-      blocked(fresh) ||
-      (route.id && !fresh.thread) ||
-      (checkpoint && (!sameTurn(ctx, fresh) || fresh.state !== 'complete' || fresh.busy))
-    ) {
-      stop('Чат изменился во время запуска. Проверьте его и запустите снова.');
-      return status();
-    }
-    mode = checkpoint ? 'paused' : 'running';
-    smartStartupPending =
-      !checkpoint && settings.automationMode === 'smart' && settings.smartStartEnabled;
-    // With pre-existing instructions, explicitly START from the current completed turn.
-    // Classic still waits for a new generation.
-    if (
-      settings.automationMode === 'smart' &&
-      !smartStartupPending &&
-      fresh.route.id &&
-      fresh.key &&
-      fresh.state === 'complete' &&
-      !fresh.busy
-    )
-      generationService.queueCompleted(fresh, Date.now());
-    smartState = checkpoint ? { ...checkpoint.smartState } : smartTaskInitialState();
-    recoveryService.clear();
-    recoveryService.setChecks(checkpoint?.recoveryChecks || 0);
-    smartHold = false;
-    restoredTurn = checkpoint ? fresh : null;
-    if (checkpoint) {
-      generationService.setPending(null);
-      verified = true;
-      setPhase('Пауза', 'paused');
-      reason = 'Сессия восстановлена. Проверьте ответ и нажмите «Продолжить».';
-    } else setPhase('Ожидание генерации', 'awaiting');
-    unsubscribe = observeChatGptPage({
-      selectors: S,
-      draft,
-      refresh,
-      click,
-      edit,
-      manualSubmit,
-      formSubmit,
-      pageHide: () => stop('Страница закрыта или перезагружена.', 'page_closed'),
-    });
-    add(
-      checkpoint
-        ? reason
-        : smartStartupPending
-          ? 'Запуск Smart Task. Подготовка инструкций.'
-          : 'Запуск. Ожидание генерации.',
-    );
-    refresh();
-    return status();
-  }
   function inspect(permit) {
-    if (!['running', 'paused'].includes(mode) || navigationService.isMoving() || timeExpired())
+    if (!['running', 'paused'].includes(run.mode) || navigationService.isMoving() || timeExpired())
       return;
     try {
       chrome.runtime.getManifest();
@@ -892,16 +736,16 @@
       return;
     }
     const next = path();
-    if (next.path !== route.path) {
+    if (next.path !== run.route.path) {
       moveRoute(next);
       return;
     }
     const ctx = context(),
       now = Date.now();
     const barrier = blocked(ctx);
-    if (restoredTurn) {
+    if (run.restoredTurn) {
       if (
-        !sameTurn(restoredTurn, ctx) ||
+        !sameTurn(run.restoredTurn, ctx) ||
         barrier ||
         ctx.state !== 'complete' ||
         ctx.busy ||
@@ -925,15 +769,7 @@
     generationService.inspect(ctx, now);
   }
   function holdSmart(why) {
-    cancelEffectCheck();
-    clearCheckpoint();
-    smartHold = true;
-    mode = 'paused';
-    reason = why;
-    generationService.setPending(null);
-    clock();
-    setPhase('Пауза: требуется внимание', 'attention');
-    add(why, false, 'warning');
+    return runLifecycle.holdSmart(why);
   }
   function refresh(permit) {
     if (privacyHalted) return;
@@ -956,58 +792,11 @@
       report();
     }
   }
-  function pause() {
-    if (mode !== 'running') return status();
-    cancelEffectCheck();
-    mode = 'paused';
-    const attempt = submissionService.current();
-    if (attempt?.phase === 'editing') {
-      if (attempt.reservationStarted) {
-        stop('Smart Task: пауза во время записи попытки. Проверьте отправку перед запуском.');
-        return status();
-      }
-      generationService.setPending(attempt.waiting);
-      releaseAttempt();
-    }
-    clock();
-    setPhase('Пауза', 'paused');
-    add('Пауза.');
-    refresh();
-    return status();
-  }
-  function resume() {
-    if (mode !== 'paused' || timeExpired()) return status();
-    if (smartHold && !generationService.hasWork()) return status();
-    if (restoredTurn) {
-      const ctx = context();
-      if (
-        !sameTurn(restoredTurn, ctx) ||
-        ctx.state !== 'complete' ||
-        ctx.busy ||
-        blocked(ctx) ||
-        !ctx.editor ||
-        draft(ctx.editor)
-      ) {
-        stop('Восстановленный ход изменился. Проверьте чат.', 'blocked');
-        return status();
-      }
-      generationService.queueCompleted(ctx, Date.now());
-      restoredTurn = null;
-    }
-    smartHold = false;
-    reason = null;
-    mode = 'running';
-    generationService.resetDelay();
-    recoveryService.resume(() => Date.now(), settings.smartRecoveryDelay);
-    add('Работа возобновлена.');
-    refresh();
-    return status();
-  }
   function handleCommand(m, _sender, respond) {
     if (m?.type === 'LEASE_PING') {
       respond({
         alive:
-          (token === m.token && mode !== 'stopped') ||
+          (run.token === m.token && run.mode !== 'stopped') ||
           (draftLease !== null && draftLease === m.token),
       });
       return;
@@ -1021,7 +810,7 @@
         return;
       privacy.halt();
       // A draft/port operation owns its lease until its finally block completes.
-      respond({ ok: mode === 'stopped' && draftLease === null });
+      respond({ ok: run.mode === 'stopped' && draftLease === null });
       return;
     }
     if (privacyHalted) {
@@ -1055,7 +844,7 @@
       return true;
     }
     if (m?.type === 'SESSION_STATUS') {
-      if (mode !== 'stopped') timeExpired();
+      if (run.mode !== 'stopped') timeExpired();
       report();
       respond({ ...snapshot(), instanceId, reportSequence: reporter.sequence() });
       return;

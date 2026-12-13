@@ -7,7 +7,12 @@ const source = fs.readFileSync('src/app/domain/automation/runtime/generation-lif
 const createService = vm.runInNewContext(source + '\ncreateGenerationLifecycleService');
 
 function fixture() {
-  const settings = { automationMode: 'classic', delay: 500, uiTimeout: 2000, smartGuidance: 'task' };
+  const settings = {
+    automationMode: 'classic',
+    delay: 500,
+    uiTimeout: 2000,
+    smartGuidance: 'task',
+  };
   const run = { mode: 'running', settings, iterations: 0, smartStartupPending: false };
   const ctx = {
     key: 'turn',
