@@ -166,7 +166,10 @@ function fixture() {
       key = turnKey;
       observe();
     },
-    reinject: () => vm.runInContext(contentSource, sandbox),
+    reinject: () => {
+      vm.runInContext(settingsSource, sandbox);
+      vm.runInContext(contentSource, sandbox);
+    },
     changeRoute: () => {
       location.pathname = '/c/other';
       observe();
@@ -242,6 +245,9 @@ test('unrelated route change stops the composed runtime without moving the lease
   const status = await f.command('STATUS');
   assert.equal(status.mode, 'stopped');
   assert.equal(status.stopCode, 'navigation');
-  assert.equal(f.messages.some((message) => message.type === 'LOCK_MOVE'), false);
+  assert.equal(
+    f.messages.some((message) => message.type === 'LOCK_MOVE'),
+    false,
+  );
   assert.ok(f.messages.some((message) => message.type === 'LOCK_RELEASE'));
 });
