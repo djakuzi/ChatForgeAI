@@ -18,6 +18,7 @@
 | `app/domain/automation/runtime/smart-continuation.js` | чтение статуса, план продолжения и ожидание, подготовка промпта; чистая модель решений и commit состояния отделены |
 | `app/domain/automation/runtime/submission.js` | активная попытка, composer, проверка перед отправкой, допуск и подтверждение; общие переходы и счётчик у контроллера |
 | `app/domain/automation/runtime/navigation.js` | проверка перехода нового чата, состояние переноса lease и обработка устаревшего ответа; общий route и turn state у контроллера |
+| `app/domain/automation/runtime/manual-interaction.js` | обработка ручной отправки, остановки, Retry, редактирования и перехода по ссылке; подписки остаются у Observer |
 | `app/domain/sessions` | модели сессий, маршрутов и очереди |
 | `app/domain/orchestrator` | модели проектов, задач и графов |
 | `core/integrations/chatgpt` | селекторы, чтение DOM, контекст чата, подписки и предварительная диагностика |

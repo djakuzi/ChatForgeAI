@@ -509,6 +509,32 @@
     refresh,
   });
   const { moveRoute } = navigationService;
+  const { manualSubmit, formSubmit, click, edit } = createManualInteractionService({
+    context,
+    getState: () => ({ token, restoredTurn, pending, creation }),
+    getAttempt: submissionService.current,
+    getRecovery: recoveryService.current,
+    getTimeout: () => settings.uiTimeout,
+    getDocument: () => document,
+    now: () => Date.now(),
+    isCurrent: (own) => token === own && mode !== 'stopped',
+    all,
+    selectors: S,
+    clearCheckpoint,
+    clearPending: () => {
+      pending = null;
+    },
+    setManual: (value) => {
+      manual = value;
+    },
+    cancelNavigationEvidence: () => {
+      if (creation) creation = null;
+      if (manual && !route.id) manual = null;
+    },
+    retryControl,
+    clock,
+    stop,
+  });
   async function reviewSmartAttempt(message) {
     if (privacyHalted || mode !== 'stopped' || draftLease || message.acknowledged !== true)
       return { ok: false, reason: 'Smart Task: остановите запуск и подтвердите ручную проверку.' };
@@ -841,9 +867,7 @@
       click,
       edit,
       manualSubmit,
-      formSubmit: (form) => {
-        if (submissionService.current()?.phase !== 'submitted') manualSubmit(form);
-      },
+      formSubmit,
       pageHide: () => stop('Страница закрыта или перезагружена.', 'page_closed'),
     });
     add(
@@ -855,60 +879,6 @@
     );
     refresh();
     return status();
-  }
-  function manualSubmit(form) {
-    const ctx = context();
-    if (form !== ctx.form) return;
-    if (restoredTurn) {
-      stop('Ручная отправка изменила восстановленный ход.', 'manual_stop');
-      return;
-    }
-    const own = token;
-    clearCheckpoint().then((ok) => {
-      if (!ok && token === own && mode !== 'stopped')
-        stop('Не удалось аннулировать сохранённую сессию.', 'blocked');
-    });
-    if (recoveryService.current()) {
-      stop('Обнаружена ручная отправка во время восстановления.');
-      return;
-    }
-    clock();
-    pending = null;
-    manual = {
-      path: ctx.route.path,
-      key: ctx.key,
-      expires: Date.now() + settings.uiTimeout,
-      previous: new Set(
-        all(document, S.thread).map((n) =>
-          n.getAttribute('data-chatgpt-conversation-selection-target'),
-        ),
-      ),
-    };
-  }
-  function click(e) {
-    if (!e.isTrusted) return;
-    const target = e.target.closest?.('button, a[href], [role="link"]');
-    if (!target) return;
-    if (target.matches('a[href], [role="link"]')) {
-      if (creation) creation = null;
-      if (manual && !route.id) manual = null;
-      return;
-    }
-    const form = target.closest(S.form);
-    if (recoveryService.current() && target === retryControl(context())) {
-      stop('Пользователь самостоятельно повторил генерацию.', 'manual_stop');
-      return;
-    }
-    if (target.matches(S.stop) && form && (form === context().form || creation))
-      stop('Генерация остановлена пользователем.', 'manual_stop');
-    else if (form && target.matches(S.send)) manualSubmit(form);
-  }
-  function edit(e) {
-    if (!e.isTrusted || !e.target.closest?.(S.editor)) return;
-    const attempt = submissionService.current();
-    if (attempt?.phase === 'editing') attempt.userEdited = true;
-    if (attempt?.phase === 'editing' || pending || recoveryService.current() || restoredTurn)
-      stop('Вы начали редактировать сообщение. Черновик сохранён.');
   }
   function inspect(permit) {
     if (!['running', 'paused'].includes(mode) || navigationService.isMoving() || timeExpired())
