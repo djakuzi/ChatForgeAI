@@ -81,6 +81,11 @@
     "src/app/domain/sessions/runtime/queue-scheduler.type.ts",
     "src/app/domain/sessions/runtime/queue-execution.js",
     "src/app/domain/sessions/runtime/queue-execution.type.ts",
+    "src/app/domain/profile/type.ts",
+    "src/app/domain/profile/service.js",
+    "src/app/domain/chat/runtime/type.ts",
+    "src/app/domain/chat/runtime/service.js",
+    "src/app/domain/chat/runtime/content-script.js",
     "tests/types/*.ts"
   ]
 }

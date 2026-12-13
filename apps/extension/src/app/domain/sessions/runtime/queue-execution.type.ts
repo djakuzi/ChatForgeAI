@@ -1,5 +1,7 @@
 import type { PermissionsTool } from '../../../../core/platform/tool/permissions/type';
 import type { AutomationSettings } from '../../automation/runtime/type';
+import type { ChatRuntime } from '../../chat/runtime/type';
+import type { ProfileService } from '../../profile/type';
 import type {
   ManagerPreferences,
   SessionService,
@@ -8,13 +10,8 @@ import type {
 } from '../type';
 import type { QueueScheduler } from './queue-scheduler.type';
 
-export type ManagedChatTab = { id: number; route: string; title: string };
-
-// The actual Chat Runtime transport is checked in the next stage.
-export type QueueChatRuntime = {
-  listTabs: () => Promise<ManagedChatTab[]>;
-  requireRoute: (id: number, route: string) => Promise<unknown>;
-  connect: (id: number) => Promise<void>;
+// Queue execution is deliberately limited to START even though the runtime supports more.
+export type QueueChatRuntime = Pick<ChatRuntime, 'listTabs' | 'requireRoute' | 'connect'> & {
   send: (
     id: number,
     type: 'START',
@@ -25,13 +22,7 @@ export type QueueChatRuntime = {
 export type QueueExecutionOptions = {
   repository: SessionStateRepository;
   preferences: () => Promise<ManagerPreferences>;
-  profiles: {
-    resolveSettings: (
-      state: SessionState,
-      prefs: ManagerPreferences,
-      key: string,
-    ) => AutomationSettings;
-  };
+  profiles: Pick<ProfileService, 'resolveSettings'>;
   sessions: Pick<SessionService, 'record'>;
   scheduler: Pick<QueueScheduler, 'arm'>;
   chatRuntime: QueueChatRuntime;

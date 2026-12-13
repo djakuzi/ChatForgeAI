@@ -1,7 +1,16 @@
 'use strict';
 
 // Called only by the serialized, admitted manager. The repository retains its own access checks.
+/**
+ * @param {import('./type').ProfileServiceOptions} options
+ * @returns {import('./type').ProfileService}
+ */
 function createProfileService({ target, preferences, persist }) {
+  /**
+   * @param {import('../sessions/type').SessionState} state
+   * @param {import('./type').ProfilePreferences} prefs
+   * @param {import('./type').ChatProfileRequest} message
+   */
   async function updateChat(state, prefs, message) {
     const tab = await target(message.id, message.route);
     const key = sessionKey(chatRoute(tab.url), message.id);
@@ -28,6 +37,10 @@ function createProfileService({ target, preferences, persist }) {
     }
   }
 
+  /**
+   * @param {import('./type').ProfilePreferences} prefs
+   * @param {import('./type').ForgetProfileRequest} message
+   */
   async function forget(prefs, message) {
     if (typeof message.key !== 'string' || !message.key.startsWith('chat:'))
       throw Error('Некорректный чат.');
@@ -35,6 +48,10 @@ function createProfileService({ target, preferences, persist }) {
     await persist({ chatProfiles: prefs.profiles });
   }
 
+  /**
+   * @param {import('./type').ProfilePreferences} prefs
+   * @param {import('./type').PresetRequest} message
+   */
   async function savePreset(prefs, message) {
     const name = String(message.name || '')
       .trim()
@@ -70,11 +87,19 @@ function createProfileService({ target, preferences, persist }) {
     });
   }
 
+  /**
+   * @param {import('../sessions/type').SessionState} state
+   * @param {string | number} id
+   * @param {import('../sessions/type').ManagerSession | undefined} previous
+   * @param {import('../sessions/type').ManagerSession} next
+   */
   async function promoteTemporary(state, id, previous, next) {
     const previousKey = sessionKey(previous?.route, id);
     const nextKey = sessionKey(next.route, id);
-    const temporary = state.tempProfiles?.['tab:' + id];
+    const temporaryProfiles = state.tempProfiles;
+    const temporary = temporaryProfiles?.['tab:' + id];
     if (
+      temporaryProfiles &&
       temporary &&
       previous?.instanceId === next.instanceId &&
       activeMode(previous?.mode) &&
@@ -89,10 +114,15 @@ function createProfileService({ target, preferences, persist }) {
           chatProfiles: Object.fromEntries(Object.entries(profiles).slice(-200)),
         });
       }
-      delete state.tempProfiles['tab:' + id];
+      delete temporaryProfiles['tab:' + id];
     }
   }
 
+  /**
+   * @param {import('../sessions/type').SessionState} state
+   * @param {import('./type').ProfilePreferences} prefs
+   * @param {string} key
+   */
   function resolveSettings(state, prefs, key) {
     const profile = key.startsWith('tab:') ? state.tempProfiles?.[key] : prefs.profiles[key];
     const settings = automationSettings(prefs.settings, profile?.settings);

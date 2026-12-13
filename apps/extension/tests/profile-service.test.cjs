@@ -102,3 +102,13 @@ test('preset rename preserves the saved settings and rejects collisions', async 
   assert.equal(f.prefs.presets.First, undefined);
   assert.deepEqual(f.calls, [{ savedProfiles: { Renamed: saved, Second: {} } }]);
 });
+
+test('resolved profile settings inherit defaults without altering the saved preset', () => {
+  const f = fixture();
+  f.prefs.profiles['chat:final'] = { name: 'Custom', settings: { delay: 2000 }, route: '/c/final' };
+  const settings = f.service.resolveSettings(f.state, f.prefs, 'chat:final');
+  assert.equal(settings.delay, 2000);
+  assert.equal(settings.message, f.prefs.settings.message);
+  assert.notEqual(settings, f.prefs.profiles['chat:final'].settings);
+  assert.deepEqual(f.prefs.profiles['chat:final'].settings, { delay: 2000 });
+});

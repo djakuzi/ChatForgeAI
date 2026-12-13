@@ -66,16 +66,11 @@ function fixture(reply) {
 }
 
 test('queue persists removal before sending and treats malformed replies as uncertain', async () => {
-  for (const reply of [null, true, 'running', [], { rejected: true }]) {
+  for (const reply of [null, true, 'running', [], {}, { mode: 'unknown' }, { rejected: true }]) {
     const f = fixture(reply);
     await f.execution.pump();
     assert.deepEqual(f.events[0], ['save', 0]);
-    assert.deepEqual(f.events.slice(1, 5), [
-      ['route'],
-      ['connect'],
-      ['route'],
-      ['send'],
-    ]);
+    assert.deepEqual(f.events.slice(1, 5), [['route'], ['connect'], ['route'], ['send']]);
     const record = f.events[5][2];
     assert.equal(record.stopCode, 'start_unconfirmed');
     assert.equal(record.attemptUncertain, true);
@@ -88,9 +83,15 @@ test('denied admission after connection cannot send or replay the consumed start
   const f = fixture({ mode: 'running' });
   f.deny();
   await f.execution.pump();
-  assert.equal(f.events.some(([event]) => event === 'send'), false);
+  assert.equal(
+    f.events.some(([event]) => event === 'send'),
+    false,
+  );
   assert.equal(f.state.queue.length, 0);
   await f.execution.pump();
-  assert.equal(f.events.some(([event]) => event === 'send'), false);
+  assert.equal(
+    f.events.some(([event]) => event === 'send'),
+    false,
+  );
   assert.equal(f.events.filter(([event]) => event === 'record').length, 1);
 });

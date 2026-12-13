@@ -91,3 +91,13 @@ test('injection and transport errors propagate without retries', async () => {
     ['send', 7],
   ]);
 });
+
+test('raw controller replies remain unchanged at the transport boundary', async () => {
+  for (const response of [undefined, null, true, {}, { mode: 'unknown' }]) {
+    const service = create({
+      messaging: { sendTab: async () => response },
+      inject: () => assert.fail('Unexpected injection'),
+    });
+    assert.equal(await service.send(7, 'SESSION_STATUS'), response);
+  }
+});

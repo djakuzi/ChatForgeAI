@@ -86,6 +86,8 @@ function createQueueExecutionService({
         throw Error('Нет подтверждения запуска.');
       const reply = /** @type {Record<string, unknown>} */ (status);
       if (reply.rejected) throw Error(String(reply.reason || 'Нет подтверждения запуска.'));
+      if (!activeMode(reply.mode) && reply.mode !== 'stopped')
+        throw Error('Нет подтверждения запуска.');
       await sessions.record(state, item.id, status);
     } catch (error) {
       const failure = /** @type {{message?: unknown} | null | undefined} */ (error);

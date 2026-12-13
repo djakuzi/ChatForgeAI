@@ -6,6 +6,8 @@
 
 ### Изменено
 
+- Архитектура: Profile Service, Chat Runtime и content script injection включены в строгую проверку TypeScript; очередь проверяет режим ответа START.
+
 - Архитектура: планировщик очереди и сервис запуска Session Manager включены в строгую проверку TypeScript.
 
 - Архитектура: типизированы модели Session Manager, нормализация отчётов, репозиторий состояния и Session Service.
