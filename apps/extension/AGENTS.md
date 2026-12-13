@@ -12,7 +12,9 @@
 - `src/core/platform/tool` — переиспользуемые инфраструктурные инструменты без предметной логики.
 - `src/app/domain/sessions/runtime` — lease, RPC и менеджер сессий; отдельные очереди.
 - `src/app/domain/privacy/runtime` — остановка и сброс runtime после отзыва согласия.
-- `src/platform/chrome` — оставшиеся legacy-репозитории, privacy bootstrap и RPC.
+- `src/core/platform/storage/vault` — защищённое хранилище, криптография и ключи; только доверенный контекст.
+- `src/app/domain` — специализированные репозитории и API настроек, сессий и Smart Task.
+- `src/platform/chrome` — оставшиеся Orchestrator и Privacy модули.
 - `assets` — иконки и исходные ресурсы.
 - `scripts`, `tests` — сборка, проверки и тестирование.
 

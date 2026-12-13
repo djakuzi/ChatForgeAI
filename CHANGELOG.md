@@ -28,6 +28,8 @@
 
 - Архитектура: разделены lease runtime, Smart Task journal RPC и privacy shutdown; менеджер и ограниченный session summary перенесены в домен sessions.
 
+- Архитектура: перенесены Vault и защищённые репозитории Settings, Sessions и Smart Task; исправлен отдельный браузерный стенд Vault.
+
 ## [4.4.0] — кандидат к выпуску
 
 ### Добавлено

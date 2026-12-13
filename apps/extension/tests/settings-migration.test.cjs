@@ -7,7 +7,7 @@ const vm = require('node:vm');
 const test = require('node:test');
 const context = vm.createContext({});
 vm.runInContext(
-  fs.readFileSync(path.join(__dirname, '../src/platform/chrome/settings-migration.js'), 'utf8'),
+  fs.readFileSync(path.join(__dirname, '../src/app/domain/settings/repository/settings-migration.js'), 'utf8'),
   context,
 );
 const create = vm.runInContext('createGlobalSettingsRepository', context);

@@ -5,35 +5,38 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const puppeteer = require('puppeteer');
+const leaseRuntimeSources = require('./lease-runtime-sources.cjs');
 
 // Standalone MV3 fixture: no production changes, real IndexedDB and a persistent Chrome profile.
 async function main() {
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'auto-continue-vault-'));
   const extension = path.join(temp, 'extension');
   fs.mkdirSync(extension);
-  for (const name of [
-    'vault-crypto',
-    'vault-keys',
-    'secure-storage',
-    'settings-migration',
-    'settings-access',
-    'manager-storage',
-    'smart-journal-storage',
-    'orchestrator-legacy-source',
-    'orchestrator-migration',
-    'orchestrator-migration-checkpoint',
-    'orchestrator-migration-coordinator',
-    'privacy-admission',
-    'background',
-    'privacy-consent',
-    'privacy-lifecycle',
-    'privacy-bridge',
+  for (const [name, source] of [
+    ['vault-crypto', 'src/core/platform/storage/vault/vault-crypto.js'],
+    ['vault-keys', 'src/core/platform/storage/vault/vault-keys.js'],
+    ['secure-storage', 'src/core/platform/storage/vault/secure-storage.js'],
+    ['settings-migration', 'src/app/domain/settings/repository/settings-migration.js'],
+    ['settings-access', 'src/app/domain/settings/api/settings-access.js'],
+    ['manager-storage', 'src/app/domain/sessions/repository/manager-storage.js'],
+    ['smart-journal-storage', 'src/app/domain/automation/smart/repository/smart-journal-storage.js'],
+    ['orchestrator-legacy-source', 'src/platform/chrome/orchestrator-legacy-source.js'],
+    ['orchestrator-migration', 'src/platform/chrome/orchestrator-migration.js'],
+    ['orchestrator-migration-checkpoint', 'src/platform/chrome/orchestrator-migration-checkpoint.js'],
+    ['orchestrator-migration-coordinator', 'src/platform/chrome/orchestrator-migration-coordinator.js'],
+    ['privacy-admission', 'src/platform/chrome/privacy-admission.js'],
+    ['privacy-consent', 'src/platform/chrome/privacy-consent.js'],
+    ['privacy-lifecycle', 'src/platform/chrome/privacy-lifecycle.js'],
+    ['privacy-bridge', 'src/platform/chrome/privacy-bridge.js'],
   ]) {
-    fs.copyFileSync(
-      path.join(__dirname, '../src/platform/chrome', name + '.js'),
-      path.join(extension, name + '.js'),
-    );
+    fs.copyFileSync(path.join(__dirname, '..', source), path.join(extension, name + '.js'));
   }
+  fs.writeFileSync(
+    path.join(extension, 'background.js'),
+    leaseRuntimeSources
+      .map((source) => fs.readFileSync(path.join(__dirname, '..', source), 'utf8'))
+      .join('\n'),
+  );
   for (const name of ['privacy.html', 'privacy.js', 'privacy.css']) {
     fs.copyFileSync(path.join(__dirname, '../src/app/privacy', name), path.join(extension, name));
   }

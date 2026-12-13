@@ -8,7 +8,7 @@ const context = vm.createContext({
   DEFAULTS: { message: 'default' },
   validateSettings: (s) => typeof s.message !== 'string',
 });
-vm.runInContext(fs.readFileSync('src/platform/chrome/settings-access.js', 'utf8'), context);
+vm.runInContext(fs.readFileSync('src/app/domain/settings/api/settings-access.js', 'utf8'), context);
 const create = vm.runInContext('createSettingsAccess', context);
 const register = vm.runInContext('registerSettingsMessages', context);
 

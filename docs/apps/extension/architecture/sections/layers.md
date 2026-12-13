@@ -25,7 +25,11 @@
 | `app/domain/sessions/runtime` | lease и очередь менеджера, независимая сериализация |
 | `app/domain/automation/smart/journal-rpc.js` | журнал попыток и checkpoint RPC под общей lease-сериализацией |
 | `app/domain/privacy/runtime` | остановка, подтверждение и сброс runtime при отзыве согласия |
-| `platform/chrome` | оставшиеся legacy-репозитории и bootstrap |
+| `core/platform/storage/vault` | криптография, ключи и защищённое хранилище с обязательной авторизацией |
+| `app/domain/settings/repository`, `api` | миграция и доступ к настройкам |
+| `app/domain/sessions/repository` | защищённые коллекции менеджера |
+| `app/domain/automation/smart/repository` | защищённый журнал попыток |
+| `platform/chrome` | оставшиеся Orchestrator и Privacy модули |
 
 Контроллер координирует отправку; `observer.js` в интеграции ChatGPT владеет подписками и MutationObserver. Чистая функция в `policy.js` определяет завершение по стоп-слову или лимиту; `readFinalResponse` в адаптере собирает видимые финальные части ответа. Адаптер читает контекст и признаки интерфейса, модуль composer управляет вставкой и безопасной очисткой поля, а turn сравнивает идентичность ходов. Контроллер пока использует браузерные события и отдельные DOM-операции; это не независимый от браузера движок. Правила настроек не обращаются к DOM и проверяются отдельно.
 

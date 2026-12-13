@@ -2,6 +2,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { minify } = require('uglify-js');
+const leaseRuntimeSources = require('./lease-runtime-sources.cjs');
 const root = path.resolve(__dirname, '..');
 const out = path.join(root, 'dist');
 const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
@@ -72,13 +73,13 @@ write(
     read('src/platform/chrome/privacy-lifecycle.js'),
     read('src/platform/chrome/privacy-admission.js'),
     read('src/platform/chrome/privacy-bridge.js'),
-    read('src/platform/chrome/vault-crypto.js'),
-    read('src/platform/chrome/vault-keys.js'),
-    read('src/platform/chrome/secure-storage.js'),
-    read('src/platform/chrome/settings-migration.js'),
-    read('src/platform/chrome/settings-access.js'),
-    read('src/platform/chrome/manager-storage.js'),
-    read('src/platform/chrome/smart-journal-storage.js'),
+    read('src/core/platform/storage/vault/vault-crypto.js'),
+    read('src/core/platform/storage/vault/vault-keys.js'),
+    read('src/core/platform/storage/vault/secure-storage.js'),
+    read('src/app/domain/settings/repository/settings-migration.js'),
+    read('src/app/domain/settings/api/settings-access.js'),
+    read('src/app/domain/sessions/repository/manager-storage.js'),
+    read('src/app/domain/automation/smart/repository/smart-journal-storage.js'),
     read('src/platform/chrome/orchestrator-records.js'),
     read('src/platform/chrome/orchestrator-legacy-source.js'),
     read('src/platform/chrome/orchestrator-migration.js'),
@@ -86,22 +87,7 @@ write(
     read('src/platform/chrome/orchestrator-migration-coordinator.js'),
     read('src/platform/chrome/orchestrator-access.js'),
     read('src/platform/chrome/privacy-bootstrap.js'),
-    read('src/core/platform/tool/locking/tool.js'),
-    read('src/core/platform/tool/locking/index.js'),
-    read('src/core/platform/tool/storage/adapters/chrome-session.adapter.js'),
-    read('src/core/platform/tool/storage/tool.js'),
-    read('src/core/platform/tool/storage/index.js'),
-    read('src/core/platform/tool/messaging/adapters/chrome.adapter.js'),
-    read('src/core/platform/tool/messaging/tool.js'),
-    read('src/core/platform/tool/messaging/index.js'),
-    read('src/core/platform/tool/tabs/adapters/chrome.adapter.js'),
-    read('src/core/platform/tool/tabs/tool.js'),
-    read('src/core/platform/tool/tabs/index.js'),
-    read('src/app/domain/sessions/runtime/lease-context.js'),
-    read('src/app/domain/privacy/runtime/stop-state.js'),
-    read('src/app/domain/automation/smart/journal-rpc.js'),
-    read('src/app/domain/sessions/runtime/lease-rpc.js'),
-    read('src/app/domain/privacy/runtime/shutdown.js'),
+    ...leaseRuntimeSources.map(read),
     ...chatInjectionSources.map(read),
     ...permissionSources.map(read),
     read('src/core/platform/tool/alarms/adapters/chrome.adapter.js'),
