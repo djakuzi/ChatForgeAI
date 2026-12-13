@@ -31,6 +31,8 @@ jobs:
         run: npm ci
       - name: Verify TypeScript platform contracts
         run: npm run typecheck:contracts
+      - name: Verify candidate module graph
+        run: npm run check:module-graph
       - name: Verify extension
         run: npm run verify
       - name: Verify production privacy configuration when policy is effective

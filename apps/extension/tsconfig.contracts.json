@@ -127,6 +127,8 @@
     "src/app/options/options.ts",
     "src/app/dashboard/dashboard.ts",
     "src/app/orchestrator/orchestrator.ts",
+    "src/app/setup/worker/index.ts",
+    "src/app/setup/content/index.ts",
     "tests/types/*.ts"
   ]
 }

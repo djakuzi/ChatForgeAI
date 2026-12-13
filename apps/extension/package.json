@@ -9,6 +9,7 @@
   "scripts": {
     "build": "node scripts/build.cjs",
     "check": "node scripts/verify.cjs",
+    "check:module-graph": "node scripts/module-graph-check.cjs",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

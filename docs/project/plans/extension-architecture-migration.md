@@ -593,3 +593,10 @@ Vue, TypeScript, Vite и Pinia — целевые решения, а не уже
 - orchestrator.ts заменяет последний classic JS исходник с явными imports Model, Business API, Repository, Permissions, Clipboard, Chat Runtime, Privacy Page, Theme и Migration Runner. Типизированы draft workflow, UI controls, selected project/task, migration transport, native tab/port boundaries и access operation names. Сохранены consent/revision guards, workflow editing, explicit membership, auto-turn claim/finish, native locks, cancellation, verification и local preview isolation. HTML/CSS не изменены.
 - Обновлены source graph, reader, contracts и regression: все runtime sources теперь .ts. Исправлены замечания Prettier Dashboard из CI e13ad2f. Полные проверки новой ревизии не подтверждены.
 - Далее полноценная модульная сборка и удаление classic bridge; отсутствие JS исходников не означает завершённую архитектурную миграцию.
+
+### Этап 3.81a — Module graph candidate
+
+- Добавлены composition roots setup/worker/index.ts и setup/content/index.ts. Worker сохраняет порядок privacy bootstrap → journal/lease RPC → shutdown → manager; content controller сохраняет прежний reinjection guard. Пять UI entrypoints используют собственные графы импортов.
+- Добавлен check:module-graph: семь независимых browser IIFE bundles, esbuild@0.25.12 через pinned npm exec, без внешних imports/chunks, с проверкой покрытия runtime sources и синтаксиса. Временный output удаляется; production dist, manifest, HTML и инъекция пока прежние. Проверка добавлена в Extension / Verify.
+- Исправлены TS2352 в Orchestrator workerStore через типизированные методы всех 18 access operations и точный Prettier diff CI f56dcc6. Исправлен release privacy guard: typed bootstrap использует platform.runtime, не chrome.runtime; остальные требования политики не ослаблены.
+- Локальный npm registry недоступен (EAI_AGAIN); lockfile для новой зависимости не генерировался. CI должен подтвердить candidate graph. Далее закрепить bundler dependency, проверить runtime parity/size, переключить production build и убрать classic bridge.

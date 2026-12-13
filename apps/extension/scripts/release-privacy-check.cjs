@@ -20,7 +20,7 @@ function verifyReleasePrivacy(source, bundle, policy) {
   assert.doesNotMatch(source, /draftPreview:\s*true\b/);
   const links = [
     ...source.matchAll(
-      /registerPrivacyConsentMessages\(\s*chrome\.runtime,\s*lifecycle,\s*(['"])([^'"]+)\1\s*,?\s*\)/g,
+      /registerPrivacyConsentMessages\(\s*platform\.runtime,\s*lifecycle,\s*(['"])([^'"]+)\1\s*,?\s*\)/g,
     ),
   ];
   assert.equal(links.length, 1, 'Release policy URL must be configured');

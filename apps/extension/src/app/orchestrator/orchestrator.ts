@@ -263,7 +263,8 @@ type OrchestratorControls = Record<
 
   function renderRoles() {
     const container = $('#agent-editor');
-    const expandedId = container.querySelector<HTMLDetailsElement>('details[open]')?.dataset.agentId;
+    const expandedId =
+      container.querySelector<HTMLDetailsElement>('details[open]')?.dataset.agentId;
     container.replaceChildren();
     const updateSummaries: (() => void)[] = [];
     for (const [index, agent] of draftNodes.entries()) {
@@ -561,7 +562,8 @@ type OrchestratorControls = Record<
       ? (task.verification.method === 'github' ? 'GitHub: ' : 'Ручная проверка: ') +
         task.verification.evidence +
         ((task.verification as ReleaseVerification).checks?.length
-          ? ' · CI: ' + (task.verification as ReleaseVerification).checks.map((check) => check.file).join(', ')
+          ? ' · CI: ' +
+            (task.verification as ReleaseVerification).checks.map((check) => check.file).join(', ')
           : '')
       : '';
     $('#artifacts').hidden = !task.artifacts.length;
@@ -1072,7 +1074,8 @@ type OrchestratorControls = Record<
       try {
         if (selectedTask!.config.githubRepo)
           await store!.verifyGitHub(selectedTask!.id, selectedTask!.step);
-        else await store!.verify(selectedTask!.id, selectedTask!.step, $('#release-evidence').value);
+        else
+          await store!.verify(selectedTask!.id, selectedTask!.step, $('#release-evidence').value);
         selectedTask = null;
       } finally {
         await refresh();
@@ -1170,30 +1173,33 @@ type OrchestratorControls = Record<
       }
       return response.result;
     }
-    const operations: AccessOperation[] = [
-      'migrationAdvance',
-      'projects',
-      'tasks',
-      'task',
-      'saveProject',
-      'enqueue',
-      'startNext',
-      'checkPreflight',
-      'claimAutoTurn',
-      'finishAutoTurn',
-      'accept',
-      'verify',
-      'verifyGitHub',
-      'recover',
-      'replaceSession',
-      'cancel',
-      'removeTask',
-      'removeProject',
-    ];
+    // Each method keeps the repository argument and result contract.
+    // The response boundary remains unknown until the existing RPC admission checks pass.
+    function bind<K extends AccessOperation>(operation: K) {
+      return (...args: Parameters<WorkerStore[K]>) =>
+        call(operation, args) as ReturnType<WorkerStore[K]>;
+    }
     return Object.freeze({
-      ...Object.fromEntries(operations.map((name) => [name, (...args: unknown[]) => call(name, args)])),
+      migrationAdvance: bind('migrationAdvance'),
+      projects: bind('projects'),
+      tasks: bind('tasks'),
+      task: bind('task'),
+      saveProject: bind('saveProject'),
+      enqueue: bind('enqueue'),
+      startNext: bind('startNext'),
+      checkPreflight: bind('checkPreflight'),
+      claimAutoTurn: bind('claimAutoTurn'),
+      finishAutoTurn: bind('finishAutoTurn'),
+      accept: bind('accept'),
+      verify: bind('verify'),
+      verifyGitHub: bind('verifyGitHub'),
+      recover: bind('recover'),
+      replaceSession: bind('replaceSession'),
+      cancel: bind('cancel'),
+      removeTask: bind('removeTask'),
+      removeProject: bind('removeProject'),
       close: () => (closed = true),
-    }) as WorkerStore;
+    });
   }
 
   $('#migration-retry').addEventListener('click', () => location.reload());
@@ -1266,5 +1272,7 @@ type OrchestratorControls = Record<
     await refresh();
     if (privacyPage.active()) $('#new-project').disabled = false;
   }
-  init().catch((error) => notice('Не удалось открыть хранилище: ' + (error as Error).message, 'error'));
+  init().catch((error) =>
+    notice('Не удалось открыть хранилище: ' + (error as Error).message, 'error'),
+  );
 })();

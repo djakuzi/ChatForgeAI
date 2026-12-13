@@ -236,5 +236,9 @@ test('all runtime sources are TypeScript; orchestrator retains its side-effect e
   assert.equal(bundles['orchestrator.js'].at(-1), entry);
   assert.deepEqual(moduleBindings[entry], []);
   assert.deepEqual(scripts(path.join(root, 'src')), []);
-  assert.ok(Object.values(bundles).flat().every((file) => file.endsWith('.ts')));
+  assert.ok(
+    Object.values(bundles)
+      .flat()
+      .every((file) => file.endsWith('.ts')),
+  );
 });
