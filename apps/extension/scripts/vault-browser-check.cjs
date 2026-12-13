@@ -22,7 +22,7 @@ async function main() {
     ['manager-storage', 'src/app/domain/sessions/repository/manager-storage.ts'],
     [
       'smart-journal-storage',
-      'src/app/domain/automation/smart/repository/smart-journal-storage.js',
+      'src/app/domain/automation/smart/repository/smart-journal-storage.ts',
     ],
     [
       'orchestrator-legacy-source',

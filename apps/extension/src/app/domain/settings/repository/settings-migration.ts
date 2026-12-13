@@ -1,5 +1,9 @@
 import type { AutomationSettings } from '../../automation/runtime/type';
-import type { ProtectedSettingsRecord, SettingsRepository, SettingsRepositoryOptions } from '../type';
+import type {
+  ProtectedSettingsRecord,
+  SettingsRepository,
+  SettingsRepositoryOptions,
+} from '../type';
 
 // Trusted repository. Before migration, all legacy settings writers must be quiesced.
 // Consent changes/reset must use this lock before the Secure Storage lock.

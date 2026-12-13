@@ -1,3 +1,4 @@
+import { createSmartJournalStorage } from '../../src/app/domain/automation/smart/repository/smart-journal-storage';
 import type { SmartJournalStorageOptions } from '../../src/app/domain/automation/smart/repository/smart-journal-storage.type';
 
 export async function checkJournalStorage(options: SmartJournalStorageOptions) {

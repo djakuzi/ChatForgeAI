@@ -62,7 +62,7 @@ const bundles = {
     'src/app/domain/settings/repository/settings-migration.ts',
     'src/app/domain/settings/api/settings-access.ts',
     'src/app/domain/sessions/repository/manager-storage.ts',
-    'src/app/domain/automation/smart/repository/smart-journal-storage.js',
+    'src/app/domain/automation/smart/repository/smart-journal-storage.ts',
     'src/app/domain/orchestrator/repository/orchestrator-records.js',
     'src/app/domain/orchestrator/migration/orchestrator-legacy-source.js',
     'src/app/domain/orchestrator/migration/orchestrator-migration.js',

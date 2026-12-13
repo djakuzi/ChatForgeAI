@@ -98,7 +98,7 @@
     "src/app/domain/sessions/runtime/lease-rpc.ts",
     "src/app/domain/privacy/runtime/stop-state.ts",
     "src/app/domain/automation/smart/repository/smart-journal-storage.type.ts",
-    "src/app/domain/automation/smart/repository/smart-journal-storage.js",
+    "src/app/domain/automation/smart/repository/smart-journal-storage.ts",
     "src/app/domain/automation/smart/journal-rpc.type.ts",
     "src/app/domain/automation/smart/journal-rpc.ts",
     "src/app/domain/privacy/runtime/shutdown.type.ts",

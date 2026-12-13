@@ -139,3 +139,4 @@ declare const registerPrivacyConsentMessages: typeof import('../../src/app/domai
 declare const createSettingsAccess: typeof import('../../src/app/domain/settings/api/settings-access').createSettingsAccess;
 declare const registerSettingsMessages: typeof import('../../src/app/domain/settings/api/settings-access').registerSettingsMessages;
 declare const createGlobalSettingsRepository: typeof import('../../src/app/domain/settings/repository/settings-migration').createGlobalSettingsRepository;
+declare const createSmartJournalStorage: typeof import('../../src/app/domain/automation/smart/repository/smart-journal-storage').createSmartJournalStorage;

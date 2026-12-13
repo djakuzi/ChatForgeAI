@@ -114,6 +114,7 @@ const moduleBindings = Object.freeze({
   'src/app/domain/privacy/repository/privacy-consent.ts': 'createPrivacyConsentRepository',
   'src/app/domain/privacy/runtime/privacy-lifecycle.ts': 'createPrivacyLifecycle',
   'src/app/domain/settings/repository/settings-migration.ts': 'createGlobalSettingsRepository',
+  'src/app/domain/automation/smart/repository/smart-journal-storage.ts': 'createSmartJournalStorage',
   'src/app/domain/settings/api/settings-access.ts': Object.freeze([
     'createSettingsAccess',
     'registerSettingsMessages',
