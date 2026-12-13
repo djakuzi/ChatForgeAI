@@ -10,10 +10,8 @@
     startedAt = null,
     endedAt = null,
     deadlineAt = null,
-    deadlineTimer = null,
     iterations = 0,
     settings = { ...DEFAULTS };
-  let scheduledAt = null;
   let smartStartupPending = false;
   let recovery = null;
   let recoveryChecks = 0;
@@ -27,7 +25,6 @@
     route = null,
     boundPath = null,
     unsubscribe = null,
-    timer = null,
     generation = null,
     pending = null,
     attempt = null,
@@ -73,39 +70,16 @@
     phase = value;
     stateCode = code;
   }
-  function timeExpired() {
-    if (deadlineAt === null || Date.now() < deadlineAt) return false;
-    stop('Достигнут лимит времени запуска.', 'time_limit');
-    return true;
-  }
-  function armDeadline() {
-    clearTimeout(deadlineTimer);
-    if (deadlineAt === null || mode === 'stopped') return;
-    deadlineTimer = setTimeout(
-      () => {
-        if (!timeExpired()) armDeadline();
-      },
-      Math.max(0, deadlineAt - Date.now()),
-    );
-  }
-  function clock() {
-    clearTimeout(timer);
-    timer = null;
-    scheduledAt = null;
-  }
-  function schedule(when) {
-    if (timer !== null && scheduledAt === when) return;
-    clock();
-    scheduledAt = when;
-    timer = setTimeout(
-      () => {
-        timer = null;
-        scheduledAt = null;
-        refresh();
-      },
-      Math.max(0, when - Date.now()),
-    );
-  }
+  const timers = createAutomationTimers({
+    now: () => Date.now(),
+    setTimer: (callback, delay) => setTimeout(callback, delay),
+    clearTimer: (handle) => clearTimeout(handle),
+    getDeadline: () => deadlineAt,
+    isStopped: () => mode === 'stopped',
+    onExpire: () => stop('Достигнут лимит времени запуска.', 'time_limit'),
+    onRefresh: refresh,
+  });
+  const { timeExpired, armDeadline, clock, schedule } = timers;
   const composer = createChatGptComposer({ visible, text });
   let draftLease = null;
   let privacyHalted = false;
@@ -509,8 +483,7 @@
     reason = why;
     stopCode = code;
     endedAt = Date.now();
-    clearTimeout(deadlineTimer);
-    deadlineTimer = null;
+    timers.clearDeadline();
     setPhase(
       'Остановлено',
       code === 'completed'
@@ -585,7 +558,7 @@
       startedAt,
       endedAt,
       deadlineAt,
-      nextActionAt: mode === 'running' ? scheduledAt : null,
+      nextActionAt: mode === 'running' ? timers.scheduledAt() : null,
       recoveryChecks,
       reason,
       iterations,

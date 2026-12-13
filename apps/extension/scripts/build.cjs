@@ -61,6 +61,7 @@ write(
     'src/app/domain/privacy/api/privacy-client.js',
     'src/app/domain/automation/runtime/log.js',
     'src/app/domain/automation/runtime/reporter.js',
+    'src/app/domain/automation/runtime/timers.js',
     'src/app/domain/automation/runtime/controller.js',
   ]
     .map(read)
