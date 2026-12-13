@@ -4,9 +4,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { execFileSync } = require('node:child_process');
+const { buildBrowserEntries } = require('./module-bundler.cjs');
 
-const root = path.resolve(__dirname, '..');
 const entries = Object.freeze({
   orchestrator: 'tests/browser/orchestrator.ts',
   'fixture-composer': 'tests/browser/composer.ts',
@@ -38,27 +37,7 @@ function prepareModuleVisualFixture(source, target, temp) {
 function buildFixtureEntries(selectedEntries, target) {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'chatforge-browser-fixture-'));
   try {
-    const args = [
-      'exec',
-      '--yes',
-      '--package=esbuild@0.25.12',
-      '--',
-      'esbuild',
-      ...Object.entries(selectedEntries).map(([name, entry]) => name + '=' + entry),
-      '--bundle',
-      '--platform=browser',
-      '--format=iife',
-      '--target=es2022',
-      '--minify',
-      '--define:__CHATFORGE_MODULE_BUILD__=true',
-      '--log-level=warning',
-      '--outdir=' + directory,
-    ];
-    const npm = process.env.npm_execpath;
-    execFileSync(npm ? process.execPath : 'npm', npm ? [npm, ...args] : args, {
-      cwd: root,
-      stdio: 'inherit',
-    });
+    buildBrowserEntries(selectedEntries, directory);
     for (const name of Object.keys(selectedEntries)) {
       const file = name + '.js';
       fs.copyFileSync(path.join(directory, file), path.join(target, file));

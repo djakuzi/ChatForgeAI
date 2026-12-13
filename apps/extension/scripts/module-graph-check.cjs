@@ -6,8 +6,8 @@ const os = require('node:os');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const { bundles } = require('./bundle-sources.cjs');
+const { buildBrowserEntries } = require('./module-bundler.cjs');
 
-const root = path.resolve(__dirname, '..');
 const entries = Object.freeze({
   background: 'src/app/setup/worker/index.ts',
   content: 'src/app/setup/content/index.ts',
@@ -41,50 +41,21 @@ function verifyModuleGraph(meta) {
 }
 
 function buildModuleGraph(directory) {
-  const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'chatforge-module-meta-'));
-  try {
-    const metafile = path.join(temp, 'meta.json');
-    // Match the existing pinned TypeScript npm-exec workflow until the bundler is locked.
-    const args = [
-      'exec',
-      '--yes',
-      '--package=esbuild@0.25.12',
-      '--',
-      'esbuild',
-      ...Object.entries(entries).map(([name, entry]) => name + '=' + entry),
-      '--bundle',
-      '--platform=browser',
-      '--format=iife',
-      '--target=es2022',
-      '--minify',
-      '--define:__CHATFORGE_MODULE_BUILD__=true',
-      '--log-level=warning',
-      '--outdir=' + directory,
-      '--metafile=' + metafile,
-    ];
-    const npm = process.env.npm_execpath;
-    execFileSync(npm ? process.execPath : 'npm', npm ? [npm, ...args] : args, {
-      cwd: root,
+  const meta = buildBrowserEntries(entries, directory);
+  verifyModuleGraph(meta);
+  for (const name of Object.keys(entries)) {
+    execFileSync(process.execPath, ['--check', path.join(directory, name + '.js')], {
       stdio: 'inherit',
     });
-    const meta = JSON.parse(fs.readFileSync(metafile, 'utf8'));
-    verifyModuleGraph(meta);
-    for (const name of Object.keys(entries)) {
-      execFileSync(process.execPath, ['--check', path.join(directory, name + '.js')], {
-        stdio: 'inherit',
-      });
-    }
-    console.log(
-      'MODULE_GRAPH ' +
-        JSON.stringify({
-          entries: Object.keys(entries).length,
-          inputs: Object.keys(meta.inputs).length,
-          bytes: Object.values(meta.outputs).reduce((sum, output) => sum + output.bytes, 0),
-        }),
-    );
-  } finally {
-    fs.rmSync(temp, { recursive: true, force: true });
   }
+  console.log(
+    'MODULE_GRAPH ' +
+      JSON.stringify({
+        entries: Object.keys(entries).length,
+        inputs: Object.keys(meta.inputs).length,
+        bytes: Object.values(meta.outputs).reduce((sum, output) => sum + output.bytes, 0),
+      }),
+  );
 }
 
 function checkModuleGraph() {

@@ -633,3 +633,9 @@ Vue, TypeScript, Vite и Pinia — целевые решения, а не уже
 - CI a3b8814 снова подтвердил contracts и module package (19 файлов, 681115 bytes unpacked, 186911 bytes ZIP). Исправлено единственное замечание Prettier в visual-check.cjs.
 - Локальная среда Node 22.16.0/npm 10.9.2 не разрешает registry.npmjs.org (DNS); cache esbuild отсутствует. Добавлена временная read-only CI job Resolve esbuild lockfile, только для PR #23 из исходной ветки этого репозитория. Она копирует текущие package/lock в RUNNER_TEMP, генерирует точную devDependency esbuild@0.25.12 средствами npm, выполняет npm ci и transform smoke, публикует только diff и generated manifests для review. Не изменяет checkout, не пушит файлы и не публикует extension.
 - Следующий шаг: проверить результат job, применить npm-generated diff к текущим package/lock, перевести оба сборщика с npm exec на локальный esbuild, удалить временную job. Полный Verify и Visual ещё не подтверждены. Production dist не переключён.
+
+### Этап 3.81g — Pinned local bundler
+
+- Job Resolve esbuild lockfile в CI 65a4471 завершилась успешно: npm-generated manifest/lock, npm ci и ESBUILD_LOCK_SMOKE_OK. Применён точный diff из job 151285480211; все прежние dependency records сохранены. Добавлены esbuild@0.25.12 и его 26 optional platform packages с registry integrity metadata.
+- scripts/module-bundler.cjs объединяет настройки browser IIFE build для candidate graph и test-only fixtures через локальный esbuild.buildSync, без npm exec/download при сборке. Добавлены regression tests exact pin и реального fixture build. Временная CI job удалена.
+- TypeScript contracts и candidate package предыдущего commit прошли. Проверки новой ревизии (npm ci, bundle parity, полный Verify/Visual) пока не подтверждены. Production dist остаётся classic до browser gates; далее production switch и cleanup.
