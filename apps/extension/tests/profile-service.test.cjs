@@ -44,7 +44,12 @@ function fixture() {
 
 test('temporary profile stays local to the tab and stale routes cannot change it', async () => {
   const f = fixture();
-  await f.service.updateChat(f.state, f.prefs, { id: 7, route: '/', name: ' Draft ', inherit: true });
+  await f.service.updateChat(f.state, f.prefs, {
+    id: 7,
+    route: '/',
+    name: ' Draft ',
+    inherit: true,
+  });
   assert.equal(f.state.tempProfiles['tab:7'].name, 'Draft');
   assert.equal(f.state.tempProfiles['tab:7'].settings, null);
   assert.equal(f.calls.length, 0);

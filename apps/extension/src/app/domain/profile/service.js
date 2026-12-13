@@ -5,9 +5,7 @@ function createProfileService({ target, preferences, persist }) {
   async function updateChat(state, prefs, message) {
     const tab = await target(message.id, message.route);
     const key = sessionKey(chatRoute(tab.url), message.id);
-    const settings = message.inherit
-      ? null
-      : automationSettings(prefs.settings, message.settings);
+    const settings = message.inherit ? null : automationSettings(prefs.settings, message.settings);
     const error = settings && validateSettings(settings);
     if (error) throw Error(error);
     const profiles = key.startsWith('tab:') ? (state.tempProfiles ||= {}) : prefs.profiles;
@@ -49,10 +47,7 @@ function createProfileService({ target, preferences, persist }) {
       if (previous !== name && Object.hasOwn(prefs.presets, name))
         throw Error('Профиль с таким названием уже существует.');
       prefs.presets = Object.fromEntries(
-        Object.entries(prefs.presets).map(([key, value]) => [
-          key === previous ? name : key,
-          value,
-        ]),
+        Object.entries(prefs.presets).map(([key, value]) => [key === previous ? name : key, value]),
       );
     } else {
       if (message.createOnly) {
