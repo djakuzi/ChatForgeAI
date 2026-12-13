@@ -6,7 +6,6 @@ import type { Config } from '@docusaurus/types';
 import type { Options, ThemeConfig } from '@docusaurus/preset-classic';
 import { themes as prismThemes } from 'prism-react-renderer';
 import repositoryLinks from './src/remark/repositoryLinks';
-import applicationVersion from './src/remark/applicationVersion';
 import codeBlockTitles from './src/remark/codeBlockTitles';
 import overviewCards from './src/remark/overviewCards';
 import documentInformation from './src/remark/documentInformation';
@@ -17,11 +16,6 @@ import verifyAudienceNavigation from './src/navigation/verifyAudienceNavigation'
 const config: Config = {
   title: 'ChatForge AI',
   headTags: [
-    {
-      tagName: 'style',
-      attributes: {},
-      innerHTML: `:root { --auto-continue-client-version: ${JSON.stringify(`v${applicationVersions.extension}`).replace(/</g, '\\3c ')}; }`,
-    },
     {
       tagName: 'link',
       attributes: {
@@ -81,7 +75,6 @@ const config: Config = {
           sidebarCollapsed: true,
           beforeDefaultRemarkPlugins: [
             [repositoryLinks, { repositoryRoot, repositoryUrl, sourceRef, rootDocuments }],
-            [applicationVersion, { repositoryRoot, versions: applicationVersions }],
             codeBlockTitles,
             [overviewCards, { repositoryRoot }],
             [documentInformation, { repositoryRoot, repositoryUrl, sourceRef }],

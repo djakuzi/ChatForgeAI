@@ -39,6 +39,7 @@ export default function verifyAudienceNavigation(baseUrl: string): Plugin {
       for (const page of collectPages(outDir)) {
         const route = page.replace(/(?:\/)?index\.html$/, '');
         const html = readFileSync(join(outDir, page), 'utf8');
+        assert.ok(!html.includes('class="auto-continue-app-version"'), 'Repeated application version: ' + page);
         if (route === '404') continue;
         for (const entry of ['users/', 'developers/'])
           assert.ok(html.includes('href="' + baseUrl + entry + '"'), 'Missing audience entry link: ' + page);

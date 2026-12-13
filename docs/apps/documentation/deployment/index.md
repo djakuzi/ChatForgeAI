@@ -4,6 +4,8 @@ Workflow `Documentation / Deploy` собирает доступные верси
 
 Адреса после успешной публикации:
 
+- корень `https://djakuzi.github.io/ChatForgeAI/` перенаправляет на доступную документацию (main при наличии);
+
 - стабильная ветка: `https://djakuzi.github.io/ChatForgeAI/docs/`;
 - разработка: `https://djakuzi.github.io/ChatForgeAI/docs/development/`.
 

@@ -45,7 +45,13 @@ export const generateSidebarItems: SidebarItemsGenerator = async ({
   return result
     .filter((item) => item.type !== 'doc' || item.id !== overview)
     .map((item) => {
-      const className = item.type === 'doc' ? getStandaloneDocumentClass(item.id) : undefined;
+      // Keep the legal revision history routable and associated with its sidebar.
+      // It is linked from the legal documents rather than listed in the menu.
+      const className = item.type === 'doc'
+        ? item.id === 'docs/project/legal/changelog'
+          ? 'auto-continue-sidebar-auxiliary'
+          : getStandaloneDocumentClass(item.id)
+        : undefined;
       return className ? { ...item, className } : item;
     });
 };
