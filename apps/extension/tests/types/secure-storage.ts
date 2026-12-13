@@ -1,3 +1,4 @@
+import { createSecureStorage } from '../../src/core/platform/storage/vault/index';
 import type { VaultKeyRepository } from '../../src/core/platform/storage/vault/type';
 
 export async function checkSecureStorage(keys: VaultKeyRepository) {

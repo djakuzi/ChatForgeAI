@@ -17,6 +17,9 @@ const moduleBindings = Object.freeze({
   'src/core/platform/tool/permissions/index.ts': 'ToolPermissions',
   'src/core/platform/tool/alarms/index.ts': 'ToolAlarms',
   'src/core/platform/tool/clipboard/index.ts': 'ToolClipboard',
+  'src/core/platform/storage/vault/vault-crypto.ts': 'createVaultCrypto',
+  'src/core/platform/storage/vault/vault-keys.ts': 'createVaultKeyRepository',
+  'src/core/platform/storage/vault/secure-storage.ts': 'createSecureStorage',
 });
 const compiled = new Map();
 

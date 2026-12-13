@@ -1,21 +1,14 @@
 'use strict';
 
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
+const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
 const vm = require('node:vm');
 const test = require('node:test');
 const { webcrypto } = require('node:crypto');
 const { TextEncoder, TextDecoder } = require('node:util');
 const context = vm.createContext({ crypto: webcrypto, TextEncoder, TextDecoder, btoa, atob });
 for (const name of ['vault-crypto', 'vault-keys', 'secure-storage']) {
-  vm.runInContext(
-    fs.readFileSync(
-      path.join(__dirname, '../src/core/platform/storage/vault', name + '.js'),
-      'utf8',
-    ),
-    context,
-  );
+  vm.runInContext(readRuntimeSource('src/core/platform/storage/vault/' + name + '.ts'), context);
 }
 const crypto = vm.runInContext('createVaultCrypto()', context);
 const createKeys = vm.runInContext('createVaultKeyRepository', context);

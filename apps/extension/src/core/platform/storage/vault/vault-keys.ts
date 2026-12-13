@@ -1,19 +1,16 @@
-'use strict';
+import type { VaultCrypto, VaultKeyRepository, VaultKeyset } from './type';
 
 // Trusted extension context only. The caller must authorize creation after checking consent and
 // proving that no encrypted data exists outside this repository. A normal load never creates keys.
-/**
- * @param {import('./type').VaultCrypto} vaultCrypto
- * @param {IDBFactory} [databaseApi]
- * @returns {import('./type').VaultKeyRepository}
- */
-function createVaultKeyRepository(vaultCrypto, databaseApi = indexedDB) {
+export function createVaultKeyRepository(
+  vaultCrypto: VaultCrypto,
+  databaseApi: IDBFactory = indexedDB,
+): VaultKeyRepository {
   const database = 'auto-continue-vault-keys';
   const storeName = 'keys';
   const version = 1;
 
-  /** @returns {Promise<IDBDatabase>} */
-  function openDatabase() {
+  function openDatabase(): Promise<IDBDatabase> {
     return new Promise((resolve, reject) => {
       const request = databaseApi.open(database, version);
       let blocked = false;
@@ -32,21 +29,15 @@ function createVaultKeyRepository(vaultCrypto, databaseApi = indexedDB) {
     });
   }
 
-  /**
-   * @param {import('./type').VaultKeyset} [candidate]
-   * @returns {Promise<unknown>}
-   */
-  async function readOrInstall(candidate) {
+  async function readOrInstall(candidate?: VaultKeyset): Promise<unknown> {
     const db = await openDatabase();
     try {
       return await new Promise((resolve, reject) => {
         // Both reads and any initial writes share one transaction across all connections.
         const tx = db.transaction(storeName, 'readwrite', { durability: 'strict' });
         const store = tx.objectStore(storeName);
-        /** @type {unknown} */
-        let result;
-        /** @type {unknown} */
-        let failure;
+        let result: unknown;
+        let failure: unknown;
         tx.oncomplete = () => resolve(result);
         tx.onabort = () => reject(failure || tx.error || Error('Vault key transaction aborted'));
         const markerRequest = store.get('identity');
@@ -54,13 +45,11 @@ function createVaultKeyRepository(vaultCrypto, databaseApi = indexedDB) {
         keyRequest.onsuccess = () => {
           try {
             // IDB results are untrusted; restore validates the full keyset.
-            const marker =
-              /** @type {{version?: unknown, vaultId?: unknown} | null | undefined} */ (
-                markerRequest.result
-              );
-            const keyset = /** @type {{vaultId?: unknown} | null | undefined} */ (
-              keyRequest.result
-            );
+            const marker = markerRequest.result as
+              | { version?: unknown; vaultId?: unknown }
+              | null
+              | undefined;
+            const keyset = keyRequest.result as { vaultId?: unknown } | null | undefined;
             if (marker === undefined && keyset === undefined) {
               if (candidate) {
                 store.add({ version, vaultId: candidate.vaultId }, 'identity');
@@ -88,7 +77,7 @@ function createVaultKeyRepository(vaultCrypto, databaseApi = indexedDB) {
     }
   }
 
-  return Object.freeze({
+  return Object.freeze<VaultKeyRepository>({
     async status() {
       const keyset = await readOrInstall();
       if (!keyset) return 'empty';

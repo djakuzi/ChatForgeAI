@@ -14,9 +14,9 @@ async function main() {
   const extension = path.join(temp, 'extension');
   fs.mkdirSync(extension);
   for (const [name, source] of [
-    ['vault-crypto', 'src/core/platform/storage/vault/vault-crypto.js'],
-    ['vault-keys', 'src/core/platform/storage/vault/vault-keys.js'],
-    ['secure-storage', 'src/core/platform/storage/vault/secure-storage.js'],
+    ['vault-crypto', 'src/core/platform/storage/vault/vault-crypto.ts'],
+    ['vault-keys', 'src/core/platform/storage/vault/vault-keys.ts'],
+    ['secure-storage', 'src/core/platform/storage/vault/secure-storage.ts'],
     ['settings-migration', 'src/app/domain/settings/repository/settings-migration.js'],
     ['settings-access', 'src/app/domain/settings/api/settings-access.js'],
     ['manager-storage', 'src/app/domain/sessions/repository/manager-storage.js'],
@@ -42,7 +42,7 @@ async function main() {
     ['privacy-lifecycle', 'src/app/domain/privacy/runtime/privacy-lifecycle.js'],
     ['privacy-bridge', 'src/app/domain/privacy/api/privacy-bridge.js'],
   ]) {
-    fs.copyFileSync(path.join(__dirname, '..', source), path.join(extension, name + '.js'));
+    fs.writeFileSync(path.join(extension, name + '.js'), readRuntimeSource(source));
   }
   fs.writeFileSync(
     path.join(extension, 'background.js'),

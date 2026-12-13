@@ -57,3 +57,14 @@ test('content and page controllers execute after their shared dependencies', () 
     assert.equal(bundles[view + '.js'].at(-1), `src/app/${view}/${view}.js`);
   }
 });
+
+test('Vault implementations are bundled only in the trusted worker', () => {
+  const sources = Object.keys(moduleBindings).filter((file) => file.includes('/storage/vault/'));
+  assert.equal(sources.length, 3);
+  for (const [bundle, files] of Object.entries(bundles)) {
+    assert.deepEqual(
+      files.filter((file) => sources.includes(file)),
+      bundle === 'background.js' ? sources : [],
+    );
+  }
+});

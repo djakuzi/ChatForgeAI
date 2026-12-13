@@ -17,3 +17,8 @@ declare const ToolScripting: typeof import('../../src/core/platform/tool/scripti
 declare const ToolPermissions: typeof import('../../src/core/platform/tool/permissions/index').ToolPermissions;
 declare const ToolAlarms: typeof import('../../src/core/platform/tool/alarms/index').ToolAlarms;
 declare const ToolClipboard: typeof import('../../src/core/platform/tool/clipboard/index').ToolClipboard;
+
+// Trusted worker compatibility bindings; the module API is available from vault/index.ts.
+declare const createVaultCrypto: typeof import('../../src/core/platform/storage/vault/vault-crypto').createVaultCrypto;
+declare const createVaultKeyRepository: typeof import('../../src/core/platform/storage/vault/vault-keys').createVaultKeyRepository;
+declare const createSecureStorage: typeof import('../../src/core/platform/storage/vault/secure-storage').createSecureStorage;
