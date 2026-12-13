@@ -1,19 +1,8 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const vm = require('node:vm');
-const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
+const { loadTestModule } = require('./helpers/load-test-module.cjs');
 
-const model = vm.runInNewContext(
-  readRuntimeSource('src/app/domain/orchestrator/release-model.ts') +
-    '\n' +
-    readRuntimeSource('src/app/domain/orchestrator/model.ts') +
-    '\n({' +
-    'orchestratorDefaultWorkflow, orchestratorProject, orchestratorTask, orchestratorNext, ' +
-    'orchestratorStart, orchestratorAccept, orchestratorReplaceSession, orchestratorPrompt, ' +
-    'orchestratorRecover, orchestratorReport, orchestratorFindTab, orchestratorRotationCandidates, ' +
-    'orchestratorNeedsPreflight, orchestratorProjectRoute, orchestratorProjectKey, orchestratorChat' +
-    '})',
-);
+const model = loadTestModule('src/app/domain/orchestrator/model.ts');
 
 function project(limits = {}) {
   const workflow = model.orchestratorDefaultWorkflow().map((node) => ({

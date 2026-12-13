@@ -2,18 +2,12 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
-const vm = require('node:vm');
+const { loadTestModule } = require('./helpers/load-test-module.cjs');
 
-const source = [
-  'src/app/domain/settings/settings.ts',
-  'src/app/domain/sessions/model.ts',
-  'src/app/domain/sessions/summary.ts',
+const { createQueueExecutionService: create } = loadTestModule(
   'src/app/domain/sessions/runtime/queue-execution.ts',
-]
-  .map(readRuntimeSource)
-  .join('\n');
-const create = vm.runInNewContext(source + '\ncreateQueueExecutionService', { URL });
+  { URL },
+);
 
 function fixture(reply) {
   const state = {
