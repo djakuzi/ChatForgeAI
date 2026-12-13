@@ -2,11 +2,12 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
-const vm = require('node:vm');
+const { loadTestModule } = require('./helpers/load-test-module.cjs');
 
-const source = readRuntimeSource('src/core/integrations/github/client.ts');
-const createClient = vm.runInNewContext(source + '\ncreateGitHubRepositoryClient', { AbortSignal });
+const { createGitHubRepositoryClient: createClient } = loadTestModule(
+  'src/core/integrations/github/client.ts',
+  { AbortSignal },
+);
 
 test('Core GitHub client works independently of Orchestrator models', async () => {
   const calls = [];

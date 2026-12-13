@@ -1,22 +1,19 @@
 'use strict';
 
 const assert = require('node:assert/strict');
-const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
-const vm = require('node:vm');
+const { loadTestModule } = require('./helpers/load-test-module.cjs');
 const { test } = require('node:test');
 const { webcrypto, createHash } = require('node:crypto');
 const { TextEncoder } = require('node:util');
-const context = vm.createContext({ crypto: webcrypto, TextEncoder });
-vm.runInContext(
-  readRuntimeSource('src/app/domain/orchestrator/migration/orchestrator-migration-checkpoint.ts'),
-  context,
+
+const { createOrchestratorMigrationCheckpoint: create } = loadTestModule(
+  'src/app/domain/orchestrator/migration/orchestrator-migration-checkpoint.ts',
+  { crypto: webcrypto, TextEncoder },
 );
-const create = vm.runInContext('createOrchestratorMigrationCheckpoint', context);
-vm.runInContext(
-  readRuntimeSource('src/app/domain/orchestrator/migration/orchestrator-migration-coordinator.ts'),
-  context,
+const { createOrchestratorMigrationCoordinator: coordinate } = loadTestModule(
+  'src/app/domain/orchestrator/migration/orchestrator-migration-coordinator.ts',
+  { crypto: webcrypto, TextEncoder },
 );
-const coordinate = vm.runInContext('createOrchestratorMigrationCoordinator', context);
 const ns = 'orchestrator-migration-v3';
 const clone = (value) => structuredClone(value);
 

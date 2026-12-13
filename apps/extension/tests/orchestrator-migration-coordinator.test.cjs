@@ -1,15 +1,12 @@
 'use strict';
 
 const assert = require('node:assert/strict');
-const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
-const vm = require('node:vm');
+const { loadTestModule } = require('./helpers/load-test-module.cjs');
 const { test } = require('node:test');
-const context = vm.createContext({});
-vm.runInContext(
-  readRuntimeSource('src/app/domain/orchestrator/migration/orchestrator-migration-coordinator.ts'),
-  context,
+
+const { createOrchestratorMigrationCoordinator: create } = loadTestModule(
+  'src/app/domain/orchestrator/migration/orchestrator-migration-coordinator.ts',
 );
-const create = vm.runInContext('createOrchestratorMigrationCoordinator', context);
 const marker = 'orchestratorVaultState';
 const ns = 'orchestrator-migration-v3:';
 const root = { version: 1, generation: 0, projectIds: [] };

@@ -1,13 +1,11 @@
 'use strict';
 
 const assert = require('node:assert/strict');
-const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
-const vm = require('node:vm');
+const { loadTestModule } = require('./helpers/load-test-module.cjs');
 const { test } = require('node:test');
-const context = vm.createContext({ setTimeout });
-vm.runInContext(readRuntimeSource('src/app/orchestrator/migration-runner.ts'), context);
-const create = vm.runInContext('createOrchestratorMigrationRunner', context);
-const failure = vm.runInContext('orchestratorMigrationFailure', context);
+
+const { createOrchestratorMigrationRunner: create, orchestratorMigrationFailure: failure } =
+  loadTestModule('src/app/orchestrator/migration-runner.ts', { setTimeout });
 const phase = (value) => ({ phase: value, ready: value === 'ready' });
 
 function fixture(responses, options = {}) {

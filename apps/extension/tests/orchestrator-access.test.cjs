@@ -1,16 +1,13 @@
 'use strict';
 
 const assert = require('node:assert/strict');
-const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
-const vm = require('node:vm');
+const { loadTestModule } = require('./helpers/load-test-module.cjs');
 const { test } = require('node:test');
-const context = vm.createContext({ AbortController });
-vm.runInContext(
-  readRuntimeSource('src/app/domain/orchestrator/api/orchestrator-access.ts'),
-  context,
+
+const { createOrchestratorAccess: create, registerOrchestratorMessages: register } = loadTestModule(
+  'src/app/domain/orchestrator/api/orchestrator-access.ts',
+  { AbortController },
 );
-const create = vm.runInContext('createOrchestratorAccess', context);
-const register = vm.runInContext('registerOrchestratorMessages', context);
 
 function fixture() {
   let revision = 1;

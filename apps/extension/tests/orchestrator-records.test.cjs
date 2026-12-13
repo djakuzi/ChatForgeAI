@@ -1,26 +1,21 @@
 'use strict';
 
 const assert = require('node:assert/strict');
-const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
-const vm = require('node:vm');
+const { loadTestModule } = require('./helpers/load-test-module.cjs');
 const { test } = require('node:test');
-const context = vm.createContext({ structuredClone, fetch });
-vm.runInContext(
-  readRuntimeSource('src/app/domain/orchestrator/repository/orchestrator-records.ts'),
-  context,
+
+const { createOrchestratorRecords: create } = loadTestModule(
+  'src/app/domain/orchestrator/repository/orchestrator-records.ts',
+  { structuredClone, fetch },
 );
-const create = vm.runInContext('createOrchestratorRecords', context);
-for (const file of [
-  'src/app/domain/orchestrator/release-model.ts',
-  'src/app/domain/orchestrator/model.ts',
-  'src/core/integrations/github/client.ts',
-  'src/app/domain/orchestrator/api/github-verification.ts',
-  'src/app/domain/orchestrator/repository/business-api.ts',
+const { protectedOrchestratorStoreApi: openProtected } = loadTestModule(
   'src/app/domain/orchestrator/repository/orchestrator.ts',
-])
-  vm.runInContext(readRuntimeSource(file), context);
-const openProtected = vm.runInContext('protectedOrchestratorStoreApi', context);
-const workflow = vm.runInContext('orchestratorDefaultWorkflow', context);
+  { structuredClone, fetch },
+);
+const { orchestratorDefaultWorkflow: workflow } = loadTestModule(
+  'src/app/domain/orchestrator/model.ts',
+  { structuredClone, fetch },
+);
 
 function fixture() {
   let revision = 1;
