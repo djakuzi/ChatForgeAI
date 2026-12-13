@@ -220,7 +220,6 @@ export default [
       'src/app/domain/orchestrator/api/orchestrator-access.js',
       'src/app/privacy/page-gate.js',
       'src/app/orchestrator/migration-runner.js',
-      'src/core/integrations/github/client.js',
       'src/app/domain/orchestrator/api/github-verification.js',
       'src/core/integrations/chatgpt/adapter.js',
       'src/core/integrations/chatgpt/composer.js',

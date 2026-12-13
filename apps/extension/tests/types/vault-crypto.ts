@@ -1,4 +1,7 @@
-import { createVaultCrypto, createVaultKeyRepository } from '../../src/core/platform/storage/vault/index';
+import {
+  createVaultCrypto,
+  createVaultKeyRepository,
+} from '../../src/core/platform/storage/vault/index';
 
 export async function checkVaultCrypto() {
   const vault = createVaultCrypto();

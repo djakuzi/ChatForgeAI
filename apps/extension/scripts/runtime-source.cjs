@@ -20,6 +20,7 @@ const moduleBindings = Object.freeze({
   'src/core/platform/storage/vault/vault-crypto.ts': 'createVaultCrypto',
   'src/core/platform/storage/vault/vault-keys.ts': 'createVaultKeyRepository',
   'src/core/platform/storage/vault/secure-storage.ts': 'createSecureStorage',
+  'src/core/integrations/github/client.ts': 'createGitHubRepositoryClient',
 });
 const compiled = new Map();
 

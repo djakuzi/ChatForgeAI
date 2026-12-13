@@ -3,12 +3,13 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
 const vm = require('node:vm');
 
 const github = vm.runInNewContext(
   fs.readFileSync('src/app/domain/orchestrator/release-model.js', 'utf8') +
     '\n' +
-    fs.readFileSync('src/core/integrations/github/client.js', 'utf8') +
+    readRuntimeSource('src/core/integrations/github/client.ts') +
     '\n' +
     fs.readFileSync('src/app/domain/orchestrator/api/github-verification.js', 'utf8') +
     '\n({ orchestratorVerifyBaseline, orchestratorVerifyPreflight, orchestratorVerifyGitHub })',

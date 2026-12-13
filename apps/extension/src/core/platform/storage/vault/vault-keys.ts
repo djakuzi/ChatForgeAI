@@ -46,9 +46,7 @@ export function createVaultKeyRepository(
           try {
             // IDB results are untrusted; restore validates the full keyset.
             const marker = markerRequest.result as
-              | { version?: unknown; vaultId?: unknown }
-              | null
-              | undefined;
+              { version?: unknown; vaultId?: unknown } | null | undefined;
             const keyset = keyRequest.result as { vaultId?: unknown } | null | undefined;
             if (marker === undefined && keyset === undefined) {
               if (candidate) {

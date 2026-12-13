@@ -102,8 +102,7 @@ export function createSecureStorage(
       throw Error('Vault metadata missing or incompatible');
     const meta = input as Record<string, unknown>;
     if (meta.version !== version) throw Error('Vault metadata missing or incompatible');
-    if (meta.state === 'initializing' && count === 1)
-      return meta as VaultInitializingMetadata;
+    if (meta.state === 'initializing' && count === 1) return meta as VaultInitializingMetadata;
     if (
       meta.state !== 'ready' ||
       typeof meta.fingerprint !== 'string' ||
@@ -223,7 +222,8 @@ export function createSecureStorage(
           throw Error('Vault encryption budget exhausted');
         await checkConsent();
         if (writes) await put(db, 'meta', { ...header, writes: header.writes + writes });
-        const prepared: { key: string; remove: boolean; record: VaultCiphertext | undefined }[] = [];
+        const prepared: { key: string; remove: boolean; record: VaultCiphertext | undefined }[] =
+          [];
         for (const entry of entries) {
           await checkConsent();
           prepared.push({

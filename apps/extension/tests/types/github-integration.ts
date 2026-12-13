@@ -1,3 +1,4 @@
+import { createGitHubRepositoryClient } from '../../src/core/integrations/github/index';
 import type {
   GitHubReadOptions,
   GitHubRepositoryClient,

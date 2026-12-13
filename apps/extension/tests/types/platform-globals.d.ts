@@ -22,3 +22,5 @@ declare const ToolClipboard: typeof import('../../src/core/platform/tool/clipboa
 declare const createVaultCrypto: typeof import('../../src/core/platform/storage/vault/vault-crypto').createVaultCrypto;
 declare const createVaultKeyRepository: typeof import('../../src/core/platform/storage/vault/vault-keys').createVaultKeyRepository;
 declare const createSecureStorage: typeof import('../../src/core/platform/storage/vault/secure-storage').createSecureStorage;
+
+declare const createGitHubRepositoryClient: typeof import('../../src/core/integrations/github/client').createGitHubRepositoryClient;

@@ -1,12 +1,10 @@
-'use strict';
+import type { GitHubRepositoryClient, GitHubRequest } from './type';
 
 // A read-only client for one public GitHub repository. No application models or task data.
-/**
- * @param {string} repository
- * @param {import('./type').GitHubRequest} [request]
- * @returns {import('./type').GitHubRepositoryClient}
- */
-function createGitHubRepositoryClient(repository, request = fetch) {
+export function createGitHubRepositoryClient(
+  repository: string,
+  request: GitHubRequest = fetch,
+): GitHubRepositoryClient {
   if (
     typeof repository !== 'string' ||
     !/^[a-zA-Z0-9-]+\/[a-zA-Z0-9_.-]+$/.test(repository) ||
@@ -17,8 +15,7 @@ function createGitHubRepositoryClient(repository, request = fetch) {
 
   const base = 'https://api.github.com/repos/' + repository;
   const signal = AbortSignal.timeout(15000);
-  /** @param {string} suffix */
-  const get = (suffix) =>
+  const get = (suffix: string) =>
     request(base + suffix, {
       method: 'GET',
       credentials: 'omit',
@@ -27,14 +24,13 @@ function createGitHubRepositoryClient(repository, request = fetch) {
       signal,
     });
 
-  /** @param {string} value */
-  function segment(value) {
+  function segment(value: string) {
     if (typeof value !== 'string' || !value || value === '.' || value === '..')
       throw Error('Invalid GitHub path segment');
     return encodeURIComponent(value);
   }
 
-  return Object.freeze({
+  return Object.freeze<GitHubRepositoryClient>({
     latestRelease: () => get('/releases/latest'),
     metadata: () => get(''),
     releases: () => get('/releases?per_page=1'),
