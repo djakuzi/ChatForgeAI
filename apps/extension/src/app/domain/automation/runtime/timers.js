@@ -1,6 +1,10 @@
 'use strict';
 
 // Own the two independent timers; the controller owns the absolute deadline and run state.
+/**
+ * @param {import('./type').AutomationTimerOptions} options
+ * @returns {import('./type').AutomationTimers}
+ */
 function createAutomationTimers({
   now,
   setTimer,
@@ -10,8 +14,11 @@ function createAutomationTimers({
   onExpire,
   onRefresh,
 }) {
+  /** @type {import('./type').TimerHandle | null} */
   let deadlineTimer = null;
+  /** @type {import('./type').TimerHandle | null} */
   let timer = null;
+  /** @type {number | null} */
   let scheduledAt = null;
 
   function timeExpired() {
@@ -44,6 +51,7 @@ function createAutomationTimers({
     scheduledAt = null;
   }
 
+  /** @param {number} when */
   function schedule(when) {
     if (timer !== null && scheduledAt === when) return;
     clock();

@@ -116,3 +116,11 @@ Vue, TypeScript, Vite и Pinia — целевые решения, а не уже
 - JSDoc связывает три действующих JS-модуля с контрактами; strict checkJs включает DOM/DOM.Iterable и проверяет тела фабрик. Типизированы границы DOM, таймеры и подписки, без изменения селекторов, фильтров защитных статусов, времени ожидания или разрешений. При поиске локального диалога создание читается из стабильного синхронного callback; runtime проверки сохраняются. Приведения DOM-типов описывают используемые свойства, не являются runtime-валидацией.
 - Добавлены пять отрицательных compile-only проверок nullable и независимости Core от Smart Task. Новый обязательный CI typecheck должен подтвердить реализацию; отдельная локальная проверка этих файлов пока не выполнялась.
 - Далее — контракты Automation Runtime: run state, turn/pending, submission attempt, effect permit, checkpoint и RPC. Не заменять проверки runtime одной типизацией.
+
+### Этап 3.35 — базовые контракты Automation Runtime
+
+- Добавлен `runtime/type.ts`: настройки после валидации, run state, Smart status/decision, pending turn, manual/creation evidence, submission attempt, recovery и discriminated union для effect request. Mutable identity attempt/pending/recovery сохранена; permit не является самостоятельным разрешением вне runtime-проверок.
+- JSDoc подключён к двум реальным фабрикам: Automation Timers и Effect Admission. Обе включены в обязательный strict checkJs; тип handle допускает null при очистке. Перегрузки authorize ограничивают соответствие submit/attempt и retry/recovery, внутреннее приведение описывает этот контракт. Исполняемые инструкции не менялись.
+- Добавлены пять отрицательных compile-only проверок. Остальные runtime-сервисы и создание run state пока не проверяются компилятором; модели предварительные, уточнять при подключении реализаций. Локальный typecheck этой ревизии не выполнен, требуется CI.
+- Исправлен точный Prettier diff трёх ChatGPT Integration файлов на 4fe5a49; обязательный typecheck на той ревизии был успешен.
+- Далее — типизация Run Lifecycle/Generation Lifecycle и Smart policy, затем journal/RPC. Внешние payload остаются непроверенными до runtime validation.

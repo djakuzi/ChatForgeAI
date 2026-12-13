@@ -106,10 +106,7 @@ function createChatGptAdapter({ localThreads, getCreation }) {
             ? threads
                 .map((n) => n.getAttribute('data-chatgpt-conversation-selection-target'))
                 .filter(
-                  (v) =>
-                    v !== null &&
-                    v.startsWith('local-chatgpt:') &&
-                    !creation.previous.has(v),
+                  (v) => v !== null && v.startsWith('local-chatgpt:') && !creation.previous.has(v),
                 )
             : [];
         if (

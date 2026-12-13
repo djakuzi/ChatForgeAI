@@ -63,8 +63,7 @@ function createChatGptComposer({ visible, text }) {
           const br = /** @type {Element} */ (child);
           const placeholder =
             children.length === 1 ||
-            (index === children.length - 1 &&
-              br.classList.contains('ProseMirror-trailingBreak'));
+            (index === children.length - 1 && br.classList.contains('ProseMirror-trailingBreak'));
           if (!placeholder) line += '\n';
         } else return false;
       }

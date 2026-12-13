@@ -6,6 +6,8 @@
 
 ### Изменено
 
+- Архитектура: добавлены базовые модели Automation Runtime и строгая проверка фабрик Timers и Effect Admission.
+
 - Архитектура: добавлены типы ChatGPT Adapter, Composer и Observer; расширена обязательная проверка TypeScript-контрактов.
 
 - CI: добавлена обязательная проверка TypeScript-контрактов Platform Tools с фиксированной версией компилятора; усилена диагностика сохранения проекта в Visual fixture.
