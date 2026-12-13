@@ -19,11 +19,20 @@ async function main() {
     ['settings-migration', 'src/app/domain/settings/repository/settings-migration.js'],
     ['settings-access', 'src/app/domain/settings/api/settings-access.js'],
     ['manager-storage', 'src/app/domain/sessions/repository/manager-storage.js'],
-    ['smart-journal-storage', 'src/app/domain/automation/smart/repository/smart-journal-storage.js'],
+    [
+      'smart-journal-storage',
+      'src/app/domain/automation/smart/repository/smart-journal-storage.js',
+    ],
     ['orchestrator-legacy-source', 'src/platform/chrome/orchestrator-legacy-source.js'],
     ['orchestrator-migration', 'src/platform/chrome/orchestrator-migration.js'],
-    ['orchestrator-migration-checkpoint', 'src/platform/chrome/orchestrator-migration-checkpoint.js'],
-    ['orchestrator-migration-coordinator', 'src/platform/chrome/orchestrator-migration-coordinator.js'],
+    [
+      'orchestrator-migration-checkpoint',
+      'src/platform/chrome/orchestrator-migration-checkpoint.js',
+    ],
+    [
+      'orchestrator-migration-coordinator',
+      'src/platform/chrome/orchestrator-migration-coordinator.js',
+    ],
     ['privacy-admission', 'src/platform/chrome/privacy-admission.js'],
     ['privacy-consent', 'src/platform/chrome/privacy-consent.js'],
     ['privacy-lifecycle', 'src/platform/chrome/privacy-lifecycle.js'],

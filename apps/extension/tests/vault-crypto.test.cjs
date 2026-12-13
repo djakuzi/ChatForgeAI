@@ -9,7 +9,10 @@ const { webcrypto } = require('node:crypto');
 const { TextEncoder, TextDecoder } = require('node:util');
 const context = vm.createContext({ crypto: webcrypto, TextEncoder, TextDecoder, btoa, atob });
 vm.runInContext(
-  fs.readFileSync(path.join(__dirname, '../src/core/platform/storage/vault/vault-crypto.js'), 'utf8'),
+  fs.readFileSync(
+    path.join(__dirname, '../src/core/platform/storage/vault/vault-crypto.js'),
+    'utf8',
+  ),
   context,
 );
 const vault = vm.runInContext('createVaultCrypto()', context);

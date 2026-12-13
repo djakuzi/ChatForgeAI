@@ -10,7 +10,10 @@ const { TextEncoder, TextDecoder } = require('node:util');
 const context = vm.createContext({ crypto: webcrypto, TextEncoder, TextDecoder, btoa, atob });
 for (const name of ['vault-crypto', 'vault-keys']) {
   vm.runInContext(
-    fs.readFileSync(path.join(__dirname, '../src/core/platform/storage/vault', name + '.js'), 'utf8'),
+    fs.readFileSync(
+      path.join(__dirname, '../src/core/platform/storage/vault', name + '.js'),
+      'utf8',
+    ),
     context,
   );
 }
