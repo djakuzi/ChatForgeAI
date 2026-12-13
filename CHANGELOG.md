@@ -26,6 +26,8 @@
 
 - Архитектура: модели настроек, сессий, Orchestrator, правила Smart Task и контроллер автоматизации перенесены в `app/domain` без изменения их содержимого.
 
+- Архитектура: разделены lease runtime, Smart Task journal RPC и privacy shutdown; менеджер и ограниченный session summary перенесены в домен sessions.
+
 ## [4.4.0] — кандидат к выпуску
 
 ### Добавлено

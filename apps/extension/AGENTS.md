@@ -10,7 +10,9 @@
 - `src/core/integrations/chatgpt` — DOM, composer, события и диагностика.
 - `src/core/integrations/github` — техническая интеграция с GitHub.
 - `src/core/platform/tool` — переиспользуемые инфраструктурные инструменты без предметной логики.
-- `src/platform/chrome` — Chrome API, межвкладочные блокировки и менеджер сессий.
+- `src/app/domain/sessions/runtime` — lease, RPC и менеджер сессий; отдельные очереди.
+- `src/app/domain/privacy/runtime` — остановка и сброс runtime после отзыва согласия.
+- `src/platform/chrome` — оставшиеся legacy-репозитории, privacy bootstrap и RPC.
 - `assets` — иконки и исходные ресурсы.
 - `scripts`, `tests` — сборка, проверки и тестирование.
 

@@ -16,7 +16,14 @@ const toolSources = [
   'src/core/platform/tool/tabs/tool.js',
   'src/core/platform/tool/tabs/index.js',
 ];
-const backgroundSource = [...toolSources, 'src/platform/chrome/background.js']
+const runtimeSources = [
+  'src/app/domain/sessions/runtime/lease-context.js',
+  'src/app/domain/privacy/runtime/stop-state.js',
+  'src/app/domain/automation/smart/journal-rpc.js',
+  'src/app/domain/sessions/runtime/lease-rpc.js',
+  'src/app/domain/privacy/runtime/shutdown.js',
+];
+const backgroundSource = [...toolSources, ...runtimeSources]
   .map((file) => fs.readFileSync(file, 'utf8'))
   .join('\n');
 
@@ -122,7 +129,7 @@ test('Smart Task durable journal survives worker restart and forbids replay of a
       'src/app/domain/settings/settings.js',
       'src/app/domain/sessions/model.js',
       ...toolSources,
-      'src/platform/chrome/background.js',
+      ...runtimeSources,
     ]
       .map((file) => fs.readFileSync(file, 'utf8'))
       .join('\n');
