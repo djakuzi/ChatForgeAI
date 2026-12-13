@@ -526,3 +526,12 @@ test('confirmed privacy reset never replays old starts or accepts old reports', 
   await f.flush();
   assert.equal(f.starts.length, 2);
 });
+
+test('malformed report cannot overwrite a live managed session', async () => {
+  const f = fixture(1);
+  await f.call('START', { ids: [1] });
+  await f.flush();
+  assert.equal(f.session.manager.sessions[1].mode, 'running');
+  assert.equal((await f.report(1, 'stopped')).ok, false);
+  assert.equal(f.session.manager.sessions[1].mode, 'running');
+});

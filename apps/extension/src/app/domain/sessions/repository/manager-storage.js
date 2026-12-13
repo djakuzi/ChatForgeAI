@@ -2,13 +2,31 @@
 
 // One encrypted record for the four bounded collections; manager serialization owns read/modify/write.
 // No tab messaging while this repository holds its lock.
+/**
+ * @param {import('./manager-storage.type').ManagerStorageOptions} options
+ * @returns {import('./manager-storage.type').ManagerStorage}
+ */
 function createManagerStorage({ admission, lifecycle, legacy, vault, lockApi }) {
+  /** @type {(keyof import('./manager-storage.type').ManagerStoredData)[]} */
   const keys = ['managerConfig', 'chatProfiles', 'savedProfiles', 'chatHistory'];
   const marker = 'managerVaultState';
   const signal = 'managerDataRevision';
+  /**
+   * @param {unknown} a
+   * @param {unknown} b
+   */
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-  const object = (value) => value && typeof value === 'object' && !Array.isArray(value);
+  /**
+   * @param {unknown} value
+   * @returns {value is Record<string, unknown>}
+   */
+  const object = (value) => Boolean(value && typeof value === 'object' && !Array.isArray(value));
+  /**
+   * @param {unknown} data
+   * @returns {import('./manager-storage.type').ManagerStoredData}
+   */
   function normalize(data) {
+    if (!object(data)) throw Error('Invalid manager data');
     const value = {
       managerConfig: data.managerConfig === undefined ? {} : data.managerConfig,
       chatProfiles: data.chatProfiles === undefined ? {} : data.chatProfiles,
@@ -25,8 +43,10 @@ function createManagerStorage({ admission, lifecycle, legacy, vault, lockApi }) 
       value.chatHistory.length > 50
     )
       throw Error('Invalid manager data');
-    return value;
+    // Collection bounds and envelope are validated; nested legacy data is unchanged.
+    return /** @type {import('./manager-storage.type').ManagerStoredData} */ (value);
   }
+  /** @param {number} revision */
   async function check(revision) {
     if (!(await admission.authorize(revision))) throw Error('Manager access not authorized');
   }
@@ -40,20 +60,31 @@ function createManagerStorage({ admission, lifecycle, legacy, vault, lockApi }) 
       'orchestratorVaultState',
     ]);
   }
+  /**
+   * @param {import('./manager-storage.type').ManagerStorageVault} storage
+   * @returns {Promise<import('./manager-storage.type').ManagerStorageRecord>}
+   */
   async function protectedRecord(storage) {
     const record = await storage.get('manager', 'persistent');
     if (
-      record?.version !== 1 ||
+      !object(record) ||
+      record.version !== 1 ||
+      typeof record.revision !== 'number' ||
       !Number.isSafeInteger(record.revision) ||
       record.revision < 0 ||
       !same(record.data, normalize(record.data))
     )
       throw Error('Protected manager data missing or invalid');
-    return record;
+    // Preserve the original protected record for exact migration equality checks.
+    return /** @type {import('./manager-storage.type').ManagerStorageRecord} */ (record);
   }
+  /**
+   * @param {import('./manager-storage.type').ManagerStorageVault} storage
+   * @param {number} revision
+   */
   async function migrate(storage, revision) {
     let old = await source();
-    if (![undefined, 'committing', 'ready'].includes(old[marker]))
+    if (old[marker] !== undefined && old[marker] !== 'committing' && old[marker] !== 'ready')
       throw Error('Unknown manager migration state');
     if (old[marker] === undefined) {
       if (old[signal] !== undefined) throw Error('Manager migration marker missing');
@@ -96,11 +127,16 @@ function createManagerStorage({ admission, lifecycle, legacy, vault, lockApi }) 
     return record;
   }
 
+  /**
+   * @param {number | null} revision
+   * @param {import('../type').ManagerDataPatch} [patch]
+   */
   async function run(revision, patch) {
-    if (!Number.isSafeInteger(revision) || revision < 0) throw Error('Invalid consent revision');
+    if (typeof revision !== 'number' || !Number.isSafeInteger(revision) || revision < 0)
+      throw Error('Invalid consent revision');
     return lockApi.request('auto-continue-manager-storage', async () => {
       await check(revision);
-      if (patch && Object.keys(patch).some((key) => !keys.includes(key)))
+      if (patch && Object.keys(patch).some((key) => !keys.some((field) => field === key)))
         throw Error('Unknown manager field');
       if (revision === 0) {
         const old = await source();
@@ -145,19 +181,27 @@ function createManagerStorage({ admission, lifecycle, legacy, vault, lockApi }) 
   });
 }
 
+/**
+ * @param {import('./manager-storage.type').ManagerStorageRuntime} runtime
+ * @param {import('./manager-storage.type').ManagerStorage} storage
+ */
 function registerManagerStorageMessages(runtime, storage) {
   const pages = ['popup.html', 'dashboard.html'].map((name) => runtime.getURL(name));
-  runtime.onMessage.addListener((message, sender, respond) => {
+  runtime.onMessage.addListener((raw, sender, respond) => {
+    const message =
+      raw && typeof raw === 'object' ? /** @type {Record<string, unknown>} */ (raw) : null;
     if (message?.type !== 'MANAGER_DATA') return;
+    const url = (sender.url || '').split('#')[0];
     if (
       sender.id !== runtime.id ||
-      !pages.includes((sender.url || '').split('#')[0]) ||
+      !pages.includes(url) ||
       (sender.frameId !== undefined && sender.frameId !== 0) ||
       (sender.documentLifecycle && sender.documentLifecycle !== 'active')
     )
       return;
     if (
       message.action !== 'get' ||
+      typeof message.privacyRevision !== 'number' ||
       !Number.isSafeInteger(message.privacyRevision) ||
       message.privacyRevision < 0
     ) {
@@ -169,7 +213,7 @@ function registerManagerStorageMessages(runtime, storage) {
         respond({
           ok: true,
           data:
-            sender.url.split('#')[0] === runtime.getURL('popup.html')
+            url === runtime.getURL('popup.html')
               ? { chatProfiles: data.chatProfiles, savedProfiles: data.savedProfiles }
               : { chatHistory: data.chatHistory },
         }),

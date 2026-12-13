@@ -20,7 +20,8 @@ import type {
 export type ManagerCommand = {
   privacyRevision?: number | null;
 } & (
-  | { action: 'LIST' | 'STOP_ALL' | 'CLEAR_HISTORY' }
+  | { action: 'LIST' | 'CLEAR_HISTORY' }
+  | { action: 'STOP_ALL' }
   | { action: 'CONFIG'; config?: unknown }
   | ({ action: 'PROFILE' } & ChatProfileRequest)
   | ({ action: 'FORGET' } & ForgetProfileRequest)

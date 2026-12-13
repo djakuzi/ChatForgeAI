@@ -69,7 +69,7 @@ export type SessionStateRepository = Readonly<{
 }>;
 
 export type SessionReportCandidate = {
-  privacyRevision?: number | null;
+  privacyRevision?: unknown;
   snapshot?: unknown;
 };
 
@@ -100,3 +100,26 @@ export type SessionService = Readonly<{
   record: (state: SessionState, id: string | number, status: unknown) => Promise<boolean>;
   report: (message: SessionReportCandidate, sender: SessionSender) => Promise<void>;
 }>;
+
+// Shared structural worker message port; not a declaration of the whole Chrome API.
+export type ManagerMessageSender = {
+  id?: string;
+  url?: string;
+  frameId?: number;
+  documentLifecycle?: string;
+  tab?: { id?: number };
+};
+
+export type ManagerMessageRuntime<TReply> = {
+  id: string;
+  getURL: (path: string) => string;
+  onMessage: {
+    addListener: (
+      listener: (
+        message: unknown,
+        sender: ManagerMessageSender,
+        respond: (reply: TReply) => void,
+      ) => true | undefined,
+    ) => void;
+  };
+};

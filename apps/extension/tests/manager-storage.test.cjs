@@ -134,3 +134,12 @@ test('Orchestrator cutover prevents manager from creating replacement keys', asy
   await f.open().get(1);
   assert.equal(f.allowCreate(), false);
 });
+
+test('invalid legacy collection fails before plaintext cleanup', async () => {
+  const f = fixture();
+  f.local.chatHistory = { route: '/c/x' };
+  await assert.rejects(f.open().get(1), /Invalid manager data/);
+  assert.equal(f.local.managerVaultState, undefined);
+  assert.equal(f.local.chatProfiles['chat:x'].name, 'Private chat');
+  assert.equal(f.record(), undefined);
+});
