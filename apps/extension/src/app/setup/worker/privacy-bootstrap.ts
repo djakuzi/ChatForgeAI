@@ -13,6 +13,7 @@ import { createOrchestratorMigration } from '../../domain/orchestrator/migration
 import { createOrchestratorMigrationCheckpoint } from '../../domain/orchestrator/migration/orchestrator-migration-checkpoint';
 import { createOrchestratorMigrationCoordinator } from '../../domain/orchestrator/migration/orchestrator-migration-coordinator';
 import { createOrchestratorRecords } from '../../domain/orchestrator/repository/orchestrator-records';
+import { protectedOrchestratorStoreApi } from '../../domain/orchestrator/repository/orchestrator';
 import { registerPrivacyConsentMessages } from '../../domain/privacy/api/privacy-bridge';
 import { createPrivacyConsentRepository } from '../../domain/privacy/repository/privacy-consent';
 import {
@@ -31,21 +32,9 @@ import {
 import { createGlobalSettingsRepository } from '../../domain/settings/repository/settings-migration';
 import { DEFAULTS, validateSettings } from '../../domain/settings/settings';
 import type { GitHubRequest } from '../../../core/integrations/github/type';
-import type {
-  OrchestratorRecords,
-  RecordsAuthorization,
-} from '../../domain/orchestrator/repository/orchestrator-records.type';
-import type { OrchestratorRepository } from '../../domain/orchestrator/repository/orchestrator.type';
 import type { WorkerHost, WorkerPlatform } from './type';
 
 declare const chrome: WorkerPlatform;
-// Temporary classic boundary until the Orchestrator business repository is migrated.
-declare function protectedOrchestratorStoreApi(
-  records: OrchestratorRecords,
-  revision: number,
-  authorize: RecordsAuthorization,
-  request?: GitHubRequest,
-): OrchestratorRepository;
 
 // Strict release candidate: no legacy admission without explicit policy consent.
 // Public distribution is separately gated by release-privacy-check and the approved policy.

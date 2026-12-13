@@ -1,3 +1,7 @@
+import {
+  orchestratorStoreApi,
+  protectedOrchestratorStoreApi,
+} from '../../src/app/domain/orchestrator/repository/orchestrator';
 import { createOrchestratorRecords } from '../../src/app/domain/orchestrator/repository/orchestrator-records';
 import type {
   OrchestratorRecordsOptions,

@@ -551,3 +551,9 @@ Vue, TypeScript, Vite и Pinia — целевые решения, а не уже
 - business-api.ts заменяет classic JS с явными imports Model и GitHub Verification, typed read/write transactions, task summaries и verification attempts. Сохранены CAS project version, queue pause/resume, auto-turn claims, external verification rechecks, recovery, cancellation и task/project removal. Storage adapters пока остаются отдельным classic слоем.
 - Обновлены source graph, reader, protected repository fixtures и compile-only imports. Добавлена проверка порядка verification/business/storage в bundle. Локальные и полные CI проверки новой ревизии не подтверждены.
 - Далее Orchestrator Repository и устранение последней classic зависимости Worker Bootstrap.
+
+### Этап 3.74 — Orchestrator Repository
+
+- orchestrator.ts заменяет classic JS с явным import Business API, typed IDB requests/transactions, repository ports и protected storage adapter. Сохранены IndexedDB schema, atomic transaction lifecycle, project/task directory checks, authorization before/after, summary maintenance и прежняя compatibility boundary для persisted records. Worker Bootstrap импортирует protectedOrchestratorStoreApi напрямую, без локального ambient declaration.
+- Обновлены source graph, reader, fixtures и compile-only imports, добавлена проверка shared store bundle. Исправлен точный Prettier diff Business API из CI 4c96864. Локальные и полные CI проверки новой ревизии не подтверждены.
+- Далее UI и оставшиеся classic entrypoints. Временный classic bridge остаётся до модульной сборки.

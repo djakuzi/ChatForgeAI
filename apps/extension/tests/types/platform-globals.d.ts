@@ -179,3 +179,6 @@ declare const orchestratorVerifyGitHub: typeof import('../../src/app/domain/orch
 declare const orchestratorTerminal: typeof import('../../src/app/domain/orchestrator/repository/business-api').orchestratorTerminal;
 declare const orchestratorSummary: typeof import('../../src/app/domain/orchestrator/repository/business-api').orchestratorSummary;
 declare const orchestratorBusinessApi: typeof import('../../src/app/domain/orchestrator/repository/business-api').orchestratorBusinessApi;
+declare const openOrchestratorStore: typeof import('../../src/app/domain/orchestrator/repository/orchestrator').openOrchestratorStore;
+declare const orchestratorStoreApi: typeof import('../../src/app/domain/orchestrator/repository/orchestrator').orchestratorStoreApi;
+declare const protectedOrchestratorStoreApi: typeof import('../../src/app/domain/orchestrator/repository/orchestrator').protectedOrchestratorStoreApi;

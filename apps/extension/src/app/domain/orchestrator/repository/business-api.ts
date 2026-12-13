@@ -89,7 +89,10 @@ export function orchestratorBusinessApi({
     return saveTask(tx, orchestratorStart(await getTask(tx, candidate.id)));
   }
 
-  async function ensureUniqueProject(tx: OrchestratorReadTransaction, project: OrchestratorProject) {
+  async function ensureUniqueProject(
+    tx: OrchestratorReadTransaction,
+    project: OrchestratorProject,
+  ) {
     const existing = await tx.projects();
     const chatKeys = new Set(
       project.workflow.map((node) => orchestratorChat(node.chatUrl, project.projectRoute).key),

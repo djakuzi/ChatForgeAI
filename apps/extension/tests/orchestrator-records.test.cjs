@@ -16,7 +16,7 @@ for (const file of [
   'src/core/integrations/github/client.ts',
   'src/app/domain/orchestrator/api/github-verification.ts',
   'src/app/domain/orchestrator/repository/business-api.ts',
-  'src/app/domain/orchestrator/repository/orchestrator.js',
+  'src/app/domain/orchestrator/repository/orchestrator.ts',
 ])
   vm.runInContext(readRuntimeSource(file), context);
 const openProtected = vm.runInContext('protectedOrchestratorStoreApi', context);

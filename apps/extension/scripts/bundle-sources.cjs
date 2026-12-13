@@ -99,7 +99,7 @@ const bundles = {
     'src/core/integrations/github/client.ts',
     'src/app/domain/orchestrator/api/github-verification.ts',
     'src/app/domain/orchestrator/repository/business-api.ts',
-    'src/app/domain/orchestrator/repository/orchestrator.js',
+    'src/app/domain/orchestrator/repository/orchestrator.ts',
   ],
   'theme.js': ['src/app/theme.js'],
   'view.js': ['src/app/popup/view.js'],
