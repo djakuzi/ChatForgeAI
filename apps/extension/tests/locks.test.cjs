@@ -309,6 +309,7 @@ test('privacy stop requires owner acknowledgement, lease release and idle Orches
   const local = { smartAttempts: { 'chat:x': { state: 'reserved', attemptId: 'a' } } };
   const session = { locks: { 'chat:x': { tabId: 1, token: 'lease' } } };
   let acknowledged = false;
+  let malformedAcknowledgement = false;
   let idle = false;
   let workerIdle = false;
   let listener;
@@ -339,7 +340,7 @@ test('privacy stop requires owner acknowledgement, lease release and idle Orches
           assert.equal(message.type, 'PRIVACY_STOP');
           assert.equal(calls[0], 'drain');
           if (id === 2) throw Error('Receiving end does not exist');
-          return { ok: acknowledged };
+          return { ok: malformedAcknowledgement ? 'true' : acknowledged };
         },
         onRemoved: { addListener() {} },
       },
@@ -371,6 +372,10 @@ test('privacy stop requires owner acknowledgement, lease release and idle Orches
   idle = true;
   assert.equal(await context.stopPrivacyRuntime(), false);
   workerIdle = true;
+  malformedAcknowledgement = true;
+  assert.equal(await context.stopPrivacyRuntime(), false);
+  assert.equal(await context.resetPrivacyRuntime(), false);
+  malformedAcknowledgement = false;
   assert.equal(await context.stopPrivacyRuntime(), true);
   assert.equal(await context.resetPrivacyRuntime(), true);
   assert.equal(local.smartAttempts['chat:x'].state, 'reserved');

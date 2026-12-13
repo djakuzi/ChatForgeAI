@@ -277,3 +277,8 @@ Vue, TypeScript, Vite и Pinia — целевые решения, а не уже
 
 - Реальный journal-rpc.js включён в strict checkJs с узкими worker host/platform, unknown RPC fields, отдельным ответом и Popup projection. Проверка operation, numeric tab ID, top frame и token предшествует доступу к журналу. Preview storage остаётся локальной compatibility assertion.
 - Сохранены общая lease-сериализация, owner/route/consent, revision CAS, запрет replay, проверка checkpoint и ограниченная view metadata. Добавлены пять отрицательных compile-only проверок и регрессия invalid token/no journal write. Исправлен точный Prettier diff storage из CI a0fd93b. Локальные проверки не проводились; требуется CI. Далее Privacy Shutdown.
+
+### Этап 3.58c — Privacy Shutdown
+
+- Реальный shutdown.js включён в strict checkJs; выделен узкий PrivacyShutdownHost с Manager и Orchestrator lifecycle ports. Unknown stop reply подтверждается только объектом с ok === true; числовые ID вкладок и ошибки транспорта обработаны явно. Сохранены порядок drain/stop, общий lease executor, Web Lock и требования подтверждения перед reset; неопределённые записи не удаляются.
+- Пять отрицательных compile-only проверок, расширен тест остановки malformed acknowledgement. Исправлен TS2345 и два hunks Prettier Journal RPC из CI 29e59dd. Локальные проверки не проводились; требуется итоговый CI Worker RPC. Далее Privacy Admission / Consent / Lifecycle, Settings и Vault.

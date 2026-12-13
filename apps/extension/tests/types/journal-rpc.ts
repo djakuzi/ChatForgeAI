@@ -1,4 +1,7 @@
-import type { JournalRpcCandidate, JournalTabSender } from '../../src/app/domain/automation/smart/journal-rpc.type';
+import type {
+  JournalRpcCandidate,
+  JournalTabSender,
+} from '../../src/app/domain/automation/smart/journal-rpc.type';
 
 export async function checkJournalRpc(sender: JournalTabSender, request: JournalRpcCandidate) {
   const reply = await smartAttempt(request, sender);

@@ -69,8 +69,7 @@ async function smartAttempt(message, sender) {
     protectedRevision !== null
       ? await journalHost.smartJournalStorage.get(protectedRevision)
       : null;
-  if (protectedMode && !snapshot)
-    return { ok: false, reason: 'Защищённый журнал недоступен.' };
+  if (protectedMode && !snapshot) return { ok: false, reason: 'Защищённый журнал недоступен.' };
   const legacy = protectedMode
     ? null
     : await journalPlatform.storage.local.get([
@@ -277,7 +276,7 @@ journalPlatform.runtime.onMessage.addListener((raw, sender, respond) => {
               validSmartCheckpoint(checkpoint) &&
               checkpoint.route === route
                 ? {
-                    valid: true,
+                    valid: /** @type {const} */ (true),
                     route,
                     turnKey: checkpoint.turnKey,
                     deadlineAt: checkpoint.deadlineAt,
