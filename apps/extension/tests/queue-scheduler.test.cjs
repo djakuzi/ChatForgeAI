@@ -9,17 +9,20 @@ function fixture() {
   let configReads = 0;
   let due = 0;
   const calls = [];
-  const { createManagerQueueScheduler: create } = loadTestModule('src/app/domain/sessions/runtime/queue-scheduler.ts', {
-    Date: { now: () => 1000 },
-    setTimeout(fn, delay) {
-      timer = fn;
-      calls.push(['timer', delay]);
-      return 1;
+  const { createManagerQueueScheduler: create } = loadTestModule(
+    'src/app/domain/sessions/runtime/queue-scheduler.ts',
+    {
+      Date: { now: () => 1000 },
+      setTimeout(fn, delay) {
+        timer = fn;
+        calls.push(['timer', delay]);
+        return 1;
+      },
+      clearTimeout() {
+        timer = null;
+      },
     },
-    clearTimeout() {
-      timer = null;
-    },
-  });
+  );
   const scheduler = create({
     alarmTool: {
       async clear(name) {

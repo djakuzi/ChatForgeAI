@@ -22,9 +22,7 @@ function fixture() {
     getComputedStyle: () => ({ visibility: 'visible' }),
   });
   const adapter = createChatGptAdapter({ localThreads: new Map() });
-  const { createSmartStatusReader } = loadTestModule(
-    'src/app/domain/automation/smart/protocol.ts',
-  );
+  const { createSmartStatusReader } = loadTestModule('src/app/domain/automation/smart/protocol.ts');
   const read = createSmartStatusReader(adapter.hasStandaloneFinalParagraph);
   const turn = (...bodies) => ({ querySelectorAll: () => bodies });
   return { adapter, read, turn };
