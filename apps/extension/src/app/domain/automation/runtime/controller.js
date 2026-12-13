@@ -15,8 +15,6 @@
   let smartStartupPending = false;
   let recovery = null;
   let recoveryChecks = 0;
-  let checkpointId = null;
-  let checkpointClearing = null;
   let restoredTurn = null;
   let smartState = smartTaskInitialState(),
     smartHold = false;
@@ -364,44 +362,14 @@
     });
   }
 
-  function durableSmartRoute(ctx) {
-    return Boolean(
-      ctx.route.id &&
-      !ctx.route.id.startsWith('local-chatgpt:') &&
-      ctx.id === ctx.route.id &&
-      ctx.thread &&
-      ctx.key,
-    );
-  }
-  async function smartJournal(type, own, ctx, id, extra = {}) {
-    try {
-      return await chrome.runtime.sendMessage({
-        type,
-        token: own,
-        key: keyFor(ctx.route),
-        ...(id ? { attemptId: id, turnKey: ctx.key } : {}),
-        ...extra,
-      });
-    } catch {
-      return { ok: false, reason: 'Smart Task: журнал отправки недоступен.' };
-    }
-  }
-  function clearCheckpoint() {
-    if (checkpointClearing) return checkpointClearing;
-    if (!checkpointId || !token || !route?.id) return Promise.resolve(true);
-    const own = token;
-    const id = checkpointId;
-    checkpointClearing = smartJournal('SMART_CHECKPOINT_CLEAR', own, { route }, null, {
-      expectedAttemptId: id,
-    }).then((result) => {
-      if (token === own) {
-        checkpointClearing = null;
-        if (result?.ok && checkpointId === id) checkpointId = null;
-      }
-      return Boolean(result?.ok);
-    });
-    return checkpointClearing;
-  }
+  const journalService = createSmartJournalService({
+    send: (message) => chrome.runtime.sendMessage(message),
+    keyFor,
+    getToken: () => token,
+    getRoute: () => route,
+  });
+  const { durableRoute: durableSmartRoute, request: smartJournal, clear: clearCheckpoint } =
+    journalService;
   async function reviewSmartAttempt(message) {
     if (privacyHalted || mode !== 'stopped' || draftLease || message.acknowledged !== true)
       return { ok: false, reason: 'Smart Task: остановите запуск и подтвердите ручную проверку.' };
@@ -459,8 +427,9 @@
     cancelEffectCheck();
     const old = token;
     // Keep an eligible checkpoint on pagehide only; all intentional stops invalidate it.
-    const clearing = code !== 'page_closed' ? clearCheckpoint() : checkpointClearing;
-    checkpointId = checkpointClearing = restoredTurn = null;
+    const clearing = code !== 'page_closed' ? clearCheckpoint() : journalService.clearing();
+    journalService.reset();
+    restoredTurn = null;
     moving = false;
     mode = 'stopped';
     reason = why;
@@ -593,7 +562,8 @@
     startedAt = endedAt = deadlineAt = null;
     recoveryChecks = 0;
     settings = restoreId ? { ...DEFAULTS, automationMode: 'smart' } : { ...DEFAULTS, ...s };
-    checkpointId = checkpointClearing = restoredTurn = null;
+    journalService.reset();
+    restoredTurn = null;
     stateCode = 'attention';
     stopCode = null;
     const err = validateSettings(settings);
@@ -940,7 +910,7 @@
         return;
       }
       owned.reserved = true;
-      checkpointId = null;
+      journalService.setCheckpoint(null);
       refresh();
     });
   }
@@ -963,7 +933,7 @@
             smartState,
           }
         : null;
-    checkpointId = checkpoint ? owned.attemptId : null;
+    journalService.setCheckpoint(checkpoint ? owned.attemptId : null);
     smartJournal('SMART_ATTEMPT_CONFIRM', own, owned, owned.attemptId, { checkpoint }).then(
       (result) => {
         if (token !== own || attempt !== owned) return;
@@ -1079,7 +1049,7 @@
       return false;
     }
     if (smartHold) return false;
-    if (checkpointClearing) return true;
+    if (journalService.clearing()) return true;
     if (recovery && (!ctx.thread || !sameTurn(recovery.anchor, ctx))) {
       stop('Диалог изменился во время восстановления. Проверьте чат.');
       return true;
@@ -1134,9 +1104,9 @@
       schedule(recovery.dueAt);
       return true;
     }
-    if (checkpointId || checkpointClearing) {
+    if (journalService.checkpointId() || journalService.clearing()) {
       const own = token;
-      if (!checkpointClearing)
+      if (!journalService.clearing())
         clearCheckpoint().then((ok) => {
           if (token !== own) return;
           if (!ok) stop('Не удалось аннулировать сохранённую сессию.', 'blocked');
