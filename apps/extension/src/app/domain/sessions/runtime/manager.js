@@ -51,6 +51,24 @@
     },
     isStopping: () => privacyStopping,
   });
+  const commands = createManagerCommands({
+    repository,
+    preferences,
+    readData: () => globalThis.managerStorage.get(),
+    persist: (changes) => globalThis.managerStorage.set(changes),
+    admission: {
+      capture: () => globalThis.privacyAdmission.capture(),
+      authorize: (revision) => globalThis.privacyAdmission.authorize(revision),
+    },
+    isStopping: () => privacyStopping,
+    profiles,
+    sessions,
+    execution,
+    scheduler,
+    chatRuntime,
+    tabTool,
+    permissionTool,
+  });
   async function preferences() {
     const data = await globalThis.managerStorage.get();
     const { settings } = await globalThis.globalSettingsAccess.get();
@@ -61,127 +79,6 @@
       presets: data.savedProfiles || {},
       history: data.chatHistory || [],
     };
-  }
-  async function list() {
-    const state = await load();
-    const prefs = await preferences();
-    const available = await chatRuntime.listTabs();
-    const granted = await permissionTool.contains({ origins: ['https://chatgpt.com/*'] });
-    // Refresh only known active controllers when the dashboard explicitly opens/refreshes.
-    for (const id of Object.keys(state.sessions)) {
-      if (!available.some((tab) => tab.id === Number(id))) {
-        if (!granted) {
-          try {
-            const tab = await tabTool.get(Number(id));
-            if (!tab.url || chatRoute(tab.url)) {
-              available.push({
-                id: Number(id),
-                route: chatRoute(tab.url) || state.sessions[id].route,
-                title: tab.title || 'ChatGPT',
-              });
-            } else {
-              delete state.sessions[id];
-              continue;
-            }
-          } catch {
-            delete state.sessions[id];
-            continue;
-          }
-        } else {
-          delete state.sessions[id];
-          continue;
-        }
-      }
-      if (!activeMode(state.sessions[id].mode)) continue;
-      try {
-        const status = await chatRuntime.send(Number(id), 'SESSION_STATUS');
-        if (status) await sessions.record(state, id, status);
-        else throw Error('Нет ответа');
-      } catch (error) {
-        if (/Receiving end does not exist/i.test(error?.message || '')) {
-          await sessions.record(state, id, {
-            ...state.sessions[id],
-            mode: 'stopped',
-            stateCode: 'attention',
-            stopCode: 'controller_lost',
-            endedAt: Date.now(),
-            nextActionAt: null,
-            reason: 'Контроллер больше недоступен. Запустите вручную.',
-          });
-        } else {
-          state.sessions[id].reason = 'Связь не подтверждена. Проверьте вкладку.';
-        }
-      }
-    }
-    await save(state);
-    await scheduler.arm(state);
-    return {
-      ...prefs,
-      history: (await globalThis.managerStorage.get()).chatHistory || [],
-      tabs: available,
-      ...state,
-    };
-  }
-  async function command(message) {
-    const revision = await globalThis.privacyAdmission.capture();
-    if (
-      privacyStopping ||
-      revision === null ||
-      (message.privacyRevision ?? (revision === 0 ? 0 : null)) !== revision
-    )
-      throw Error('Обработка данных остановлена.');
-    const state = await load();
-    const prefs = await preferences();
-    if (message.action === 'LIST') return list();
-    if (message.action === 'CONFIG') {
-      await globalThis.managerStorage.set({ managerConfig: managerConfig(message.config) });
-    } else if (message.action === 'PROFILE') {
-      await profiles.updateChat(state, prefs, message);
-    } else if (message.action === 'FORGET') {
-      await profiles.forget(prefs, message);
-    } else if (message.action === 'PRESET') {
-      await profiles.savePreset(prefs, message);
-    } else if (message.action === 'START') {
-      await execution.enqueue(state, prefs, message.ids, revision);
-    } else if (['PAUSE', 'RESUME', 'STOP', 'STOP_ALL'].includes(message.action)) {
-      const type = message.action === 'STOP_ALL' ? 'STOP' : message.action;
-      const ids =
-        message.action === 'STOP_ALL'
-          ? Object.keys(state.sessions).map(Number)
-          : [...new Set(message.ids || [])];
-      if (message.action === 'STOP_ALL') state.queue = [];
-      else if (type === 'STOP') state.queue = state.queue.filter((item) => !ids.includes(item.id));
-      if (type !== 'STOP' && !(await globalThis.privacyAdmission.authorize(revision)))
-        throw Error('Обработка данных остановлена.');
-      await save(state);
-      for (const id of ids) {
-        const session = state.sessions[id];
-        if (!session || !activeMode(session.mode)) continue;
-        try {
-          if (type !== 'STOP' && !(await globalThis.privacyAdmission.authorize(revision)))
-            throw Error('Обработка данных остановлена.');
-          const status = await chatRuntime.send(
-            id,
-            type,
-            type === 'STOP' ? {} : { expectedRoute: session.route },
-          );
-          if (!status || status.rejected) throw Error(status?.reason || 'Нет ответа');
-          await sessions.record(state, id, status);
-        } catch {
-          // Do not assume a failed message stopped a live controller.
-          session.reason = 'Команда не подтверждена. Проверьте вкладку.';
-        }
-      }
-    } else if (message.action === 'LOG') {
-      const tab = await chatRuntime.requireRoute(message.id, message.route);
-      const status = await chatRuntime.send(tab.id, 'STATUS');
-      return { logs: (status?.logs || []).slice(-1000) };
-    } else if (message.action === 'CLEAR_HISTORY') {
-      await globalThis.managerStorage.set({ chatHistory: [] });
-    } else throw Error('Неизвестная команда.');
-    await save(state);
-    await scheduler.arm(state);
-    return { ok: true };
   }
   // Drain the manager's own serialization before stopping controllers. Never hold the
   // lease mutex across tab messages. No automatic rearm after a privacy stop.
@@ -233,7 +130,9 @@
       return true;
     }
     if (message?.type !== 'MANAGER' || !sender.url?.startsWith(chrome.runtime.getURL(''))) return;
-    serial(() => command(message)).then(respond, (error) => respond({ error: error.message }));
+    serial(() => commands.execute(message)).then(respond, (error) =>
+      respond({ error: error.message }),
+    );
     return true;
   });
   function remove(id) {
