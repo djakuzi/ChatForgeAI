@@ -70,6 +70,7 @@ write(
     'src/app/domain/automation/runtime/submission.js',
     'src/app/domain/automation/runtime/navigation.js',
     'src/app/domain/automation/runtime/manual-interaction.js',
+    'src/app/domain/automation/runtime/generation-lifecycle.js',
     'src/app/domain/automation/runtime/controller.js',
   ]
     .map(read)

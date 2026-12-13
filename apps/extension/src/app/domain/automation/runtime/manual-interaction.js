@@ -29,8 +29,7 @@ function createManualInteractionService({
     }
     const own = getState().token;
     clearCheckpoint().then((ok) => {
-      if (!ok && isCurrent(own))
-        stop('Не удалось аннулировать сохранённую сессию.', 'blocked');
+      if (!ok && isCurrent(own)) stop('Не удалось аннулировать сохранённую сессию.', 'blocked');
     });
     if (getRecovery()) {
       stop('Обнаружена ручная отправка во время восстановления.');
@@ -70,7 +69,12 @@ function createManualInteractionService({
     if (!e.isTrusted || !e.target.closest?.(selectors.editor)) return;
     const attempt = getAttempt();
     if (attempt?.phase === 'editing') attempt.userEdited = true;
-    if (attempt?.phase === 'editing' || getState().pending || getRecovery() || getState().restoredTurn)
+    if (
+      attempt?.phase === 'editing' ||
+      getState().pending ||
+      getRecovery() ||
+      getState().restoredTurn
+    )
       stop('Вы начали редактировать сообщение. Черновик сохранён.');
   }
 

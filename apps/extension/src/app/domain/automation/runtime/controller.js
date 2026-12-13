@@ -20,9 +20,6 @@
     route = null,
     boundPath = null,
     unsubscribe = null,
-    generation = null,
-    pending = null,
-    manual = null,
     creation = null,
     runningRefresh = false,
     again = false,
@@ -393,16 +390,14 @@
       settings,
       attempt: submissionService.current(),
       smartHold,
-      generation,
-      pending,
+      generation: generationService.generation(),
+      pending: generationService.pending(),
       smartStartupPending,
       mode,
       iterations,
     }),
     getToken: () => token,
-    setGeneration: (value) => {
-      generation = value;
-    },
+    setGeneration: (value) => generationService.setGeneration(value),
     isOffline: () => window.navigator?.onLine === false,
     journal: journalService,
     sameTurn,
@@ -420,11 +415,7 @@
   });
   const submissionService = createSubmissionService({
     getSettings: () => settings,
-    takePending: () => {
-      const waiting = pending;
-      pending = null;
-      return waiting;
-    },
+    takePending: () => generationService.takePending(),
     isRunning: () => mode === 'running',
     createId: () => crypto.randomUUID(),
     now: () => Date.now(),
@@ -452,9 +443,7 @@
       verified = true;
       return iterations;
     },
-    setManual: (value) => {
-      manual = value;
-    },
+    setManual: (value) => generationService.setManual(value),
     timeExpired,
     schedule,
     clock,
@@ -466,7 +455,7 @@
   });
   const { send, advance, release: releaseAttempt } = submissionService;
   const { inspect: continueSmart } = createSmartContinuationService({
-    getState: () => ({ pending, settings, smartState, iterations }),
+    getState: () => ({ pending: generationService.pending(), settings, smartState, iterations }),
     readStatus: readSmartTaskStatus,
     decide: smartTaskDecision,
     marker: smartMarker,
@@ -479,7 +468,7 @@
     send,
   });
   const navigationService = createNavigationService({
-    getState: () => ({ token, route, manual, creation }),
+    getState: () => ({ token, route, manual: generationService.manual(), creation }),
     getTime: () => Date.now(),
     getArea: () => document.querySelector('[data-app-shell-active-page="true"]') || document,
     getAttempt: submissionService.current,
@@ -490,9 +479,9 @@
     prepareMove: (next, nextCreation, localId) => {
       creation = nextCreation;
       if (localId) rememberLocal(next.path, localId);
-      manual = { ...creation, path: next.path };
+      generationService.setManual({ ...creation, path: next.path });
       clock();
-      pending = generation = null;
+      generationService.clearObserved();
       releaseAttempt();
       route = next;
     },
@@ -511,7 +500,7 @@
   const { moveRoute } = navigationService;
   const { manualSubmit, formSubmit, click, edit } = createManualInteractionService({
     context,
-    getState: () => ({ token, restoredTurn, pending, creation }),
+    getState: () => ({ token, restoredTurn, pending: generationService.pending(), creation }),
     getAttempt: submissionService.current,
     getRecovery: recoveryService.current,
     getTimeout: () => settings.uiTimeout,
@@ -521,19 +510,31 @@
     all,
     selectors: S,
     clearCheckpoint,
-    clearPending: () => {
-      pending = null;
-    },
-    setManual: (value) => {
-      manual = value;
-    },
+    clearPending: () => generationService.setPending(null),
+    setManual: (value) => generationService.setManual(value),
     cancelNavigationEvidence: () => {
       if (creation) creation = null;
-      if (manual && !route.id) manual = null;
+      if (generationService.manual() && !route.id) generationService.setManual(null);
     },
     retryControl,
     clock,
     stop,
+  });
+  const generationService = createGenerationLifecycleService({
+    getRun: () => ({ mode, settings, iterations, smartStartupPending }),
+    getSettings: () => settings,
+    sameTurn,
+    readFinalResponse,
+    continuationStopReason,
+    matchesStop,
+    smartTaskStartPrompt,
+    continueSmart,
+    send,
+    clock,
+    schedule,
+    setPhase,
+    stop,
+    add,
   });
   async function reviewSmartAttempt(message) {
     if (privacyHalted || mode !== 'stopped' || draftLease || message.acknowledged !== true)
@@ -611,7 +612,8 @@
     unsubscribe?.();
     unsubscribe = null;
     clock();
-    pending = generation = manual = creation = null;
+    generationService.reset();
+    creation = null;
     smartStartupPending = false;
     recoveryService.clear();
     smartHold = false;
@@ -633,7 +635,7 @@
     report();
   }
   function smartWaiting() {
-    const plan = pending?.smartPlan;
+    const plan = generationService.pending()?.smartPlan;
     if (mode !== 'running' || phase !== 'Smart Task: ожидание события' || !plan) return {};
     return {
       smartWaiting: {
@@ -681,7 +683,7 @@
       attemptUncertain: attemptUncertain || submissionService.current()?.phase === 'submitted',
       ...smartWaiting(),
       ...recoveryStatus(),
-      ...(smartHold ? { smartHold: true, canResume: Boolean(pending || generation) } : {}),
+      ...(smartHold ? { smartHold: true, canResume: generationService.hasWork() } : {}),
       ...(restoredTurn ? { restored: true } : {}),
     };
   }
@@ -848,14 +850,14 @@
       fresh.state === 'complete' &&
       !fresh.busy
     )
-      pending = { ...fresh, text: '', readyAt: null, expires: Date.now() + settings.uiTimeout };
+      generationService.queueCompleted(fresh, Date.now());
     smartState = checkpoint ? { ...checkpoint.smartState } : smartTaskInitialState();
     recoveryService.clear();
     recoveryService.setChecks(checkpoint?.recoveryChecks || 0);
     smartHold = false;
     restoredTurn = checkpoint ? fresh : null;
     if (checkpoint) {
-      pending = null;
+      generationService.setPending(null);
       verified = true;
       setPhase('Пауза', 'paused');
       reason = 'Сессия восстановлена. Проверьте ответ и нажмите «Продолжить».';
@@ -920,105 +922,7 @@
       return;
     }
     if (submissionService.current() && advance(ctx, now, permit)) return;
-    if (ctx.key && ctx.state === 'in_progress') {
-      if (!generation || !sameTurn(generation, ctx)) {
-        generation = ctx;
-        add('Началась генерация.', true);
-      }
-      pending = null;
-      clock();
-      setPhase(
-        mode === 'paused' ? 'Пауза' : 'Генерация',
-        mode === 'paused' ? 'paused' : 'generating',
-      );
-      return;
-    }
-    if (generation && !sameTurn(generation, ctx)) {
-      if (!ctx.key) return;
-      stop('Ход диалога изменился во время генерации.');
-      return;
-    }
-    if (
-      ctx.state === 'complete' &&
-      !ctx.busy &&
-      (generation ||
-        (manual?.path === ctx.route.path && now < manual.expires && ctx.key !== manual.key))
-    ) {
-      generation = manual = null;
-      pending = { ...ctx, text: '', readyAt: null, expires: now + settings.uiTimeout };
-      add('Генерация завершена.', true);
-    }
-    if (
-      smartStartupPending &&
-      !pending &&
-      !manual &&
-      !generation &&
-      ctx.route.id &&
-      ctx.key &&
-      ctx.state === 'complete' &&
-      !ctx.busy
-    ) {
-      pending = { ...ctx, text: '', readyAt: null, expires: now + settings.uiTimeout };
-    }
-    if (!pending) {
-      if (mode === 'running') setPhase('Ожидание генерации', 'awaiting');
-      return;
-    }
-    if (!sameTurn(pending, ctx) || ctx.state !== 'complete' || ctx.busy) {
-      if ((!ctx.key || (sameTurn(pending, ctx) && !ctx.state)) && now < pending.expires) {
-        schedule(pending.expires);
-        return;
-      }
-      stop('Не удалось подтвердить завершённый ответ.');
-      return;
-    }
-    const response = readFinalResponse(ctx.turn);
-    if (!response) {
-      if (now >= pending.expires) stop('В завершённом ходе не найден видимый финальный ответ.');
-      else schedule(pending.expires);
-      return;
-    }
-    if (pending.text !== response || pending.readyAt === null) {
-      pending.text = response;
-      pending.readyAt = now + settings.delay;
-    }
-    if (mode === 'paused') {
-      clock();
-      setPhase('Пауза', 'paused');
-      return;
-    }
-    if (now < pending.readyAt) {
-      setPhase('Задержка перед продолжением', 'delay');
-      schedule(pending.readyAt);
-      return;
-    }
-    if (settings.automationMode === 'smart') {
-      if (!smartStartupPending) {
-        continueSmart(ctx, response, now);
-        return;
-      }
-      if (!ctx.editor) {
-        if (now >= pending.expires) stop('Поле ввода не появилось после ответа.');
-        else schedule(pending.expires);
-        return;
-      }
-      setPhase('Подготовка стартовых инструкций', 'preparing');
-      // Preview and outgoing prompt use the same single-line renderer.
-      send(ctx, smartTaskStartPrompt(settings.smartGuidance, settings), 'smart-start');
-      return;
-    }
-    const stopReason = continuationStopReason(response, settings, iterations);
-    if (stopReason) {
-      stop(stopReason, matchesStop(response, settings) ? 'completed' : 'iteration_limit');
-      return;
-    }
-    if (!ctx.editor) {
-      if (now >= pending.expires) stop('Поле ввода не появилось после ответа.');
-      else schedule(pending.expires);
-      return;
-    }
-    setPhase('Подготовка отправки', 'preparing');
-    send(ctx);
+    generationService.inspect(ctx, now);
   }
   function holdSmart(why) {
     cancelEffectCheck();
@@ -1026,7 +930,7 @@
     smartHold = true;
     mode = 'paused';
     reason = why;
-    pending = null;
+    generationService.setPending(null);
     clock();
     setPhase('Пауза: требуется внимание', 'attention');
     add(why, false, 'warning');
@@ -1062,7 +966,7 @@
         stop('Smart Task: пауза во время записи попытки. Проверьте отправку перед запуском.');
         return status();
       }
-      pending = attempt.waiting;
+      generationService.setPending(attempt.waiting);
       releaseAttempt();
     }
     clock();
@@ -1073,7 +977,7 @@
   }
   function resume() {
     if (mode !== 'paused' || timeExpired()) return status();
-    if (smartHold && !pending && !generation) return status();
+    if (smartHold && !generationService.hasWork()) return status();
     if (restoredTurn) {
       const ctx = context();
       if (
@@ -1087,13 +991,13 @@
         stop('Восстановленный ход изменился. Проверьте чат.', 'blocked');
         return status();
       }
-      pending = { ...ctx, text: '', readyAt: null, expires: Date.now() + settings.uiTimeout };
+      generationService.queueCompleted(ctx, Date.now());
       restoredTurn = null;
     }
     smartHold = false;
     reason = null;
     mode = 'running';
-    if (pending) pending.readyAt = null;
+    generationService.resetDelay();
     recoveryService.resume(() => Date.now(), settings.smartRecoveryDelay);
     add('Работа возобновлена.');
     refresh();
