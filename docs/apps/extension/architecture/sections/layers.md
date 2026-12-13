@@ -22,8 +22,8 @@
 | `app/domain/automation/runtime/generation-lifecycle.ts` | состояние генерации, pending, manual; стабилизация ответа, запуск Classic или Smart continuation |
 | `app/domain/automation/runtime/run-lifecycle.ts` | явное состояние запуска и переходы begin/stop/pause/resume/hold; получение lease, восстановление и освобождение ресурсов |
 | `app/domain/automation/runtime/orchestrator-bridge.js` | подготовка черновика и одноразовый обмен через порт, проверки допуска, отправка и подтверждение ответа |
-| `app/domain/automation/runtime/controller-commands.js` | маршрутизация входящих RPC, проверки источника, согласия и маршрута; ручная проверка Smart Task с общим lease |
-| `app/domain/automation/runtime/controller-status.js` | worker snapshot и публичный status, диагностика, Smart Waiting/Recovery, неопределённость отправки и восстановление |
+| `app/domain/automation/runtime/controller-commands.ts` | маршрутизация входящих RPC, проверки источника, согласия и маршрута; ручная проверка Smart Task с общим lease |
+| `app/domain/automation/runtime/controller-status.ts` | worker snapshot и публичный status, диагностика, Smart Waiting/Recovery, неопределённость отправки и восстановление |
 | `app/domain/sessions` | модели сессий, маршрутов и очереди |
 | `app/domain/orchestrator` | модели проектов, задач и графов |
 | `core/integrations/chatgpt` | селекторы, чтение DOM, контекст чата, подписки и предварительная диагностика; `type.ts` описывает Adapter, Composer и Observer |

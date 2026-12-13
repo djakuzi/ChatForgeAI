@@ -404,3 +404,9 @@ Vue, TypeScript, Vite и Pinia — целевые решения, а не уже
 - Run Lifecycle сохраняет generic TStatus и типизированные options; обновлены source graph, reader, unit fixtures и compile-only imports. Classic bridge остаётся до полноценной модульной сборки.
 - Исправлено форматирование technical-recovery.ts из CI 7140227. Предыдущий CI: Documentation / Verify: in_progress; Extension / Visual: in_progress; Extension / Verify: failure. Новый CI и локальные тесты не подтверждены.
 - Далее Controller Status, Controller Commands и Controller composition.
+
+### Этап 3.66d — Controller Status и Controller Commands
+
+- controller-status.ts и controller-commands.ts заменяют два classic JS. Сохранены раздельные worker snapshot и public status, privacy rejection, проверки RPC sender, route, lease, manual review и restore, асинхронный ответ и порядок обработки команд.
+- Обновлены source graph, reader, unit fixtures и compile-only imports. Исправлен Prettier import в manual-interaction.ts. Предыдущий CI: Extension / Visual: in_progress; Extension / Verify: failure; Documentation / Verify: success; typecheck предыдущей ревизии success, Verify остановился на Prettier. Новый CI и локальные тесты не подтверждены.
+- Controller entry остаётся JS до переноса четырёх зависимостей: Privacy Client, Smart Journal, Smart Attempt, Orchestrator Bridge. Далее их миграция и явная композиция Controller. Classic bridge остаётся временным.
