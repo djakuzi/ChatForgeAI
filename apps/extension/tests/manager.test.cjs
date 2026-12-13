@@ -14,6 +14,9 @@ const sources = [
   'src/core/platform/tool/messaging/adapters/chrome.adapter.js',
   'src/core/platform/tool/messaging/tool.js',
   'src/core/platform/tool/messaging/index.js',
+  'src/core/platform/tool/tabs/adapters/chrome.adapter.js',
+  'src/core/platform/tool/tabs/tool.js',
+  'src/core/platform/tool/tabs/index.js',
   'src/platform/chrome/sessions.js',
 ]
   .map((path) => fs.readFileSync(path, 'utf8'))

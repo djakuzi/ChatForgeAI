@@ -3,6 +3,7 @@
 const serialized = ToolLocking.createSerialExecutor();
 const leaseStorage = ToolStorage.createSessionRecord('locks');
 const leaseMessaging = ToolMessaging.create(chrome);
+const leaseTabs = ToolTabs.create(chrome);
 let privacyRuntimeStopping = false;
 let privacyStopConfirmed = false;
 async function locks() {
@@ -16,7 +17,7 @@ async function isAlive(tabId, token) {
     // A missing receiver means the previous content script no longer exists.
     if (/Receiving end does not exist/i.test(error?.message || '')) return false;
     try {
-      await chrome.tabs.get(tabId);
+      await leaseTabs.get(tabId);
       return true;
     } catch {
       return false;
@@ -226,7 +227,7 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
     if (!Number.isSafeInteger(revision) || revision <= 0 || !(await allowed()))
       return { ok: false };
     if (!Number.isInteger(message.tabId) || typeof message.route !== 'string') return { ok: false };
-    const tab = await chrome.tabs.get(message.tabId);
+    const tab = await leaseTabs.get(message.tabId);
     const route = chatRoute(tab.url);
     if (!tab.active || route !== message.route) return { ok: false };
     const key = sessionKey(route, tab.id);
@@ -234,7 +235,7 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
     const { data } = await globalThis.smartJournalStorage.get(revision);
     const record = Object.hasOwn(data, key) ? data[key] : null;
     const checkpoint = record?.checkpoint;
-    const current = await chrome.tabs.get(message.tabId);
+    const current = await leaseTabs.get(message.tabId);
     if (!current.active || chatRoute(current.url) !== route || !(await allowed()))
       return { ok: false };
     return {
@@ -335,7 +336,7 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
   }).then(respond, () => respond({ ok: false, reason: 'Не удалось проверить блокировку чата' }));
   return true;
 });
-chrome.tabs.onRemoved.addListener((tabId) =>
+leaseTabs.onRemoved((tabId) =>
   serialized(async () => {
     const all = await locks();
     let changed = false;
@@ -357,7 +358,7 @@ globalThis.stopPrivacyRuntime = async () => {
   globalThis.orchestratorAccess.stop();
   const known = new Set(await globalThis.drainPrivacyManager());
   for (const lease of Object.values(await serialized(locks))) known.add(lease.tabId);
-  const discovered = await chrome.tabs.query({ url: 'https://chatgpt.com/*' });
+  const discovered = await leaseTabs.query({ url: 'https://chatgpt.com/*' });
   const targets = new Set([...known, ...discovered.map((tab) => tab.id)].filter(Number.isInteger));
   const results = await Promise.all(
     [...targets].map(async (id) => {
@@ -368,7 +369,7 @@ globalThis.stopPrivacyRuntime = async () => {
         if (!known.has(id) && /Receiving end does not exist/i.test(error?.message || ''))
           return true;
         try {
-          await chrome.tabs.get(id);
+          await leaseTabs.get(id);
         } catch (missing) {
           return /No tab with id|Invalid tab ID/i.test(missing?.message || '');
         }

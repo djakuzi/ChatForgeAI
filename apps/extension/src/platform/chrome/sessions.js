@@ -6,6 +6,7 @@
   const serial = ToolLocking.createSerialExecutor();
   const sessionStorage = ToolStorage.createSessionRecord('manager');
   const messaging = ToolMessaging.create(chrome);
+  const tabTool = ToolTabs.create(chrome);
   let timer = null;
   let timerAt = null;
   let alarmKnown = false;
@@ -37,7 +38,7 @@
     };
   }
   async function tabs() {
-    const list = await chrome.tabs.query({ url: 'https://chatgpt.com/*' });
+    const list = await tabTool.query({ url: 'https://chatgpt.com/*' });
     return list
       .map((tab) => ({
         id: tab.id,
@@ -47,7 +48,7 @@
       .filter((tab) => Number.isInteger(tab.id) && tab.route);
   }
   async function target(id, route) {
-    const tab = await chrome.tabs.get(id);
+    const tab = await tabTool.get(id);
     if (chatRoute(tab.url) !== route) throw Error('Вкладка закрыта или чат изменился.');
     return tab;
   }
@@ -230,7 +231,7 @@
       if (!available.some((tab) => tab.id === Number(id))) {
         if (!granted) {
           try {
-            const tab = await chrome.tabs.get(Number(id));
+            const tab = await tabTool.get(Number(id));
             if (!tab.url || chatRoute(tab.url)) {
               available.push({
                 id: Number(id),
@@ -497,7 +498,7 @@
         }
         // Report from an old document must not recreate a removed tab.
         try {
-          const tab = await chrome.tabs.get(sender.tab.id);
+          const tab = await tabTool.get(sender.tab.id);
           const route = chatRoute(tab.url);
           if (
             route &&
@@ -548,8 +549,8 @@
       await arm(state);
     }).catch(() => {});
   }
-  chrome.tabs.onRemoved.addListener(remove);
-  chrome.tabs.onUpdated.addListener((id, change) => {
+  tabTool.onRemoved(remove);
+  tabTool.onUpdated((id, change) => {
     if (change.status === 'loading' || change.discarded === true) remove(id);
     else if (change.url) {
       serial(async () => {
