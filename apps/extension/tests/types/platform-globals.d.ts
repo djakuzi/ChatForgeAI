@@ -12,3 +12,6 @@ declare const chrome: {
 declare const ToolLocking: typeof import('../../src/core/platform/tool/locking/index').ToolLocking;
 declare const ToolStorage: typeof import('../../src/core/platform/tool/storage/index').ToolStorage;
 declare const ToolMessaging: typeof import('../../src/core/platform/tool/messaging/index').ToolMessaging;
+declare const ToolTabs: typeof import('../../src/core/platform/tool/tabs/index').ToolTabs;
+declare const ToolScripting: typeof import('../../src/core/platform/tool/scripting/index').ToolScripting;
+declare const ToolPermissions: typeof import('../../src/core/platform/tool/permissions/index').ToolPermissions;

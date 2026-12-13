@@ -12,6 +12,9 @@ const moduleBindings = Object.freeze({
   'src/core/platform/tool/locking/index.ts': 'ToolLocking',
   'src/core/platform/tool/storage/index.ts': 'ToolStorage',
   'src/core/platform/tool/messaging/index.ts': 'ToolMessaging',
+  'src/core/platform/tool/tabs/index.ts': 'ToolTabs',
+  'src/core/platform/tool/scripting/index.ts': 'ToolScripting',
+  'src/core/platform/tool/permissions/index.ts': 'ToolPermissions',
 });
 const compiled = new Map();
 

@@ -1,15 +1,13 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
+const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
 const vm = require('node:vm');
 
 const source = [
-  'src/core/platform/tool/scripting/adapters/chrome.adapter.js',
-  'src/core/platform/tool/scripting/tool.js',
-  'src/core/platform/tool/scripting/index.js',
+  'src/core/platform/tool/scripting/index.ts',
   'src/app/domain/chat/runtime/content-script.js',
 ]
-  .map((file) => fs.readFileSync(file, 'utf8'))
+  .map(readRuntimeSource)
   .join('\n');
 const { tool, inject } = vm.runInNewContext(
   source + '\n({ tool: ToolScripting, inject: injectChatContent })',

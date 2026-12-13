@@ -1,15 +1,9 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
+const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
 const vm = require('node:vm');
 
-const source = [
-  'src/core/platform/tool/permissions/adapters/chrome.adapter.js',
-  'src/core/platform/tool/permissions/tool.js',
-  'src/core/platform/tool/permissions/index.js',
-]
-  .map((file) => fs.readFileSync(file, 'utf8'))
-  .join('\n');
+const source = readRuntimeSource('src/core/platform/tool/permissions/index.ts');
 const { create } = vm.runInNewContext(source + '\nToolPermissions');
 
 test('permission request starts synchronously and preserves scope and denial', async () => {

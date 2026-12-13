@@ -1,3 +1,6 @@
+import { createTabsTool } from '../../src/core/platform/tool/tabs/index';
+import { createScriptingTool } from '../../src/core/platform/tool/scripting/index';
+import { createPermissionsTool } from '../../src/core/platform/tool/permissions/index';
 import { createMessagingTool } from '../../src/core/platform/tool/messaging/index';
 import { createStorageRecord } from '../../src/core/platform/tool/storage/index';
 import { createSerialExecutor } from '../../src/core/platform/tool/locking/index';

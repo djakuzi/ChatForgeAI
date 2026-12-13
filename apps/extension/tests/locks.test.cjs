@@ -1,16 +1,13 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
-const fs = require('node:fs');
 const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
 
 const toolSources = [
   'src/core/platform/tool/locking/index.ts',
   'src/core/platform/tool/storage/index.ts',
   'src/core/platform/tool/messaging/index.ts',
-  'src/core/platform/tool/tabs/adapters/chrome.adapter.js',
-  'src/core/platform/tool/tabs/tool.js',
-  'src/core/platform/tool/tabs/index.js',
+  'src/core/platform/tool/tabs/index.ts',
 ];
 const runtimeSources = [
   'src/app/domain/sessions/runtime/lease-context.js',
@@ -125,7 +122,7 @@ test('Smart Task durable journal survives worker restart and forbids replay of a
       ...toolSources,
       ...runtimeSources,
     ]
-      .map((file) => fs.readFileSync(file, 'utf8'))
+      .map(readRuntimeSource)
       .join('\n');
     defaults = vm.runInNewContext(source + '\nDEFAULTS', {
       chrome,

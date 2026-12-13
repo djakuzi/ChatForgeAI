@@ -1,15 +1,9 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
+const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
 const vm = require('node:vm');
 
-const source = [
-  'src/core/platform/tool/tabs/adapters/chrome.adapter.js',
-  'src/core/platform/tool/tabs/tool.js',
-  'src/core/platform/tool/tabs/index.js',
-]
-  .map((file) => fs.readFileSync(file, 'utf8'))
-  .join('\n');
+const source = readRuntimeSource('src/core/platform/tool/tabs/index.ts');
 const { create } = vm.runInNewContext(source + '\nToolTabs');
 
 test('tab methods preserve arguments, receiver and result', async () => {

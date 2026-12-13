@@ -5,17 +5,11 @@
 const leaseRuntimeSources = require('./lease-runtime-sources.cjs');
 
 const chatInjectionSources = [
-  'src/core/platform/tool/scripting/adapters/chrome.adapter.js',
-  'src/core/platform/tool/scripting/tool.js',
-  'src/core/platform/tool/scripting/index.js',
+  'src/core/platform/tool/scripting/index.ts',
   'src/app/domain/chat/runtime/content-script.js',
 ];
 
-const permissionSources = [
-  'src/core/platform/tool/permissions/adapters/chrome.adapter.js',
-  'src/core/platform/tool/permissions/tool.js',
-  'src/core/platform/tool/permissions/index.js',
-];
+const permissionSources = ['src/core/platform/tool/permissions/index.ts'];
 
 const clipboardSources = [
   'src/core/platform/tool/clipboard/adapters/web.adapter.js',

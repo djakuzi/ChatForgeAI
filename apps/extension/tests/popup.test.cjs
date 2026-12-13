@@ -1,19 +1,17 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
-const fs = require('node:fs');
+const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
 
 const source = [
-  'src/core/platform/tool/scripting/adapters/chrome.adapter.js',
-  'src/core/platform/tool/scripting/tool.js',
-  'src/core/platform/tool/scripting/index.js',
+  'src/core/platform/tool/scripting/index.ts',
   'src/app/domain/chat/runtime/content-script.js',
   'src/core/platform/tool/clipboard/adapters/web.adapter.js',
   'src/core/platform/tool/clipboard/tool.js',
   'src/core/platform/tool/clipboard/index.js',
   'src/app/popup/popup.js',
 ]
-  .map((file) => fs.readFileSync(file, 'utf8'))
+  .map(readRuntimeSource)
   .join('\n');
 
 test('an old STATUS reply cannot overwrite a command or start a second poll', async () => {

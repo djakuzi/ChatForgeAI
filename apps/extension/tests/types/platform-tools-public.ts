@@ -1,3 +1,6 @@
+import { ToolTabs } from '../../src/core/platform/tool/tabs/index';
+import { ToolScripting } from '../../src/core/platform/tool/scripting/index';
+import { ToolPermissions } from '../../src/core/platform/tool/permissions/index';
 import { ToolMessaging } from '../../src/core/platform/tool/messaging/index';
 import { ToolStorage } from '../../src/core/platform/tool/storage/index';
 import { ToolLocking } from '../../src/core/platform/tool/locking/index';
