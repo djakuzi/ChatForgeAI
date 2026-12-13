@@ -232,9 +232,7 @@ journalPlatform.runtime.onMessage.addListener((message, sender, respond) => {
 // The Popup receives only the selected chat's review and restore metadata.
 journalPlatform.runtime.onMessage.addListener((raw, sender, respond) => {
   const message =
-    raw && typeof raw === 'object' && !Array.isArray(raw)
-      ? (raw as Record<string, unknown>)
-      : null;
+    raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Record<string, unknown>) : null;
   if (
     message?.type !== 'SMART_JOURNAL_VIEW' ||
     sender.id !== journalPlatform.runtime.id ||
