@@ -1,17 +1,14 @@
 'use strict';
 
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
 const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
-const path = require('node:path');
 const vm = require('node:vm');
 const test = require('node:test');
 
-const source = path.join(__dirname, '../src/app/domain/automation/smart');
 const context = vm.createContext({});
 vm.runInContext(readRuntimeSource('src/app/domain/settings/settings.ts'), context);
 for (const name of ['protocol', 'prompts', 'state-machine']) {
-  vm.runInContext(fs.readFileSync(path.join(source, name + '.js'), 'utf8'), context);
+  vm.runInContext(readRuntimeSource('src/app/domain/automation/smart/' + name + '.ts'), context);
 }
 const { markers, parse, startPrompt, continuation, initial, decide } = vm.runInContext(
   '({markers: SMART_TASK_MARKERS, parse: parseSmartTaskStatus, startPrompt: smartTaskStartPrompt, continuation: smartTaskContinuationPrompt, initial: smartTaskInitialState, decide: smartTaskDecision})',
@@ -213,4 +210,31 @@ test('marker validation identifies the exact conflicting field', () => {
   );
   assert.equal(invalid({ smartCompletedMarker: 'two words' }), 'TASK_COMPLETED');
   assert.equal(invalid({ smartCompletedMarker: 'DONE' }), undefined);
+});
+
+test('Smart Task classic exports preserve settings dependencies and reinjection', () => {
+  const sandbox = vm.createContext({});
+  const files = [
+    'src/app/domain/settings/settings.ts',
+    'src/app/domain/automation/smart/protocol.ts',
+    'src/app/domain/automation/smart/prompts.ts',
+    'src/app/domain/automation/smart/state-machine.ts',
+  ];
+  const source = files.map(readRuntimeSource).join('\n');
+  vm.runInContext(source, sandbox);
+  vm.runInContext(source, sandbox);
+  assert.equal(
+    sandbox.parseSmartTaskStatus('NEXT', { smartContinueMarker: 'NEXT' }),
+    'TASK_CONTINUE',
+  );
+  assert.equal(sandbox.smartTaskContinuationPrompt('TASK_CONFIRMATION'), null);
+  const decision = sandbox.smartTaskDecision('TASK_NEEDS_INPUT', sandbox.smartTaskInitialState(), {
+    now: 0,
+    iterations: 20,
+    maxIterations: 20,
+  });
+  assert.equal(decision.action, 'pause');
+  assert.equal(decision.reason, 'input');
+  assert.equal(vm.runInContext('typeof require', sandbox), 'undefined');
+  assert.equal(vm.runInContext('typeof exports', sandbox), 'undefined');
 });

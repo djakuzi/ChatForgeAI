@@ -105,7 +105,10 @@ export function historyStats(history: readonly RunHistoryCandidate[]) {
 
 // A transport reply is not proof of an effect. Check the minimum status shape
 // before recording a session; other fields are normalized by Session Service.
-export function requireManagerStatusReply(input: unknown, fallback: string): Record<string, unknown> {
+export function requireManagerStatusReply(
+  input: unknown,
+  fallback: string,
+): Record<string, unknown> {
   if (!input || typeof input !== 'object' || Array.isArray(input)) throw Error(fallback);
   const reply = input as Record<string, unknown>;
   if (reply.rejected) throw Error(String(reply.reason || fallback));

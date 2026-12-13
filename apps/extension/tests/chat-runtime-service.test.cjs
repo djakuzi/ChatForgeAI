@@ -3,10 +3,7 @@ const assert = require('node:assert/strict');
 const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
 const vm = require('node:vm');
 
-const source = [
-  'src/app/domain/sessions/model.ts',
-  'src/app/domain/chat/runtime/service.js',
-]
+const source = ['src/app/domain/sessions/model.ts', 'src/app/domain/chat/runtime/service.js']
   .map(readRuntimeSource)
   .join('\n');
 const create = vm.runInNewContext(source + '\ncreateChatRuntimeService', { URL });

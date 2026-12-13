@@ -27,7 +27,7 @@ function fixture() {
   });
   for (const file of [
     'src/app/domain/settings/settings.ts',
-    'src/app/domain/automation/smart/protocol.js',
+    'src/app/domain/automation/smart/protocol.ts',
   ]) {
     vm.runInContext(readRuntimeSource(file), app);
   }

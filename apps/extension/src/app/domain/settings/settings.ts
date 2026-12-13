@@ -259,9 +259,7 @@ export function validateSettings(input: unknown) {
   if (
     !['contains', 'equals'].includes(s.matchMode) ||
     !['light', 'dark', 'system'].includes(s.theme) ||
-    ['debug', 'caseSensitive'].some(
-      (k) => typeof s[k as keyof typeof s] !== 'boolean',
-    )
+    ['debug', 'caseSensitive'].some((k) => typeof s[k as keyof typeof s] !== 'boolean')
   )
     return 'Некорректные настройки';
   return null;
@@ -298,9 +296,7 @@ export function runStateLabel(
   status: Partial<Pick<AutomationRunState, 'stateCode' | 'phase'>> | null | undefined,
 ) {
   return (
-    RUN_STATE_LABELS[status?.stateCode as keyof typeof RUN_STATE_LABELS] ||
-    status?.phase ||
-    ''
+    RUN_STATE_LABELS[status?.stateCode as keyof typeof RUN_STATE_LABELS] || status?.phase || ''
   );
 }
 export function runDuration(

@@ -1,7 +1,14 @@
-'use strict';
+import { smartMissingPolicy } from '../../settings/settings';
+import type {
+  SmartDecision,
+  SmartDecisionArgs,
+  SmartDecisionOptions,
+  SmartState,
+  SmartStatus,
+} from '../runtime/type';
 
 // Pure decisions: no timers, DOM, storage or implicit user authorization.
-var SMART_TASK_LIMITS = Object.freeze({
+export const SMART_TASK_LIMITS = Object.freeze({
   waitDelays: Object.freeze([15000, 30000, 60000, 120000, 120000]),
   maxWaitMs: 600000,
   maxWaitChecks: 5,
@@ -9,8 +16,7 @@ var SMART_TASK_LIMITS = Object.freeze({
   maxStatusClarifications: 1,
 });
 
-/** @returns {import('../runtime/type').SmartState} */
-function smartTaskInitialState() {
+export function smartTaskInitialState(): SmartState {
   return {
     waitingSince: null,
     waitChecks: 0,
@@ -22,17 +28,11 @@ function smartTaskInitialState() {
 
 // Evaluate once for a new stable response. The caller commits nextState only
 // after the planned action is accepted; a timer/DOM mutation is not a new turn.
-/**
- * @param {import('../runtime/type').SmartStatus} status
- * @param {import('../runtime/type').SmartState} state
- * @param {import('../runtime/type').SmartDecisionOptions} options
- * @returns {import('../runtime/type').SmartDecision}
- */
-function smartTaskDecision(
-  status,
-  state,
-  { now, iterations, maxIterations, settings = {}, response },
-) {
+export function smartTaskDecision(
+  status: SmartStatus,
+  state: SmartState,
+  { now, iterations, maxIterations, settings = {}, response }: SmartDecisionOptions,
+): SmartDecision {
   const limits = {
     maxWaitMs: (settings.smartWaitMinutes ?? 10) * 60000,
     maxWaitChecks: settings.smartWaitChecks ?? SMART_TASK_LIMITS.maxWaitChecks,
@@ -41,9 +41,8 @@ function smartTaskDecision(
       settings.smartClarifications ?? SMART_TASK_LIMITS.maxStatusClarifications,
   };
   const nextState = { ...state };
-  /** @param {import('../runtime/type').SmartDecisionArgs} args */
-  const result = (...[action, reason, delay = 0]) =>
-    /** @type {import('../runtime/type').SmartDecision} */ ({ action, reason, delay, nextState });
+  const result = (...[action, reason, delay = 0]: SmartDecisionArgs): SmartDecision =>
+    ({ action, reason, delay, nextState }) as SmartDecision;
   if (status === 'DISABLED_SAFETY') return result('pause', 'disabled_safety');
   if (status === 'TASK_COMPLETED') return result('stop', 'completed');
   if (status === 'TASK_BLOCKED') return result('stop', 'blocked');

@@ -43,6 +43,21 @@ const moduleBindings = Object.freeze({
     'validSmartCheckpoint',
   ]),
   'src/app/domain/automation/policy.ts': 'continuationStopReason',
+  'src/app/domain/automation/smart/protocol.ts': Object.freeze([
+    'SMART_TASK_MARKERS',
+    'parseSmartTaskStatus',
+    'smartTaskHasMarker',
+    'createSmartStatusReader',
+  ]),
+  'src/app/domain/automation/smart/prompts.ts': Object.freeze([
+    'smartTaskStartPrompt',
+    'smartTaskContinuationPrompt',
+  ]),
+  'src/app/domain/automation/smart/state-machine.ts': Object.freeze([
+    'SMART_TASK_LIMITS',
+    'smartTaskInitialState',
+    'smartTaskDecision',
+  ]),
   'src/app/domain/sessions/model.ts': Object.freeze([
     'chatRoute',
     'sessionKey',
@@ -67,6 +82,15 @@ const moduleBindings = Object.freeze({
 // Getters preserve lazy access for consumers and avoid duplicate Settings instances.
 const classicImports = Object.freeze({
   'src/app/domain/automation/policy.ts': { '../settings/settings': ['matchesStop'] },
+  'src/app/domain/automation/smart/protocol.ts': {
+    '../../settings/settings': ['SMART_TASK_MARKER_FIELDS', 'smartMarker'],
+  },
+  'src/app/domain/automation/smart/prompts.ts': {
+    '../../settings/settings': ['DEFAULTS', 'renderSmartTemplate'],
+  },
+  'src/app/domain/automation/smart/state-machine.ts': {
+    '../../settings/settings': ['smartMissingPolicy'],
+  },
   'src/app/domain/sessions/model.ts': { '../settings/settings': ['DEFAULTS'] },
   'src/app/domain/sessions/summary.ts': {
     '../settings/settings': ['RUN_STATE_LABELS'],

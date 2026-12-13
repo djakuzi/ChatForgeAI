@@ -67,3 +67,14 @@ declare const runOutcome: typeof import('../../src/app/domain/sessions/model').r
 declare const historyStats: typeof import('../../src/app/domain/sessions/model').historyStats;
 declare const requireManagerStatusReply: typeof import('../../src/app/domain/sessions/model').requireManagerStatusReply;
 declare const summarizeManagerSession: typeof import('../../src/app/domain/sessions/summary').summarizeManagerSession;
+
+// Transitional Smart Task bindings for classic consumers.
+declare const SMART_TASK_MARKERS: typeof import('../../src/app/domain/automation/smart/protocol').SMART_TASK_MARKERS;
+declare const parseSmartTaskStatus: typeof import('../../src/app/domain/automation/smart/protocol').parseSmartTaskStatus;
+declare const smartTaskHasMarker: typeof import('../../src/app/domain/automation/smart/protocol').smartTaskHasMarker;
+declare const createSmartStatusReader: typeof import('../../src/app/domain/automation/smart/protocol').createSmartStatusReader;
+declare const smartTaskStartPrompt: typeof import('../../src/app/domain/automation/smart/prompts').smartTaskStartPrompt;
+declare const smartTaskContinuationPrompt: typeof import('../../src/app/domain/automation/smart/prompts').smartTaskContinuationPrompt;
+declare const SMART_TASK_LIMITS: typeof import('../../src/app/domain/automation/smart/state-machine').SMART_TASK_LIMITS;
+declare const smartTaskInitialState: typeof import('../../src/app/domain/automation/smart/state-machine').smartTaskInitialState;
+declare const smartTaskDecision: typeof import('../../src/app/domain/automation/smart/state-machine').smartTaskDecision;

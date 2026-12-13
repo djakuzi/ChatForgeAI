@@ -29,8 +29,8 @@ const bundles = {
     'src/core/integrations/chatgpt/observer.ts',
     'src/app/domain/automation/turn.ts',
     'src/app/domain/automation/policy.ts',
-    'src/app/domain/automation/smart/protocol.js',
-    'src/app/domain/automation/smart/state-machine.js',
+    'src/app/domain/automation/smart/protocol.ts',
+    'src/app/domain/automation/smart/state-machine.ts',
     'src/core/platform/tool/messaging/index.ts',
     'src/app/domain/privacy/api/privacy-client.js',
     'src/app/domain/automation/runtime/log.js',
@@ -105,7 +105,7 @@ const bundles = {
   'view.js': ['src/app/popup/view.js'],
   'settings.js': [
     'src/app/domain/settings/settings.ts',
-    'src/app/domain/automation/smart/prompts.js',
+    'src/app/domain/automation/smart/prompts.ts',
   ],
 };
 
