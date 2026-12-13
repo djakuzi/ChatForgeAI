@@ -2,6 +2,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
 const fs = require('node:fs');
+const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
 
 function setup() {
   const elements = new Map();
@@ -28,7 +29,7 @@ function setup() {
     createTextNode: (text) => ({ textContent: text }),
   };
   const context = vm.createContext({ document, Date });
-  vm.runInContext(fs.readFileSync('src/app/domain/settings/settings.js', 'utf8'), context);
+  vm.runInContext(readRuntimeSource('src/app/domain/settings/settings.ts'), context);
   vm.runInContext(fs.readFileSync('src/app/popup/view.js', 'utf8'), context);
   return { view: context.createPopupView(), get: (name) => elements.get(`#${name}`) };
 }

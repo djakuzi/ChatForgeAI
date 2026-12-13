@@ -5,7 +5,7 @@ const vm = require('node:vm');
 
 const source = [
   'src/core/platform/tool/scripting/index.ts',
-  'src/app/domain/chat/runtime/content-script.js',
+  'src/app/domain/chat/runtime/content-script.ts',
 ]
   .map(readRuntimeSource)
   .join('\n');

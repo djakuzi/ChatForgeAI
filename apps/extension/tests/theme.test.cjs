@@ -2,10 +2,11 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
 const fs = require('node:fs');
+const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
 
 test('legacy settings default to system and reject unknown themes', () => {
   const c = vm.createContext({});
-  vm.runInContext(fs.readFileSync('src/app/domain/settings/settings.js', 'utf8'), c);
+  vm.runInContext(readRuntimeSource('src/app/domain/settings/settings.ts'), c);
   assert.equal(vm.runInContext('DEFAULTS.theme', c), 'system');
   assert.equal(vm.runInContext("validateSettings({message:'Дальше'})", c), null);
   for (const theme of ['light', 'dark', 'system']) {

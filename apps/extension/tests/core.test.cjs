@@ -265,8 +265,7 @@ function fixture(fakeClock = false) {
   };
   vm.runInContext(content, c);
   vm.runInContext(
-    fs
-      .readFileSync('src/core/integrations/chatgpt/observer.js', 'utf8')
+    readRuntimeSource('src/core/integrations/chatgpt/observer.ts')
       .replaceAll('setTimeout(', 'observerTimeout(')
       .replaceAll('clearTimeout(', 'observerClear('),
     c,
