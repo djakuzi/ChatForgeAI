@@ -94,7 +94,6 @@ export type PrivacyConsentBridgeSource = {
 };
 
 export type PrivacyConsentReply =
-  | { ok: true; state: PrivacyConsentBridgeState & { policyUrl: string } }
-  | { ok: false };
+  { ok: true; state: PrivacyConsentBridgeState & { policyUrl: string } } | { ok: false };
 
 export type PrivacyConsentRuntime = ManagerMessageRuntime<PrivacyConsentReply>;

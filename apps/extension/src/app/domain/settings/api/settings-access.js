@@ -2,25 +2,41 @@
 
 // Only the worker instantiates this service. Revision zero is an unpublished legacy preview,
 // never an authorization to initialize the vault. No fallback from a protected record.
+/**
+ * @param {import('../type').SettingsAccessOptions} options
+ * @returns {import('../type').SettingsAccess}
+ */
 function createSettingsAccess({ admission, lifecycle, legacy, protectedRepository, lockApi }) {
   const signal = 'settingsChangeRevision';
 
+  /** @param {number} revision */
   async function check(revision) {
     if (!(await admission.authorize(revision))) throw Error('Settings access not authorized');
   }
 
-  async function preview(revision, action, settings, expectedRevision) {
+  /**
+   * @param {number} revision
+   * @param {import('../type').SettingsOperation} operation
+   * @returns {Promise<import('../type').SettingsValue>}
+   */
+  async function preview(revision, operation) {
     return lockApi.request('auto-continue-settings-migration', async () => {
       await check(revision);
       const stored = await legacy.get(['settings', 'settingsVaultState', signal]);
       if (stored.settingsVaultState !== undefined)
         throw Error('Protected settings cannot use preview');
       const current = stored[signal] ?? 0;
-      if (!Number.isSafeInteger(current) || current < 0) throw Error('Invalid settings revision');
-      if (action === 'get') {
+      if (typeof current !== 'number' || !Number.isSafeInteger(current) || current < 0)
+        throw Error('Invalid settings revision');
+      if (operation.action === 'get') {
         await check(revision);
-        return { settings: { ...DEFAULTS, ...stored.settings }, revision: current };
+        // Preserve the unpublished preview's existing legacy merge.
+        const settings = /** @type {Partial<import('../../automation/runtime/type').AutomationSettings>} */ (
+          stored.settings
+        );
+        return { settings: { ...DEFAULTS, ...settings }, revision: current };
       }
+      const { settings, expectedRevision } = operation;
       if (current !== expectedRevision || current >= Number.MAX_SAFE_INTEGER)
         throw Error('Settings revision conflict');
       await check(revision);
@@ -30,9 +46,19 @@ function createSettingsAccess({ admission, lifecycle, legacy, protectedRepositor
     });
   }
 
+  /**
+   * @param {number | null} revision
+   * @param {'get' | 'set'} action
+   * @param {unknown} [settings]
+   * @param {unknown} [expectedRevision]
+   * @returns {Promise<import('../type').SettingsValue>}
+   */
   async function execute(revision, action, settings, expectedRevision) {
-    if (!Number.isSafeInteger(revision) || revision < 0) throw Error('Invalid consent revision');
+    if (typeof revision !== 'number' || !Number.isSafeInteger(revision) || revision < 0)
+      throw Error('Invalid consent revision');
     await check(revision);
+    /** @type {import('../type').SettingsOperation} */
+    let operation = { action: 'get' };
     if (action === 'set') {
       if (!settings || typeof settings !== 'object' || Array.isArray(settings))
         throw Error('Invalid settings');
@@ -42,10 +68,21 @@ function createSettingsAccess({ admission, lifecycle, legacy, protectedRepositor
         validateSettings(settings)
       )
         throw Error('Invalid settings');
-      if (!Number.isSafeInteger(expectedRevision) || expectedRevision < 0)
+      if (
+        typeof expectedRevision !== 'number' ||
+        !Number.isSafeInteger(expectedRevision) ||
+        expectedRevision < 0
+      )
         throw Error('Invalid settings revision');
+      operation = {
+        action: 'set',
+        settings: /** @type {import('../../automation/runtime/type').AutomationSettings} */ (
+          settings
+        ),
+        expectedRevision,
+      };
     }
-    if (revision === 0) return preview(revision, action, settings, expectedRevision);
+    if (revision === 0) return preview(revision, operation);
 
     const authorize = () => lifecycle.authorize(revision);
     if (!(await authorize())) throw Error('Settings access not authorized');
@@ -63,9 +100,9 @@ function createSettingsAccess({ admission, lifecycle, legacy, protectedRepositor
       });
     }
     const result =
-      action === 'get'
+      operation.action === 'get'
         ? await repository.migrate()
-        : await repository.set(settings, expectedRevision);
+        : await repository.set(operation.settings, operation.expectedRevision);
     await check(revision);
     if (action === 'set') {
       // Non-content notification only. A failed signal must never restore legacy plaintext.
@@ -88,26 +125,36 @@ function createSettingsAccess({ admission, lifecycle, legacy, protectedRepositor
   });
 }
 
+/**
+ * @param {import('../type').SettingsRuntime} runtime
+ * @param {import('../type').SettingsAccess} access
+ */
 function registerSettingsMessages(runtime, access) {
   const pages = ['popup.html', 'options.html', 'orchestrator.html'].map((name) =>
     runtime.getURL(name),
   );
-  runtime.onMessage.addListener((message, sender, respond) => {
+  runtime.onMessage.addListener((raw, sender, respond) => {
+    const message =
+      raw && typeof raw === 'object' && !Array.isArray(raw)
+        ? /** @type {Record<string, unknown>} */ (raw)
+        : null;
     if (message?.type !== 'GLOBAL_SETTINGS') return;
+    const page = (sender.url || '').split('#')[0];
     if (
       sender.id !== runtime.id ||
-      !pages.includes((sender.url || '').split('#')[0]) ||
+      !pages.includes(page) ||
       (sender.frameId !== undefined && sender.frameId !== 0) ||
       (sender.documentLifecycle && sender.documentLifecycle !== 'active')
     )
       return;
     Promise.resolve()
       .then(async () => {
-        if (!Number.isSafeInteger(message.privacyRevision) || message.privacyRevision < 0)
+        const revision = message.privacyRevision;
+        if (typeof revision !== 'number' || !Number.isSafeInteger(revision) || revision < 0)
           throw Error('Invalid consent revision');
-        if (message.action === 'get') return access.get(message.privacyRevision);
-        if (message.action === 'set' && sender.url.split('#')[0] === runtime.getURL('options.html'))
-          return access.set(message.privacyRevision, message.settings, message.expectedRevision);
+        if (message.action === 'get') return access.get(revision);
+        if (message.action === 'set' && page === runtime.getURL('options.html'))
+          return access.set(revision, message.settings, message.expectedRevision);
         throw Error('Unknown settings action');
       })
       .then(

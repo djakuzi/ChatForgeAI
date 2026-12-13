@@ -43,7 +43,7 @@
 | `app/domain/automation/smart/journal-rpc.js` | типизированный журнал попыток и checkpoint RPC под общей lease-сериализацией, ограниченная проекция для Popup |
 | `app/domain/privacy/runtime` | типизированная остановка, подтверждение и сброс runtime при отзыве согласия |
 | `core/platform/storage/vault` | криптография, ключи и защищённое хранилище с обязательной авторизацией |
-| `app/domain/settings/repository`, `api` | миграция и доступ к настройкам |
+| `app/domain/settings/repository`, `api` | типизированные миграция, CAS и worker API доступа к настройкам |
 | `app/domain/profile/service.js` | индивидуальные настройки, пресеты, перенос временных профилей, разрешение настроек запуска |
 | `app/domain/sessions/repository` | защищённые коллекции менеджера и сессионный snapshot с ревизией |
 | `app/domain/sessions/service.js` | обработка отчётов контроллеров, обновление состояния, ограниченная история запусков |

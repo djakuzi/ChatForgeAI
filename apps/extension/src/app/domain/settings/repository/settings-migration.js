@@ -2,6 +2,10 @@
 
 // Trusted repository. Before migration, all legacy settings writers must be quiesced.
 // Consent changes/reset must use this lock before the Secure Storage lock.
+/**
+ * @param {import('../type').SettingsRepositoryOptions} options
+ * @returns {import('../type').SettingsRepository}
+ */
 function createGlobalSettingsRepository({
   storage,
   legacy,
@@ -16,40 +20,63 @@ function createGlobalSettingsRepository({
   const marker = 'settingsVaultState';
   const committing = 'v1:committing';
   const ready = 'v1:ready';
+  /**
+   * @param {unknown} left
+   * @param {unknown} right
+   */
   const same = (left, right) => JSON.stringify(left) === JSON.stringify(right);
 
+  /**
+   * @param {unknown} value
+   * @returns {import('../../automation/runtime/type').AutomationSettings}
+   */
   function normalize(value) {
     if (value !== undefined && (!value || typeof value !== 'object' || Array.isArray(value)))
       throw Error('Invalid settings');
-    const source = value || {};
+    const source = /** @type {Record<string, unknown>} */ (value || {});
     if (Object.keys(source).some((key) => !Object.hasOwn(defaults, key)))
       throw Error('Unknown settings field');
+    const keys = /** @type {(keyof typeof defaults)[]} */ (Object.keys(defaults));
     const settings = Object.fromEntries(
-      Object.keys(defaults).map((key) => [
+      keys.map((key) => [
         key,
         Object.hasOwn(source, key) ? source[key] : defaults[key],
       ]),
     );
     if (validate(settings)) throw Error('Invalid settings');
-    return settings;
+    // The existing validator and key projection establish the repository contract.
+    return /** @type {import('../../automation/runtime/type').AutomationSettings} */ (settings);
   }
+  /** @param {unknown} value */
   function snapshot(value) {
     return { version, sourcePresent: value !== undefined, revision: 0, settings: normalize(value) };
   }
-  function verify(record) {
+  /**
+   * @param {unknown} input
+   * @returns {import('../type').ProtectedSettingsRecord}
+   */
+  function verify(input) {
+    if (!input || typeof input !== 'object' || Array.isArray(input))
+      throw Error('Invalid protected settings');
+    const record = /** @type {Record<string, unknown>} */ (input);
     if (
-      record?.version !== version ||
+      record.version !== version ||
       typeof record.sourcePresent !== 'boolean' ||
+      typeof record.revision !== 'number' ||
       !Number.isSafeInteger(record.revision) ||
       record.revision < 0 ||
       !same(record.settings, normalize(record.settings))
     )
       throw Error('Invalid protected settings');
-    return record;
+    return /** @type {import('../type').ProtectedSettingsRecord} */ (record);
   }
   async function checkConsent() {
     if ((await authorize()) !== true) throw Error('Settings access not authorized');
   }
+  /**
+   * @template T
+   * @param {() => Promise<T>} action
+   */
   function exclusive(action) {
     return lockApi.request('auto-continue-settings-migration', async () => {
       await checkConsent();
@@ -59,7 +86,7 @@ function createGlobalSettingsRepository({
   async function source() {
     await checkConsent();
     const state = await legacy.get(['settings', marker]);
-    if (![undefined, committing, ready].includes(state[marker]))
+    if (state[marker] !== undefined && state[marker] !== committing && state[marker] !== ready)
       throw Error('Unknown settings migration state');
     return state;
   }
@@ -74,6 +101,7 @@ function createGlobalSettingsRepository({
       throw Error('Settings migration not ready');
     return protectedRecord();
   }
+  /** @param {import('../type').ProtectedSettingsRecord} record */
   function publicValue(record) {
     return { revision: record.revision, settings: record.settings };
   }

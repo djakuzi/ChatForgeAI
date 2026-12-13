@@ -204,3 +204,12 @@ test('revision conflicts prevent an old editor from overwriting newer settings',
   await assert.rejects(model.repository().set({ message: 'failed' }, 1), /Write failed/);
   assert.equal((await model.repository().get()).revision, 1);
 });
+
+test('invalid protected revision fails closed without restoring legacy settings', async () => {
+  const model = fixture({ message: 'private' });
+  await model.repository().migrate();
+  model.protectedValue().revision = '0';
+  await assert.rejects(model.repository().get(), /Invalid protected settings/);
+  assert.equal(model.local.settings, undefined);
+  assert.equal(model.writes(), 1);
+});

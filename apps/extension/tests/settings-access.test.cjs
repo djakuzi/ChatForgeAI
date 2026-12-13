@@ -152,6 +152,9 @@ test('only trusted Options may write and requests carry the consent revision', a
   assert.equal(await ask('options.html', write, { frameId: 1 }), null);
   assert.equal((await ask('popup.html', write)).ok, false);
   assert.equal((await ask('options.html', { ...write, privacyRevision: 1 })).ok, false);
+  assert.equal((await ask('options.html', { ...write, expectedRevision: '0' })).ok, false);
+  assert.equal((await ask('options.html', { ...write, privacyRevision: '0' })).ok, false);
+  assert.equal(f.local.settings.message, 'legacy');
   assert.equal((await ask('options.html', write)).ok, true);
   assert.equal(
     (await ask('orchestrator.html', { action: 'get', privacyRevision: 0 })).settings.message,

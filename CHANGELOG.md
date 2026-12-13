@@ -6,6 +6,8 @@
 
 ### Изменено
 
+- Архитектура: Settings Access и Settings Migration включены в строгую проверку TypeScript; входящие поля RPC и защищённые записи имеют отдельные контракты.
+
 - Архитектура: Privacy Lifecycle и Consent Bridge включены в строгую проверку TypeScript; восстановление отзыва использует типизированный stop marker.
 
 - Архитектура: Privacy Consent Repository и Admission включены в строгую проверку TypeScript; ревизии и входящие сообщения проверяются до допуска.

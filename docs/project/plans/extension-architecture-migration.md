@@ -293,3 +293,8 @@ Vue, TypeScript, Vite и Pinia — целевые решения, а не уже
 
 - Реальные privacy-lifecycle.js и privacy-bridge.js включены в strict checkJs; типизированы lifecycle state, recovery request, stop marker, storage/lock ports и consent RPC reply. Неизвестный persisted marker проверяется до восстановления, unknown RPC fields — до передачи решения.
 - Сохранены порядок lock/stop/reset, барьер admission при ошибке, повторное восстановление записанного решения, привязка ревизии и доверенная privacy page. Пять отрицательных compile-only проверок, тест malformed marker/no consent mutation, дополнительные malformed RPC cases. Исправлен точный Prettier diff privacy/type.ts из CI 6aba3ab, где typecheck прошёл. Локальные проверки не проводились; требуется итоговый CI Privacy. Далее Settings Access / Migration и Vault.
+
+### Этап 3.60a — Settings Access и Settings Migration
+
+- Реальные settings-access.js и settings-migration.js включены в strict checkJs; общие контракты SettingsValue, protected envelope, operation, legacy/Vault ports, repository, access и RPC reply. Использован AutomationSettings, unknown write fields проверяются до построения операции. Legacy preview merge остаётся compatibility assertion.
+- Сохранены порядок блокировок и consent checks, CAS, committing/ready, проверка staged record, удаление legacy после проверки и запрет plaintext fallback. Пять отрицательных compile-only проверок, тест malformed protected revision и дополнительные malformed RPC cases. Исправлен точный Prettier diff privacy/type.ts из CI ac808a2, где typecheck прошёл. Локальные проверки не проводились; требуется CI. Далее Vault Crypto / Keys / Secure Storage.
