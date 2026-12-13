@@ -1,7 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
-const fs = require('node:fs');
 const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
 
 function setup() {
@@ -30,7 +29,8 @@ function setup() {
   };
   const context = vm.createContext({ document, Date });
   vm.runInContext(readRuntimeSource('src/app/domain/settings/settings.ts'), context);
-  vm.runInContext(fs.readFileSync('src/app/popup/view.js', 'utf8'), context);
+  vm.runInContext(readRuntimeSource('src/app/domain/automation/smart/prompts.ts'), context);
+  vm.runInContext(readRuntimeSource('src/app/popup/view.ts'), context);
   return { view: context.createPopupView(), get: (name) => elements.get(`#${name}`) };
 }
 const settings = { message: 'Дальше', delay: 3000, stopWord: 'TASK_COMPLETED', maxIterations: 20 };

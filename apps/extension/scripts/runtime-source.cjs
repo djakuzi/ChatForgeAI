@@ -9,6 +9,8 @@ const root = path.resolve(__dirname, '..');
 // Transitional explicit bindings. Only registered modules and value imports can
 // use this adapter. Full module graphs will use a dedicated bundling stage.
 const moduleBindings = Object.freeze({
+  'src/app/privacy/privacy.ts': Object.freeze([]),
+  'src/app/popup/view.ts': 'createPopupView',
   'src/app/theme.ts': Object.freeze([
     'applyTheme',
     'uiNoticeHistory',
@@ -219,6 +221,10 @@ const moduleBindings = Object.freeze({
 // Bind explicit TS imports to the already-loaded classic shared module.
 // Getters preserve lazy access for consumers and avoid duplicate Settings instances.
 const classicImports = Object.freeze({
+  'src/app/popup/view.ts': {
+    '../domain/automation/smart/prompts': ['smartTaskContinuationPrompt'],
+    '../domain/settings/settings': ['runDuration', 'runStateLabel', 'validateSettings'],
+  },
   'src/app/privacy/page-gate.ts': {
     '../../core/platform/tool/messaging': ['ToolMessaging'],
     '../domain/privacy/api/privacy-client': ['createPrivacyClient'],

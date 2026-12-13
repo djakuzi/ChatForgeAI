@@ -1,21 +1,63 @@
-'use strict';
+import type { DiagnosticCheck } from '../../core/integrations/chatgpt/type';
+import { smartTaskContinuationPrompt } from '../domain/automation/smart/prompts';
+import type { PublicControllerStatus } from '../domain/automation/runtime/controller-status.type';
+import type { LogEntry } from '../domain/automation/runtime/log.type';
+import type { AutomationSettings } from '../domain/automation/runtime/type';
+import { runDuration, runStateLabel, validateSettings } from '../domain/settings/settings';
 
-function createPopupView() {
-  const $ = (selector) => document.querySelector(selector);
-  let checksKey = null;
-  let logsKey = null;
-  let lastLogStamp = null;
-  let visibleLogs = [];
-  let currentLogs = [];
+type PopupSettings = AutomationSettings & { smartContinuation?: string | null };
+type PopupLog = Omit<LogEntry, 'level'> & { level?: LogEntry['level'] };
+type RequiredStatusFields = 'mode' | 'reason' | 'checks' | 'iterations' | 'maxIterations';
+export type PopupStatus = Pick<PublicControllerStatus, RequiredStatusFields> &
+  Partial<Omit<PublicControllerStatus, RequiredStatusFields | 'settings' | 'logs'>> & {
+    settings?: Partial<PopupSettings>;
+    logs?: PopupLog[];
+    canRestore?: boolean;
+    editing?: boolean;
+    settingsSource?: string;
+    smartReview?: boolean;
+  };
+
+type PopupElements = {
+  '#progress': HTMLProgressElement;
+  '#run-mode': HTMLSelectElement;
+  '#review-ack': HTMLInputElement;
+} & Record<
+  | '#start'
+  | '#restore'
+  | '#edit-settings'
+  | '#review-confirm'
+  | '#pause'
+  | '#stop'
+  | '#copy-log'
+  | '#clear',
+  HTMLButtonElement
+>;
+
+export function createPopupView() {
+  const $ = <K extends string>(selector: K) =>
+    document.querySelector<HTMLElement>(selector) as K extends keyof PopupElements
+      ? PopupElements[K]
+      : HTMLElement;
+  let checksKey: string | null = null;
+  let logsKey: string | null = null;
+  let lastLogStamp: string | null = null;
+  let visibleLogs: PopupLog[] = [];
+  let currentLogs: PopupLog[] = [];
   let totalLogs = 0;
   let filter = 'all';
 
-  function setText(selector, value) {
+  function setText(selector: string, value: string | null) {
     const node = $(selector);
     if (node.textContent !== value) node.textContent = value;
   }
 
-  function renderStatus(status, busy, settings, problem) {
+  function renderStatus(
+    status: PopupStatus,
+    busy: boolean,
+    settings: AutomationSettings,
+    problem?: DiagnosticCheck,
+  ) {
     const active = status.mode !== 'stopped';
     const settingsError = active ? null : validateSettings(settings);
     const paused = status.mode === 'paused';
@@ -25,7 +67,7 @@ function createPopupView() {
       ? status.stateCode === 'completed'
       : smartCompleted || status.reason?.startsWith('Найдено стоп-слово');
     let heading = runStateLabel(status);
-    let description = status.reason || '';
+    let description: string | null = status.reason || '';
     let tone = 'idle';
 
     if (!active && status.smartReview) {
@@ -61,7 +103,7 @@ function createPopupView() {
             ? 'Продолжим после завершения ответа.'
             : status.phase === 'Задержка перед продолжением'
               ? Number.isFinite(status.nextActionAt)
-                ? `Следующая отправка через ${Math.max(0, Math.ceil((status.nextActionAt - Date.now()) / 1000))} сек.`
+                ? `Следующая отправка через ${Math.max(0, Math.ceil(((status.nextActionAt as number) - Date.now()) / 1000))} сек.`
                 : `После ответа ждём ${(status.settings?.delay ?? settings.delay) / 1000} сек. перед отправкой.`
               : status.stateCode === 'sending'
                 ? 'Ожидаем подтверждение отправки.'
@@ -94,7 +136,7 @@ function createPopupView() {
     } else {
       heading = status.stateCode ? runStateLabel(status) : 'Остановлено';
       tone =
-        problem || ['error', 'attention', 'limit'].includes(status.stateCode) ? 'warning' : 'idle';
+        problem || ['error', 'attention', 'limit'].includes(status.stateCode as string) ? 'warning' : 'idle';
     }
 
     const duration = runDuration(status);
@@ -161,9 +203,9 @@ function createPopupView() {
     setText('#confidence', confidence);
   }
 
-  function renderParameters(status, settings) {
+  function renderParameters(status: PopupStatus, settings: AutomationSettings) {
     const active = status.mode !== 'stopped';
-    const shown = active
+    const shown: PopupSettings = active
       ? { ...settings, ...status.settings, maxIterations: status.maxIterations }
       : settings;
     const smart = shown.automationMode === 'smart';
@@ -179,7 +221,7 @@ function createPopupView() {
     setText('#param-message-label', 'Сообщение');
     setText('#param-stop-label', smart ? 'Маркер завершения' : 'Стоп-слово');
     $('#param-message').textContent = message;
-    $('#param-message').title = message;
+    $('#param-message').title = message as string;
     $('#param-delay').textContent = `${shown.delay / 1000} сек.`;
     $('#param-stop').textContent = stop;
     $('#param-stop').title = stop;
@@ -191,7 +233,7 @@ function createPopupView() {
     );
   }
 
-  function renderChecks(checks) {
+  function renderChecks(checks: DiagnosticCheck[]) {
     const bad = checks.filter((check) => check.state === 'bad').length;
     const ok = checks.filter((check) => check.state === 'ok').length;
     const summary = $('#checks-summary');
@@ -243,10 +285,10 @@ function createPopupView() {
     }
   }
 
-  function formatTime(time) {
+  function formatTime(time: number) {
     return new Date(time).toLocaleTimeString('ru-RU', { hour12: false });
   }
-  function renderLogs(logs, count = logs.length) {
+  function renderLogs(logs: PopupLog[], count = logs.length) {
     currentLogs = logs.slice(-40);
     totalLogs = count;
     const key = JSON.stringify([currentLogs, totalLogs, filter]);
@@ -265,7 +307,9 @@ function createPopupView() {
       const time = document.createElement('time');
       const icon = document.createElement('span');
       const message = document.createElement('span');
-      const level = ['warning', 'success', 'debug'].includes(entry.level) ? entry.level : 'info';
+      const level = ['warning', 'success', 'debug'].includes(entry.level as string)
+        ? (entry.level as 'warning' | 'success' | 'debug')
+        : 'info';
       time.textContent = formatTime(entry.time);
       icon.className =
         'ui-icon log-level-' +
@@ -295,7 +339,7 @@ function createPopupView() {
     }
   }
 
-  function setFilter(value) {
+  function setFilter(value: string) {
     filter = value;
     renderLogs(currentLogs, totalLogs);
   }
@@ -306,7 +350,7 @@ function createPopupView() {
       )
       .join('\n');
   }
-  function render(status, busy, settings) {
+  function render(status: PopupStatus, busy: boolean, settings: AutomationSettings) {
     const problem = status.checks.find((check) => check.state === 'bad');
     renderStatus(status, busy, settings, problem);
     renderParameters(status, settings);
@@ -321,7 +365,7 @@ function createPopupView() {
     $('#clear').disabled = busy || !totalLogs;
   }
 
-  function fail(message) {
+  function fail(message: string) {
     $('#phase').textContent = 'Не удалось подключиться';
     $('#reason').textContent = message;
     $('#status-icon').dataset.tone = 'warning';

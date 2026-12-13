@@ -163,10 +163,7 @@ export default [
     },
   },
   {
-    files: [
-      'src/app/domain/automation/smart/*.js',
-      'src/app/popup/view.js',
-    ],
+    files: ['src/app/domain/automation/smart/*.js'],
     rules: { 'no-redeclare': ['error', { builtinGlobals: false }] },
   },
   {

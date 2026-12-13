@@ -192,3 +192,4 @@ declare const requestGlobalSettings: typeof import('../../src/app/privacy/page-g
 declare const requestManagerData: typeof import('../../src/app/privacy/page-gate').requestManagerData;
 declare const orchestratorMigrationFailure: typeof import('../../src/app/orchestrator/migration-runner').orchestratorMigrationFailure;
 declare const createOrchestratorMigrationRunner: typeof import('../../src/app/orchestrator/migration-runner').createOrchestratorMigrationRunner;
+declare const createPopupView: typeof import('../../src/app/popup/view').createPopupView;

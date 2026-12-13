@@ -563,3 +563,9 @@ Vue, TypeScript, Vite и Pinia — целевые решения, а не уже
 - theme.ts, privacy/page-gate.ts и orchestrator/migration-runner.ts заменяют classic JS. Типизированы notice state, DOM controls, PrivacyPage, RPC reply compatibility boundary и MigrationRunnerOptions. Сохранены theme fallback, notice history/deduplication, native validation presentation, page inert/halt, revision pinning, serialized migration и explicit retry. Внешний вид и HTML/CSS не изменены.
 - Обновлены source graph, reader, fixtures и contracts; добавлена проверка UI bundle boundaries. Исправлен Prettier diff repository из CI 4cca20f. Локальные и полные CI проверки новой ревизии не подтверждены.
 - Далее основные UI entrypoints. Classic bridge остаётся временным.
+
+### Этап 3.76 — Privacy Page и Popup View
+
+- privacy.ts и popup/view.ts заменяют classic JS. Типизированы consent RPC и DOM bindings, PopupStatus, параметры отображения, лог и render API. Popup View явно импортирует Settings/Smart Prompts. Сохранены обработка consent/recovery, busy/pending semantics, отображение состояний и параметров, журнал, фильтрация и ограничения. HTML/CSS не изменены.
+- Обновлены source graph, reader, fixtures и compile-only contracts; добавлена проверка отдельных entry boundaries. Исправлены замечания Prettier предыдущей ревизии 3de44e6. Локальные и полные CI проверки новой ревизии не подтверждены.
+- Остались Popup, Options, Dashboard, Orchestrator. Classic bridge временно сохраняется.

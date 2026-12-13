@@ -121,6 +121,8 @@
     "src/app/theme.ts",
     "src/app/privacy/page-gate.ts",
     "src/app/orchestrator/migration-runner.ts",
+    "src/app/privacy/privacy.ts",
+    "src/app/popup/view.ts",
     "tests/types/*.ts"
   ]
 }

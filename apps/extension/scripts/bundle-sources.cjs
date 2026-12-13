@@ -102,7 +102,7 @@ const bundles = {
     'src/app/domain/orchestrator/repository/orchestrator.ts',
   ],
   'theme.js': ['src/app/theme.ts'],
-  'view.js': ['src/app/popup/view.js'],
+  'view.js': ['src/app/popup/view.ts'],
   'settings.js': [
     'src/app/domain/settings/settings.ts',
     'src/app/domain/automation/smart/prompts.ts',
@@ -116,7 +116,7 @@ for (const view of views) {
       ? [...chatInjectionSources, ...clipboardSources]
       : []),
     ...(view === 'orchestrator' ? ['src/app/orchestrator/migration-runner.ts'] : []),
-    `src/app/${view}/${view}.js`,
+    `src/app/${view}/${view}.${view === 'privacy' ? 'ts' : 'js'}`,
   ];
 }
 

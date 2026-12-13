@@ -30,7 +30,8 @@ export function createPrivacyPage(onHalt: () => void = () => {}): PrivacyPage {
   const client = createPrivacyClient(chrome.runtime, () => {
     halted = true;
     admitted = false;
-    for (const dialog of document.querySelectorAll<HTMLDialogElement>('dialog[open]')) dialog.close();
+    for (const dialog of document.querySelectorAll<HTMLDialogElement>('dialog[open]'))
+      dialog.close();
     root.dataset.privacyAccess = 'blocked';
     const panel = document.createElement('section');
     panel.className = 'privacy-block';

@@ -197,6 +197,16 @@ test('UI infrastructure stays in the corresponding view bundles', () => {
   assert.equal(bundles['privacy-page.js'].at(-1), 'src/app/privacy/page-gate.ts');
   assert.ok(bundles['orchestrator.js'].includes('src/app/orchestrator/migration-runner.ts'));
   for (const [bundle, files] of Object.entries(bundles)) {
-    if (bundle !== 'orchestrator.js') assert.ok(!files.includes('src/app/orchestrator/migration-runner.ts'));
+    if (bundle !== 'orchestrator.js')
+      assert.ok(!files.includes('src/app/orchestrator/migration-runner.ts'));
   }
+});
+
+test('privacy page and popup view retain their separate entry boundaries', () => {
+  const privacy = 'src/app/privacy/privacy.ts';
+  const view = 'src/app/popup/view.ts';
+  assert.deepEqual(moduleBindings[privacy], []);
+  assert.equal(moduleBindings[view], 'createPopupView');
+  assert.deepEqual(bundles['privacy.js'], [privacy]);
+  assert.deepEqual(bundles['view.js'], [view]);
 });
