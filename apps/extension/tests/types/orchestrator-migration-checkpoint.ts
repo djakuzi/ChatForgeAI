@@ -20,13 +20,16 @@ export async function checkMigrationCheckpointContracts() {
     after: position.after,
   });
   const verification = await checkpoint.loadVerification(1);
-  const receipt: number = await source.clearPage(proof, async () => {}, async () => 'hash');
+  const check = async () => {};
+  const digest = async () => 'hash';
+  const wrongDigest = async () => 1;
+  const receipt: number = await source.clearPage(proof, check, digest);
   // @ts-expect-error Copy position does not contain verification evidence.
   await checkpoint.verifyNext(1, position);
   // @ts-expect-error Source cleanup requires a page proof, not a cursor.
-  await source.clearPage(position, async () => {}, async () => 'hash');
+  await source.clearPage(position, check, digest);
   // @ts-expect-error Hash callbacks must resolve to text.
-  await source.clearPage(proof, async () => {}, async () => 1);
+  await source.clearPage(proof, check, wrongDigest);
   // @ts-expect-error Verification checkpoint cannot serve as a cleanup position.
   await checkpoint.cleanupNext(1, verification);
   // @ts-expect-error Source rows do not imply a validated task state.

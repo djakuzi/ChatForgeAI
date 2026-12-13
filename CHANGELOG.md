@@ -6,6 +6,8 @@
 
 ### Изменено
 
+- Архитектура: типизированы модели Session Manager, нормализация отчётов, репозиторий состояния и Session Service.
+
 - Архитектура: V3 Checkpoint и native Legacy Source Orchestrator включены в строгую проверку TypeScript.
 
 - Архитектура: типизированы координатор миграции Orchestrator, legacy v2 и контракты v3 checkpoint/source.

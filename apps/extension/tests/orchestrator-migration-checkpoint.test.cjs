@@ -700,7 +700,12 @@ test('corrupt checkpoint counters cannot advance or overwrite page proof', async
   const f = fixture();
   const api = f.api();
   const position = await api.begin(1);
-  for (const counts of [[0, 0, '0'], [0, -1, 0], [0, 0], [0, 0, 1]]) {
+  for (const counts of [
+    [0, 0, '0'],
+    [0, -1, 0],
+    [0, 0],
+    [0, 0, 1],
+  ]) {
     f.disk.set(ns + ':checkpoint', { ...position, counts });
     await assert.rejects(api.append(1, position, page('projects', null, [])), /Invalid/);
     assert.equal(f.disk.size, 1);

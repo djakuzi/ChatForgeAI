@@ -147,3 +147,20 @@ test('admitted active report removes its queued start and saves before arming', 
   await f.service.report({ privacyRevision: 2, snapshot: running }, sender);
   assert.deepEqual(f.calls, []);
 });
+
+test('session summary drops private controller fields and rejects malformed snapshots', () => {
+  const summary = summarize({
+    ...running,
+    stateCode: 'not-a-state',
+    startedAt: '100',
+    logs: ['private log'],
+    settings: { message: 'private prompt' },
+    token: 'private lease',
+  });
+  assert.equal(summary.mode, 'running');
+  assert.equal(summary.stateCode, null);
+  assert.equal(summary.startedAt, null);
+  for (const key of ['logs', 'settings', 'token']) assert.equal(Object.hasOwn(summary, key), false);
+  for (const invalid of [null, 42, 'running', []])
+    assert.throws(() => summarize(invalid), /Invalid session snapshot/);
+});

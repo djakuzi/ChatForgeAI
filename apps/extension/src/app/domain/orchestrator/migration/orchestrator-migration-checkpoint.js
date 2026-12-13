@@ -421,10 +421,9 @@ function createOrchestratorMigrationCheckpoint({ admission, lifecycle, vault, lo
           if (position.phase !== 0) {
             if (position.phase === 1 && typeof row.prompt !== 'string')
               throw Error('Orchestrator cleanup summary mismatch');
+            const prompt = /** @type {string} */ (row.prompt);
             const expectedSummary =
-              position.phase === 1
-                ? summary({ ...row, title: (/** @type {string} */ (row.prompt)).slice(0, 160) })
-                : row;
+              position.phase === 1 ? summary({ ...row, title: prompt.slice(0, 160) }) : row;
             const bucket = buckets.get(projectId);
             if (!bucket) throw Error('Orchestrator cleanup bucket missing');
             const actualSummary = bucket.find((item) => item.id === row.id);
