@@ -1,10 +1,10 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
-const fs = require('node:fs');
 const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
-const shared = fs.readFileSync('dist/settings.js', 'utf8');
-const content = fs.readFileSync('dist/content.js', 'utf8');
+const { readClassicTestBundle } = require('./helpers/classic-test-bundle.cjs');
+const shared = readClassicTestBundle('settings.js');
+const content = readClassicTestBundle('content.js');
 
 test('settings validation and last non-empty line matching', () => {
   const c = vm.createContext({});

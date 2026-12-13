@@ -6,6 +6,8 @@
 
 ### Изменено
 
+- Архитектура: production-сборка переключена на esbuild и семь автономных entrypoints; classic baseline и тестовые globals изолированы от dist, manifest и лимиты пакета сохранены.
+
 - Архитектура: Queue Scheduler и Queue Execution перенесены на TypeScript с явными импортами Session Model.
 
 - Архитектура: Profile Service, Chat Runtime, Content Script Injection, Session State и Session Service перенесены на TypeScript с явными зависимостями.

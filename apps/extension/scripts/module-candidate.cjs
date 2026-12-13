@@ -76,8 +76,8 @@ function verifyCandidate(directory) {
   return verifySize(directory, expectedFiles);
 }
 
-function buildCandidate() {
-  const parent = path.dirname(output);
+function buildCandidate(destination = output) {
+  const parent = path.dirname(destination);
   fs.mkdirSync(parent, { recursive: true });
   const directory = fs.mkdtempSync(path.join(parent, 'module-candidate-'));
   const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
@@ -105,9 +105,9 @@ function buildCandidate() {
       fs.copyFileSync(path.join(root, 'assets', file), path.join(directory, 'icons', file));
     }
     verifyCandidate(directory);
-    fs.rmSync(output, { recursive: true, force: true });
-    fs.renameSync(directory, output);
-    console.log('MODULE_CANDIDATE ' + output);
+    fs.rmSync(destination, { recursive: true, force: true });
+    fs.renameSync(directory, destination);
+    console.log('MODULE_PACKAGE ' + destination);
   } finally {
     fs.rmSync(directory, { recursive: true, force: true });
   }
@@ -122,4 +122,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { rewritePageScripts, expectedFiles, verifyCandidate };
+module.exports = { rewritePageScripts, expectedFiles, verifyCandidate, buildCandidate };

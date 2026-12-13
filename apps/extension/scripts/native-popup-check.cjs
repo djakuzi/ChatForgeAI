@@ -27,7 +27,7 @@ async function main() {
   let browser;
   try {
     const dist = prepareDraftRegression(source, temp);
-    if (candidate) prepareModuleBrowserFixture(source, dist, temp);
+    prepareModuleBrowserFixture(source, dist, temp);
     const options = {
       headless: false,
       userDataDir: profile,

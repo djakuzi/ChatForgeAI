@@ -4,7 +4,11 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { test } = require('node:test');
-const { rewritePageScripts, expectedFiles } = require('../scripts/module-candidate.cjs');
+const {
+  rewritePageScripts,
+  expectedFiles,
+  verifyCandidate,
+} = require('../scripts/module-candidate.cjs');
 
 test('candidate keeps original page markup except obsolete shared script tags', () => {
   for (const page of ['popup', 'options', 'dashboard', 'orchestrator', 'privacy']) {
@@ -40,4 +44,10 @@ test('candidate contains only seven script files and the existing assets', () =>
   assert.equal([...expectedFiles].filter((file) => file.endsWith('.js')).length, 7);
   assert.ok(!expectedFiles.has('settings.js'));
   assert.ok(!expectedFiles.has('orchestrator-store.js'));
+});
+
+test('production dist uses the same verified module package contract', () => {
+  const dist = path.resolve(__dirname, '../dist');
+  assert.ok(verifyCandidate(dist) > 0);
+  assert.equal(fs.existsSync(path.join(dist, 'settings.js')), false);
 });

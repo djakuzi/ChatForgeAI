@@ -79,7 +79,7 @@ const dashboardFixture = [
 function prepare(source, name) {
   const target = path.join(temp, name);
   fs.cpSync(source, target, { recursive: true });
-  const moduleBuild = candidate && name === 'after';
+  const moduleBuild = name === 'after';
   if (moduleBuild) prepareModuleVisualFixture(source, target, temp);
   const dataScript = moduleBuild ? '<script src="fixture-visual-data.js"></script>' : '';
   const popup = path.join(target, 'popup.html');

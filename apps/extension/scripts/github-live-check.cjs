@@ -7,6 +7,7 @@ const os = require('node:os');
 const path = require('node:path');
 const puppeteer = require('puppeteer');
 const { prepareDraftRegression } = require('./privacy-regression-fixture.cjs');
+const { prepareModuleBrowserFixture } = require('./module-browser-fixture.cjs');
 
 // Historical public release, queried from a disposable legacy regression fixture.
 // This is not a production consent or network-boundary test.
@@ -28,6 +29,7 @@ async function main() {
   let browser;
   try {
     const dist = prepareDraftRegression(source, temp);
+    prepareModuleBrowserFixture(source, dist, temp);
     browser = await puppeteer.launch({
       headless: false,
       userDataDir: profile,

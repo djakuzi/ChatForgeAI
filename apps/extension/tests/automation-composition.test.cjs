@@ -5,7 +5,6 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 
-const settingsSource = fs.readFileSync('dist/settings.js', 'utf8');
 const contentSource = fs.readFileSync('dist/content.js', 'utf8');
 const clone = (value) => JSON.parse(JSON.stringify(value));
 
@@ -133,7 +132,6 @@ function fixture() {
       storage: { onChanged: { addListener: (callback) => storage.push(callback) } },
     },
   });
-  vm.runInContext(settingsSource, sandbox);
   vm.runInContext(contentSource, sandbox);
   const settle = async () => {
     for (let i = 0; i < 30; i++) await Promise.resolve();
@@ -167,7 +165,6 @@ function fixture() {
       observe();
     },
     reinject: () => {
-      vm.runInContext(settingsSource, sandbox);
       vm.runInContext(contentSource, sandbox);
     },
     changeRoute: () => {

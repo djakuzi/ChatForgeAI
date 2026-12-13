@@ -31,8 +31,7 @@ assert.ok(
   !fs.existsSync(path.join(root, '../../manifest.json')),
   'Never install the entire repository',
 );
-if (candidate) require('./module-candidate.cjs').verifyCandidate(dist);
-else require('./size-budget.cjs').verifySize(dist);
+require('./module-candidate.cjs').verifyCandidate(dist);
 for (const size of [16, 32, 48, 128]) {
   const icon = fs.readFileSync(path.join(dist, manifest.icons[String(size)]));
   assert.equal(icon.readUInt32BE(16), size, `Wrong icon width: ${size}`);
