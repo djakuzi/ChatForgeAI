@@ -1,4 +1,8 @@
-import type { ChatContext, ChatRoute } from '../../../../core/integrations/chatgpt/type';
+import type {
+  ChatContext,
+  ChatGptAdapter,
+  ChatRoute,
+} from '../../../../core/integrations/chatgpt/type';
 
 export type SmartMarker =
   | 'TASK_CONTINUE'
@@ -88,7 +92,7 @@ export type SmartState = {
   waitChecks: number;
   errorRetries: number;
   clarifications: number;
-  responseHistory: number[];
+  responseHistory?: number[];
 };
 
 export type SmartDecision =
@@ -222,8 +226,7 @@ export type AutomationTimers = Readonly<{
 
 // The exact subject object is retained across admission; no DOM button is retained.
 export type EffectRequest = (
-  | { kind: 'submit'; subject: SubmissionAttempt }
-  | { kind: 'retry'; subject: RecoveryState }
+  { kind: 'submit'; subject: SubmissionAttempt } | { kind: 'retry'; subject: RecoveryState }
 ) & {
   token: string | null;
   timer: TimerHandle | null;
@@ -244,4 +247,152 @@ export type EffectAdmission = Readonly<{
     (kind: 'submit', subject: SubmissionAttempt): void;
     (kind: 'retry', subject: RecoveryState): void;
   };
+}>;
+
+// Checkpoints contain durable metadata only, never live DOM references.
+// Older valid checkpoints may omit responseHistory and use defaulted settings.
+export type SmartCheckpoint = {
+  version: 1;
+  route: string;
+  turnKey: string;
+  settings: Partial<AutomationSettings> & { automationMode: 'smart' };
+  startedAt: number;
+  deadlineAt: number | null;
+  iterations: number;
+  recoveryChecks: number;
+  smartState: SmartState;
+};
+
+export type SetPhase = (phase: string, code: RunStateCode) => void;
+export type StopRun = (why?: string, code?: StopCode) => void;
+export type AddLog = (
+  message: string,
+  detail?: boolean,
+  level?: 'debug' | 'info' | 'success' | 'warning' | 'error',
+) => void;
+export type SameTurn = (expected: ChatContext, current: ChatContext) => boolean;
+export type SendContinuation = (
+  ctx: ChatContext,
+  message?: string,
+  kind?: SubmissionAttempt['kind'],
+) => void;
+
+export type GenerationLifecycleOptions = {
+  getRun: () => Pick<AutomationRunState, 'mode' | 'settings' | 'iterations' | 'smartStartupPending'>;
+  getSettings: () => AutomationSettings;
+  sameTurn: SameTurn;
+  readFinalResponse: ChatGptAdapter['readFinalResponse'];
+  continuationStopReason: (
+    response: string,
+    settings: AutomationSettings,
+    iterations: number,
+  ) => string | null;
+  matchesStop: (response: string, settings: AutomationSettings) => boolean;
+  smartTaskStartPrompt: (guidance: string, settings: AutomationSettings) => string;
+  continueSmart: (ctx: ChatContext, response: string, now: number) => void;
+  send: SendContinuation;
+  clock: () => void;
+  schedule: (when: number) => void;
+  setPhase: SetPhase;
+  stop: StopRun;
+  add: AddLog;
+};
+
+export type GenerationLifecycle = Readonly<{
+  inspect: (ctx: ChatContext, now: number) => void;
+  generation: () => ChatContext | null;
+  pending: () => PendingTurn | null;
+  manual: () => ManualEvidence | null;
+  setGeneration: (value: ChatContext | null) => void;
+  setPending: (value: PendingTurn | null) => void;
+  setManual: (value: ManualEvidence | null) => void;
+  queueCompleted: (ctx: ChatContext, now: number) => void;
+  takePending: () => PendingTurn | null;
+  clearObserved: () => void;
+  reset: () => void;
+  hasWork: () => boolean;
+  resetDelay: () => void;
+}>;
+
+type JournalReply = { ok?: boolean; reason?: string; uncertain?: boolean; checkpoint?: unknown };
+type LeaseReply = { ok?: boolean; reason?: string };
+type StartJournal = {
+  (
+    type: 'SMART_CHECKPOINT_TAKE',
+    token: string,
+    ctx: ChatContext,
+    id: null,
+    extra: { expectedAttemptId: string; turnKey: string | null },
+  ): Promise<JournalReply | null | undefined>;
+  (
+    type: 'SMART_ATTEMPT_CHECK',
+    token: string,
+    ctx: ChatContext,
+    id: null,
+    extra: { discardCheckpoint: boolean },
+  ): Promise<JournalReply | null | undefined>;
+};
+
+export type RunLifecycleOptions<TStatus> = Pick<
+  ChatGptAdapter,
+  'context' | 'allowed' | 'draft' | 'blocked'
+> & {
+  run: AutomationRunState;
+  defaults: AutomationSettings;
+  smartTaskInitialState: () => SmartState;
+  validateSettings: (value: unknown) => string | null;
+  validSmartCheckpoint: (value: unknown) => value is SmartCheckpoint;
+  isPrivacyHalted: () => boolean;
+  getDraftLease: () => string | null;
+  getHostname: () => string;
+  createId: () => string;
+  now: () => number;
+  sameTurn: SameTurn;
+  privacy: { check: () => Promise<boolean> };
+  journalService: { reset: () => void; clearing: () => Promise<boolean> | null };
+  durableSmartRoute: (ctx: ChatContext) => boolean;
+  smartJournal: StartJournal;
+  clearCheckpoint: () => Promise<boolean>;
+  navigationService: { reset: () => void };
+  generationService: Pick<
+    GenerationLifecycle,
+    'reset' | 'queueCompleted' | 'setPending' | 'hasWork' | 'resetDelay'
+  >;
+  recoveryService: {
+    clear: () => void;
+    setChecks: (value: number) => void;
+    resume: (now: () => number, delay: number) => void;
+  };
+  submissionService: { current: () => SubmissionAttempt | null };
+  releaseAttempt: () => void;
+  cancelEffectCheck: () => void;
+  timers: Pick<AutomationTimers, 'clearDeadline'>;
+  armDeadline: () => void;
+  timeExpired: () => boolean;
+  clock: () => void;
+  keyFor: (route: ChatRoute) => string;
+  sendMessage: (message: {
+    type: 'LOCK_ACQUIRE';
+    key: string;
+    token: string;
+  }) => Promise<LeaseReply | null | undefined>;
+  releaseLease: (token: string) => void;
+  observe: (pageHide: () => void) => () => void;
+  setPhase: SetPhase;
+  log: { clear: () => void };
+  add: AddLog;
+  report: () => void;
+  refresh: () => void;
+  status: () => TStatus;
+};
+
+export type RunLifecycle<TStatus> = Readonly<{
+  begin: (
+    settings: Partial<AutomationSettings> | null | undefined,
+    restoreId?: string | null,
+  ) => Promise<TStatus>;
+  stop: StopRun;
+  pause: () => TStatus;
+  resume: () => TStatus;
+  holdSmart: (why: string) => void;
 }>;

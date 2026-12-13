@@ -124,3 +124,10 @@ Vue, TypeScript, Vite и Pinia — целевые решения, а не уже
 - Добавлены пять отрицательных compile-only проверок. Остальные runtime-сервисы и создание run state пока не проверяются компилятором; модели предварительные, уточнять при подключении реализаций. Локальный typecheck этой ревизии не выполнен, требуется CI.
 - Исправлен точный Prettier diff трёх ChatGPT Integration файлов на 4fe5a49; обязательный typecheck на той ревизии был успешен.
 - Далее — типизация Run Lifecycle/Generation Lifecycle и Smart policy, затем journal/RPC. Внешние payload остаются непроверенными до runtime validation.
+
+### Этап 3.36 — Lifecycle Services
+
+- Run Lifecycle и Generation Lifecycle включены в strict checkJs. Контракты описывают узкие зависимости, переходы запуска, владельцев pending/manual/generation и статусы с generic TStatus. Добавлены SmartCheckpoint и модели ответов lease/journal; checkpoint остаётся unknown до существующей проверки validSmartCheckpoint. Старые checkpoint могут не содержать responseHistory, настройки при восстановлении дополняются defaults.
+- JSDoc и присваивание проверенного checkpoint не изменяют переходы, дедлайны, получение/освобождение lease, порядок privacy check и подтверждение хода. Приведение ctx.turn сохраняет прежнюю обработку исключения контроллером; это не новая runtime-гарантия. Type guard является контрактом внедрённого валидатора, сам валидатор ещё не включён в checkJs.
+- Добавлены пять отрицательных compile-only проверок lifecycle. Локальная проверка нового коммита не выполнялась; требуется обязательный CI typecheck. Исправлен точный Prettier diff runtime/type.ts на 55db93e, на котором typecheck прошёл.
+- Далее — типизация Smart policy и Submission/Recovery; отдельная проверка внешних RPC и checkpoint validators остаётся обязательной.

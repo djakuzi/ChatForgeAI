@@ -17,6 +17,8 @@
     "src/app/domain/automation/runtime/type.ts",
     "src/app/domain/automation/runtime/timers.js",
     "src/app/domain/automation/runtime/effect-admission.js",
+    "src/app/domain/automation/runtime/run-lifecycle.js",
+    "src/app/domain/automation/runtime/generation-lifecycle.js",
     "tests/types/*.ts"
   ]
 }

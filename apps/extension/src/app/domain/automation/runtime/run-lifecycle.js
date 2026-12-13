@@ -1,5 +1,10 @@
 'use strict';
 
+/**
+ * @param {import('./type').AutomationSettings} defaults
+ * @param {() => import('./type').SmartState} smartTaskInitialState
+ * @returns {import('./type').AutomationRunState}
+ */
 function createAutomationRunState(defaults, smartTaskInitialState) {
   return {
     mode: 'stopped',
@@ -27,6 +32,11 @@ function createAutomationRunState(defaults, smartTaskInitialState) {
 }
 
 // Coordinate run transitions. The same explicit state is read by runtime collaborators.
+/**
+ * @template TStatus
+ * @param {import('./type').RunLifecycleOptions<TStatus>} options
+ * @returns {import('./type').RunLifecycle<TStatus>}
+ */
 function createRunLifecycleService({
   run,
   defaults,
@@ -69,6 +79,10 @@ function createRunLifecycleService({
   refresh,
   status,
 }) {
+  /**
+   * @param {string} [why]
+   * @param {import('./type').StopCode} [code]
+   */
   function stop(why = 'Остановлено пользователем', code = 'error') {
     if (run.mode === 'stopped') return;
     cancelEffectCheck();
@@ -121,6 +135,10 @@ function createRunLifecycleService({
     report();
   }
 
+  /**
+   * @param {Partial<import('./type').AutomationSettings> | null | undefined} s
+   * @param {string | null} [restoreId]
+   */
   async function begin(s, restoreId = null) {
     if (isPrivacyHalted() || run.mode !== 'stopped' || getDraftLease()) return status();
     run.startedAt = run.endedAt = run.deadlineAt = null;
@@ -189,6 +207,7 @@ function createRunLifecycleService({
       stop(lease?.reason || 'Не удалось получить блокировку чата.');
       return status();
     }
+    /** @type {import('./type').SmartCheckpoint | null} */
     let checkpoint = null;
     if (
       run.settings.automationMode === 'smart' &&
@@ -208,15 +227,16 @@ function createRunLifecycleService({
         return status();
       }
       if (restoreId) {
-        checkpoint = journal.checkpoint;
+        const saved = journal.checkpoint;
         if (
-          !validSmartCheckpoint(checkpoint) ||
-          checkpoint.route !== ctx.route.path ||
-          checkpoint.turnKey !== ctx.key
+          !validSmartCheckpoint(saved) ||
+          saved.route !== ctx.route.path ||
+          saved.turnKey !== ctx.key
         ) {
           stop('Сохранённая сессия недействительна.', 'blocked');
           return status();
         }
+        checkpoint = saved;
         run.settings = { ...defaults, ...checkpoint.settings };
         run.startedAt = checkpoint.startedAt;
         run.deadlineAt = checkpoint.deadlineAt;
@@ -267,7 +287,7 @@ function createRunLifecycleService({
     run.unsubscribe = observe(() => stop('Страница закрыта или перезагружена.', 'page_closed'));
     add(
       checkpoint
-        ? run.reason
+        ? /** @type {string} */ (run.reason)
         : run.smartStartupPending
           ? 'Запуск Smart Task. Подготовка инструкций.'
           : 'Запуск. Ожидание генерации.',
@@ -276,6 +296,7 @@ function createRunLifecycleService({
     return status();
   }
 
+  /** @param {string} why */
   function holdSmart(why) {
     cancelEffectCheck();
     clearCheckpoint();
