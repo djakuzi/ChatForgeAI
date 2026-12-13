@@ -2,9 +2,9 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
+const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
 const vm = require('node:vm');
-const source = fs.readFileSync('src/app/domain/privacy/runtime/privacy-admission.js', 'utf8');
+const source = readRuntimeSource('src/app/domain/privacy/runtime/privacy-admission.ts');
 const create = vm.runInNewContext(source + '\ncreatePrivacyAdmission');
 
 function fixture() {

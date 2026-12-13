@@ -1,13 +1,12 @@
 'use strict';
 
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
+const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
 const vm = require('node:vm');
 const test = require('node:test');
 const context = vm.createContext({});
 vm.runInContext(
-  fs.readFileSync(path.join(__dirname, '../src/app/domain/privacy/api/privacy-bridge.js'), 'utf8'),
+  readRuntimeSource('src/app/domain/privacy/api/privacy-bridge.ts'),
   context,
 );
 const register = vm.runInContext('registerPrivacyConsentMessages', context);

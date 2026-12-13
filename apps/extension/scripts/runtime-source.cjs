@@ -113,6 +113,11 @@ const moduleBindings = Object.freeze({
   'src/app/domain/privacy/runtime/stop-state.ts': 'privacyStopState',
   'src/app/domain/privacy/repository/privacy-consent.ts': 'createPrivacyConsentRepository',
   'src/app/domain/privacy/runtime/privacy-lifecycle.ts': 'createPrivacyLifecycle',
+  'src/app/domain/privacy/runtime/privacy-admission.ts': Object.freeze([
+    'createPrivacyAdmission',
+    'registerPrivacyAdmissionMessages',
+  ]),
+  'src/app/domain/privacy/api/privacy-bridge.ts': 'registerPrivacyConsentMessages',
   'src/app/domain/privacy/runtime/shutdown.ts': 'privacyStopAcknowledged',
   'src/app/domain/sessions/api/manager-commands.ts': 'createManagerCommands',
   'src/app/domain/sessions/repository/manager-storage.ts': Object.freeze([

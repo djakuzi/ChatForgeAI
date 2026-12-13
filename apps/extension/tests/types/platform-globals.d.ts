@@ -133,3 +133,6 @@ declare const isSmartJournalRequest: typeof import('../../src/app/domain/automat
 declare const smartAttempt: typeof import('../../src/app/domain/automation/smart/journal-rpc').smartAttempt;
 declare const createPrivacyConsentRepository: typeof import('../../src/app/domain/privacy/repository/privacy-consent').createPrivacyConsentRepository;
 declare const createPrivacyLifecycle: typeof import('../../src/app/domain/privacy/runtime/privacy-lifecycle').createPrivacyLifecycle;
+declare const createPrivacyAdmission: typeof import('../../src/app/domain/privacy/runtime/privacy-admission').createPrivacyAdmission;
+declare const registerPrivacyAdmissionMessages: typeof import('../../src/app/domain/privacy/runtime/privacy-admission').registerPrivacyAdmissionMessages;
+declare const registerPrivacyConsentMessages: typeof import('../../src/app/domain/privacy/api/privacy-bridge').registerPrivacyConsentMessages;

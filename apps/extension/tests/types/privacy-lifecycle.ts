@@ -1,3 +1,4 @@
+import { registerPrivacyConsentMessages } from '../../src/app/domain/privacy/api/privacy-bridge';
 import { createPrivacyLifecycle } from '../../src/app/domain/privacy/runtime/privacy-lifecycle';
 import type {
   PrivacyConsentRuntime,

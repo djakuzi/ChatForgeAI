@@ -1,25 +1,17 @@
-'use strict';
+import type { PrivacyConsentBridgeSource, PrivacyConsentRuntime } from '../type';
 
 // Only the dedicated top-level extension page may read or mutate consent.
 // The worker owns the policy and the lifecycle coordinator; never trust a UI-supplied policy.
-/**
- * @param {import('../type').PrivacyConsentRuntime} runtime
- * @param {import('../type').PrivacyConsentBridgeSource} repository
- * @param {string} policyUrl
- * @param {import('../type').PrivacyConsentBridgeSource['decide']} [decide]
- */
-function registerPrivacyConsentMessages(
-  runtime,
-  repository,
-  policyUrl,
-  decide = repository.decide,
+export function registerPrivacyConsentMessages(
+  runtime: PrivacyConsentRuntime,
+  repository: PrivacyConsentBridgeSource,
+  policyUrl: string,
+  decide: PrivacyConsentBridgeSource['decide'] = repository.decide,
 ) {
   const page = runtime.getURL('privacy.html');
   runtime.onMessage.addListener((raw, sender, respond) => {
     const message =
-      raw && typeof raw === 'object' && !Array.isArray(raw)
-        ? /** @type {Record<string, unknown>} */ (raw)
-        : null;
+      raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Record<string, unknown>) : null;
     if (message?.type !== 'PRIVACY_CONSENT') return;
     if (
       sender.id !== runtime.id ||

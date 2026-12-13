@@ -1,13 +1,11 @@
-'use strict';
+import type { PrivacyAdmission, PrivacyAdmissionRuntime, PrivacyAdmissionSource } from '../type';
 
 // Read the persistent state for each admission. Never cache an accepted policy in the worker.
 // Revision zero is reserved for the existing unpublished draft's regression mode.
-/**
- * @param {import('../type').PrivacyAdmissionSource} lifecycle
- * @param {{draftPreview?: boolean}} [options]
- * @returns {import('../type').PrivacyAdmission}
- */
-function createPrivacyAdmission(lifecycle, { draftPreview = false } = {}) {
+export function createPrivacyAdmission(
+  lifecycle: PrivacyAdmissionSource,
+  { draftPreview = false }: { draftPreview?: boolean } = {},
+): PrivacyAdmission {
   async function capture() {
     try {
       const state = await lifecycle.get();
@@ -35,7 +33,7 @@ function createPrivacyAdmission(lifecycle, { draftPreview = false } = {}) {
 
   return Object.freeze({
     capture,
-    async authorize(expectedRevision) {
+    async authorize(expectedRevision?: number) {
       const revision = await capture();
       return revision !== null && (expectedRevision === undefined || revision === expectedRevision);
     },
@@ -44,19 +42,16 @@ function createPrivacyAdmission(lifecycle, { draftPreview = false } = {}) {
 
 // Read-only admission protocol. Only own top-level extension pages and ChatGPT
 // content scripts may request a revision; callers cannot select the policy or bypass it.
-/**
- * @param {import('../type').PrivacyAdmissionRuntime} runtime
- * @param {import('../type').PrivacyAdmission} admission
- */
-function registerPrivacyAdmissionMessages(runtime, admission) {
+export function registerPrivacyAdmissionMessages(
+  runtime: PrivacyAdmissionRuntime,
+  admission: PrivacyAdmission,
+) {
   const pages = ['popup.html', 'options.html', 'dashboard.html', 'orchestrator.html'].map((name) =>
     runtime.getURL(name),
   );
   runtime.onMessage.addListener((raw, sender, respond) => {
     const message =
-      raw && typeof raw === 'object' && !Array.isArray(raw)
-        ? /** @type {Record<string, unknown>} */ (raw)
-        : null;
+      raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Record<string, unknown>) : null;
     if (message?.type !== 'PRIVACY_ADMISSION') return;
     if (
       sender.id !== runtime.id ||

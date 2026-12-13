@@ -37,10 +37,10 @@ async function main() {
       'orchestrator-migration-coordinator',
       'src/app/domain/orchestrator/migration/orchestrator-migration-coordinator.js',
     ],
-    ['privacy-admission', 'src/app/domain/privacy/runtime/privacy-admission.js'],
+    ['privacy-admission', 'src/app/domain/privacy/runtime/privacy-admission.ts'],
     ['privacy-consent', 'src/app/domain/privacy/repository/privacy-consent.ts'],
     ['privacy-lifecycle', 'src/app/domain/privacy/runtime/privacy-lifecycle.ts'],
-    ['privacy-bridge', 'src/app/domain/privacy/api/privacy-bridge.js'],
+    ['privacy-bridge', 'src/app/domain/privacy/api/privacy-bridge.ts'],
   ]) {
     fs.writeFileSync(path.join(extension, name + '.js'), readRuntimeSource(source));
   }

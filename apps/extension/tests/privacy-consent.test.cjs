@@ -5,10 +5,7 @@ const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
 const vm = require('node:vm');
 const test = require('node:test');
 const context = vm.createContext({});
-vm.runInContext(
-  readRuntimeSource('src/app/domain/privacy/repository/privacy-consent.ts'),
-  context,
-);
+vm.runInContext(readRuntimeSource('src/app/domain/privacy/repository/privacy-consent.ts'), context);
 const create = vm.runInContext('createPrivacyConsentRepository', context);
 
 function fixture() {

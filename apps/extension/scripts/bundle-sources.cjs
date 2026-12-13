@@ -54,8 +54,8 @@ const bundles = {
   'background.js': [
     'src/app/domain/privacy/repository/privacy-consent.ts',
     'src/app/domain/privacy/runtime/privacy-lifecycle.ts',
-    'src/app/domain/privacy/runtime/privacy-admission.js',
-    'src/app/domain/privacy/api/privacy-bridge.js',
+    'src/app/domain/privacy/runtime/privacy-admission.ts',
+    'src/app/domain/privacy/api/privacy-bridge.ts',
     'src/core/platform/storage/vault/vault-crypto.ts',
     'src/core/platform/storage/vault/vault-keys.ts',
     'src/core/platform/storage/vault/secure-storage.ts',
