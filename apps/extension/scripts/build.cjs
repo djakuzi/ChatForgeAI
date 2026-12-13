@@ -59,6 +59,8 @@ write(
     'src/core/platform/tool/messaging/tool.js',
     'src/core/platform/tool/messaging/index.js',
     'src/app/domain/privacy/api/privacy-client.js',
+    'src/app/domain/automation/runtime/log.js',
+    'src/app/domain/automation/runtime/reporter.js',
     'src/app/domain/automation/runtime/controller.js',
   ]
     .map(read)

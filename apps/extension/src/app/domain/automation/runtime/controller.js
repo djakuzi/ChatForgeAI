@@ -37,12 +37,18 @@
     again = false,
     verified = false,
     attemptUncertain = false;
-  let lastReport = '',
-    reportSequence = 0,
-    logRevision = 0;
   const instanceId = crypto.randomUUID();
-  const logs = [],
-    localThreads = new Map();
+  const log = createAutomationLog({ instanceId, getSettings: () => settings });
+  const { add } = log;
+  const reporter = createSessionReporter({
+    instanceId,
+    canReport: () => !moving && !privacyHalted,
+    snapshot,
+    getPrivacyRevision: () => privacy.revision(),
+    send: (message) => chrome.runtime.sendMessage(message),
+  });
+  const { report } = reporter;
+  const localThreads = new Map();
   const {
     S,
     interrupted,
@@ -62,12 +68,6 @@
   } = createChatGptAdapter({ localThreads, getCreation: () => creation });
   function keyFor(r) {
     return r.id ? `chat:${r.id}` : `new:${token}`;
-  }
-  function add(message, detail = false, level = detail ? 'debug' : 'info') {
-    if (detail && !settings.debug) return;
-    logs.push({ time: Date.now(), message, level });
-    logRevision++;
-    while (logs.length > settings.logLimit) logs.shift();
   }
   function setPhase(value, code) {
     phase = value;
@@ -598,32 +598,6 @@
       ...(restoredTurn ? { restored: true } : {}),
     };
   }
-  function report() {
-    if (moving || privacyHalted) return;
-    const current = snapshot();
-    const signature = JSON.stringify(current);
-    if (signature === lastReport) return;
-    lastReport = signature;
-    const sequence = ++reportSequence;
-    try {
-      chrome.runtime
-        .sendMessage({
-          type: 'SESSION_REPORT',
-          privacyRevision: privacy.revision(),
-          snapshot: { ...current, instanceId, reportSequence },
-        })
-        .then(
-          (result) => {
-            if (result?.ok === false && reportSequence === sequence) lastReport = '';
-          },
-          () => {
-            if (reportSequence === sequence) lastReport = '';
-          },
-        );
-    } catch {
-      lastReport = '';
-    }
-  }
   function status(options = {}) {
     if (privacyHalted)
       return { mode: 'stopped', rejected: true, reason: 'Обработка данных остановлена.' };
@@ -638,13 +612,9 @@
       currentTurnKey: ctx?.key || null,
       canRestoreTurn: Boolean(ctx?.state === 'complete' && !ctx.busy),
       instanceId,
-      reportSequence,
+      reportSequence: reporter.sequence(),
       verified,
-      logRevision,
-      logCount: logs.length,
-      ...(options.logInstanceId === instanceId && options.logRevision === logRevision
-        ? {}
-        : { logs: logs.slice(-Math.max(1, Math.min(1000, Number(options.logLimit) || 1000))) }),
+      ...log.snapshot(options),
       route: ctx?.route.path || location.pathname,
       checks: ctx ? checks(ctx) : [],
       settings: {
@@ -706,8 +676,7 @@
     iterations = 0;
     verified = false;
     attemptUncertain = false;
-    logs.length = 0;
-    logRevision++;
+    log.clear();
     report();
     let lease;
     try {
@@ -1608,7 +1577,7 @@
     if (m?.type === 'SESSION_STATUS') {
       if (mode !== 'stopped') timeExpired();
       report();
-      respond({ ...snapshot(), instanceId, reportSequence });
+      respond({ ...snapshot(), instanceId, reportSequence: reporter.sequence() });
       return;
     }
     if (m?.type === 'STATUS') {
@@ -1666,8 +1635,7 @@
       return;
     }
     if (m?.type === 'CLEAR_LOG') {
-      logs.length = 0;
-      logRevision++;
+      log.clear();
       respond(status());
     }
   }

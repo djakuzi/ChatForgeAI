@@ -41,6 +41,8 @@ export default [
         createQueueExecutionService: 'readonly',
         createManagerCommands: 'readonly',
         createManagerLifecycle: 'readonly',
+        createAutomationLog: 'readonly',
+        createSessionReporter: 'readonly',
         createChromeAlarmsAdapter: 'readonly',
         createPermissionsTool: 'readonly',
         createChromePermissionsAdapter: 'readonly',
@@ -160,6 +162,8 @@ export default [
     files: [
       'src/app/domain/settings/settings.js',
       'src/app/domain/automation/turn.js',
+      'src/app/domain/automation/runtime/log.js',
+      'src/app/domain/automation/runtime/reporter.js',
       'src/app/domain/automation/policy.js',
       'src/app/domain/automation/smart/*.js',
       'src/app/domain/sessions/model.js',

@@ -1,7 +1,14 @@
 'use strict';
 
 // Own the stop barrier and lifecycle reactions; share the manager's serial executor.
-function createManagerLifecycle({ repository, serial, admission, sessions, scheduler, chatRuntime }) {
+function createManagerLifecycle({
+  repository,
+  serial,
+  admission,
+  sessions,
+  scheduler,
+  chatRuntime,
+}) {
   let privacyStopping = false;
 
   // Drain the manager's own serialization before stopping controllers. Never hold the
