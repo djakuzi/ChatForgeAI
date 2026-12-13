@@ -166,7 +166,6 @@ export default [
   },
   {
     files: [
-      'src/app/domain/settings/settings.js',
       'src/app/domain/automation/runtime/log.js',
       'src/app/domain/automation/runtime/reporter.js',
       'src/app/domain/automation/runtime/timers.js',
@@ -183,10 +182,7 @@ export default [
       'src/app/domain/automation/runtime/orchestrator-bridge.js',
       'src/app/domain/automation/runtime/controller-commands.js',
       'src/app/domain/automation/runtime/controller-status.js',
-      'src/app/domain/automation/policy.js',
       'src/app/domain/automation/smart/*.js',
-      'src/app/domain/sessions/model.js',
-      'src/app/domain/sessions/summary.js',
       'src/app/domain/sessions/runtime/queue-scheduler.js',
       'src/app/domain/sessions/runtime/queue-execution.js',
       'src/app/domain/sessions/api/manager-commands.js',
