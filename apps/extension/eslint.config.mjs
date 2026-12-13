@@ -208,6 +208,7 @@ export default [
       'src/app/domain/sessions/service.js',
       'src/app/domain/sessions/runtime/lease-context.js',
       'src/app/domain/privacy/runtime/stop-state.js',
+      'src/app/domain/orchestrator/release-model.js',
       'src/app/domain/orchestrator/model.js',
       'src/core/platform/tool/locking/*.js',
       'src/core/platform/tool/storage/**/*.js',

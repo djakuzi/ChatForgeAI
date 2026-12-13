@@ -155,7 +155,12 @@ for (const view of ['popup', 'options', 'dashboard', 'orchestrator', 'privacy'])
 }
 write('privacy.css', read('src/app/privacy/privacy.css'));
 write('session-model.js', read('src/app/domain/sessions/model.js'));
-write('orchestrator-model.js', read('src/app/domain/orchestrator/model.js'));
+write(
+  'orchestrator-model.js',
+  ['src/app/domain/orchestrator/release-model.js', 'src/app/domain/orchestrator/model.js']
+    .map(read)
+    .join('\n'),
+);
 write(
   'orchestrator-store.js',
   [

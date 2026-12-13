@@ -6,6 +6,8 @@
 
 ### Изменено
 
+- Архитектура: выделена и типизирована release-модель Orchestrator, GitHub verification проверяет типы внешних данных перед построением доказательств релиза и CI.
+
 - Архитектура: GitHub Core client включён в строгую проверку TypeScript; добавлены контракты read-only HTTP и непроверенного JSON.
 
 - Архитектура: реальная композиция Automation Controller, Privacy Client и общие функции policy/turn включены в строгую проверку TypeScript.

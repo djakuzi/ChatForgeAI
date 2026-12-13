@@ -11,6 +11,7 @@ vm.runInContext(
 );
 const create = vm.runInContext('createOrchestratorRecords', context);
 for (const file of [
+  'src/app/domain/orchestrator/release-model.js',
   'src/app/domain/orchestrator/model.js',
   'src/app/domain/orchestrator/repository/orchestrator.js',
 ])

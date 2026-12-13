@@ -6,7 +6,7 @@ const { test } = require('node:test');
 const vm = require('node:vm');
 
 const source =
-  fs.readFileSync('src/app/domain/orchestrator/model.js', 'utf8') +
+  fs.readFileSync('src/app/domain/orchestrator/release-model.js', 'utf8') +
   '\n' +
   fs.readFileSync('src/core/integrations/github/client.js', 'utf8') +
   '\n' +
@@ -253,4 +253,22 @@ test('first release requires a verified public repository with no tags or releas
     ),
     /404/,
   );
+});
+
+test('malformed GitHub response fields cannot become release or CI evidence', async () => {
+  for (const published_at of [20260102, true, {}, ['2026-01-02T00:00:00Z']]) {
+    const f = fixture({
+      '/releases/tags/v1.0.0': { tag_name: tag, draft: false, published_at },
+    });
+    await assert.rejects(verify(task, f.request), /not published/);
+  }
+  for (const run of [null, { ...passedRun, id: '123' }, { ...passedRun, run_attempt: 1.5 }]) {
+    const f = fixture({ [workflowPath]: { total_count: 1, workflow_runs: [run] } });
+    await assert.rejects(preflight(ciTask, f.request), /CI/);
+  }
+  const badRef = fixture({
+    '/git/ref/tags/v1.0.0': { ref: 'refs/tags/v1.0.0', object: ['commit', sha] },
+  });
+  await assert.rejects(verify(task, badRef.request), /approved commit/);
+  await assert.rejects(verify({ ...task, createdAt: NaN }, fixture().request), /predates/);
 });

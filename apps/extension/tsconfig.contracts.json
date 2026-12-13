@@ -54,6 +54,10 @@
     "src/app/domain/automation/smart/state-machine.js",
     "src/app/domain/automation/smart/prompts.js",
     "src/app/domain/settings/settings.js",
+    "src/app/domain/orchestrator/release-model.js",
+    "src/app/domain/orchestrator/release-model.type.ts",
+    "src/app/domain/orchestrator/api/github-verification.js",
+    "src/app/domain/orchestrator/api/github-verification.type.ts",
     "tests/types/*.ts"
   ]
 }
