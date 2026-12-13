@@ -30,6 +30,8 @@ const sources = [
   'src/app/domain/sessions/summary.js',
   'src/app/domain/sessions/runtime/queue-scheduler.js',
   'src/app/domain/profile/service.js',
+  'src/app/domain/sessions/repository/session-state.js',
+  'src/app/domain/sessions/service.js',
   'src/app/domain/sessions/runtime/manager.js',
 ]
   .map((path) => fs.readFileSync(path, 'utf8'))

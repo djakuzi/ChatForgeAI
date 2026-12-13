@@ -28,7 +28,8 @@
 | `core/platform/storage/vault` | криптография, ключи и защищённое хранилище с обязательной авторизацией |
 | `app/domain/settings/repository`, `api` | миграция и доступ к настройкам |
 | `app/domain/profile/service.js` | индивидуальные настройки, пресеты, перенос временных профилей, разрешение настроек запуска |
-| `app/domain/sessions/repository` | защищённые коллекции менеджера |
+| `app/domain/sessions/repository` | защищённые коллекции менеджера и сессионный snapshot с ревизией |
+| `app/domain/sessions/service.js` | обработка отчётов контроллеров, обновление состояния, ограниченная история запусков |
 | `app/domain/automation/smart/repository` | защищённый журнал попыток |
 | `app/domain/orchestrator/api`, `repository`, `migration` | доступ, хранение и миграции Orchestrator |
 | `app/domain/privacy/api`, `repository`, `runtime` | согласие, проверка допуска, lifecycle и RPC |

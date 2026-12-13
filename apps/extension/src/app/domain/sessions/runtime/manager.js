@@ -3,7 +3,8 @@
 // Independent serialization: never hold the lease mutex while messaging a controller.
 (() => {
   const serial = ToolLocking.createSerialExecutor();
-  const sessionStorage = ToolStorage.createSessionRecord('manager');
+  const repository = createSessionStateRepository(ToolStorage.createSessionRecord('manager'));
+  const { load, save } = repository;
   const messaging = ToolMessaging.create(chrome);
   const tabTool = ToolTabs.create(chrome);
   const permissionTool = ToolPermissions.create(chrome);
@@ -21,21 +22,16 @@
     preferences,
     persist: (changes) => globalThis.managerStorage.set(changes),
   });
-  async function load() {
-    return (
-      (await sessionStorage.read()) || {
-        sessions: {},
-        queue: [],
-        nextAt: 0,
-        revision: 0,
-        tempProfiles: {},
-      }
-    );
-  }
-  async function save(state) {
-    state.revision = (state.revision || 0) + 1;
-    await sessionStorage.write(state);
-  }
+  const sessions = createSessionService({
+    repository,
+    preferences,
+    persist: (changes) => globalThis.managerStorage.set(changes),
+    profiles,
+    admission: { capture: () => globalThis.privacyAdmission.capture() },
+    tabTool,
+    scheduler,
+    isStopping: () => privacyStopping,
+  });
   async function preferences() {
     const data = await globalThis.managerStorage.get();
     const { settings } = await globalThis.globalSettingsAccess.get();
@@ -67,31 +63,6 @@
   }
   async function connect(id) {
     await injectChatContent(chrome, id);
-  }
-  async function record(state, id, status) {
-    const next = summarizeManagerSession(status);
-    const previous = state.sessions[id];
-    if (
-      previous?.instanceId &&
-      next.instanceId === previous.instanceId &&
-      next.reportSequence < previous.reportSequence
-    )
-      return false;
-    if (
-      previous &&
-      JSON.stringify(previous) === JSON.stringify(next) &&
-      !state.queue.some((item) => item.id === Number(id))
-    )
-      return false;
-    if (previous && activeMode(previous.mode) && next.mode === 'stopped') {
-      const { history } = await preferences();
-      history.unshift({ ...next, route: previous.route, endedAt: next.endedAt ?? Date.now() });
-      await globalThis.managerStorage.set({ chatHistory: history.slice(0, 50) });
-    }
-    await profiles.promoteTemporary(state, id, previous, next);
-    state.sessions[id] = next;
-    if (activeMode(next.mode)) state.queue = state.queue.filter((item) => item.id !== Number(id));
-    return true;
   }
   async function pump() {
     const revision = await globalThis.privacyAdmission.capture();
@@ -125,9 +96,9 @@
         settings: item.settings,
       });
       if (!status || status.rejected) throw Error(status?.reason || 'Нет подтверждения запуска.');
-      await record(state, item.id, status);
+      await sessions.record(state, item.id, status);
     } catch (error) {
-      await record(state, item.id, {
+      await sessions.record(state, item.id, {
         mode: 'stopped',
         route: item.route,
         reason: error.message,
@@ -174,11 +145,11 @@
       if (!activeMode(state.sessions[id].mode)) continue;
       try {
         const status = await send(Number(id), 'SESSION_STATUS');
-        if (status) await record(state, id, status);
+        if (status) await sessions.record(state, id, status);
         else throw Error('Нет ответа');
       } catch (error) {
         if (/Receiving end does not exist/i.test(error?.message || '')) {
-          await record(state, id, {
+          await sessions.record(state, id, {
             ...state.sessions[id],
             mode: 'stopped',
             stateCode: 'attention',
@@ -270,7 +241,7 @@
             type === 'STOP' ? {} : { expectedRoute: session.route },
           );
           if (!status || status.rejected) throw Error(status?.reason || 'Нет ответа');
-          await record(state, id, status);
+          await sessions.record(state, id, status);
         } catch {
           // Do not assume a failed message stopped a live controller.
           session.reason = 'Команда не подтверждена. Проверьте вкладку.';
@@ -329,41 +300,7 @@
   chrome.runtime.onMessage.addListener((message, sender, respond) => {
     if (message?.type === 'SESSION_REPORT' && sender.tab?.id && sender.frameId === 0) {
       serial(async () => {
-        if (privacyStopping) return;
-        const revision = await globalThis.privacyAdmission.capture();
-        if (
-          revision === null ||
-          (message.privacyRevision ?? (revision === 0 ? 0 : null)) !== revision
-        )
-          throw Error('Обработка данных остановлена.');
-        const state = await load();
-        const snapshot = summarizeManagerSession(message.snapshot || {});
-        if (sender.documentLifecycle && sender.documentLifecycle !== 'active') return;
-        if (!chatRoute('https://chatgpt.com' + snapshot.route)) {
-          const previous = state.sessions[sender.tab.id];
-          if (
-            snapshot.mode !== 'stopped' ||
-            !previous ||
-            previous.instanceId !== snapshot.instanceId
-          )
-            return;
-          snapshot.route = previous.route;
-        }
-        // Report from an old document must not recreate a removed tab.
-        try {
-          const tab = await tabTool.get(sender.tab.id);
-          const route = chatRoute(tab.url);
-          if (
-            route &&
-            route !== (snapshot.route.replace(/\/+$/, '') || '/') &&
-            snapshot.mode !== 'stopped'
-          )
-            return;
-        } catch {
-          return;
-        }
-        if (await record(state, sender.tab.id, snapshot)) await save(state);
-        await scheduler.arm(state);
+        await sessions.report(message, sender);
       }).then(
         () => respond({ ok: true }),
         () => respond({ ok: false }),
@@ -385,7 +322,7 @@
       )
         return;
       if (activeMode(state.sessions[id]?.mode)) {
-        await record(state, id, {
+        await sessions.record(state, id, {
           ...state.sessions[id],
           mode: 'stopped',
           stateCode: 'stopped',
@@ -434,7 +371,7 @@
       for (const [id, session] of Object.entries(state.sessions)) {
         if (!activeMode(session.mode)) continue;
         try {
-          await record(state, id, await send(Number(id), 'STOP'));
+          await sessions.record(state, id, await send(Number(id), 'STOP'));
         } catch {
           session.reason = 'Доступ отозван. Проверьте вкладку.';
         }

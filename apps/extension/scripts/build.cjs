@@ -96,6 +96,8 @@ write(
     read('src/app/domain/sessions/summary.js'),
     read('src/app/domain/sessions/runtime/queue-scheduler.js'),
     read('src/app/domain/profile/service.js'),
+    read('src/app/domain/sessions/repository/session-state.js'),
+    read('src/app/domain/sessions/service.js'),
     read('src/app/domain/sessions/runtime/manager.js'),
   ].join('\n'),
 );
