@@ -1,7 +1,27 @@
-'use strict';
+import { ToolMessaging } from '../../core/platform/tool/messaging';
+import type { RuntimePort } from '../../core/platform/tool/messaging/type';
+import { createPrivacyClient } from '../domain/privacy/api/privacy-client';
+import type { PrivacyClient } from '../domain/privacy/api/privacy-client.type';
+import type { SettingsReply } from '../domain/settings/type';
+import type { ManagerStorageReply } from '../domain/sessions/repository/manager-storage.type';
+
+export type PrivacyPage = Pick<PrivacyClient, 'check' | 'revision'> & {
+  active: () => boolean;
+};
+
+type PagePlatform = {
+  runtime: RuntimePort & { getURL: (file: string) => string };
+  storage?: {
+    onChanged?: {
+      addListener: (listener: (changes: Record<string, unknown>, area: string) => void) => void;
+    };
+  };
+};
+
+declare const chrome: PagePlatform;
 
 // UI-only boundary. It never grants storage permissions and never resumes an old document.
-function createPrivacyPage(onHalt = () => {}) {
+export function createPrivacyPage(onHalt: () => void = () => {}): PrivacyPage {
   const root = document.documentElement;
   let admitted = false;
   let halted = false;
@@ -10,7 +30,7 @@ function createPrivacyPage(onHalt = () => {}) {
   const client = createPrivacyClient(chrome.runtime, () => {
     halted = true;
     admitted = false;
-    for (const dialog of document.querySelectorAll('dialog[open]')) dialog.close();
+    for (const dialog of document.querySelectorAll<HTMLDialogElement>('dialog[open]')) dialog.close();
     root.dataset.privacyAccess = 'blocked';
     const panel = document.createElement('section');
     panel.className = 'privacy-block';
@@ -52,14 +72,18 @@ function createPrivacyPage(onHalt = () => {}) {
   return Object.freeze({ check, active: () => admitted && !halted, revision: client.revision });
 }
 
-async function requestGlobalSettings(page, action = 'get', extra = {}) {
+export async function requestGlobalSettings(
+  page: PrivacyPage,
+  action = 'get',
+  extra: Record<string, unknown> = {},
+): Promise<Extract<SettingsReply, { ok: true }>> {
   if (!(await page.check())) throw Error('Обработка данных недоступна.');
-  const result = await ToolMessaging.create(chrome).sendRuntime({
+  const result = (await ToolMessaging.create(chrome).sendRuntime({
     type: 'GLOBAL_SETTINGS',
     action,
     ...extra,
     privacyRevision: page.revision(),
-  });
+  })) as Extract<SettingsReply, { ok: true }> | null;
   if (
     !page.active() ||
     result?.ok !== true ||
@@ -72,13 +96,13 @@ async function requestGlobalSettings(page, action = 'get', extra = {}) {
   return result;
 }
 
-async function requestManagerData(page) {
+export async function requestManagerData(page: PrivacyPage) {
   if (!(await page.check())) throw Error('Обработка данных недоступна.');
-  const result = await ToolMessaging.create(chrome).sendRuntime({
+  const result = (await ToolMessaging.create(chrome).sendRuntime({
     type: 'MANAGER_DATA',
     action: 'get',
     privacyRevision: page.revision(),
-  });
+  })) as Extract<ManagerStorageReply, { ok: true }> | null;
   if (!page.active() || result?.ok !== true || !result.data)
     throw Error('Не удалось получить данные менеджера.');
   return result.data;

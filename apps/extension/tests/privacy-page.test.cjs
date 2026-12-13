@@ -36,7 +36,7 @@ function fixture() {
   for (const path of [
     'src/core/platform/tool/messaging/index.ts',
     'src/app/domain/privacy/api/privacy-client.ts',
-    'src/app/privacy/page-gate.js',
+    'src/app/privacy/page-gate.ts',
   ])
     vm.runInContext(readRuntimeSource(path), context);
   const page = vm.runInContext('createPrivacyPage', context)(() => stops++);

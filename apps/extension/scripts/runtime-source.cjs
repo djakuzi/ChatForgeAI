@@ -9,6 +9,22 @@ const root = path.resolve(__dirname, '..');
 // Transitional explicit bindings. Only registered modules and value imports can
 // use this adapter. Full module graphs will use a dedicated bundling stage.
 const moduleBindings = Object.freeze({
+  'src/app/theme.ts': Object.freeze([
+    'applyTheme',
+    'uiNoticeHistory',
+    'clearUiNoticeHistory',
+    'resetUiFieldErrors',
+    'showUiNotice',
+  ]),
+  'src/app/privacy/page-gate.ts': Object.freeze([
+    'createPrivacyPage',
+    'requestGlobalSettings',
+    'requestManagerData',
+  ]),
+  'src/app/orchestrator/migration-runner.ts': Object.freeze([
+    'orchestratorMigrationFailure',
+    'createOrchestratorMigrationRunner',
+  ]),
   'src/core/platform/tool/locking/index.ts': 'ToolLocking',
   'src/core/platform/tool/storage/index.ts': 'ToolStorage',
   'src/core/platform/tool/messaging/index.ts': 'ToolMessaging',
@@ -203,6 +219,10 @@ const moduleBindings = Object.freeze({
 // Bind explicit TS imports to the already-loaded classic shared module.
 // Getters preserve lazy access for consumers and avoid duplicate Settings instances.
 const classicImports = Object.freeze({
+  'src/app/privacy/page-gate.ts': {
+    '../../core/platform/tool/messaging': ['ToolMessaging'],
+    '../domain/privacy/api/privacy-client': ['createPrivacyClient'],
+  },
   'src/app/domain/orchestrator/repository/orchestrator.ts': {
     './business-api': ['orchestratorBusinessApi', 'orchestratorSummary'],
   },

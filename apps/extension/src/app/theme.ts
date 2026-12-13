@@ -1,20 +1,22 @@
-'use strict';
+type NoticeTone = 'error' | 'warning' | 'success' | 'info';
+type NoticeEntry = { text: string; tone: NoticeTone; context: string; time: number };
+type NoticeState = { box: HTMLDivElement; title: HTMLSpanElement; timer: number | null };
 
 // CSS handles system changes without a listener or a background task.
-function applyTheme(value) {
-  document.documentElement.dataset.theme = ['light', 'dark', 'system'].includes(value)
-    ? value
+export function applyTheme(value: unknown) {
+  document.documentElement.dataset.theme = ['light', 'dark', 'system'].includes(value as string)
+    ? (value as string)
     : 'system';
 }
 
-const uiNotices = new WeakMap();
-const uiNoticeHistory = [];
+const uiNotices = new WeakMap<HTMLElement, NoticeState>();
+export const uiNoticeHistory: NoticeEntry[] = [];
 let unseenNotices = 0;
-const noticeCenter = document.querySelector?.('[data-notice-center]');
+const noticeCenter = document.querySelector?.<HTMLElement>('[data-notice-center]');
 
 function renderNoticeCenter() {
   if (!noticeCenter) return;
-  const count = noticeCenter.querySelector('.notice-count');
+  const count = noticeCenter.querySelector<HTMLElement>('.notice-count')!;
   count.hidden = !unseenNotices;
   count.textContent = String(unseenNotices);
   noticeCenter.setAttribute(
@@ -23,13 +25,13 @@ function renderNoticeCenter() {
   );
 }
 
-function clearUiNoticeHistory() {
+export function clearUiNoticeHistory() {
   uiNoticeHistory.length = 0;
   unseenNotices = 0;
   renderNoticeCenter();
 }
 
-function recordUiNotice(text, tone, context) {
+function recordUiNotice(text: string, tone: NoticeTone, context: string) {
   if (!noticeCenter || !text || tone === 'info') return;
   const time = Date.now();
   const previous = uiNoticeHistory[0];
@@ -62,7 +64,11 @@ if (noticeCenter) {
       const row = document.createElement('li');
       row.dataset.tone = entry.tone;
       const title = document.createElement('strong');
-      const labels = { error: 'Ошибка', warning: 'Внимание', success: 'Готово' };
+      const labels: Partial<Record<NoticeTone, string>> = {
+        error: 'Ошибка',
+        warning: 'Внимание',
+        success: 'Готово',
+      };
       title.textContent = [labels[entry.tone], entry.context].filter(Boolean).join(' · ');
       const detail = document.createElement('p');
       detail.textContent = entry.text;
@@ -88,11 +94,11 @@ if (noticeCenter) {
   });
 }
 
-const nativeFieldErrors = new WeakMap();
-const validatingForms = new WeakSet();
+const nativeFieldErrors = new WeakMap<Element, HTMLSpanElement>();
+const validatingForms = new WeakSet<HTMLFormElement>();
 let fieldErrorSequence = 0;
 
-function uiFieldError(control) {
+function uiFieldError(control: HTMLInputElement) {
   const { validity } = control;
   const label = control.labels?.[0];
   const fieldLabel =
@@ -123,7 +129,7 @@ function uiFieldError(control) {
   };
 }
 
-function showFieldError(control, message) {
+function showFieldError(control: HTMLInputElement, message: string) {
   const container = control.closest('.field, .check, .quick-marker');
   if (!container) return;
   let error = nativeFieldErrors.get(control);
@@ -146,7 +152,7 @@ function showFieldError(control, message) {
 document.addEventListener?.(
   'invalid',
   (event) => {
-    const control = event.target;
+    const control = event.target as HTMLInputElement;
     const form = control.form;
     if (!form || form.noValidate || validatingForms.has(form)) return;
     validatingForms.add(form);
@@ -158,7 +164,7 @@ document.addEventListener?.(
   true,
 );
 
-function removeNativeFieldError(control) {
+function removeNativeFieldError(control: Element) {
   const error = nativeFieldErrors.get(control);
   if (!error) return;
   const description = (control.getAttribute('aria-describedby') || '')
@@ -171,19 +177,25 @@ function removeNativeFieldError(control) {
   nativeFieldErrors.delete(control);
 }
 
-function resetUiFieldErrors(scope) {
+export function resetUiFieldErrors(scope: ParentNode) {
   for (const control of scope.querySelectorAll('[aria-invalid]')) removeNativeFieldError(control);
 }
 
-function clearNativeFieldError(event) {
-  const control = event.target;
+function clearNativeFieldError(event: Event) {
+  const control = event.target as HTMLInputElement;
   if (control.validity?.valid) removeNativeFieldError(control);
 }
 document.addEventListener?.('input', clearNativeFieldError);
 document.addEventListener?.('change', clearNativeFieldError);
 
 // Present existing UI messages without changing task state or retaining conversation content.
-function showUiNotice(message, text, tone = 'info', context = '', placement = 'floating') {
+export function showUiNotice(
+  message: HTMLElement,
+  text: string,
+  tone: NoticeTone = 'info',
+  context = '',
+  placement = 'floating',
+) {
   let state = uiNotices.get(message);
   if (!state) {
     const box = document.createElement('div');
@@ -200,12 +212,12 @@ function showUiNotice(message, text, tone = 'info', context = '', placement = 'f
     box.append(title, close, message);
     state = { box, title, timer: null };
     close.addEventListener('click', () => {
-      clearTimeout(state.timer);
+      clearTimeout(state!.timer as number);
       box.hidden = true;
     });
     uiNotices.set(message, state);
   }
-  clearTimeout(state.timer);
+  clearTimeout(state.timer as number);
   state.box.dataset.tone = tone;
   const labels = { error: 'Ошибка', warning: 'Внимание', success: 'Готово', info: 'Информация' };
   state.title.textContent = [labels[tone], context].filter(Boolean).join(' · ');
@@ -214,5 +226,5 @@ function showUiNotice(message, text, tone = 'info', context = '', placement = 'f
   state.box.hidden = !text;
   message.textContent = text;
   recordUiNotice(text, tone, context);
-  if (tone === 'success') state.timer = setTimeout(() => (state.box.hidden = true), 6000);
+  if (tone === 'success') state.timer = setTimeout(() => (state!.box.hidden = true), 6000);
 }

@@ -165,10 +165,7 @@ export default [
   {
     files: [
       'src/app/domain/automation/smart/*.js',
-      'src/app/privacy/page-gate.js',
-      'src/app/orchestrator/migration-runner.js',
       'src/app/popup/view.js',
-      'src/app/theme.js',
     ],
     rules: { 'no-redeclare': ['error', { builtinGlobals: false }] },
   },

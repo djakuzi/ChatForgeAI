@@ -118,6 +118,9 @@
     "src/core/platform/storage/vault/secure-storage.ts",
     "src/app/setup/worker/type.ts",
     "src/app/setup/worker/privacy-bootstrap.ts",
+    "src/app/theme.ts",
+    "src/app/privacy/page-gate.ts",
+    "src/app/orchestrator/migration-runner.ts",
     "tests/types/*.ts"
   ]
 }

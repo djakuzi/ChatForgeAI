@@ -88,7 +88,7 @@ const bundles = {
   'privacy-page.js': [
     'src/core/platform/tool/messaging/index.ts',
     'src/app/domain/privacy/api/privacy-client.ts',
-    'src/app/privacy/page-gate.js',
+    'src/app/privacy/page-gate.ts',
   ],
   'session-model.js': ['src/app/domain/sessions/model.ts'],
   'orchestrator-model.js': [
@@ -101,7 +101,7 @@ const bundles = {
     'src/app/domain/orchestrator/repository/business-api.ts',
     'src/app/domain/orchestrator/repository/orchestrator.ts',
   ],
-  'theme.js': ['src/app/theme.js'],
+  'theme.js': ['src/app/theme.ts'],
   'view.js': ['src/app/popup/view.js'],
   'settings.js': [
     'src/app/domain/settings/settings.ts',
@@ -115,7 +115,7 @@ for (const view of views) {
     ...(['popup', 'orchestrator'].includes(view)
       ? [...chatInjectionSources, ...clipboardSources]
       : []),
-    ...(view === 'orchestrator' ? ['src/app/orchestrator/migration-runner.js'] : []),
+    ...(view === 'orchestrator' ? ['src/app/orchestrator/migration-runner.ts'] : []),
     `src/app/${view}/${view}.js`,
   ];
 }

@@ -557,3 +557,9 @@ Vue, TypeScript, Vite и Pinia — целевые решения, а не уже
 - orchestrator.ts заменяет classic JS с явным import Business API, typed IDB requests/transactions, repository ports и protected storage adapter. Сохранены IndexedDB schema, atomic transaction lifecycle, project/task directory checks, authorization before/after, summary maintenance и прежняя compatibility boundary для persisted records. Worker Bootstrap импортирует protectedOrchestratorStoreApi напрямую, без локального ambient declaration.
 - Обновлены source graph, reader, fixtures и compile-only imports, добавлена проверка shared store bundle. Исправлен точный Prettier diff Business API из CI 4c96864. Локальные и полные CI проверки новой ревизии не подтверждены.
 - Далее UI и оставшиеся classic entrypoints. Временный classic bridge остаётся до модульной сборки.
+
+### Этап 3.75 — UI Infrastructure
+
+- theme.ts, privacy/page-gate.ts и orchestrator/migration-runner.ts заменяют classic JS. Типизированы notice state, DOM controls, PrivacyPage, RPC reply compatibility boundary и MigrationRunnerOptions. Сохранены theme fallback, notice history/deduplication, native validation presentation, page inert/halt, revision pinning, serialized migration и explicit retry. Внешний вид и HTML/CSS не изменены.
+- Обновлены source graph, reader, fixtures и contracts; добавлена проверка UI bundle boundaries. Исправлен Prettier diff repository из CI 4cca20f. Локальные и полные CI проверки новой ревизии не подтверждены.
+- Далее основные UI entrypoints. Classic bridge остаётся временным.

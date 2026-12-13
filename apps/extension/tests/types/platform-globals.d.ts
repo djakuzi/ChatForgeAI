@@ -182,3 +182,13 @@ declare const orchestratorBusinessApi: typeof import('../../src/app/domain/orche
 declare const openOrchestratorStore: typeof import('../../src/app/domain/orchestrator/repository/orchestrator').openOrchestratorStore;
 declare const orchestratorStoreApi: typeof import('../../src/app/domain/orchestrator/repository/orchestrator').orchestratorStoreApi;
 declare const protectedOrchestratorStoreApi: typeof import('../../src/app/domain/orchestrator/repository/orchestrator').protectedOrchestratorStoreApi;
+declare const applyTheme: typeof import('../../src/app/theme').applyTheme;
+declare const uiNoticeHistory: typeof import('../../src/app/theme').uiNoticeHistory;
+declare const clearUiNoticeHistory: typeof import('../../src/app/theme').clearUiNoticeHistory;
+declare const resetUiFieldErrors: typeof import('../../src/app/theme').resetUiFieldErrors;
+declare const showUiNotice: typeof import('../../src/app/theme').showUiNotice;
+declare const createPrivacyPage: typeof import('../../src/app/privacy/page-gate').createPrivacyPage;
+declare const requestGlobalSettings: typeof import('../../src/app/privacy/page-gate').requestGlobalSettings;
+declare const requestManagerData: typeof import('../../src/app/privacy/page-gate').requestManagerData;
+declare const orchestratorMigrationFailure: typeof import('../../src/app/orchestrator/migration-runner').orchestratorMigrationFailure;
+declare const createOrchestratorMigrationRunner: typeof import('../../src/app/orchestrator/migration-runner').createOrchestratorMigrationRunner;

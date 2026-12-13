@@ -191,3 +191,12 @@ test('orchestrator repository is shared through the store bundle', () => {
   assert.equal(bundles['orchestrator-store.js'].at(-1), repository);
   assert.ok(workerImports.includes('orchestrator-store.js'));
 });
+
+test('UI infrastructure stays in the corresponding view bundles', () => {
+  assert.deepEqual(bundles['theme.js'], ['src/app/theme.ts']);
+  assert.equal(bundles['privacy-page.js'].at(-1), 'src/app/privacy/page-gate.ts');
+  assert.ok(bundles['orchestrator.js'].includes('src/app/orchestrator/migration-runner.ts'));
+  for (const [bundle, files] of Object.entries(bundles)) {
+    if (bundle !== 'orchestrator.js') assert.ok(!files.includes('src/app/orchestrator/migration-runner.ts'));
+  }
+});

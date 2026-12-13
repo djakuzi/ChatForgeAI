@@ -88,13 +88,9 @@ export function orchestratorStoreApi(db: IDBDatabase): OrchestratorRepository {
             projects.get(id) as IDBRequest<StoredOrchestratorProject | undefined>,
           ),
         task: (id) =>
-          orchestratorRequest(
-            tasks.get(id) as IDBRequest<StoredOrchestratorTask | undefined>,
-          ),
+          orchestratorRequest(tasks.get(id) as IDBRequest<StoredOrchestratorTask | undefined>),
         summaries: (id) =>
-          orchestratorRequest(
-            summaries.index('projectId').getAll(id) as IDBRequest<TaskSummary[]>,
-          ),
+          orchestratorRequest(summaries.index('projectId').getAll(id) as IDBRequest<TaskSummary[]>),
         putProject: (value) => orchestratorRequest(projects.put(value)),
         putTask: (value) =>
           Promise.all([
@@ -157,8 +153,7 @@ export function protectedOrchestratorStoreApi(
         },
         project: async (id) =>
           (await tx.get('project', id)) as StoredOrchestratorProject | undefined,
-        task: async (id) =>
-          (await tx.get('task', id)) as StoredOrchestratorTask | undefined,
+        task: async (id) => (await tx.get('task', id)) as StoredOrchestratorTask | undefined,
         summaries,
         async putProject(value) {
           if (!tx.projectIds().includes(value.id)) {

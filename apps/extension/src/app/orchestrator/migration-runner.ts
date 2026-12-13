@@ -1,7 +1,16 @@
-'use strict';
+import type { MigrationStatus } from '../domain/orchestrator/api/orchestrator-access.type';
+import type { PrivacyPage } from '../privacy/page-gate';
+
+export type MigrationRunnerOptions = {
+  privacyPage: Pick<PrivacyPage, 'check' | 'revision'>;
+  revision: number;
+  advance: () => Promise<unknown>;
+  report: (phase: MigrationStatus['phase']) => void;
+  yieldTurn?: () => Promise<unknown>;
+};
 
 // Only fixed messages may reach the migration panel, never raw storage/transport details.
-function orchestratorMigrationFailure(code) {
+export function orchestratorMigrationFailure(code: unknown) {
   switch (code) {
     case 'migration_quota':
       return {
@@ -29,15 +38,15 @@ function orchestratorMigrationFailure(code) {
 }
 
 // UI-only driver. Each RPC advances one durable unit; never replay a failed request automatically.
-function createOrchestratorMigrationRunner({
+export function createOrchestratorMigrationRunner({
   privacyPage,
   revision,
   advance,
   report,
   yieldTurn = () => new Promise((resolve) => setTimeout(resolve, 25)),
-}) {
+}: MigrationRunnerOptions) {
   let stopped = false;
-  let pending;
+  let pending: Promise<boolean> | undefined;
   async function active() {
     return (
       !stopped && (await privacyPage.check()) && !stopped && privacyPage.revision() === revision
@@ -47,15 +56,16 @@ function createOrchestratorMigrationRunner({
     if (!Number.isSafeInteger(revision) || revision <= 0)
       throw Error('Некорректная ревизия согласия.');
     while (await active()) {
-      let status;
+      let status: MigrationStatus;
       try {
-        status = await advance();
+        status = (await advance()) as MigrationStatus;
       } catch (error) {
         if (!(await active())) return false;
+        const failure = error as { code?: string } | null | undefined;
         const code = ['migration_quota', 'migration_budget', 'migration_blocked'].includes(
-          error?.code,
+          failure?.code as string,
         )
-          ? error.code
+          ? failure?.code
           : 'migration_failed';
         throw Object.assign(Error('Не удалось продолжить перенос. Повторите попытку.'), { code });
       }

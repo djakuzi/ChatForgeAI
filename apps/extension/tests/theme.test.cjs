@@ -1,7 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
-const fs = require('node:fs');
 const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
 
 test('legacy settings default to system and reject unknown themes', () => {
@@ -19,7 +18,7 @@ test('legacy settings default to system and reject unknown themes', () => {
 test('theme changes only the document attribute and defaults safely', () => {
   const document = { documentElement: { dataset: {} } };
   const c = vm.createContext({ document });
-  vm.runInContext(fs.readFileSync('src/app/theme.js', 'utf8'), c);
+  vm.runInContext(readRuntimeSource('src/app/theme.ts'), c);
   for (const theme of ['light', 'dark', 'system', undefined, 'invalid']) {
     c.theme = theme;
     vm.runInContext('applyTheme(theme)', c);
