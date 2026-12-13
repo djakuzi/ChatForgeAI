@@ -1,6 +1,10 @@
 'use strict';
 
 // Keep the worker snapshot and public diagnostic status on their existing contracts.
+/**
+ * @param {import('./controller-status.type').ControllerStatusOptions} options
+ * @returns {import('./controller-status.type').ControllerStatus}
+ */
 function createControllerStatus({
   run,
   generationService,
@@ -43,6 +47,7 @@ function createControllerStatus({
         }
       : {};
   }
+  /** @returns {import('./controller-status.type').SessionSnapshot} */
   function snapshot() {
     return {
       mode: run.mode,
@@ -72,6 +77,10 @@ function createControllerStatus({
       ...(run.restoredTurn ? { restored: true } : {}),
     };
   }
+  /**
+   * @param {import('./log.type').LogReadOptions} [options]
+   * @returns {import('./controller-status.type').ControllerStatusResult}
+   */
   function status(options = {}) {
     if (isPrivacyHalted())
       return { mode: 'stopped', rejected: true, reason: 'Обработка данных остановлена.' };

@@ -74,7 +74,7 @@ function createManualInteractionService({
   }
   /** @param {Event} e */
   function edit(e) {
-    if (!e.isTrusted || !(/** @type {Element} */ (e.target)).closest?.(selectors.editor)) return;
+    if (!e.isTrusted || !/** @type {Element} */ (e.target).closest?.(selectors.editor)) return;
     const attempt = getAttempt();
     if (attempt?.phase === 'editing') attempt.userEdited = true;
     if (

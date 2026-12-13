@@ -1,6 +1,10 @@
 'use strict';
 
 // Suppress duplicate reports; a late failure must not invalidate a newer report.
+/**
+ * @param {import('./reporter.type').SessionReporterOptions} options
+ * @returns {import('./reporter.type').SessionReporter}
+ */
 function createSessionReporter({ instanceId, canReport, snapshot, getPrivacyRevision, send }) {
   let lastReport = '';
   let reportSequence = 0;

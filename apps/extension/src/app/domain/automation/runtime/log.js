@@ -1,10 +1,20 @@
 'use strict';
 
 // Own bounded diagnostic entries and their incremental read contract.
+/**
+ * @param {import('./log.type').AutomationLogOptions} options
+ * @returns {import('./log.type').AutomationLog}
+ */
 function createAutomationLog({ instanceId, getSettings }) {
+  /** @type {import('./log.type').LogEntry[]} */
   const logs = [];
   let logRevision = 0;
 
+  /**
+   * @param {string} message
+   * @param {boolean} [detail]
+   * @param {import('./log.type').LogLevel} [level]
+   */
   function add(message, detail = false, level = detail ? 'debug' : 'info') {
     const settings = getSettings();
     if (detail && !settings.debug) return;
@@ -18,6 +28,7 @@ function createAutomationLog({ instanceId, getSettings }) {
     logRevision++;
   }
 
+  /** @param {import('./log.type').LogReadOptions} [options] */
   function snapshot(options = {}) {
     return {
       logRevision,

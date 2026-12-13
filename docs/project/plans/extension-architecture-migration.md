@@ -159,3 +159,10 @@ Vue, TypeScript, Vite и Pinia — целевые решения, а не уже
 - Navigation явно останавливается при отсутствующем маршруте или токене до отправки LOCK_MOVE; добавлен регрессионный тест обоих случаев. Существующие проверки локального/канонического маршрута, reservationStarted, таймаута и устаревшего lease сохранены. Приведение creation evidence отражает существующее предположение о происхождении первого перехода из manual submit. Синтетические события и пользовательские черновики по-прежнему защищены прежними условиями Manual Interaction.
 - Исправлен TS2322 предыдущей ревизии в smart-journal.js: удалён несовместимый default extra={}, spread undefined сохраняет прежний RPC envelope. Новый CI требует подтверждения, локальный typecheck и тесты не выполнялись.
 - Далее — Log/Reporter и Controller Status, затем Orchestrator Bridge/Commands и композиция.
+
+### Этап 3.41 — Log, Reporter и Controller Status
+
+- Выделены log.type.ts, reporter.type.ts и controller-status.type.ts. Три существующие реализации включены в обязательный strict checkJs. SessionSnapshot описывает только прежние поля отчёта, ReportedSessionSnapshot добавляет instanceId/reportSequence; публичный статус дополнительно включает диагностику, ограниченный preview настроек и инкрементальный log snapshot. Privacy-denied status выделен в отдельную ветку без диагностики и настроек.
+- Пять отрицательных compile-only проверок охватывают отсутствие DOM и журнала в worker snapshot, privacy-denied статус, необязательные log entries и допустимый уровень событий. Это проверка публичного интерфейса, не гарантия очистки произвольного RPC payload: worker validation и композиция контроллера остаются отдельными этапами.
+- Изменения в трёх runtime-файлах только JSDoc. Сохранены dedup отчётов, порядок report/deadline/context, sequence guard при позднем сбое и log revision. Исправлен точный Prettier diff manual-interaction.js на e991e20, где typecheck прошёл. Новый typecheck требует подтверждения CI, локальные проверки не выполнялись.
+- Далее — Orchestrator Bridge и Controller Commands, затем типизация композиции контроллера и полный gate.

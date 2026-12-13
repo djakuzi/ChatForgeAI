@@ -6,6 +6,8 @@
 
 ### Изменено
 
+- Архитектура: типизированы Log, Reporter и Controller Status; контракты worker snapshot и публичной диагностики разделены.
+
 - Архитектура: Navigation и Manual Interaction включены в строгую проверку TypeScript; добавлена защита переноса lease при отсутствии маршрута или токена.
 
 - Архитектура: Smart Attempt и Smart Journal связаны с типизированными операциями журнала и checkpoint-кандидатами.
