@@ -167,7 +167,10 @@ function createOrchestratorBridgeService({
         const onEdit = (event) => {
           if (event.isTrusted && event.target.closest?.(selectors.editor)) cancelled = true;
         };
-        pageDocument.addEventListener('beforeinput', onEdit, { capture: true, signal: events.signal });
+        pageDocument.addEventListener('beforeinput', onEdit, {
+          capture: true,
+          signal: events.signal,
+        });
         pageDocument.addEventListener('compositionstart', onEdit, {
           capture: true,
           signal: events.signal,
@@ -180,7 +183,9 @@ function createOrchestratorBridgeService({
           },
           { capture: true, signal: events.signal },
         );
-        pageWindow.addEventListener('pagehide', () => (cancelled = true), { signal: events.signal });
+        pageWindow.addEventListener('pagehide', () => (cancelled = true), {
+          signal: events.signal,
+        });
         let ctx = check();
         if (
           leaseState.token !== own ||
