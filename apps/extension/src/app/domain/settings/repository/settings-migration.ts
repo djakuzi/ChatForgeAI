@@ -1,61 +1,45 @@
-'use strict';
+import type { AutomationSettings } from '../../automation/runtime/type';
+import type { ProtectedSettingsRecord, SettingsRepository, SettingsRepositoryOptions } from '../type';
 
 // Trusted repository. Before migration, all legacy settings writers must be quiesced.
 // Consent changes/reset must use this lock before the Secure Storage lock.
-/**
- * @param {import('../type').SettingsRepositoryOptions} options
- * @returns {import('../type').SettingsRepository}
- */
-function createGlobalSettingsRepository({
+export function createGlobalSettingsRepository({
   storage,
   legacy,
   defaults,
   validate,
   authorize,
   lockApi = navigator.locks,
-}) {
+}: SettingsRepositoryOptions): SettingsRepository {
   const namespace = 'settings';
   const id = 'global';
   const version = 1;
   const marker = 'settingsVaultState';
   const committing = 'v1:committing';
   const ready = 'v1:ready';
-  /**
-   * @param {unknown} left
-   * @param {unknown} right
-   */
-  const same = (left, right) => JSON.stringify(left) === JSON.stringify(right);
+  const same = (left: unknown, right: unknown) => JSON.stringify(left) === JSON.stringify(right);
 
-  /**
-   * @param {unknown} value
-   * @returns {import('../../automation/runtime/type').AutomationSettings}
-   */
-  function normalize(value) {
+  function normalize(value: unknown): AutomationSettings {
     if (value !== undefined && (!value || typeof value !== 'object' || Array.isArray(value)))
       throw Error('Invalid settings');
-    const source = /** @type {Record<string, unknown>} */ (value || {});
+    const source = (value || {}) as Record<string, unknown>;
     if (Object.keys(source).some((key) => !Object.hasOwn(defaults, key)))
       throw Error('Unknown settings field');
-    const keys = /** @type {(keyof typeof defaults)[]} */ (Object.keys(defaults));
+    const keys = Object.keys(defaults) as (keyof typeof defaults)[];
     const settings = Object.fromEntries(
       keys.map((key) => [key, Object.hasOwn(source, key) ? source[key] : defaults[key]]),
     );
     if (validate(settings)) throw Error('Invalid settings');
     // The existing validator and key projection establish the repository contract.
-    return /** @type {import('../../automation/runtime/type').AutomationSettings} */ (settings);
+    return settings as AutomationSettings;
   }
-  /** @param {unknown} value */
-  function snapshot(value) {
+  function snapshot(value: unknown): ProtectedSettingsRecord {
     return { version, sourcePresent: value !== undefined, revision: 0, settings: normalize(value) };
   }
-  /**
-   * @param {unknown} input
-   * @returns {import('../type').ProtectedSettingsRecord}
-   */
-  function verify(input) {
+  function verify(input: unknown): ProtectedSettingsRecord {
     if (!input || typeof input !== 'object' || Array.isArray(input))
       throw Error('Invalid protected settings');
-    const record = /** @type {Record<string, unknown>} */ (input);
+    const record = input as Record<string, unknown>;
     if (
       record.version !== version ||
       typeof record.sourcePresent !== 'boolean' ||
@@ -65,16 +49,12 @@ function createGlobalSettingsRepository({
       !same(record.settings, normalize(record.settings))
     )
       throw Error('Invalid protected settings');
-    return /** @type {import('../type').ProtectedSettingsRecord} */ (record);
+    return record as ProtectedSettingsRecord;
   }
   async function checkConsent() {
     if ((await authorize()) !== true) throw Error('Settings access not authorized');
   }
-  /**
-   * @template T
-   * @param {() => Promise<T>} action
-   */
-  function exclusive(action) {
+  function exclusive<T>(action: () => Promise<T>) {
     return lockApi.request('auto-continue-settings-migration', async () => {
       await checkConsent();
       return action();
@@ -98,8 +78,7 @@ function createGlobalSettingsRepository({
       throw Error('Settings migration not ready');
     return protectedRecord();
   }
-  /** @param {import('../type').ProtectedSettingsRecord} record */
-  function publicValue(record) {
+  function publicValue(record: ProtectedSettingsRecord) {
     return { revision: record.revision, settings: record.settings };
   }
 
@@ -152,7 +131,7 @@ function createGlobalSettingsRepository({
         return publicValue(record);
       });
     },
-    set(settings, expectedRevision) {
+    set(settings: Partial<AutomationSettings>, expectedRevision: number) {
       return exclusive(async () => {
         const previous = await current();
         if (previous.revision !== expectedRevision) throw Error('Settings revision conflict');

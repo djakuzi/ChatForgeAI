@@ -5,10 +5,7 @@ const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
 const vm = require('node:vm');
 const test = require('node:test');
 const context = vm.createContext({});
-vm.runInContext(
-  readRuntimeSource('src/app/domain/privacy/api/privacy-bridge.ts'),
-  context,
-);
+vm.runInContext(readRuntimeSource('src/app/domain/privacy/api/privacy-bridge.ts'), context);
 const register = vm.runInContext('registerPrivacyConsentMessages', context);
 
 function fixture() {

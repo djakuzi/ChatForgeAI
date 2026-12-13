@@ -1,3 +1,5 @@
+import { createSettingsAccess } from '../../src/app/domain/settings/api/settings-access';
+import { createGlobalSettingsRepository } from '../../src/app/domain/settings/repository/settings-migration';
 import type {
   SettingsAccessOptions,
   SettingsRepositoryOptions,

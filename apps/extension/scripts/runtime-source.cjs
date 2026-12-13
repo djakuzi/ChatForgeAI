@@ -113,6 +113,11 @@ const moduleBindings = Object.freeze({
   'src/app/domain/privacy/runtime/stop-state.ts': 'privacyStopState',
   'src/app/domain/privacy/repository/privacy-consent.ts': 'createPrivacyConsentRepository',
   'src/app/domain/privacy/runtime/privacy-lifecycle.ts': 'createPrivacyLifecycle',
+  'src/app/domain/settings/repository/settings-migration.ts': 'createGlobalSettingsRepository',
+  'src/app/domain/settings/api/settings-access.ts': Object.freeze([
+    'createSettingsAccess',
+    'registerSettingsMessages',
+  ]),
   'src/app/domain/privacy/runtime/privacy-admission.ts': Object.freeze([
     'createPrivacyAdmission',
     'registerPrivacyAdmissionMessages',
@@ -140,6 +145,9 @@ const moduleBindings = Object.freeze({
 // Bind explicit TS imports to the already-loaded classic shared module.
 // Getters preserve lazy access for consumers and avoid duplicate Settings instances.
 const classicImports = Object.freeze({
+  'src/app/domain/settings/api/settings-access.ts': {
+    '../settings': ['DEFAULTS', 'validateSettings'],
+  },
   'src/app/domain/privacy/runtime/shutdown.ts': {
     '../../sessions/runtime/lease-context': ['leaseMessaging', 'leaseTabs', 'locks', 'serialized'],
     './stop-state': ['privacyStopState'],

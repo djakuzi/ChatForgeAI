@@ -1,25 +1,29 @@
-'use strict';
+import type { AutomationSettings } from '../../automation/runtime/type';
+import { DEFAULTS, validateSettings } from '../settings';
+import type {
+  SettingsAccess,
+  SettingsAccessOptions,
+  SettingsOperation,
+  SettingsRuntime,
+  SettingsValue,
+} from '../type';
 
 // Only the worker instantiates this service. Revision zero is an unpublished legacy preview,
 // never an authorization to initialize the vault. No fallback from a protected record.
-/**
- * @param {import('../type').SettingsAccessOptions} options
- * @returns {import('../type').SettingsAccess}
- */
-function createSettingsAccess({ admission, lifecycle, legacy, protectedRepository, lockApi }) {
+export function createSettingsAccess({
+  admission,
+  lifecycle,
+  legacy,
+  protectedRepository,
+  lockApi,
+}: SettingsAccessOptions): SettingsAccess {
   const signal = 'settingsChangeRevision';
 
-  /** @param {number} revision */
-  async function check(revision) {
+  async function check(revision: number) {
     if (!(await admission.authorize(revision))) throw Error('Settings access not authorized');
   }
 
-  /**
-   * @param {number} revision
-   * @param {import('../type').SettingsOperation} operation
-   * @returns {Promise<import('../type').SettingsValue>}
-   */
-  async function preview(revision, operation) {
+  async function preview(revision: number, operation: SettingsOperation): Promise<SettingsValue> {
     return lockApi.request('auto-continue-settings-migration', async () => {
       await check(revision);
       const stored = await legacy.get(['settings', 'settingsVaultState', signal]);
@@ -31,10 +35,7 @@ function createSettingsAccess({ admission, lifecycle, legacy, protectedRepositor
       if (operation.action === 'get') {
         await check(revision);
         // Preserve the unpublished preview's existing legacy merge.
-        const settings =
-          /** @type {Partial<import('../../automation/runtime/type').AutomationSettings>} */ (
-            stored.settings
-          );
+        const settings = stored.settings as Partial<AutomationSettings>;
         return { settings: { ...DEFAULTS, ...settings }, revision: current };
       }
       const { settings, expectedRevision } = operation;
@@ -47,19 +48,16 @@ function createSettingsAccess({ admission, lifecycle, legacy, protectedRepositor
     });
   }
 
-  /**
-   * @param {number | null} revision
-   * @param {'get' | 'set'} action
-   * @param {unknown} [settings]
-   * @param {unknown} [expectedRevision]
-   * @returns {Promise<import('../type').SettingsValue>}
-   */
-  async function execute(revision, action, settings, expectedRevision) {
+  async function execute(
+    revision: number | null,
+    action: 'get' | 'set',
+    settings?: unknown,
+    expectedRevision?: unknown,
+  ): Promise<SettingsValue> {
     if (typeof revision !== 'number' || !Number.isSafeInteger(revision) || revision < 0)
       throw Error('Invalid consent revision');
     await check(revision);
-    /** @type {import('../type').SettingsOperation} */
-    let operation = { action: 'get' };
+    let operation: SettingsOperation = { action: 'get' };
     if (action === 'set') {
       if (!settings || typeof settings !== 'object' || Array.isArray(settings))
         throw Error('Invalid settings');
@@ -77,9 +75,7 @@ function createSettingsAccess({ admission, lifecycle, legacy, protectedRepositor
         throw Error('Invalid settings revision');
       operation = {
         action: 'set',
-        settings: /** @type {import('../../automation/runtime/type').AutomationSettings} */ (
-          settings
-        ),
+        settings: settings as AutomationSettings,
         expectedRevision,
       };
     }
@@ -114,11 +110,11 @@ function createSettingsAccess({ admission, lifecycle, legacy, protectedRepositor
   }
 
   return Object.freeze({
-    async get(revision) {
+    async get(revision?: number | null) {
       const captured = revision === undefined ? await admission.capture() : revision;
       return lockApi.request('auto-continue-settings-access', () => execute(captured, 'get'));
     },
-    set(revision, settings, expectedRevision) {
+    set(revision: number, settings: unknown, expectedRevision: unknown) {
       return lockApi.request('auto-continue-settings-access', () =>
         execute(revision, 'set', settings, expectedRevision),
       );
@@ -126,18 +122,14 @@ function createSettingsAccess({ admission, lifecycle, legacy, protectedRepositor
   });
 }
 
-/**
- * @param {import('../type').SettingsRuntime} runtime
- * @param {import('../type').SettingsAccess} access
- */
-function registerSettingsMessages(runtime, access) {
+export function registerSettingsMessages(runtime: SettingsRuntime, access: SettingsAccess) {
   const pages = ['popup.html', 'options.html', 'orchestrator.html'].map((name) =>
     runtime.getURL(name),
   );
   runtime.onMessage.addListener((raw, sender, respond) => {
     const message =
       raw && typeof raw === 'object' && !Array.isArray(raw)
-        ? /** @type {Record<string, unknown>} */ (raw)
+        ? (raw as Record<string, unknown>)
         : null;
     if (message?.type !== 'GLOBAL_SETTINGS') return;
     const page = (sender.url || '').split('#')[0];

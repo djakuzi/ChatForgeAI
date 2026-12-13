@@ -2,13 +2,13 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
+const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
 const vm = require('node:vm');
 const context = vm.createContext({
   DEFAULTS: { message: 'default' },
   validateSettings: (s) => typeof s.message !== 'string',
 });
-vm.runInContext(fs.readFileSync('src/app/domain/settings/api/settings-access.js', 'utf8'), context);
+vm.runInContext(readRuntimeSource('src/app/domain/settings/api/settings-access.ts'), context);
 const create = vm.runInContext('createSettingsAccess', context);
 const register = vm.runInContext('registerSettingsMessages', context);
 

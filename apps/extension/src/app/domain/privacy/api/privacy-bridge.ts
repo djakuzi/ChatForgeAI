@@ -11,7 +11,9 @@ export function registerPrivacyConsentMessages(
   const page = runtime.getURL('privacy.html');
   runtime.onMessage.addListener((raw, sender, respond) => {
     const message =
-      raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Record<string, unknown>) : null;
+      raw && typeof raw === 'object' && !Array.isArray(raw)
+        ? (raw as Record<string, unknown>)
+        : null;
     if (message?.type !== 'PRIVACY_CONSENT') return;
     if (
       sender.id !== runtime.id ||

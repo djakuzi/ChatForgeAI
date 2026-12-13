@@ -168,8 +168,6 @@ export default [
       'src/app/domain/orchestrator/model.js',
       'src/app/domain/orchestrator/repository/business-api.js',
       'src/app/domain/orchestrator/repository/orchestrator.js',
-      'src/app/domain/settings/repository/settings-migration.js',
-      'src/app/domain/settings/api/settings-access.js',
       'src/app/domain/automation/smart/repository/smart-journal-storage.js',
       'src/app/domain/orchestrator/repository/orchestrator-records.js',
       'src/app/domain/orchestrator/migration/orchestrator-legacy-source.js',

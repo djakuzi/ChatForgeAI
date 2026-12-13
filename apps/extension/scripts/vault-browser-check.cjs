@@ -17,8 +17,8 @@ async function main() {
     ['vault-crypto', 'src/core/platform/storage/vault/vault-crypto.ts'],
     ['vault-keys', 'src/core/platform/storage/vault/vault-keys.ts'],
     ['secure-storage', 'src/core/platform/storage/vault/secure-storage.ts'],
-    ['settings-migration', 'src/app/domain/settings/repository/settings-migration.js'],
-    ['settings-access', 'src/app/domain/settings/api/settings-access.js'],
+    ['settings-migration', 'src/app/domain/settings/repository/settings-migration.ts'],
+    ['settings-access', 'src/app/domain/settings/api/settings-access.ts'],
     ['manager-storage', 'src/app/domain/sessions/repository/manager-storage.ts'],
     [
       'smart-journal-storage',

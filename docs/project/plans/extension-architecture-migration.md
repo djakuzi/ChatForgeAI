@@ -491,3 +491,9 @@ Vue, TypeScript, Vite и Pinia — целевые решения, а не уже
 - privacy-admission.ts и privacy-bridge.ts заменяют classic JS. Сохранены persistent admission, revision checks, fail-closed behavior, top-level sender checks, scope of trusted pages и decision/recovery validation. Production policy и preview default не меняются.
 - Обновлены source graph, reader, unit/browser fixtures и compile-only imports. Исправлен Prettier diff privacy-consent.test.cjs из CI f40d2d7; TypeScript contracts предыдущей ревизии прошли. Новые локальные и полные CI проверки не подтверждены.
 - Миграция исходников Privacy Domain завершена; worker bootstrap и UI остаются отдельными этапами. Далее Protected Repositories.
+
+### Этап 3.69a — Settings Access и Settings Migration
+
+- settings-access.ts и settings-migration.ts заменяют classic JS. Явные imports Settings и типизированные ports. Сохранены preview restriction, Vault cutover, migration markers, CAS revision, readback verification, lock order, sender checks и content-free change signal.
+- Обновлены source graph, reader, unit/browser fixtures и compile-only imports. Исправлен Prettier diff privacy-bridge.ts, privacy-admission.ts и privacy-bridge.test.cjs из CI 0cf1978; TypeScript contracts предыдущей ревизии прошли. Новые локальные и полные CI проверки не подтверждены.
+- Далее Smart Journal Storage и Orchestrator repositories.

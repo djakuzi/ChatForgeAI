@@ -51,7 +51,9 @@ export function registerPrivacyAdmissionMessages(
   );
   runtime.onMessage.addListener((raw, sender, respond) => {
     const message =
-      raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Record<string, unknown>) : null;
+      raw && typeof raw === 'object' && !Array.isArray(raw)
+        ? (raw as Record<string, unknown>)
+        : null;
     if (message?.type !== 'PRIVACY_ADMISSION') return;
     if (
       sender.id !== runtime.id ||

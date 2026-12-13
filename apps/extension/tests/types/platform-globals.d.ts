@@ -136,3 +136,6 @@ declare const createPrivacyLifecycle: typeof import('../../src/app/domain/privac
 declare const createPrivacyAdmission: typeof import('../../src/app/domain/privacy/runtime/privacy-admission').createPrivacyAdmission;
 declare const registerPrivacyAdmissionMessages: typeof import('../../src/app/domain/privacy/runtime/privacy-admission').registerPrivacyAdmissionMessages;
 declare const registerPrivacyConsentMessages: typeof import('../../src/app/domain/privacy/api/privacy-bridge').registerPrivacyConsentMessages;
+declare const createSettingsAccess: typeof import('../../src/app/domain/settings/api/settings-access').createSettingsAccess;
+declare const registerSettingsMessages: typeof import('../../src/app/domain/settings/api/settings-access').registerSettingsMessages;
+declare const createGlobalSettingsRepository: typeof import('../../src/app/domain/settings/repository/settings-migration').createGlobalSettingsRepository;
