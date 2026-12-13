@@ -798,7 +798,7 @@
       const task = await currentRunningTask();
       $('#prepared-prompt').value = orchestratorPrompt(task);
       try {
-        await navigator.clipboard.writeText($('#prepared-prompt').value);
+        await ToolClipboard.create(navigator).writeText($('#prepared-prompt').value);
         notice('Промпт скопирован.', 'success');
       } catch {
         $('#prepared-prompt').select();
@@ -993,7 +993,7 @@
       const field = $('#artifact-output');
       if (!field.value) return;
       try {
-        await navigator.clipboard.writeText(field.value);
+        await ToolClipboard.create(navigator).writeText(field.value);
         notice('Полный артефакт скопирован.', 'success');
       } catch {
         field.focus();

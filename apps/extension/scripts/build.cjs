@@ -16,6 +16,11 @@ const permissionSources = [
   'src/core/platform/tool/permissions/tool.js',
   'src/core/platform/tool/permissions/index.js',
 ];
+const clipboardSources = [
+  'src/core/platform/tool/clipboard/adapters/web.adapter.js',
+  'src/core/platform/tool/clipboard/tool.js',
+  'src/core/platform/tool/clipboard/index.js',
+];
 function write(file, content) {
   const dest = path.join(out, file);
   fs.mkdirSync(path.dirname(dest), { recursive: true });
@@ -127,7 +132,7 @@ for (const view of ['popup', 'options', 'dashboard', 'orchestrator', 'privacy'])
       ? permissionSources.map(read).join('\n') + '\n'
       : '') +
       (['popup', 'orchestrator'].includes(view)
-        ? chatInjectionSources.map(read).join('\n') + '\n'
+        ? [...chatInjectionSources, ...clipboardSources].map(read).join('\n') + '\n'
         : '') +
       (view === 'orchestrator' ? read('src/app/orchestrator/migration-runner.js') + '\n' : '') +
       read(`src/app/${view}/${view}.js`),

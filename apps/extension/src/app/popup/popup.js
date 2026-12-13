@@ -428,7 +428,7 @@ $('#log-filter').addEventListener('change', (event) => view.setFilter(event.targ
 $('#copy-log').addEventListener('click', async () => {
   try {
     if (!(await privacyPage.check())) return;
-    await navigator.clipboard.writeText(view.copyText());
+    await ToolClipboard.create(navigator).writeText(view.copyText());
     $('#log-notice').textContent = 'Скопировано.';
   } catch {
     $('#log-notice').textContent = 'Не удалось скопировать журнал.';

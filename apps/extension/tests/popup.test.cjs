@@ -8,6 +8,9 @@ const source = [
   'src/core/platform/tool/scripting/tool.js',
   'src/core/platform/tool/scripting/index.js',
   'src/app/domain/chat/runtime/content-script.js',
+  'src/core/platform/tool/clipboard/adapters/web.adapter.js',
+  'src/core/platform/tool/clipboard/tool.js',
+  'src/core/platform/tool/clipboard/index.js',
   'src/app/popup/popup.js',
 ]
   .map((file) => fs.readFileSync(file, 'utf8'))
