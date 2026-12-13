@@ -23,7 +23,6 @@
     unsubscribe = null,
     generation = null,
     pending = null,
-    attempt = null,
     manual = null,
     creation = null,
     runningRefresh = false,
@@ -96,7 +95,7 @@
       mode === 'running' &&
       token === request.token &&
       (request.kind === 'submit'
-        ? attempt === request.subject
+        ? submissionService.current() === request.subject
         : recoveryService.current() === request.subject),
     onPermit: refresh,
   });
@@ -376,7 +375,7 @@
   const { reserve: reserveSmart, confirm: confirmSmart } = createSmartAttemptService({
     journal: journalService,
     getToken: () => token,
-    isCurrent: (own, owned) => token === own && attempt === owned,
+    isCurrent: (own, owned) => token === own && submissionService.current() === owned,
     isRunning: () => mode === 'running',
     checkpointState: () => ({
       settings,
@@ -393,7 +392,7 @@
   const recoveryService = createTechnicalRecoveryService({
     getState: () => ({
       settings,
-      attempt,
+      attempt: submissionService.current(),
       smartHold,
       generation,
       pending,
@@ -420,6 +419,53 @@
     refresh,
     add,
   });
+  const submissionService = createSubmissionService({
+    getSettings: () => settings,
+    takePending: () => {
+      const waiting = pending;
+      pending = null;
+      return waiting;
+    },
+    isRunning: () => mode === 'running',
+    createId: () => crypto.randomUUID(),
+    now: () => Date.now(),
+    defer: (callback) => queueMicrotask(callback),
+    context,
+    sameTurn,
+    blocked,
+    draft,
+    text,
+    readFinalResponse,
+    readSmartTaskStatus,
+    all,
+    sendSelector: S.send,
+    composer,
+    durableSmartRoute,
+    reserveSmart,
+    confirmSmart,
+    authorizeEffect,
+    recordSubmission: (owned) => {
+      if (owned.kind === 'smart-start') smartStartupPending = false;
+      if (owned.waiting?.smartPlan) smartState = owned.waiting.smartPlan.decision.nextState;
+    },
+    recordConfirmation: () => {
+      iterations++;
+      verified = true;
+      return iterations;
+    },
+    setManual: (value) => {
+      manual = value;
+    },
+    timeExpired,
+    schedule,
+    clock,
+    setPhase,
+    add,
+    holdSmart,
+    stop,
+    refresh,
+  });
+  const { send, advance, release: releaseAttempt } = submissionService;
   const { inspect: continueSmart } = createSmartContinuationService({
     getState: () => ({ pending, settings, smartState, iterations }),
     readStatus: readSmartTaskStatus,
@@ -475,11 +521,6 @@
       releaseLease(own);
     }
   }
-  function releaseAttempt() {
-    const owned = attempt;
-    attempt = null;
-    composer.release(owned, owned?.message);
-  }
   function releaseLease(old) {
     try {
       chrome.runtime.sendMessage({ type: 'LOCK_RELEASE', token: old }).catch(() => {});
@@ -518,6 +559,7 @@
     smartStartupPending = false;
     recoveryService.clear();
     smartHold = false;
+    const attempt = submissionService.current();
     attemptUncertain = Boolean(attempt?.phase === 'submitted' || attempt?.reservationStarted);
     releaseAttempt();
     add(
@@ -580,7 +622,7 @@
       iterations,
       maxIterations: settings.maxIterations,
       route: boundPath || path().path,
-      attemptUncertain: attemptUncertain || attempt?.phase === 'submitted',
+      attemptUncertain: attemptUncertain || submissionService.current()?.phase === 'submitted',
       ...smartWaiting(),
       ...recoveryStatus(),
       ...(smartHold ? { smartHold: true, canResume: Boolean(pending || generation) } : {}),
@@ -770,7 +812,7 @@
       edit,
       manualSubmit,
       formSubmit: (form) => {
-        if (attempt?.phase !== 'submitted') manualSubmit(form);
+        if (submissionService.current()?.phase !== 'submitted') manualSubmit(form);
       },
       pageHide: () => stop('Страница закрыта или перезагружена.', 'page_closed'),
     });
@@ -833,6 +875,7 @@
   }
   function edit(e) {
     if (!e.isTrusted || !e.target.closest?.(S.editor)) return;
+    const attempt = submissionService.current();
     if (attempt?.phase === 'editing') attempt.userEdited = true;
     if (attempt?.phase === 'editing' || pending || recoveryService.current() || restoredTurn)
       stop('Вы начали редактировать сообщение. Черновик сохранён.');
@@ -877,7 +920,7 @@
       return;
     }
     moving = true;
-    if (attempt?.reservationStarted) {
+    if (submissionService.current()?.reservationStarted) {
       stop('Smart Task: адрес изменился во время защищённой отправки. Проверьте чат.');
       return;
     }
@@ -914,145 +957,6 @@
     boundPath = next.path;
     add('Адрес нового чата обновлён.', true);
     refresh();
-  }
-  function send(ctx, message = settings.message, kind = 'continuation') {
-    if (timeExpired()) return;
-    if (!ctx.editor || draft(ctx.editor)) {
-      stop('В поле есть черновик или поле недоступно. Проверьте чат.');
-      return;
-    }
-    if (settings.automationMode === 'smart' && !durableSmartRoute(ctx)) {
-      stop('Smart Task: дождитесь постоянного адреса и идентификатора чата.');
-      return;
-    }
-    const waiting = pending;
-    pending = null;
-    attempt = {
-      ...ctx,
-      waiting,
-      message,
-      kind,
-      attemptId: crypto.randomUUID(),
-      phase: 'editing',
-      expires: Date.now() + settings.uiTimeout,
-      inserted: false,
-      userEdited: false,
-    };
-    ctx.editor.focus({ preventScroll: true });
-    const current = context();
-    if (
-      !sameTurn(attempt, current) ||
-      current.editor !== ctx.editor ||
-      current.state !== 'complete' ||
-      current.busy ||
-      blocked(current) ||
-      draft(ctx.editor)
-    ) {
-      stop('Форма или диалог изменились перед вводом.');
-      return;
-    }
-    const result = composer.insert(ctx.editor, attempt.message);
-    attempt.inserted = result.inserted;
-    if (!result.inserted) {
-      stop(
-        result.reason === 'focus'
-          ? 'Не удалось установить фокус в редакторе.'
-          : 'Редактор не принял сообщение. Проверьте поле ввода.',
-      );
-      return;
-    }
-    queueMicrotask(refresh);
-  }
-  function advance(ctx, now, permit) {
-    if (attempt.phase === 'submitted') {
-      if (
-        ctx.state === 'in_progress' ||
-        (ctx.key && ctx.key !== attempt.key) ||
-        attempt.confirming
-      ) {
-        if (attempt.reserved && !attempt.confirmed) {
-          if (now >= attempt.expires) {
-            stop('Smart Task: истёк срок сохранения подтверждения отправки.');
-            return true;
-          }
-          if (!attempt.confirming) confirmSmart(attempt, ctx);
-          schedule(attempt.expires);
-          return true;
-        }
-        iterations++;
-        verified = true;
-        add(
-          `Отправка подтверждена интерфейсом: ${iterations}/${settings.maxIterations}.`,
-          false,
-          'success',
-        );
-        manual = { path: ctx.route.path, key: attempt.key, expires: now + settings.uiTimeout };
-        releaseAttempt();
-        clock();
-        return false;
-      }
-    } else {
-      const planned = attempt.waiting?.smartPlan?.decision;
-      if (
-        planned?.action === 'wait' &&
-        now - planned.nextState.waitingSince >= settings.smartWaitMinutes * 60000
-      ) {
-        releaseAttempt();
-        holdSmart('Smart Task: достигнут лимит ожидания события.');
-        return true;
-      }
-      if (
-        mode !== 'running' ||
-        !sameTurn(attempt, ctx) ||
-        ctx.editor !== attempt.editor ||
-        ctx.state !== 'complete' ||
-        ctx.busy ||
-        attempt.userEdited ||
-        text(ctx.editor) !== attempt.message ||
-        (attempt.waiting?.smartPlan &&
-          (readFinalResponse(ctx.turn) !== attempt.waiting.text ||
-            readSmartTaskStatus(ctx.turn, attempt.waiting.text, settings) !==
-              attempt.waiting.smartPlan.status))
-      ) {
-        stop('Поле ввода или состояние диалога изменилось перед отправкой.');
-        return true;
-      }
-      const buttons = all(ctx.form, S.send).filter(
-        (b) => b.matches(':enabled') && !b.closest('[aria-disabled="true"]'),
-      );
-      if (buttons.length === 1) {
-        if (timeExpired()) return true;
-        if (now >= attempt.expires) {
-          stop('Истёк срок подготовки отправки.');
-          return true;
-        }
-        if (settings.automationMode === 'smart' && !attempt.reserved) {
-          if (!attempt.reservationStarted) reserveSmart(attempt);
-          schedule(attempt.expires);
-          return true;
-        }
-        if (permit?.kind !== 'submit' || permit.subject !== attempt) {
-          authorizeEffect('submit', attempt);
-          schedule(attempt.expires);
-          return true;
-        }
-        attempt.phase = 'submitted';
-        if (attempt.kind === 'smart-start') smartStartupPending = false;
-        if (attempt.waiting?.smartPlan) smartState = attempt.waiting.smartPlan.decision.nextState;
-        attempt.expires = now + settings.uiTimeout;
-        setPhase('Подтверждение отправки', 'sending');
-        add('Сообщение передано интерфейсу; ожидаем подтверждение.', true);
-        buttons[0].click();
-      }
-    }
-    if (now >= attempt.expires)
-      stop(
-        attempt.phase === 'submitted'
-          ? 'Отправка не подтверждена. Проверьте чат перед повторным запуском.'
-          : 'Кнопка отправки недоступна.',
-      );
-    else schedule(attempt.expires);
-    return true;
   }
   function inspect(permit) {
     if (!['running', 'paused'].includes(mode) || moving || timeExpired()) return;
@@ -1092,7 +996,7 @@
       stop(`Генерация прервана: ${ctx.state}. Проверьте чат.`, 'blocked');
       return;
     }
-    if (attempt && advance(ctx, now, permit)) return;
+    if (submissionService.current() && advance(ctx, now, permit)) return;
     if (ctx.key && ctx.state === 'in_progress') {
       if (!generation || !sameTurn(generation, ctx)) {
         generation = ctx;
@@ -1229,6 +1133,7 @@
     if (mode !== 'running') return status();
     cancelEffectCheck();
     mode = 'paused';
+    const attempt = submissionService.current();
     if (attempt?.phase === 'editing') {
       if (attempt.reservationStarted) {
         stop('Smart Task: пауза во время записи попытки. Проверьте отправку перед запуском.');
