@@ -1,11 +1,9 @@
-'use strict';
+import type { ChatRoute } from '../../../../core/integrations/chatgpt/type';
+import type { NavigationOptions, NavigationService } from './navigation.type';
+import type { CreationEvidence } from './type';
 
 // Own the in-flight route transfer. The controller owns the active run and turn state.
-/**
- * @param {import('./navigation.type').NavigationOptions} options
- * @returns {import('./navigation.type').NavigationService}
- */
-function createNavigationService({
+export function createNavigationService({
   getState,
   getTime,
   getArea,
@@ -24,11 +22,10 @@ function createNavigationService({
   stop,
   add,
   refresh,
-}) {
+}: NavigationOptions): NavigationService {
   let moving = false;
 
-  /** @param {import('../../../../core/integrations/chatgpt/type').ChatRoute} next */
-  async function moveRoute(next) {
+  async function moveRoute(next: ChatRoute) {
     cancelEffectCheck();
     const { token: own, route: old, manual, creation } = getState();
     if (!old || !own) {
@@ -77,11 +74,11 @@ function createNavigationService({
     }
     // The first transition comes from manual submission evidence; subsequent ones
     // retain the same creation evidence, including the original thread set.
-    const evidence = /** @type {import('./type').CreationEvidence} */ (first ? manual : creation);
+    const evidence = (first ? manual : creation) as CreationEvidence;
     const nextCreation = { ...evidence, path: next.path };
     prepareMove(next, nextCreation, first ? null : localId);
     setPhase('Проверка нового чата', 'preparing');
-    let lease;
+    let lease: Awaited<ReturnType<NavigationOptions['send']>>;
     try {
       lease = await send({
         type: 'LOCK_MOVE',

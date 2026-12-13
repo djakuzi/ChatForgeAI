@@ -84,3 +84,9 @@ declare const createAutomationTimers: typeof import('../../src/app/domain/automa
 declare const createAutomationLog: typeof import('../../src/app/domain/automation/runtime/log').createAutomationLog;
 declare const createSessionReporter: typeof import('../../src/app/domain/automation/runtime/reporter').createSessionReporter;
 declare const createEffectAdmission: typeof import('../../src/app/domain/automation/runtime/effect-admission').createEffectAdmission;
+
+// Transitional automation service bindings for classic consumers.
+declare const createSubmissionService: typeof import('../../src/app/domain/automation/runtime/submission').createSubmissionService;
+declare const createNavigationService: typeof import('../../src/app/domain/automation/runtime/navigation').createNavigationService;
+declare const createTechnicalRecoveryService: typeof import('../../src/app/domain/automation/runtime/technical-recovery').createTechnicalRecoveryService;
+declare const createGenerationLifecycleService: typeof import('../../src/app/domain/automation/runtime/generation-lifecycle').createGenerationLifecycleService;

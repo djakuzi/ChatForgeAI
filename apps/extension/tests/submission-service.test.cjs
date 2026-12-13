@@ -1,9 +1,9 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
+const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
 const vm = require('node:vm');
 
-const source = fs.readFileSync('src/app/domain/automation/runtime/submission.js', 'utf8');
+const source = readRuntimeSource('src/app/domain/automation/runtime/submission.ts');
 const createService = vm.runInNewContext(source + '\ncreateSubmissionService');
 
 function fixture(mode = 'classic') {

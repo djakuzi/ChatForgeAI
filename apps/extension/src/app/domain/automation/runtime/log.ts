@@ -8,7 +8,10 @@ import type {
 } from './log.type';
 
 // Own bounded diagnostic entries and their incremental read contract.
-export function createAutomationLog({ instanceId, getSettings }: AutomationLogOptions): AutomationLog {
+export function createAutomationLog({
+  instanceId,
+  getSettings,
+}: AutomationLogOptions): AutomationLog {
   const logs: LogEntry[] = [];
   let logRevision = 0;
 

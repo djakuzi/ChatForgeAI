@@ -1,11 +1,9 @@
-'use strict';
+import type { ChatContext } from '../../../../core/integrations/chatgpt/type';
+import type { TechnicalRecoveryOptions, TechnicalRecoveryService } from './technical-recovery.type';
+import type { EffectRequest, RecoveryState } from './type';
 
 // Own recovery state and budget; the controller owns the run and its DOM context.
-/**
- * @param {import('./technical-recovery.type').TechnicalRecoveryOptions} options
- * @returns {import('./technical-recovery.type').TechnicalRecoveryService}
- */
-function createTechnicalRecoveryService({
+export function createTechnicalRecoveryService({
   getState,
   getToken,
   setGeneration,
@@ -23,18 +21,16 @@ function createTechnicalRecoveryService({
   stop,
   refresh,
   add,
-}) {
-  /** @type {import('./type').RecoveryState | null} */
-  let recovery = null;
+}: TechnicalRecoveryOptions): TechnicalRecoveryService {
+  let recovery: RecoveryState | null = null;
   let recoveryChecks = 0;
 
-  /**
-   * @param {import('../../../../core/integrations/chatgpt/type').ChatContext} ctx
-   * @param {number} now
-   * @param {string | null} barrier
-   * @param {import('./type').EffectRequest | null} [permit]
-   */
-  function inspect(ctx, now, barrier, permit) {
+  function inspect(
+    ctx: ChatContext,
+    now: number,
+    barrier: string | null,
+    permit?: EffectRequest | null,
+  ) {
     const {
       settings,
       attempt,
@@ -70,11 +66,11 @@ function createTechnicalRecoveryService({
         ? retryControl(ctx)
         : null;
     // A visible confirmation, service limit or explicit cancellation always wins.
-    if ((barrier && !retry) || (interrupted.has(/** @type {string} */ (ctx.state)) && !retry)) {
+    if ((barrier && !retry) || (interrupted.has(ctx.state as string) && !retry)) {
       if (!(
         recovery?.retrying &&
         !barrier &&
-        ['error', 'failed'].includes(/** @type {string} */ (ctx.state))
+        ['error', 'failed'].includes(ctx.state as string)
       ))
         return false;
     }
@@ -166,15 +162,11 @@ function createTechnicalRecoveryService({
     return true;
   }
 
-  /**
-   * @param {() => number} now
-   * @param {number} delay
-   */
-  function resume(now, delay) {
+  function resume(now: () => number, delay: number) {
     if (recovery && !recovery.retrying) recovery.dueAt = now() + delay * 1000;
   }
 
-  return Object.freeze({
+  return Object.freeze<TechnicalRecoveryService>({
     inspect,
     current: () => recovery,
     checks: () => recoveryChecks,

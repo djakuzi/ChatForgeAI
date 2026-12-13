@@ -29,6 +29,10 @@ const moduleBindings = Object.freeze({
   'src/app/domain/automation/runtime/log.ts': 'createAutomationLog',
   'src/app/domain/automation/runtime/reporter.ts': 'createSessionReporter',
   'src/app/domain/automation/runtime/effect-admission.ts': 'createEffectAdmission',
+  'src/app/domain/automation/runtime/submission.ts': 'createSubmissionService',
+  'src/app/domain/automation/runtime/navigation.ts': 'createNavigationService',
+  'src/app/domain/automation/runtime/technical-recovery.ts': 'createTechnicalRecoveryService',
+  'src/app/domain/automation/runtime/generation-lifecycle.ts': 'createGenerationLifecycleService',
   'src/app/domain/settings/settings.ts': Object.freeze([
     'SMART_TASK_MARKER_FIELDS',
     'smartMarker',

@@ -1,11 +1,13 @@
-'use strict';
+import type { ChatContext } from '../../../../core/integrations/chatgpt/type';
+import type {
+  GenerationLifecycle,
+  GenerationLifecycleOptions,
+  ManualEvidence,
+  PendingTurn,
+} from './type';
 
 // Own observed generation, pending completed turn, and manual submission evidence.
-/**
- * @param {import('./type').GenerationLifecycleOptions} options
- * @returns {import('./type').GenerationLifecycle}
- */
-function createGenerationLifecycleService({
+export function createGenerationLifecycleService({
   getRun,
   getSettings,
   sameTurn,
@@ -20,27 +22,16 @@ function createGenerationLifecycleService({
   setPhase,
   stop,
   add,
-}) {
-  /** @type {import('../../../../core/integrations/chatgpt/type').ChatContext | null} */
-  let generation = null;
-  /** @type {import('./type').PendingTurn | null} */
-  let pending = null;
-  /** @type {import('./type').ManualEvidence | null} */
-  let manual = null;
+}: GenerationLifecycleOptions): GenerationLifecycle {
+  let generation: ChatContext | null = null;
+  let pending: PendingTurn | null = null;
+  let manual: ManualEvidence | null = null;
 
-  /**
-   * @param {import('../../../../core/integrations/chatgpt/type').ChatContext} ctx
-   * @param {number} now
-   */
-  function queueCompleted(ctx, now) {
+  function queueCompleted(ctx: ChatContext, now: number) {
     pending = { ...ctx, text: '', readyAt: null, expires: now + getSettings().uiTimeout };
   }
 
-  /**
-   * @param {import('../../../../core/integrations/chatgpt/type').ChatContext} ctx
-   * @param {number} now
-   */
-  function inspect(ctx, now) {
+  function inspect(ctx: ChatContext, now: number) {
     const { mode, settings, iterations, smartStartupPending } = getRun();
     if (ctx.key && ctx.state === 'in_progress') {
       if (!generation || !sameTurn(generation, ctx)) {
@@ -95,7 +86,7 @@ function createGenerationLifecycleService({
       return;
     }
     // A matched completed turn is expected to provide a DOM node; keep the existing failure path.
-    const response = readFinalResponse(/** @type {HTMLElement} */ (ctx.turn));
+    const response = readFinalResponse(ctx.turn as HTMLElement);
     if (!response) {
       if (now >= pending.expires) stop('В завершённом ходе не найден видимый финальный ответ.');
       else schedule(pending.expires);
@@ -144,7 +135,7 @@ function createGenerationLifecycleService({
     send(ctx);
   }
 
-  return Object.freeze({
+  return Object.freeze<GenerationLifecycle>({
     inspect,
     generation: () => generation,
     pending: () => pending,

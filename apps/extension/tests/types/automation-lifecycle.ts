@@ -1,3 +1,4 @@
+import { createGenerationLifecycleService } from '../../src/app/domain/automation/runtime/generation-lifecycle';
 import type {
   AutomationSettings,
   GenerationLifecycleOptions,
