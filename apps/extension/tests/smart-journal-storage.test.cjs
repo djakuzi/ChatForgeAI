@@ -140,3 +140,14 @@ test('Orchestrator cutover prevents journal from creating replacement keys', asy
   await f.open().get(1);
   assert.equal(f.allowCreate(), false);
 });
+
+test('invalid attempt timestamp and checkpoint on reserved attempt prevent cleanup', async () => {
+  const f = fixture();
+  f.local.smartAttempts['chat:x'].at = '1';
+  await assert.rejects(f.open().get(1), /Invalid smart journal entry/);
+  f.local.smartAttempts['chat:x'].at = 1;
+  f.local.smartAttempts['chat:x'].checkpoint = {};
+  await assert.rejects(f.open().get(1), /Invalid smart journal entry/);
+  assert.equal(f.local.smartJournalVaultState, undefined);
+  assert.equal(f.record(), undefined);
+});

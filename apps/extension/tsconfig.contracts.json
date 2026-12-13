@@ -98,6 +98,8 @@
     "src/app/domain/sessions/runtime/lease-context.js",
     "src/app/domain/sessions/runtime/lease-rpc.js",
     "src/app/domain/privacy/runtime/stop-state.js",
+    "src/app/domain/automation/smart/repository/smart-journal-storage.type.ts",
+    "src/app/domain/automation/smart/repository/smart-journal-storage.js",
     "tests/types/*.ts"
   ]
 }

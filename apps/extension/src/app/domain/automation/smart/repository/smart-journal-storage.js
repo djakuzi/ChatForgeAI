@@ -2,13 +2,29 @@
 
 // Worker-only journal repository. The caller must serialize effects with the existing lease queue.
 // Do not activate until all legacy readers/writers and consent-denied cleanup are cut over.
+/**
+ * @param {import('./smart-journal-storage.type').SmartJournalStorageOptions} options
+ * @returns {import('./smart-journal-storage.type').SmartJournalStorage}
+ */
 function createSmartJournalStorage({ admission, lifecycle, legacy, vault, lockApi }) {
   const marker = 'smartJournalVaultState';
   const signal = 'smartJournalRevision';
   const key = 'smartAttempts';
+  /**
+   * @param {unknown} a
+   * @param {unknown} b
+   */
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-  const object = (value) => value && typeof value === 'object' && !Array.isArray(value);
+  /**
+   * @param {unknown} value
+   * @returns {value is Record<string, unknown>}
+   */
+  const object = (value) => Boolean(value && typeof value === 'object' && !Array.isArray(value));
 
+  /**
+   * @param {unknown} data
+   * @returns {import('./smart-journal-storage.type').SmartJournalData}
+   */
   function validate(data) {
     if (!object(data) || Object.keys(data).length > 200) throw Error('Invalid smart journal');
     for (const [route, record] of Object.entries(data)) {
@@ -16,22 +32,25 @@ function createSmartJournalStorage({ admission, lifecycle, legacy, vault, lockAp
         !route.startsWith('chat:') ||
         route.length > 500 ||
         !object(record) ||
-        !['reserved', 'confirmed', 'reviewed'].includes(record.state) ||
+        (record.state !== 'reserved' && record.state !== 'confirmed' && record.state !== 'reviewed') ||
         typeof record.attemptId !== 'string' ||
         !record.attemptId ||
         record.attemptId.length > 100 ||
         typeof record.turnKey !== 'string' ||
         !record.turnKey ||
         record.turnKey.length > 500 ||
+        typeof record.at !== 'number' ||
         !Number.isSafeInteger(record.at) ||
         record.at < 0 ||
         (record.checkpoint !== undefined && record.state !== 'confirmed')
       )
         throw Error('Invalid smart journal entry');
     }
-    return data;
+    // Checkpoint payloads remain unknown until the worker validates them.
+    return /** @type {import('./smart-journal-storage.type').SmartJournalData} */ (data);
   }
 
+  /** @param {number} revision */
   async function check(revision) {
     if (!(await admission.authorize(revision))) throw Error('Journal access not authorized');
   }
@@ -45,24 +64,36 @@ function createSmartJournalStorage({ admission, lifecycle, legacy, vault, lockAp
       'managerVaultState',
       'orchestratorVaultState',
     ]);
+  /** @param {Record<string, unknown>} old */
   const dataFrom = (old) => validate(old[key] === undefined ? {} : old[key]);
 
+  /**
+   * @param {import('./smart-journal-storage.type').SmartJournalVault} storage
+   * @returns {Promise<import('./smart-journal-storage.type').SmartJournalRecord>}
+   */
   async function read(storage) {
     const record = await storage.get('smart-journal', 'attempts');
     if (
-      record?.version !== 1 ||
+      !object(record) ||
+      record.version !== 1 ||
+      typeof record.revision !== 'number' ||
       !Number.isSafeInteger(record.revision) ||
       record.revision < 0 ||
       !object(record.data)
     )
       throw Error('Protected journal missing or invalid');
     validate(record.data);
-    return record;
+    // Preserve the original protected envelope for migration equality checks.
+    return /** @type {import('./smart-journal-storage.type').SmartJournalRecord} */ (record);
   }
 
+  /**
+   * @param {import('./smart-journal-storage.type').SmartJournalVault} storage
+   * @param {number} revision
+   */
   async function migrate(storage, revision) {
     let old = await source();
-    if (![undefined, 'committing', 'ready'].includes(old[marker]))
+    if (old[marker] !== undefined && old[marker] !== 'committing' && old[marker] !== 'ready')
       throw Error('Unknown journal migration state');
     if (old[marker] === undefined) {
       if (old[signal] !== undefined) throw Error('Journal migration marker missing');
@@ -101,6 +132,10 @@ function createSmartJournalStorage({ admission, lifecycle, legacy, vault, lockAp
     return record;
   }
 
+  /**
+   * @param {number} revision
+   * @param {{expectedRevision: number, data: import('./smart-journal-storage.type').SmartJournalData}} [update]
+   */
   async function run(revision, update) {
     if (!Number.isSafeInteger(revision) || revision <= 0) throw Error('Invalid consent revision');
     return lockApi.request('auto-continue-smart-journal', async () => {

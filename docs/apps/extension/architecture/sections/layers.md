@@ -47,7 +47,7 @@
 | `app/domain/profile/service.js` | индивидуальные настройки, пресеты, перенос временных профилей, разрешение настроек запуска |
 | `app/domain/sessions/repository` | защищённые коллекции менеджера и сессионный snapshot с ревизией |
 | `app/domain/sessions/service.js` | обработка отчётов контроллеров, обновление состояния, ограниченная история запусков |
-| `app/domain/automation/smart/repository` | защищённый журнал попыток |
+| `app/domain/automation/smart/repository` | защищённый журнал попыток, типизированный CAS и migration; checkpoint остаётся unknown до проверки worker |
 | `app/domain/orchestrator/api`, `repository`, `migration` | доступ, хранение и миграции Orchestrator |
 | `app/domain/privacy/api`, `repository`, `runtime` | согласие, проверка допуска, lifecycle и RPC |
 | `app/setup/worker` | композиция зависимостей и регистрация доверенного worker |
