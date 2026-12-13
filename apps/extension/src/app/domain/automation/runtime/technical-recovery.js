@@ -55,7 +55,9 @@ function createTechnicalRecoveryService({
       return true;
     }
     const retry =
-      generation && sameTurn(generation, ctx) && journal.durableRoute(ctx) ? retryControl(ctx) : null;
+      generation && sameTurn(generation, ctx) && journal.durableRoute(ctx)
+        ? retryControl(ctx)
+        : null;
     // A visible confirmation, service limit or explicit cancellation always wins.
     if ((barrier && !retry) || (interrupted.has(ctx.state) && !retry)) {
       if (!(recovery?.retrying && !barrier && ['error', 'failed'].includes(ctx.state)))

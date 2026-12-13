@@ -420,6 +420,19 @@
     refresh,
     add,
   });
+  const { inspect: continueSmart } = createSmartContinuationService({
+    getState: () => ({ pending, settings, smartState, iterations }),
+    readStatus: readSmartTaskStatus,
+    decide: smartTaskDecision,
+    marker: smartMarker,
+    continuationPrompt: smartTaskContinuationPrompt,
+    add,
+    stop,
+    holdSmart,
+    setPhase,
+    schedule,
+    send,
+  });
   async function reviewSmartAttempt(message) {
     if (privacyHalted || mode !== 'stopped' || draftLease || message.acknowledged !== true)
       return { ok: false, reason: 'Smart Task: остановите запуск и подтвердите ручную проверку.' };
@@ -1190,85 +1203,6 @@
     clock();
     setPhase('Пауза: требуется внимание', 'attention');
     add(why, false, 'warning');
-  }
-  function continueSmart(ctx, response, now) {
-    const status = readSmartTaskStatus(ctx.turn, response, settings);
-    if (
-      !pending.smartPlan ||
-      pending.smartPlan.status !== status ||
-      (status !== 'TASK_WAITING' && pending.smartPlan.response !== response)
-    ) {
-      const state =
-        status === 'TASK_WAITING' && pending.smartWaitingSince !== undefined
-          ? { ...smartState, waitingSince: smartState.waitingSince ?? pending.smartWaitingSince }
-          : smartState;
-      if (status === 'TASK_WAITING') pending.smartWaitingSince ??= now;
-      const decision = smartTaskDecision(status, state, {
-        now,
-        iterations,
-        maxIterations: settings.maxIterations,
-        settings,
-        response,
-      });
-      pending.smartPlan = { status, response, decision, dueAt: now + decision.delay };
-      add(
-        'Smart Task: ' +
-          (status === 'NO_STATUS'
-            ? 'ответ без маркера'
-            : status === 'DISABLED_SAFETY'
-              ? 'отключённый защитный статус'
-              : status
-                ? smartMarker(status, settings)
-                : 'статус не распознан'),
-        true,
-      );
-    }
-    const { decision, dueAt } = pending.smartPlan;
-    const reasons = {
-      completed: `Smart Task: задача завершена (${settings.smartCompletedMarker}).`,
-      blocked: 'Smart Task: задача заблокирована. Проверьте ответ.',
-      confirmation: 'Smart Task: требуется явное подтверждение пользователя.',
-      input: 'Smart Task: необходимы данные пользователя.',
-      iteration_limit: 'Достигнут лимит автоматических отправок.',
-      wait_limit: 'Smart Task: достигнут лимит ожидания события.',
-      retry_limit: 'Smart Task: исчерпаны попытки восстановления.',
-      unknown_status: 'Smart Task: не удалось уточнить статус задачи.',
-      response_loop: 'Smart Task: обнаружены повторяющиеся ответы. Проверьте прогресс задачи.',
-      disabled_safety: 'Smart Task: ответ требует вмешательства пользователя. Проверьте чат.',
-    };
-    if (decision.action === 'stop') {
-      stop(reasons[decision.reason], decision.reason);
-      return;
-    }
-    if (decision.action === 'pause') {
-      holdSmart(reasons[decision.reason]);
-      return;
-    }
-    if (decision.action === 'wait') {
-      if (now - decision.nextState.waitingSince >= settings.smartWaitMinutes * 60000) {
-        holdSmart(reasons.wait_limit);
-        return;
-      }
-      if (now < dueAt) {
-        setPhase('Smart Task: ожидание события', 'waiting');
-        schedule(dueAt);
-        return;
-      }
-    }
-    if (!ctx.editor) {
-      if (now >= pending.expires) stop('Поле ввода не появилось после ответа.');
-      else schedule(pending.expires);
-      return;
-    }
-    const nextStatus =
-      decision.reason === 'continue' ? 'TASK_CONTINUE' : status === 'NO_STATUS' ? null : status;
-    const message = smartTaskContinuationPrompt(nextStatus, settings);
-    if (!message) {
-      holdSmart(reasons.unknown_status);
-      return;
-    }
-    setPhase('Smart Task: подготовка отправки', 'preparing');
-    send(ctx, message, 'smart-continue');
   }
   function refresh(permit) {
     if (privacyHalted) return;
