@@ -1,11 +1,9 @@
-'use strict';
+import { activeMode, queueCandidate, requireManagerStatusReply, sessionKey } from '../model';
+import type { ManagerPreferences, SessionState } from '../type';
+import type { QueueExecution, QueueExecutionOptions } from './queue-execution.type';
 
 // The caller owns serialization and admission of commands. Pump rechecks admission before START.
-/**
- * @param {import('./queue-execution.type').QueueExecutionOptions} options
- * @returns {import('./queue-execution.type').QueueExecution}
- */
-function createQueueExecutionService({
+export function createQueueExecutionService({
   repository,
   preferences,
   profiles,
@@ -15,14 +13,13 @@ function createQueueExecutionService({
   permissionTool,
   admission,
   isStopping,
-}) {
-  /**
-   * @param {import('../type').SessionState} state
-   * @param {import('../type').ManagerPreferences} prefs
-   * @param {readonly number[] | null | undefined} ids
-   * @param {number} revision
-   */
-  async function enqueue(state, prefs, ids, revision) {
+}: QueueExecutionOptions): QueueExecution {
+  async function enqueue(
+    state: SessionState,
+    prefs: ManagerPreferences,
+    ids: readonly number[] | null | undefined,
+    revision: number,
+  ) {
     const available = await chatRuntime.listTabs();
     if (!(await permissionTool.contains({ origins: ['https://chatgpt.com/*'] })))
       throw Error('Разрешите доступ к ChatGPT.');
@@ -85,7 +82,7 @@ function createQueueExecutionService({
       const reply = requireManagerStatusReply(status, 'Нет подтверждения запуска.');
       await sessions.record(state, item.id, reply);
     } catch (error) {
-      const failure = /** @type {{message?: unknown} | null | undefined} */ (error);
+      const failure = error as { message?: unknown } | null | undefined;
       await sessions.record(state, item.id, {
         mode: 'stopped',
         route: item.route,

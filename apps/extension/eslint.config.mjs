@@ -167,8 +167,6 @@ export default [
   {
     files: [
       'src/app/domain/automation/smart/*.js',
-      'src/app/domain/sessions/runtime/queue-scheduler.js',
-      'src/app/domain/sessions/runtime/queue-execution.js',
       'src/app/domain/sessions/api/manager-commands.js',
       'src/app/domain/sessions/runtime/lifecycle.js',
       'src/app/domain/sessions/runtime/lease-context.js',

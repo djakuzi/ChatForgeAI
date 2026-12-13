@@ -432,3 +432,10 @@ Vue, TypeScript, Vite и Pinia — целевые решения, а не уже
 - Добавлены явные импорты Settings, Session Model, Session Summary и Core Scripting. Runtime reader связывает их с существующими classic bindings. Обновлены source graph, manager/popup/unit fixtures и compile-only imports. Новых зависимостей нет.
 - Предыдущий CI: Extension / Verify: in_progress; Extension / Visual: in_progress; Documentation / Verify: success. TypeScript contracts 08d6ece прошли; полный Verify новой ревизии и локальные тесты не подтверждены.
 - Далее Queue Scheduler, Queue Execution, Manager Storage/Commands/Lifecycle и Composition. Classic bridge остаётся временным до полноценной модульной сборки.
+
+### Этап 3.67b — Queue Scheduler и Queue Execution
+
+- queue-scheduler.ts и queue-execution.ts заменяют два classic JS. Сохранены FIFO, concurrency/stagger, дедупликация по session key, лимит очереди, timer/alarm scheduling, удаление записи до START, permission/route/admission revalidation и uncertain start status.
+- Явные imports Session Model; обновлены runtime reader, source graph, unit fixtures и compile-only imports. Classic bridge остаётся временным. Новых зависимостей нет.
+- TypeScript contracts 1c36f9d прошли. Полный Verify/Visual нового кода и локальные тесты не подтверждены.
+- Далее Manager Storage, Commands, Lifecycle и Composition.

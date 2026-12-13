@@ -6,6 +6,8 @@
 
 ### Изменено
 
+- Архитектура: Queue Scheduler и Queue Execution перенесены на TypeScript с явными импортами Session Model.
+
 - Архитектура: Profile Service, Chat Runtime, Content Script Injection, Session State и Session Service перенесены на TypeScript с явными зависимостями.
 
 - Архитектура: Orchestrator Bridge и Controller перенесены на TypeScript; точка входа content script использует явные импорты зависимостей без нового глобального экспорта.

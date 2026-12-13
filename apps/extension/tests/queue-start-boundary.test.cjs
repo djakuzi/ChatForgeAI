@@ -9,7 +9,7 @@ const source = [
   'src/app/domain/settings/settings.ts',
   'src/app/domain/sessions/model.ts',
   'src/app/domain/sessions/summary.ts',
-  'src/app/domain/sessions/runtime/queue-execution.js',
+  'src/app/domain/sessions/runtime/queue-execution.ts',
 ]
   .map(readRuntimeSource)
   .join('\n');

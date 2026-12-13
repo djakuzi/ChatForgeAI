@@ -5,7 +5,7 @@ const vm = require('node:vm');
 
 const source = [
   'src/app/domain/sessions/model.ts',
-  'src/app/domain/sessions/runtime/queue-scheduler.js',
+  'src/app/domain/sessions/runtime/queue-scheduler.ts',
 ]
   .map(readRuntimeSource)
   .join('\n');

@@ -1,20 +1,22 @@
-'use strict';
+import type { AlarmEvent } from '../../../../core/platform/tool/alarms/type';
+import { queueCandidate } from '../model';
+import type { SessionState } from '../type';
+import type { QueueScheduler, QueueSchedulerOptions } from './queue-scheduler.type';
 
 // Own timer state only; the manager owns the queue and serializes every pump.
-/**
- * @param {import('./queue-scheduler.type').QueueSchedulerOptions} options
- * @returns {import('./queue-scheduler.type').QueueScheduler}
- */
-function createManagerQueueScheduler({ alarmTool, getConfig, isStopping, authorize, onDue }) {
+export function createManagerQueueScheduler({
+  alarmTool,
+  getConfig,
+  isStopping,
+  authorize,
+  onDue,
+}: QueueSchedulerOptions): QueueScheduler {
   const alarm = 'multi-chat-queue';
-  /** @type {ReturnType<typeof setTimeout> | null} */
-  let timer = null;
-  /** @type {number | null} */
-  let timerAt = null;
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  let timerAt: number | null = null;
   let alarmKnown = false;
 
-  /** @param {import('../type').SessionState} state */
-  async function arm(state) {
+  async function arm(state: SessionState) {
     if (isStopping() || !(await authorize())) return;
     if (!state.queue.length && alarmKnown && timerAt === null) return;
     const config = state.queue.length ? await getConfig() : null;
@@ -44,8 +46,7 @@ function createManagerQueueScheduler({ alarmTool, getConfig, isStopping, authori
     alarmKnown = true;
   }
 
-  /** @param {Pick<import('../../../../core/platform/tool/alarms/type').AlarmEvent, 'name'>} event */
-  function onAlarm(event) {
+  function onAlarm(event: Pick<AlarmEvent, 'name'>) {
     if (event.name === alarm) {
       clearTimeout(timer ?? undefined);
       timer = null;

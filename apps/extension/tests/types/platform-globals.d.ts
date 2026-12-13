@@ -114,3 +114,7 @@ declare const createChatRuntimeService: typeof import('../../src/app/domain/chat
 declare const injectChatContent: typeof import('../../src/app/domain/chat/runtime/content-script').injectChatContent;
 declare const createSessionStateRepository: typeof import('../../src/app/domain/sessions/repository/session-state').createSessionStateRepository;
 declare const createSessionService: typeof import('../../src/app/domain/sessions/service').createSessionService;
+
+// Transitional queue bindings for classic consumers.
+declare const createManagerQueueScheduler: typeof import('../../src/app/domain/sessions/runtime/queue-scheduler').createManagerQueueScheduler;
+declare const createQueueExecutionService: typeof import('../../src/app/domain/sessions/runtime/queue-execution').createQueueExecutionService;

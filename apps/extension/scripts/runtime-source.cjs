@@ -92,6 +92,8 @@ const moduleBindings = Object.freeze({
     'requireManagerStatusReply',
   ]),
   'src/app/domain/sessions/summary.ts': 'summarizeManagerSession',
+  'src/app/domain/sessions/runtime/queue-scheduler.ts': 'createManagerQueueScheduler',
+  'src/app/domain/sessions/runtime/queue-execution.ts': 'createQueueExecutionService',
   'src/app/domain/profile/service.ts': 'createProfileService',
   'src/app/domain/chat/runtime/service.ts': 'createChatRuntimeService',
   'src/app/domain/chat/runtime/content-script.ts': 'injectChatContent',
@@ -108,6 +110,10 @@ const moduleBindings = Object.freeze({
 // Bind explicit TS imports to the already-loaded classic shared module.
 // Getters preserve lazy access for consumers and avoid duplicate Settings instances.
 const classicImports = Object.freeze({
+  'src/app/domain/sessions/runtime/queue-scheduler.ts': { '../model': ['queueCandidate'] },
+  'src/app/domain/sessions/runtime/queue-execution.ts': {
+    '../model': ['activeMode', 'queueCandidate', 'requireManagerStatusReply', 'sessionKey'],
+  },
   'src/app/domain/profile/service.ts': {
     '../settings/settings': ['validateSettings'],
     '../sessions/model': ['activeMode', 'automationSettings', 'chatRoute', 'sessionKey'],
