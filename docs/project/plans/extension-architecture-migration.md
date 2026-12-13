@@ -657,3 +657,9 @@ Vue, TypeScript, Vite и Pinia — целевые решения, а не уже
 
 - Metafile проверяет реальные runtime-импорты: Core не импортирует App, Vault входит только в worker, DOM-интеграция ChatGPT только в content. Добавлены отрицательные тесты трёх нарушений и положительный сценарий.
 - Проверка покрытия прежнего classic-каталога временно сохранена. Следующий шаг — удалить standalone classic builder после полного production gate, затем перевести тестовые fixtures на модульные imports и убрать transitional reader.
+
+### Этап 3.84 — Удаление standalone classic builder
+
+- Исходные Popup, Options, Dashboard и Orchestrator HTML подключают только собственные entrypoints; Privacy уже имела один deferred entry. Packager копирует HTML без преобразований и отвергает лишние скрипты, включая прежние shared scripts. Проверка готового HTML дополнительно сравнивает его с исходником.
+- Удалён временный build-classic.cjs. Исторический visual baseline 4.0.0 остаётся независимым worktree; classic VM reader, catalog и тестовые fixtures пока сохранены. Обновлены регрессии, CLI и документация размера пакета.
+- Полный gate нового изменения требуется до удаления оставшегося classic test adapter.

@@ -10,16 +10,6 @@ const { verifySize, verifyZip } = require('./size-budget.cjs');
 const root = path.resolve(__dirname, '..');
 const output = path.join(root, 'artifacts/module-candidate');
 const pages = ['popup', 'options', 'dashboard', 'orchestrator', 'privacy'];
-const sharedScripts = new Set([
-  'shared.js',
-  'settings.js',
-  'session-model.js',
-  'orchestrator-model.js',
-  'orchestrator-store.js',
-  'theme.js',
-  'view.js',
-  'privacy-page.js',
-]);
 const expectedFiles = new Set([
   'manifest.json',
   ...Object.keys(entries).map((name) => name + '.js'),
@@ -29,7 +19,7 @@ const expectedFiles = new Set([
   ...[16, 32, 48, 128].map((size) => 'icons/icon-' + size + '.png'),
 ]);
 
-function rewritePageScripts(html, view) {
+function validatePageScripts(html, view) {
   assert.ok(pages.includes(view), 'Unknown extension page');
   const scripts = [...html.matchAll(/<script\b[^>]*>[\s\S]*?<\/script>/gi)];
   const names = scripts.map((match) => {
@@ -37,13 +27,8 @@ function rewritePageScripts(html, view) {
     assert.ok(parsed, 'Unexpected script markup in ' + view);
     return parsed[1];
   });
-  assert.equal(names.filter((name) => name === view + '.js').length, 1, 'Missing page entry');
-  assert.equal(new Set(names).size, names.length, 'Duplicate page scripts');
-  for (const name of names)
-    assert.ok(name === view + '.js' || sharedScripts.has(name), 'Unexpected script: ' + name);
-  return html.replace(/<script src="([^"]+)"(?: defer)?><\/script>/g, (tag, name) =>
-    name === view + '.js' ? tag : '',
-  );
+  assert.deepEqual(names, [view + '.js'], 'Expected only the page entry: ' + view);
+  return html;
 }
 
 function verifyCandidate(directory) {
@@ -54,10 +39,8 @@ function verifyCandidate(directory) {
   );
   for (const view of pages) {
     const html = fs.readFileSync(path.join(directory, view + '.html'), 'utf8');
-    assert.deepEqual(
-      [...html.matchAll(/<script src="([^"]+)"(?: defer)?><\/script>/g)].map((match) => match[1]),
-      [view + '.js'],
-    );
+    validatePageScripts(html, view);
+    assert.equal(html, fs.readFileSync(path.join(root, 'src/app', view, view + '.html'), 'utf8'));
     for (const match of html.matchAll(/(?:src|href)="([^"#]+)"/g))
       assert.ok(
         fs.existsSync(path.join(directory, match[1])),
@@ -88,7 +71,7 @@ function buildCandidate(destination = output) {
     for (const view of pages) {
       write(
         view + '.html',
-        rewritePageScripts(read('src/app/' + view + '/' + view + '.html'), view),
+        validatePageScripts(read('src/app/' + view + '/' + view + '.html'), view),
       );
     }
     write('privacy.css', read('src/app/privacy/privacy.css'));
@@ -122,4 +105,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { rewritePageScripts, expectedFiles, verifyCandidate, buildCandidate };
+module.exports = { validatePageScripts, expectedFiles, verifyCandidate, buildCandidate };
