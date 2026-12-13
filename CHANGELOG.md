@@ -6,6 +6,8 @@
 
 ### Изменено
 
+- Архитектура: планировщик очереди и сервис запуска Session Manager включены в строгую проверку TypeScript.
+
 - Архитектура: типизированы модели Session Manager, нормализация отчётов, репозиторий состояния и Session Service.
 
 - Архитектура: V3 Checkpoint и native Legacy Source Orchestrator включены в строгую проверку TypeScript.

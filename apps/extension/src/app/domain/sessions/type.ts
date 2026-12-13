@@ -3,7 +3,10 @@ import type { ReportedSessionSnapshot } from '../automation/runtime/controller-s
 
 export type ManagerConfig = { limit: number; stagger: number };
 
-export type ManagerSession = Omit<ReportedSessionSnapshot, 'stateCode' | 'stopCode' | 'restored'> & {
+export type ManagerSession = Omit<
+  ReportedSessionSnapshot,
+  'stateCode' | 'stopCode' | 'restored'
+> & {
   stateCode: RunStateCode | null;
   // Manager-generated stop reasons and legacy codes extend controller StopCode.
   stopCode: string | null;

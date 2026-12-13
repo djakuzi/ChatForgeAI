@@ -77,6 +77,10 @@
     "src/app/domain/sessions/summary.js",
     "src/app/domain/sessions/repository/session-state.js",
     "src/app/domain/sessions/service.js",
+    "src/app/domain/sessions/runtime/queue-scheduler.js",
+    "src/app/domain/sessions/runtime/queue-scheduler.type.ts",
+    "src/app/domain/sessions/runtime/queue-execution.js",
+    "src/app/domain/sessions/runtime/queue-execution.type.ts",
     "tests/types/*.ts"
   ]
 }

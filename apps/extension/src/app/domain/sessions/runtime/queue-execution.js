@@ -1,6 +1,10 @@
 'use strict';
 
 // The caller owns serialization and admission of commands. Pump rechecks admission before START.
+/**
+ * @param {import('./queue-execution.type').QueueExecutionOptions} options
+ * @returns {import('./queue-execution.type').QueueExecution}
+ */
 function createQueueExecutionService({
   repository,
   preferences,
@@ -12,6 +16,12 @@ function createQueueExecutionService({
   admission,
   isStopping,
 }) {
+  /**
+   * @param {import('../type').SessionState} state
+   * @param {import('../type').ManagerPreferences} prefs
+   * @param {readonly number[] | null | undefined} ids
+   * @param {number} revision
+   */
   async function enqueue(state, prefs, ids, revision) {
     const available = await chatRuntime.listTabs();
     if (!(await permissionTool.contains({ origins: ['https://chatgpt.com/*'] })))
@@ -72,13 +82,17 @@ function createQueueExecutionService({
         expectedRoute: item.route,
         settings: item.settings,
       });
-      if (!status || status.rejected) throw Error(status?.reason || 'Нет подтверждения запуска.');
+      if (!status || typeof status !== 'object' || Array.isArray(status))
+        throw Error('Нет подтверждения запуска.');
+      const reply = /** @type {Record<string, unknown>} */ (status);
+      if (reply.rejected) throw Error(String(reply.reason || 'Нет подтверждения запуска.'));
       await sessions.record(state, item.id, status);
     } catch (error) {
+      const failure = /** @type {{message?: unknown} | null | undefined} */ (error);
       await sessions.record(state, item.id, {
         mode: 'stopped',
         route: item.route,
-        reason: error.message,
+        reason: failure?.message,
         phase: 'Проверьте чат',
         stateCode: 'attention',
         stopCode: 'start_unconfirmed',
