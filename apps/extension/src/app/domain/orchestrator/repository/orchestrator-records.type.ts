@@ -18,10 +18,7 @@ export type RecordsWriteTransaction = RecordsReadTransaction & {
 };
 
 export type OrchestratorRecords = Readonly<{
-  read: <T>(
-    revision: number,
-    action: (tx: RecordsReadTransaction) => T | Promise<T>,
-  ) => Promise<T>;
+  read: <T>(revision: number, action: (tx: RecordsReadTransaction) => T | Promise<T>) => Promise<T>;
   write: <T>(
     revision: number,
     action: (tx: RecordsWriteTransaction) => T | Promise<T>,
@@ -35,8 +32,7 @@ export type RecordEntry = {
   value: unknown;
 };
 
-export type RecordChange = Omit<RecordEntry, 'value'> &
-  ({ remove: true } | { value: unknown });
+export type RecordChange = Omit<RecordEntry, 'value'> & ({ remove: true } | { value: unknown });
 
 export type RecordsAuthorization = (revision: number) => Promise<boolean>;
 

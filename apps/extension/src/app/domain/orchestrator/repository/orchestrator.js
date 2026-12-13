@@ -173,9 +173,10 @@ function protectedOrchestratorStoreApi(records, revision, authorize, request = f
         async projects() {
           const rows = [];
           for (const id of tx.projectIds()) {
-            const row = /** @type {import('./orchestrator.type').StoredOrchestratorProject | undefined} */ (
-              await tx.get('project', id)
-            );
+            const row =
+              /** @type {import('./orchestrator.type').StoredOrchestratorProject | undefined} */ (
+                await tx.get('project', id)
+              );
             if (row?.id !== id) throw Error('Protected Orchestrator project missing');
             rows.push(row);
           }
@@ -203,9 +204,10 @@ function protectedOrchestratorStoreApi(records, revision, authorize, request = f
         async putTask(value) {
           const rows = await summaries(value.projectId);
           const index = rows.findIndex((row) => row.id === value.id);
-          const previous = /** @type {import('../model.type').StoredOrchestratorTask | undefined} */ (
-            await tx.get('task', value.id)
-          );
+          const previous =
+            /** @type {import('../model.type').StoredOrchestratorTask | undefined} */ (
+              await tx.get('task', value.id)
+            );
           if (
             !tx.projectIds().includes(value.projectId) ||
             (previous !== undefined && previous.projectId !== value.projectId) ||
@@ -240,7 +242,9 @@ function protectedOrchestratorStoreApi(records, revision, authorize, request = f
       mode === 'write'
         ? await records.write(revision, adapt)
         : await records.read(revision, (tx) =>
-            adapt(/** @type {import('./orchestrator-records.type').RecordsWriteTransaction} */ (tx)),
+            adapt(
+              /** @type {import('./orchestrator-records.type').RecordsWriteTransaction} */ (tx),
+            ),
           );
     await check();
     return result;

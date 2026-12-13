@@ -67,6 +67,9 @@
     "src/app/domain/orchestrator/repository/orchestrator-records.type.ts",
     "src/app/domain/orchestrator/api/orchestrator-access.type.ts",
     "src/app/domain/orchestrator/api/orchestrator-access.js",
+    "src/app/domain/orchestrator/migration/migration.type.ts",
+    "src/app/domain/orchestrator/migration/orchestrator-migration-coordinator.js",
+    "src/app/domain/orchestrator/migration/orchestrator-migration.js",
     "tests/types/*.ts"
   ]
 }

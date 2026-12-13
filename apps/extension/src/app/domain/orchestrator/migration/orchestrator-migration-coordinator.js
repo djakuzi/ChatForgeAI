@@ -2,6 +2,10 @@
 
 // Staged worker-only coordinator. One advance performs one durable unit of v3 work.
 // All migration entrypoints must use this coordinator before exposing business records.
+/**
+ * @param {import('./migration.type').MigrationCoordinatorOptions} options
+ * @returns {import('./migration.type').MigrationCoordinator}
+ */
 function createOrchestratorMigrationCoordinator({
   admission,
   lifecycle,
@@ -15,9 +19,21 @@ function createOrchestratorMigrationCoordinator({
   const marker = 'orchestratorVaultState';
   const ns = 'orchestrator-migration-v3';
   const control = 'orchestrator-control';
+  /** @type {import('./migration.type').MigrationKind[]} */
   const kinds = ['projects', 'tasks', 'summaries'];
-  const status = (phase, ready = false) => ({ phase, ready });
+  /**
+   * @param {unknown} id
+   * @returns {id is string}
+   */
   const validId = (id) => typeof id === 'string' && id.length > 0 && id.length <= 100;
+  /**
+   * @param {unknown} value
+   * @returns {Record<string, unknown> | null}
+   */
+  const record = (value) =>
+    value && typeof value === 'object' && !Array.isArray(value)
+      ? /** @type {Record<string, unknown>} */ (value)
+      : null;
 
   return Object.freeze({
     async advance(revision) {
@@ -38,7 +54,11 @@ function createOrchestratorMigrationCoordinator({
           'smartJournalVaultState',
         ]);
         const state = flags[marker];
-        if (![undefined, 'copying', 'committing', 'ready', 'v3-initializing', 'v3'].includes(state))
+        if (
+          state !== undefined &&
+          (typeof state !== 'string' ||
+            !['copying', 'committing', 'ready', 'v3-initializing', 'v3'].includes(state))
+        )
           throw Error('Invalid Orchestrator migration marker');
         const storage = vault(() => lifecycle.authorize(revision));
         await storage.initialize({
@@ -49,9 +69,10 @@ function createOrchestratorMigrationCoordinator({
             flags.smartJournalVaultState === undefined,
         });
         if (state === 'ready') {
-          const root = await storage.get(control, 'root');
+          const root = record(await storage.get(control, 'root'));
           if (
             root?.version !== 1 ||
+            typeof root.generation !== 'number' ||
             !Number.isSafeInteger(root.generation) ||
             root.generation < 0 ||
             !Array.isArray(root.projectIds) ||
@@ -61,7 +82,7 @@ function createOrchestratorMigrationCoordinator({
           )
             throw Error('Protected Orchestrator root missing or invalid');
           await check();
-          return status('ready', true);
+          return { phase: 'ready', ready: true };
         }
         const manifest = await storage.get(control, 'migration');
         const copied = await storage.get(ns, 'checkpoint');
@@ -71,7 +92,7 @@ function createOrchestratorMigrationCoordinator({
             ![undefined, 'copying', 'committing'].includes(state) ||
             copied !== undefined ||
             completed !== undefined ||
-            manifest?.version !== 2
+            record(manifest)?.version !== 2
           )
             throw Error('Conflicting Orchestrator migration protocols');
           // Existing v2 migrations retain their original compatibility path.
@@ -79,7 +100,7 @@ function createOrchestratorMigrationCoordinator({
           await check();
           if ((await legacy.get([marker]))[marker] !== 'ready')
             throw Error('Legacy Orchestrator migration incomplete');
-          return status('ready', true);
+          return { phase: 'ready', ready: true };
         }
         if (state === undefined || state === 'v3-initializing') {
           if (
@@ -103,7 +124,7 @@ function createOrchestratorMigrationCoordinator({
           await check();
           await legacy.set({ [marker]: 'v3' });
           await check();
-          return status('copying');
+          return { phase: 'copying', ready: false };
         }
         if (completed !== undefined) {
           await checkpoint.finalize(revision);
@@ -114,26 +135,26 @@ function createOrchestratorMigrationCoordinator({
             const page = await source(revision).page(kind, position.after);
             await checkpoint.append(revision, position, { ...page, kind, after: position.after });
             await check();
-            return status('copying');
+            return { phase: 'copying', ready: false };
           }
           const verified = await checkpoint.loadVerification(revision);
           if (verified.position.phase < 3) {
             await checkpoint.verifyNext(revision, verified);
             await check();
-            return status('verifying');
+            return { phase: 'verifying', ready: false };
           }
           const cleanup = await checkpoint.loadCleanup(revision);
           if (cleanup.phase < 3) {
             await checkpoint.cleanupNext(revision, cleanup);
             await check();
-            return status('cleaning');
+            return { phase: 'cleaning', ready: false };
           }
           await checkpoint.finalize(revision);
         }
         await check();
         await legacy.set({ [marker]: 'ready' });
         await check();
-        return status('ready', true);
+        return { phase: 'ready', ready: true };
       });
     },
   });

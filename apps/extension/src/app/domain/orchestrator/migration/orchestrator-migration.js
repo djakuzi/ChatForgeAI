@@ -2,16 +2,41 @@
 
 // Staged migration only. The caller must fence every legacy writer before invoking this
 // coordinator. source.clearHashed must compare and clear all three stores atomically.
+/**
+ * @param {import('./migration.type').LegacyMigrationOptions} options
+ * @returns {import('./migration.type').LegacyMigration}
+ */
 function createOrchestratorMigration({ admission, lifecycle, legacy, source, vault, lockApi }) {
   const marker = 'orchestratorVaultState';
   const ns = 'orchestrator-control';
   const manifestId = 'migration';
   const rootId = 'root';
+  /**
+   * @param {unknown} a
+   * @param {unknown} b
+   */
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  /**
+   * @param {unknown} id
+   * @returns {id is string}
+   */
   const validId = (id) => typeof id === 'string' && id.length > 0 && id.length <= 100;
+  /**
+   * @param {import('./migration.type').RowHash} a
+   * @param {import('./migration.type').RowHash} b
+   */
   const order = (a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+  /**
+   * @param {unknown} value
+   * @returns {Record<string, unknown> | null}
+   */
+  const record = (value) =>
+    value && typeof value === 'object' && !Array.isArray(value)
+      ? /** @type {Record<string, unknown>} */ (value)
+      : null;
 
   const encoder = new TextEncoder();
+  /** @param {unknown} value */
   async function hash(value) {
     const bytes = encoder.encode(JSON.stringify(value));
     const digest = await crypto.subtle.digest('SHA-256', bytes);
@@ -20,7 +45,9 @@ function createOrchestratorMigration({ admission, lifecycle, legacy, source, vau
     );
   }
 
+  /** @type {import('./migration.type').MigrationKind[]} */
   const kinds = ['projects', 'tasks', 'summaries'];
+  /** @param {Record<string, unknown>} row */
   const projection = (row) => ({
     id: row.id,
     projectId: row.projectId,
@@ -32,13 +59,20 @@ function createOrchestratorMigration({ admission, lifecycle, legacy, source, vau
     step: row.step,
   });
 
+  /** @param {import('./migration.type').MigrationHashes} hashes */
   async function fingerprint(hashes) {
-    const ordered = {};
+    /** @type {Record<import('./migration.type').MigrationKind, string[]>} */
+    const ordered = { projects: [], tasks: [], summaries: [] };
     for (const kind of kinds) ordered[kind] = hashes[kind].sort(order).map((row) => row.hash);
     return hash(ordered);
   }
 
+  /**
+   * @param {import('./migration.type').MigrationKind} kind
+   * @param {import('./migration.type').MigrationCheck} check
+   */
   async function* pages(kind, check) {
+    /** @type {string | null} */
     let after = null;
     do {
       await check();
@@ -58,11 +92,21 @@ function createOrchestratorMigration({ admission, lifecycle, legacy, source, vau
     } while (after !== null);
   }
 
+  /**
+   * @param {import('./migration.type').MigrationCheck} check
+   * @param {((changes: {namespace: string, id: string, value: unknown}[]) => Promise<void>) | null} [copy]
+   * @returns {Promise<import('./migration.type').MigrationManifest>}
+   */
   async function scan(check, copy = null) {
+    /** @type {import('./migration.type').MigrationHashes} */
     const hashes = { projects: [], tasks: [], summaries: [] };
+    /** @type {Set<string>} */
     const projectIds = new Set();
+    /** @type {Map<string, string>} */
     const tasks = new Map();
+    /** @type {Map<string, number>} */
     const counts = new Map();
+    /** @type {Map<string, import('./migration.type').MigrationRow[]>} */
     const buckets = new Map();
     for (const kind of kinds) {
       for await (const rows of pages(kind, check)) {
@@ -75,7 +119,11 @@ function createOrchestratorMigration({ admission, lifecycle, legacy, source, vau
             if (copy) buckets.set(row.id, []);
             changes.push({ namespace: 'orchestrator-project', id: row.id, value: row });
           } else if (kind === 'tasks') {
-            if (!projectIds.has(row.projectId) || typeof row.prompt !== 'string')
+            if (
+              typeof row.projectId !== 'string' ||
+              !projectIds.has(row.projectId) ||
+              typeof row.prompt !== 'string'
+            )
               throw Error('Invalid legacy Orchestrator relationships');
             const count = (counts.get(row.projectId) || 0) + 1;
             if (count > 1000) throw Error('Legacy task history limit exceeded');
@@ -84,12 +132,17 @@ function createOrchestratorMigration({ admission, lifecycle, legacy, source, vau
             changes.push({ namespace: 'orchestrator-task', id: row.id, value: row });
           } else {
             if (
+              typeof row.projectId !== 'string' ||
               !projectIds.has(row.projectId) ||
               tasks.get(row.id) !== (await hash(projection(row)))
             )
               throw Error('Inconsistent legacy Orchestrator summary');
             tasks.delete(row.id);
-            if (copy) buckets.get(row.projectId).push(row);
+            if (copy) {
+              const bucket = buckets.get(row.projectId);
+              if (!bucket) throw Error('Invalid legacy Orchestrator relationships');
+              bucket.push(row);
+            }
           }
           hashes[kind].push({ id: row.id, hash: await hash(row) });
         }
@@ -104,6 +157,7 @@ function createOrchestratorMigration({ admission, lifecycle, legacy, source, vau
     return { version: 2, digest: await fingerprint(hashes), projectIds: [...projectIds] };
   }
 
+  /** @param {import('./migration.type').MigrationCheck} check */
   async function isEmpty(check) {
     for (const kind of kinds) {
       await check();
@@ -114,6 +168,7 @@ function createOrchestratorMigration({ admission, lifecycle, legacy, source, vau
     return true;
   }
 
+  /** @param {number} revision */
   async function migrate(revision) {
     if (!Number.isSafeInteger(revision) || revision <= 0) throw Error('Invalid consent revision');
     const check = async () => {
@@ -128,7 +183,10 @@ function createOrchestratorMigration({ admission, lifecycle, legacy, source, vau
         'smartJournalVaultState',
       ]);
       const state = flags[marker];
-      if (![undefined, 'copying', 'committing', 'ready'].includes(state))
+      if (
+        state !== undefined &&
+        (typeof state !== 'string' || !['copying', 'committing', 'ready'].includes(state))
+      )
         throw Error('Invalid Orchestrator migration marker');
       const storage = vault(() => lifecycle.authorize(revision));
       await storage.initialize({
@@ -139,8 +197,12 @@ function createOrchestratorMigration({ admission, lifecycle, legacy, source, vau
           flags.smartJournalVaultState === undefined,
       });
       if (state === 'ready') {
-        const root = await storage.get(ns, rootId);
-        if (root?.version !== 1 || !Number.isSafeInteger(root.generation))
+        const root = record(await storage.get(ns, rootId));
+        if (
+          root?.version !== 1 ||
+          typeof root.generation !== 'number' ||
+          !Number.isSafeInteger(root.generation)
+        )
           throw Error('Protected Orchestrator root missing');
         await check();
         return;
@@ -170,26 +232,30 @@ function createOrchestratorMigration({ admission, lifecycle, legacy, source, vau
           if (changes.length) await storage.batch(changes);
         });
         if (!same(copied, manifest)) throw Error('Legacy Orchestrator source changed');
-        const root = { version: 1, generation: 0, projectIds: manifest.projectIds };
+        const root = { version: 1, generation: 0, projectIds: copied.projectIds };
         const previous = await storage.get(ns, rootId);
         if (previous === undefined)
           await storage.batch([{ namespace: ns, id: rootId, expected: undefined, value: root }]);
         else if (!same(previous, root)) throw Error('Protected Orchestrator root conflict');
       }
+      const saved = record(manifest);
       if (
-        manifest?.version !== 2 ||
-        typeof manifest.digest !== 'string' ||
-        !Array.isArray(manifest.projectIds)
+        saved?.version !== 2 ||
+        typeof saved.digest !== 'string' ||
+        !Array.isArray(saved.projectIds) ||
+        !saved.projectIds.every(validId)
       )
         throw Error('Protected Orchestrator migration manifest missing');
       const root = await storage.get(ns, rootId);
-      if (!same(root, { version: 1, generation: 0, projectIds: manifest.projectIds }))
+      if (!same(root, { version: 1, generation: 0, projectIds: saved.projectIds }))
         throw Error('Protected Orchestrator migration root mismatch');
+      /** @type {import('./migration.type').MigrationHashes} */
       const hashes = { projects: [], tasks: [], summaries: [] };
+      /** @type {Set<string>} */
       const taskIds = new Set();
-      for (const id of manifest.projectIds) {
+      for (const id of saved.projectIds) {
         await check();
-        const project = await storage.get('orchestrator-project', id);
+        const project = record(await storage.get('orchestrator-project', id));
         if (project?.id !== id) throw Error('Protected Orchestrator project missing');
         hashes.projects.push({ id, hash: await hash(project) });
         const rows = await storage.get('orchestrator-summaries', id);
@@ -200,14 +266,14 @@ function createOrchestratorMigration({ admission, lifecycle, legacy, source, vau
           if (!validId(row?.id) || row.projectId !== id || taskIds.has(row.id))
             throw Error('Invalid protected Orchestrator summary');
           taskIds.add(row.id);
-          const task = await storage.get('orchestrator-task', row.id);
+          const task = record(await storage.get('orchestrator-task', row.id));
           if (task?.id !== row.id || task.projectId !== id)
             throw Error('Invalid legacy Orchestrator records: protected task missing');
           hashes.tasks.push({ id: row.id, hash: await hash(task) });
           hashes.summaries.push({ id: row.id, hash: await hash(row) });
         }
       }
-      if ((await fingerprint(hashes)) !== manifest.digest)
+      if ((await fingerprint(hashes)) !== saved.digest)
         throw Error('Protected Orchestrator migration verification failed');
       if (state !== 'committing') {
         await check();

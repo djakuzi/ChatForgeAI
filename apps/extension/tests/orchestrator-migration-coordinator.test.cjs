@@ -192,3 +192,17 @@ test('mixed protocol state, missing checkpoint and stale consent fail closed', a
     false,
   );
 });
+
+test('ready marker does not expose a malformed protected catalog', async () => {
+  const f = fixture();
+  f.flags[marker] = 'ready';
+  for (const invalid of [
+    { ...root, generation: '0' },
+    { ...root, projectIds: ['p', 'p'] },
+    { ...root, projectIds: [null] },
+  ]) {
+    f.disk.set('orchestrator-control:root', invalid);
+    await assert.rejects(f.api().advance(1), /root missing or invalid/);
+  }
+  assert.equal(f.actions.some(([action]) => action === 'begin'), false);
+});
