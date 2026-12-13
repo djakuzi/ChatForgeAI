@@ -3,10 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 
-const source = [
-  'src/app/domain/sessions/model.js',
-  'src/app/domain/chat/runtime/service.js',
-]
+const source = ['src/app/domain/sessions/model.js', 'src/app/domain/chat/runtime/service.js']
   .map((file) => fs.readFileSync(file, 'utf8'))
   .join('\n');
 const create = vm.runInNewContext(source + '\ncreateChatRuntimeService', { URL });

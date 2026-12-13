@@ -22,7 +22,7 @@
 | `core/platform/tool/permissions` | проверка, запрос и события разрешений; без выбора origin и автоматического запроса |
 | `core/platform/tool/alarms` | одноразовые фоновые события, отмена и подписка через платформенный адаптер |
 | `core/platform/tool/clipboard` | запись текста через Web Clipboard API; без чтения и автоматического копирования |
-| `app/domain/sessions/runtime` | lease, manager и queue-scheduler; независимая сериализация, планирование отделено от запуска |
+| `app/domain/sessions/runtime` | lease, manager, queue-scheduler и queue-execution; сериализация, планирование и выполнение разделены |
 | `app/domain/automation/smart/journal-rpc.js` | журнал попыток и checkpoint RPC под общей lease-сериализацией |
 | `app/domain/privacy/runtime` | остановка, подтверждение и сброс runtime при отзыве согласия |
 | `core/platform/storage/vault` | криптография, ключи и защищённое хранилище с обязательной авторизацией |

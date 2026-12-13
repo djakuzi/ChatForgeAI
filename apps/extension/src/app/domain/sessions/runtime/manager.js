@@ -15,7 +15,7 @@
     getConfig: async () => managerConfig((await globalThis.managerStorage.get()).managerConfig),
     isStopping: () => privacyStopping,
     authorize: () => globalThis.privacyAdmission.authorize(),
-    onDue: () => serial(pump).catch(() => {}),
+    onDue: () => serial(execution.pump).catch(() => {}),
   });
   const chatRuntime = createChatRuntimeService({
     tabTool,
@@ -37,6 +37,20 @@
     scheduler,
     isStopping: () => privacyStopping,
   });
+  const execution = createQueueExecutionService({
+    repository,
+    preferences,
+    profiles,
+    sessions,
+    scheduler,
+    chatRuntime,
+    permissionTool,
+    admission: {
+      capture: () => globalThis.privacyAdmission.capture(),
+      authorize: (revision) => globalThis.privacyAdmission.authorize(revision),
+    },
+    isStopping: () => privacyStopping,
+  });
   async function preferences() {
     const data = await globalThis.managerStorage.get();
     const { settings } = await globalThis.globalSettingsAccess.get();
@@ -47,54 +61,6 @@
       presets: data.savedProfiles || {},
       history: data.chatHistory || [],
     };
-  }
-  async function pump() {
-    const revision = await globalThis.privacyAdmission.capture();
-    if (privacyStopping || revision === null) return;
-    const state = await load();
-    const currentQueue = state.queue.filter((item) => item.privacyRevision === revision);
-    if (currentQueue.length !== state.queue.length) {
-      state.queue = currentQueue;
-      await save(state);
-    }
-    const prefs = await preferences();
-    const item = queueCandidate(state.queue, state.sessions, prefs.config.limit);
-    if (!item || Date.now() < state.nextAt) {
-      await scheduler.arm(state);
-      return;
-    }
-    state.queue.shift();
-    state.nextAt = Date.now() + prefs.config.stagger;
-    // Persist removal before sending: no replay after worker failure.
-    await save(state);
-    try {
-      if (!(await permissionTool.contains({ origins: ['https://chatgpt.com/*'] })))
-        throw Error('Доступ к ChatGPT отозван.');
-      await chatRuntime.requireRoute(item.id, item.route);
-      await chatRuntime.connect(item.id);
-      await chatRuntime.requireRoute(item.id, item.route);
-      if (privacyStopping || !(await globalThis.privacyAdmission.authorize(revision)))
-        throw Error('Обработка данных остановлена.');
-      const status = await chatRuntime.send(item.id, 'START', {
-        expectedRoute: item.route,
-        settings: item.settings,
-      });
-      if (!status || status.rejected) throw Error(status?.reason || 'Нет подтверждения запуска.');
-      await sessions.record(state, item.id, status);
-    } catch (error) {
-      await sessions.record(state, item.id, {
-        mode: 'stopped',
-        route: item.route,
-        reason: error.message,
-        phase: 'Проверьте чат',
-        stateCode: 'attention',
-        stopCode: 'start_unconfirmed',
-        endedAt: Date.now(),
-        attemptUncertain: true,
-      });
-    }
-    await save(state);
-    await scheduler.arm(state);
   }
   async function list() {
     const state = await load();
@@ -176,32 +142,7 @@
     } else if (message.action === 'PRESET') {
       await profiles.savePreset(prefs, message);
     } else if (message.action === 'START') {
-      const available = await chatRuntime.listTabs();
-      if (!(await permissionTool.contains({ origins: ['https://chatgpt.com/*'] })))
-        throw Error('Разрешите доступ к ChatGPT.');
-      const ids = [...new Set(message.ids || [])];
-      if (ids.length > 100) throw Error('Выберите не более 100 чатов за один запуск.');
-      for (const id of ids) {
-        const tab = available.find((item) => item.id === id);
-        if (
-          !tab ||
-          activeMode(state.sessions[id]?.mode) ||
-          state.queue.some((item) => item.id === id)
-        )
-          continue;
-        const key = sessionKey(tab.route, id);
-        if (state.queue.some((item) => sessionKey(item.route, item.id) === key)) continue;
-        if (
-          Object.entries(state.sessions).some(
-            ([otherId, session]) =>
-              activeMode(session.mode) && sessionKey(session.route, otherId) === key,
-          )
-        )
-          continue;
-        const settings = profiles.resolveSettings(state, prefs, key);
-        if (state.queue.length >= 100) throw Error('Очередь заполнена.');
-        state.queue.push({ id, route: tab.route, settings, privacyRevision: revision });
-      }
+      await execution.enqueue(state, prefs, message.ids, revision);
     } else if (['PAUSE', 'RESUME', 'STOP', 'STOP_ALL'].includes(message.action)) {
       const type = message.action === 'STOP_ALL' ? 'STOP' : message.action;
       const ids =
