@@ -95,6 +95,7 @@ const moduleBindings = Object.freeze({
   'src/app/domain/sessions/runtime/queue-scheduler.ts': 'createManagerQueueScheduler',
   'src/app/domain/sessions/runtime/queue-execution.ts': 'createQueueExecutionService',
   'src/app/domain/sessions/runtime/lifecycle.ts': 'createManagerLifecycle',
+  'src/app/domain/sessions/api/manager-commands.ts': 'createManagerCommands',
   'src/app/domain/sessions/repository/manager-storage.ts': Object.freeze([
     'createManagerStorage',
     'registerManagerStorageMessages',
@@ -115,6 +116,9 @@ const moduleBindings = Object.freeze({
 // Bind explicit TS imports to the already-loaded classic shared module.
 // Getters preserve lazy access for consumers and avoid duplicate Settings instances.
 const classicImports = Object.freeze({
+  'src/app/domain/sessions/api/manager-commands.ts': {
+    '../model': ['activeMode', 'chatRoute', 'managerConfig', 'requireManagerStatusReply'],
+  },
   'src/app/domain/sessions/runtime/lifecycle.ts': {
     '../model': ['activeMode', 'chatRoute', 'requireManagerStatusReply', 'sessionKey'],
     '../summary': ['summarizeManagerSession'],

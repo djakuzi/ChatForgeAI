@@ -167,7 +167,6 @@ export default [
   {
     files: [
       'src/app/domain/automation/smart/*.js',
-      'src/app/domain/sessions/api/manager-commands.js',
       'src/app/domain/sessions/runtime/lease-context.js',
       'src/app/domain/privacy/runtime/stop-state.js',
       'src/app/domain/orchestrator/model.js',

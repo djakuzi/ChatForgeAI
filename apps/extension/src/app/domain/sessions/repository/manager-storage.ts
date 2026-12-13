@@ -17,7 +17,12 @@ export function createManagerStorage({
   vault,
   lockApi,
 }: ManagerStorageOptions): ManagerStorage {
-  const keys: (keyof ManagerStoredData)[] = ['managerConfig', 'chatProfiles', 'savedProfiles', 'chatHistory'];
+  const keys: (keyof ManagerStoredData)[] = [
+    'managerConfig',
+    'chatProfiles',
+    'savedProfiles',
+    'chatHistory',
+  ];
   const marker = 'managerVaultState';
   const signal = 'managerDataRevision';
   const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
@@ -172,8 +177,7 @@ export function registerManagerStorageMessages(
 ) {
   const pages = ['popup.html', 'dashboard.html'].map((name) => runtime.getURL(name));
   runtime.onMessage.addListener((raw, sender, respond) => {
-    const message =
-      raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : null;
+    const message = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : null;
     if (message?.type !== 'MANAGER_DATA') return;
     const url = (sender.url || '').split('#')[0];
     if (

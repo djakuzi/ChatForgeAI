@@ -1,11 +1,14 @@
-'use strict';
+import { activeMode, chatRoute, managerConfig, requireManagerStatusReply } from '../model';
+import type {
+  ManagerCommand,
+  ManagerCommandResult,
+  ManagerCommands,
+  ManagerCommandsOptions,
+  ManagerListResult,
+} from './manager-commands.type';
 
 // Invoked only by the manager's admitted sender boundary and serial executor.
-/**
- * @param {import('./manager-commands.type').ManagerCommandsOptions} options
- * @returns {import('./manager-commands.type').ManagerCommands}
- */
-function createManagerCommands({
+export function createManagerCommands({
   repository,
   preferences,
   readData,
@@ -19,9 +22,8 @@ function createManagerCommands({
   chatRuntime,
   tabTool,
   permissionTool,
-}) {
-  /** @returns {Promise<import('./manager-commands.type').ManagerListResult>} */
-  async function list() {
+}: ManagerCommandsOptions): ManagerCommands {
+  async function list(): Promise<ManagerListResult> {
     const state = await repository.load();
     const prefs = await preferences();
     const available = await chatRuntime.listTabs();
@@ -56,7 +58,7 @@ function createManagerCommands({
         const status = await chatRuntime.send(Number(id), 'SESSION_STATUS');
         await sessions.record(state, id, requireManagerStatusReply(status, 'Нет ответа'));
       } catch (error) {
-        const failure = /** @type {{message?: unknown} | null | undefined} */ (error);
+        const failure = error as { message?: unknown } | null | undefined;
         if (/Receiving end does not exist/i.test(String(failure?.message || ''))) {
           await sessions.record(state, id, {
             ...state.sessions[id],
@@ -81,11 +83,7 @@ function createManagerCommands({
       ...state,
     };
   }
-  /**
-   * @param {import('./manager-commands.type').ManagerCommand} message
-   * @returns {Promise<import('./manager-commands.type').ManagerCommandResult>}
-   */
-  async function execute(message) {
+  async function execute(message: ManagerCommand): Promise<ManagerCommandResult> {
     const revision = await admission.capture();
     if (
       isStopping() ||
@@ -143,7 +141,7 @@ function createManagerCommands({
       if (typeof tab.id !== 'number' || !Number.isInteger(tab.id))
         throw Error('Некорректная вкладка.');
       const status = await chatRuntime.send(tab.id, 'STATUS');
-      const reply = /** @type {{logs?: unknown} | null | undefined} */ (status);
+      const reply = status as { logs?: unknown } | null | undefined;
       return { logs: Array.isArray(reply?.logs) ? reply.logs.slice(-1000) : [] };
     } else if (message.action === 'CLEAR_HISTORY') {
       await persist({ chatHistory: [] });

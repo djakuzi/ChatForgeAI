@@ -5,7 +5,7 @@ const vm = require('node:vm');
 
 const source = [
   'src/app/domain/sessions/model.ts',
-  'src/app/domain/sessions/api/manager-commands.js',
+  'src/app/domain/sessions/api/manager-commands.ts',
 ]
   .map(readRuntimeSource)
   .join('\n');

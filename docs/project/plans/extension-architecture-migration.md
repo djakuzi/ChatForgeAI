@@ -449,3 +449,9 @@ Vue, TypeScript, Vite и Pinia — целевые решения, а не уже
 
 - manager-storage.ts заменяет classic JS. Сохранены ключи и формат Vault, bounds, migration markers, проверки admission/lifecycle, lock, порядок записи и sender checks. Обновлены source graph, reader, unit/browser fixtures и compile-only imports. Classic bridge остаётся временным; новых зависимостей нет.
 - Локальные проверки не запускались; полный CI новой ревизии требуется подтвердить. Далее Manager Commands и Composition.
+
+### Этап 3.67e — Manager Commands
+
+- manager-commands.ts заменяет classic JS с явным импортом Session Model и типизированным RPC. Сохранены admission, LIST, управление профилями и очередью, PAUSE/RESUME/STOP, ограничение журнала и обработка неподтверждённых команд. Обновлены source graph, reader, fixtures и compile-only imports.
+- TypeScript contracts 94f0648 прошли; Extension / Verify остановился на Prettier manager-storage.ts. Исправлен точный diff. Новый CI и локальные тесты не подтверждены.
+- Далее Manager Composition. Classic bridge остаётся временным до полноценной модульной сборки.
