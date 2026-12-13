@@ -1,11 +1,15 @@
-'use strict';
+import { activeMode, chatRoute } from './model';
+import { summarizeManagerSession } from './summary';
+import type {
+  SessionReportCandidate,
+  SessionSender,
+  SessionService,
+  SessionServiceOptions,
+  SessionState,
+} from './type';
 
 // All calls run inside the manager's existing serial executor.
-/**
- * @param {import('./type').SessionServiceOptions} options
- * @returns {import('./type').SessionService}
- */
-function createSessionService({
+export function createSessionService({
   repository,
   preferences,
   persist,
@@ -14,13 +18,8 @@ function createSessionService({
   tabTool,
   scheduler,
   isStopping,
-}) {
-  /**
-   * @param {import('./type').SessionState} state
-   * @param {string | number} id
-   * @param {unknown} status
-   */
-  async function record(state, id, status) {
+}: SessionServiceOptions): SessionService {
+  async function record(state: SessionState, id: string | number, status: unknown) {
     const next = summarizeManagerSession(status);
     const previous = state.sessions[id];
     if (
@@ -46,11 +45,7 @@ function createSessionService({
     return true;
   }
 
-  /**
-   * @param {import('./type').SessionReportCandidate} message
-   * @param {import('./type').SessionSender} sender
-   */
-  async function report(message, sender) {
+  async function report(message: SessionReportCandidate, sender: SessionSender) {
     if (isStopping()) return;
     const revision = await admission.capture();
     if (revision === null || (message.privacyRevision ?? (revision === 0 ? 0 : null)) !== revision)

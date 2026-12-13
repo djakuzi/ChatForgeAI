@@ -7,8 +7,8 @@ const source = [
   'src/app/domain/settings/settings.ts',
   'src/app/domain/sessions/model.ts',
   'src/app/domain/sessions/summary.ts',
-  'src/app/domain/sessions/repository/session-state.js',
-  'src/app/domain/sessions/service.js',
+  'src/app/domain/sessions/repository/session-state.ts',
+  'src/app/domain/sessions/service.ts',
 ]
   .map(readRuntimeSource)
   .join('\n');

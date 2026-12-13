@@ -5,7 +5,7 @@ const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
 
 const source = [
   'src/core/platform/tool/scripting/index.ts',
-  'src/app/domain/chat/runtime/content-script.js',
+  'src/app/domain/chat/runtime/content-script.ts',
   'src/core/platform/tool/clipboard/index.ts',
   'src/app/popup/popup.js',
 ]

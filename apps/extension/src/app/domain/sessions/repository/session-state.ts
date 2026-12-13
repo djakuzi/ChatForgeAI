@@ -1,17 +1,12 @@
-'use strict';
+import type { StorageRecord } from '../../../../core/platform/tool/storage/type';
+import type { SessionState, SessionStateRepository } from '../type';
 
 // The manager serializes writes; this repository owns the session snapshot and revision.
-/**
- * @param {import('../../../../core/platform/tool/storage/type').StorageRecord} storage
- * @returns {import('../type').SessionStateRepository}
- */
-function createSessionStateRepository(storage) {
+export function createSessionStateRepository(storage: StorageRecord): SessionStateRepository {
   async function load() {
     // Legacy session records are retained verbatim; this is a compatibility
     // assertion, not a validator for every persisted session and queue entry.
-    const saved = /** @type {import('../type').SessionState | null | undefined} */ (
-      await storage.read()
-    );
+    const saved = (await storage.read()) as SessionState | null | undefined;
     return (
       saved || {
         sessions: {},
@@ -22,8 +17,7 @@ function createSessionStateRepository(storage) {
       }
     );
   }
-  /** @param {import('../type').SessionState} state */
-  async function save(state) {
+  async function save(state: SessionState) {
     state.revision = (state.revision || 0) + 1;
     await storage.write(state);
   }

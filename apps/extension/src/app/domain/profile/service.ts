@@ -1,17 +1,26 @@
-'use strict';
+import { validateSettings } from '../settings/settings';
+import { activeMode, automationSettings, chatRoute, sessionKey } from '../sessions/model';
+import type { ManagerSession, SessionState } from '../sessions/type';
+import type {
+  ChatProfileRequest,
+  ForgetProfileRequest,
+  PresetRequest,
+  ProfilePreferences,
+  ProfileService,
+  ProfileServiceOptions,
+} from './type';
 
 // Called only by the serialized, admitted manager. The repository retains its own access checks.
-/**
- * @param {import('./type').ProfileServiceOptions} options
- * @returns {import('./type').ProfileService}
- */
-function createProfileService({ target, preferences, persist }) {
-  /**
-   * @param {import('../sessions/type').SessionState} state
-   * @param {import('./type').ProfilePreferences} prefs
-   * @param {import('./type').ChatProfileRequest} message
-   */
-  async function updateChat(state, prefs, message) {
+export function createProfileService({
+  target,
+  preferences,
+  persist,
+}: ProfileServiceOptions): ProfileService {
+  async function updateChat(
+    state: SessionState,
+    prefs: ProfilePreferences,
+    message: ChatProfileRequest,
+  ) {
     const tab = await target(message.id, message.route);
     const key = sessionKey(chatRoute(tab.url), message.id);
     const settings = message.inherit ? null : automationSettings(prefs.settings, message.settings);
@@ -37,22 +46,14 @@ function createProfileService({ target, preferences, persist }) {
     }
   }
 
-  /**
-   * @param {import('./type').ProfilePreferences} prefs
-   * @param {import('./type').ForgetProfileRequest} message
-   */
-  async function forget(prefs, message) {
+  async function forget(prefs: ProfilePreferences, message: ForgetProfileRequest) {
     if (typeof message.key !== 'string' || !message.key.startsWith('chat:'))
       throw Error('Некорректный чат.');
     delete prefs.profiles[message.key];
     await persist({ chatProfiles: prefs.profiles });
   }
 
-  /**
-   * @param {import('./type').ProfilePreferences} prefs
-   * @param {import('./type').PresetRequest} message
-   */
-  async function savePreset(prefs, message) {
+  async function savePreset(prefs: ProfilePreferences, message: PresetRequest) {
     const name = String(message.name || '')
       .trim()
       .slice(0, 80);
@@ -87,13 +88,12 @@ function createProfileService({ target, preferences, persist }) {
     });
   }
 
-  /**
-   * @param {import('../sessions/type').SessionState} state
-   * @param {string | number} id
-   * @param {import('../sessions/type').ManagerSession | undefined} previous
-   * @param {import('../sessions/type').ManagerSession} next
-   */
-  async function promoteTemporary(state, id, previous, next) {
+  async function promoteTemporary(
+    state: SessionState,
+    id: string | number,
+    previous: ManagerSession | undefined,
+    next: ManagerSession,
+  ) {
     const previousKey = sessionKey(previous?.route, id);
     const nextKey = sessionKey(next.route, id);
     const temporaryProfiles = state.tempProfiles;
@@ -118,12 +118,7 @@ function createProfileService({ target, preferences, persist }) {
     }
   }
 
-  /**
-   * @param {import('../sessions/type').SessionState} state
-   * @param {import('./type').ProfilePreferences} prefs
-   * @param {string} key
-   */
-  function resolveSettings(state, prefs, key) {
+  function resolveSettings(state: SessionState, prefs: ProfilePreferences, key: string) {
     const profile = key.startsWith('tab:') ? state.tempProfiles?.[key] : prefs.profiles[key];
     const settings = automationSettings(prefs.settings, profile?.settings);
     const error = validateSettings(settings);

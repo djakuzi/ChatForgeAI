@@ -6,7 +6,7 @@ const leaseRuntimeSources = require('./lease-runtime-sources.cjs');
 
 const chatInjectionSources = [
   'src/core/platform/tool/scripting/index.ts',
-  'src/app/domain/chat/runtime/content-script.js',
+  'src/app/domain/chat/runtime/content-script.ts',
 ];
 
 const permissionSources = ['src/core/platform/tool/permissions/index.ts'];
@@ -76,10 +76,10 @@ const bundles = {
     'src/core/platform/tool/alarms/index.ts',
     'src/app/domain/sessions/summary.ts',
     'src/app/domain/sessions/runtime/queue-scheduler.js',
-    'src/app/domain/profile/service.js',
-    'src/app/domain/sessions/repository/session-state.js',
-    'src/app/domain/sessions/service.js',
-    'src/app/domain/chat/runtime/service.js',
+    'src/app/domain/profile/service.ts',
+    'src/app/domain/sessions/repository/session-state.ts',
+    'src/app/domain/sessions/service.ts',
+    'src/app/domain/chat/runtime/service.ts',
     'src/app/domain/sessions/runtime/queue-execution.js',
     'src/app/domain/sessions/api/manager-commands.js',
     'src/app/domain/sessions/runtime/lifecycle.js',

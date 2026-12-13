@@ -92,6 +92,11 @@ const moduleBindings = Object.freeze({
     'requireManagerStatusReply',
   ]),
   'src/app/domain/sessions/summary.ts': 'summarizeManagerSession',
+  'src/app/domain/profile/service.ts': 'createProfileService',
+  'src/app/domain/chat/runtime/service.ts': 'createChatRuntimeService',
+  'src/app/domain/chat/runtime/content-script.ts': 'injectChatContent',
+  'src/app/domain/sessions/repository/session-state.ts': 'createSessionStateRepository',
+  'src/app/domain/sessions/service.ts': 'createSessionService',
   'src/app/domain/orchestrator/release-model.ts': Object.freeze([
     'orchestratorGitHubRepo',
     'orchestratorWorkflows',
@@ -103,6 +108,18 @@ const moduleBindings = Object.freeze({
 // Bind explicit TS imports to the already-loaded classic shared module.
 // Getters preserve lazy access for consumers and avoid duplicate Settings instances.
 const classicImports = Object.freeze({
+  'src/app/domain/profile/service.ts': {
+    '../settings/settings': ['validateSettings'],
+    '../sessions/model': ['activeMode', 'automationSettings', 'chatRoute', 'sessionKey'],
+  },
+  'src/app/domain/chat/runtime/service.ts': { '../../sessions/model': ['chatRoute'] },
+  'src/app/domain/chat/runtime/content-script.ts': {
+    '../../../../core/platform/tool/scripting': ['ToolScripting'],
+  },
+  'src/app/domain/sessions/service.ts': {
+    './model': ['activeMode', 'chatRoute'],
+    './summary': ['summarizeManagerSession'],
+  },
   'src/app/domain/automation/runtime/controller.ts': {
     '../../../../core/integrations/chatgpt': [
       'createChatGptAdapter',
