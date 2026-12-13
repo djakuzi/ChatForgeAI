@@ -1,3 +1,5 @@
+import { ToolAlarms } from '../../src/core/platform/tool/alarms/index';
+import { ToolClipboard } from '../../src/core/platform/tool/clipboard/index';
 import { ToolTabs } from '../../src/core/platform/tool/tabs/index';
 import { ToolScripting } from '../../src/core/platform/tool/scripting/index';
 import { ToolPermissions } from '../../src/core/platform/tool/permissions/index';

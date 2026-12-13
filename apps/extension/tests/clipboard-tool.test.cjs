@@ -1,15 +1,9 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
+const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
 const vm = require('node:vm');
 
-const source = [
-  'src/core/platform/tool/clipboard/adapters/web.adapter.js',
-  'src/core/platform/tool/clipboard/tool.js',
-  'src/core/platform/tool/clipboard/index.js',
-]
-  .map((file) => fs.readFileSync(file, 'utf8'))
-  .join('\n');
+const source = readRuntimeSource('src/core/platform/tool/clipboard/index.ts');
 const { create } = vm.runInNewContext(source + '\nToolClipboard');
 
 test('clipboard write begins synchronously and preserves the exact text and receiver', async () => {

@@ -1,15 +1,9 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
+const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
 const vm = require('node:vm');
 
-const source = [
-  'src/core/platform/tool/alarms/adapters/chrome.adapter.js',
-  'src/core/platform/tool/alarms/tool.js',
-  'src/core/platform/tool/alarms/index.js',
-]
-  .map((file) => fs.readFileSync(file, 'utf8'))
-  .join('\n');
+const source = readRuntimeSource('src/core/platform/tool/alarms/index.ts');
 const { create } = vm.runInNewContext(source + '\nToolAlarms');
 
 test('alarm tool preserves the name and deadline and schedules only once', async () => {

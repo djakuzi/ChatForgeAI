@@ -1,3 +1,5 @@
+import { createAlarmsTool } from '../../src/core/platform/tool/alarms/index';
+import { createClipboardTool } from '../../src/core/platform/tool/clipboard/index';
 import { createTabsTool } from '../../src/core/platform/tool/tabs/index';
 import { createScriptingTool } from '../../src/core/platform/tool/scripting/index';
 import { createPermissionsTool } from '../../src/core/platform/tool/permissions/index';

@@ -11,11 +11,7 @@ const chatInjectionSources = [
 
 const permissionSources = ['src/core/platform/tool/permissions/index.ts'];
 
-const clipboardSources = [
-  'src/core/platform/tool/clipboard/adapters/web.adapter.js',
-  'src/core/platform/tool/clipboard/tool.js',
-  'src/core/platform/tool/clipboard/index.js',
-];
+const clipboardSources = ['src/core/platform/tool/clipboard/index.ts'];
 
 const workerImports = [
   'settings.js',
@@ -77,9 +73,7 @@ const bundles = {
     ...leaseRuntimeSources,
     ...chatInjectionSources,
     ...permissionSources,
-    'src/core/platform/tool/alarms/adapters/chrome.adapter.js',
-    'src/core/platform/tool/alarms/tool.js',
-    'src/core/platform/tool/alarms/index.js',
+    'src/core/platform/tool/alarms/index.ts',
     'src/app/domain/sessions/summary.js',
     'src/app/domain/sessions/runtime/queue-scheduler.js',
     'src/app/domain/profile/service.js',

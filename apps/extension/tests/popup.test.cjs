@@ -6,9 +6,7 @@ const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
 const source = [
   'src/core/platform/tool/scripting/index.ts',
   'src/app/domain/chat/runtime/content-script.js',
-  'src/core/platform/tool/clipboard/adapters/web.adapter.js',
-  'src/core/platform/tool/clipboard/tool.js',
-  'src/core/platform/tool/clipboard/index.js',
+  'src/core/platform/tool/clipboard/index.ts',
   'src/app/popup/popup.js',
 ]
   .map(readRuntimeSource)

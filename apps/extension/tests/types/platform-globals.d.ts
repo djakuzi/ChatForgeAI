@@ -15,3 +15,5 @@ declare const ToolMessaging: typeof import('../../src/core/platform/tool/messagi
 declare const ToolTabs: typeof import('../../src/core/platform/tool/tabs/index').ToolTabs;
 declare const ToolScripting: typeof import('../../src/core/platform/tool/scripting/index').ToolScripting;
 declare const ToolPermissions: typeof import('../../src/core/platform/tool/permissions/index').ToolPermissions;
+declare const ToolAlarms: typeof import('../../src/core/platform/tool/alarms/index').ToolAlarms;
+declare const ToolClipboard: typeof import('../../src/core/platform/tool/clipboard/index').ToolClipboard;
