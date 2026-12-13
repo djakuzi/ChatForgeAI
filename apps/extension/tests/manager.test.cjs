@@ -17,6 +17,10 @@ const sources = [
   'src/core/platform/tool/tabs/adapters/chrome.adapter.js',
   'src/core/platform/tool/tabs/tool.js',
   'src/core/platform/tool/tabs/index.js',
+  'src/core/platform/tool/scripting/adapters/chrome.adapter.js',
+  'src/core/platform/tool/scripting/tool.js',
+  'src/core/platform/tool/scripting/index.js',
+  'src/app/domain/chat/runtime/content-script.js',
   'src/platform/chrome/sessions.js',
 ]
   .map((path) => fs.readFileSync(path, 'utf8'))

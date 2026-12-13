@@ -56,10 +56,7 @@
     return messaging.sendTab(id, { type, ...extra });
   }
   async function connect(id) {
-    await chrome.scripting.executeScript({
-      target: { tabId: id },
-      files: ['settings.js', 'content.js'],
-    });
+    await injectChatContent(chrome, id);
   }
   function summary(status) {
     return {

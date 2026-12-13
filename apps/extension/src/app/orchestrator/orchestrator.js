@@ -656,10 +656,7 @@
           await chrome.tabs.sendMessage(tab.id, { type: 'SESSION_STATUS' });
         } catch (error) {
           if (!/Receiving end does not exist/i.test(error.message)) throw error;
-          await chrome.scripting.executeScript({
-            target: { tabId: tab.id },
-            files: ['settings.js', 'content.js'],
-          });
+          await injectChatContent(chrome, tab.id);
         }
         return tab.id;
       }
@@ -847,10 +844,7 @@
         await chrome.tabs.sendMessage(tab.id, { type: 'SESSION_STATUS' });
       } catch (error) {
         if (!/Receiving end does not exist/i.test(error.message)) throw error;
-        await chrome.scripting.executeScript({
-          target: { tabId: tab.id },
-          files: ['settings.js', 'content.js'],
-        });
+        await injectChatContent(chrome, tab.id);
       }
       const current = await currentRunningTask();
       if (

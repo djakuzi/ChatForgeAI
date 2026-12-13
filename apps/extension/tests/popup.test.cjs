@@ -3,6 +3,16 @@ const assert = require('node:assert/strict');
 const vm = require('node:vm');
 const fs = require('node:fs');
 
+const source = [
+  'src/core/platform/tool/scripting/adapters/chrome.adapter.js',
+  'src/core/platform/tool/scripting/tool.js',
+  'src/core/platform/tool/scripting/index.js',
+  'src/app/domain/chat/runtime/content-script.js',
+  'src/app/popup/popup.js',
+]
+  .map((file) => fs.readFileSync(file, 'utf8'))
+  .join('\n');
+
 test('an old STATUS reply cannot overwrite a command or start a second poll', async () => {
   const handlers = new Map();
   const renders = [];
@@ -37,7 +47,7 @@ test('an old STATUS reply cannot overwrite a command or start a second poll', as
       addEventListener: (_name, listener) => handlers.set(selector, listener),
     }),
   };
-  vm.runInNewContext(fs.readFileSync('src/app/popup/popup.js', 'utf8'), {
+  vm.runInNewContext(source, {
     chrome,
     document,
     DEFAULTS: {},
@@ -81,7 +91,7 @@ test('popup does not read settings or inject scripts when initial admission is d
     },
     scripting: { executeScript: async () => injections++ },
   };
-  vm.runInNewContext(fs.readFileSync('src/app/popup/popup.js', 'utf8'), {
+  vm.runInNewContext(source, {
     chrome,
     document: { querySelector: () => ({ addEventListener() {} }) },
     DEFAULTS: {},

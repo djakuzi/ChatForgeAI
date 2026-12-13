@@ -8,6 +8,8 @@ Service worker сериализует LOCK_ACQUIRE, LOCK_MOVE и LOCK_RELEASE, �
 
 `ToolTabs.create(chrome)` предоставляет get, query, create, update и подписки onCreated, onRemoved, onUpdated с функцией отписки. Адаптер сохраняет аргументы и ошибки Chrome; не запрашивает разрешения и не открывает вкладки сам. Lease и менеджер используют get, query и необходимые события; проверки route, discarded, loading и правила очереди остаются у их владельцев. UI пока использует прежние вызовы Chrome.
 
+`ToolScripting.create(chrome).executeScript(details)` передаёт параметры, результат и ошибки Chrome без изменений и повторов. Прикладная функция `injectChatContent(api, tabId)` в `app/domain/chat/runtime` задаёт прежнюю последовательность settings.js → content.js; её используют Popup, Manager и Orchestrator. Tool не знает файлов ChatGPT, не выдаёт разрешения и не решает, когда подключать скрипт. Существующие проверки согласия и условия повторной инъекции сохраняются.
+
 Сессионные записи lease и менеджера используют отдельные экземпляры `ToolStorage.createSessionRecord(key)`; Chrome session adapter выполняет чтение и запись одного ключа. Значения по умолчанию, ревизии, проверки допуска и сериализация принадлежат вызывающим модулям. Tool не экспортирует доступ к local или Vault и подключается только к worker bundle.
 
 Общие настройки, канонические профили и ограниченная история находятся в chrome.storage.local; активные сессии, временные профили и очередь — в chrome.storage.session. Закрытие popup или Dashboard не останавливает запуск; перезагрузка страницы завершает его. Не расширять разрешения и не добавлять внешние сервисы без согласования.

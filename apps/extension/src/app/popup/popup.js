@@ -364,10 +364,7 @@ async function init() {
   settings = resolveSettings();
   try {
     if (!(await privacyPage.check())) return;
-    await chrome.scripting.executeScript({
-      target: { tabId },
-      files: ['settings.js', 'content.js'],
-    });
+    await injectChatContent(chrome, tabId);
     const status = await send('STATUS', { logLimit: 40 });
     smartAttempts = await readSmartJournal(status);
     render(status);

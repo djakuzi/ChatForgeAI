@@ -5,6 +5,12 @@ const { minify } = require('uglify-js');
 const root = path.resolve(__dirname, '..');
 const out = path.join(root, 'dist');
 const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
+const chatInjectionSources = [
+  'src/core/platform/tool/scripting/adapters/chrome.adapter.js',
+  'src/core/platform/tool/scripting/tool.js',
+  'src/core/platform/tool/scripting/index.js',
+  'src/app/domain/chat/runtime/content-script.js',
+];
 function write(file, content) {
   const dest = path.join(out, file);
   fs.mkdirSync(path.dirname(dest), { recursive: true });
@@ -82,6 +88,7 @@ write(
     read('src/core/platform/tool/tabs/tool.js'),
     read('src/core/platform/tool/tabs/index.js'),
     read('src/platform/chrome/background.js'),
+    ...chatInjectionSources.map(read),
     read('src/platform/chrome/sessions.js'),
   ].join('\n'),
 );
@@ -107,7 +114,8 @@ for (const view of ['popup', 'options', 'dashboard', 'orchestrator', 'privacy'])
   write(`${view}.html`, html);
   write(
     `${view}.js`,
-    (view === 'orchestrator' ? read('src/app/orchestrator/migration-runner.js') + '\n' : '') +
+    (['popup', 'orchestrator'].includes(view) ? chatInjectionSources.map(read).join('\n') + '\n' : '') +
+      (view === 'orchestrator' ? read('src/app/orchestrator/migration-runner.js') + '\n' : '') +
       read(`src/app/${view}/${view}.js`),
   );
 }
