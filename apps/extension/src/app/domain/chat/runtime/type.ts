@@ -3,7 +3,7 @@ import type { ScriptingPlatform } from '../../../../core/platform/tool/scripting
 import type { ControllerCommand } from '../../automation/runtime/controller-commands.type';
 import type { LogReadOptions } from '../../automation/runtime/log.type';
 
-export type NativeChatTab = { id?: number; url?: string; title?: string };
+export type NativeChatTab = { id?: number; url?: string; title?: string; active?: boolean };
 export type ManagedChatTab = { id: number; route: string; title: string };
 
 export type ChatRuntimeOptions = {

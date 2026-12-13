@@ -166,6 +166,8 @@ test('Smart Task durable journal survives worker restart and forbids replay of a
   const first = { attemptId: 'attempt-1', turnKey: 'turn-1' };
   boot();
   assert.equal((await call('LOCK_ACQUIRE')).ok, true);
+  assert.equal((await call('SMART_ATTEMPT_RESERVE', { ...first, token: 1 })).ok, false);
+  assert.equal(journal(), undefined);
   assert.equal((await call('SMART_ATTEMPT_RESERVE', first)).ok, true);
   assert.equal(journal()['chat:abc'].state, 'reserved');
   assert.equal((await call('SMART_ATTEMPT_RESERVE', first)).ok, false);

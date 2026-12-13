@@ -272,3 +272,8 @@ Vue, TypeScript, Vite и Pinia — целевые решения, а не уже
 
 - Реальный защищённый репозиторий включён в strict checkJs с контрактами записи, CAS, consent, legacy storage, Vault и Web Lock. Checkpoint остаётся unknown до существующего валидатора worker. Сохранены исходный envelope, migration equality, порядок committing/cleanup/ready и отсутствие plaintext fallback.
 - Пять отрицательных compile-only проверок и регрессия invalid timestamp/checkpoint on reserved/no cleanup. Extension / Verify на ea99cd3 прошёл после исправления ESLint. Локальные проверки новой ревизии не проводились; требуется CI. Далее — Journal RPC и Privacy Shutdown.
+
+### Этап 3.58b — Smart Journal RPC
+
+- Реальный journal-rpc.js включён в strict checkJs с узкими worker host/platform, unknown RPC fields, отдельным ответом и Popup projection. Проверка operation, numeric tab ID, top frame и token предшествует доступу к журналу. Preview storage остаётся локальной compatibility assertion.
+- Сохранены общая lease-сериализация, owner/route/consent, revision CAS, запрет replay, проверка checkpoint и ограниченная view metadata. Добавлены пять отрицательных compile-only проверок и регрессия invalid token/no journal write. Исправлен точный Prettier diff storage из CI a0fd93b. Локальные проверки не проводились; требуется CI. Далее Privacy Shutdown.

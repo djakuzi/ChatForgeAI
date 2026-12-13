@@ -1,10 +1,44 @@
 'use strict';
 
+const journalHost = /** @type {typeof globalThis & import('./journal-rpc.type').JournalHost} */ (
+  globalThis
+);
+const journalPlatform = /** @type {import('./journal-rpc.type').JournalPlatform} */ (
+  /** @type {unknown} */ (chrome)
+);
+
+/**
+ * @param {unknown} raw
+ * @returns {raw is import('./journal-rpc.type').JournalRpcCandidate}
+ */
+function isSmartJournalRequest(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return false;
+  const message = /** @type {Record<string, unknown>} */ (raw);
+  return (
+    typeof message.type === 'string' &&
+    [
+      'SMART_ATTEMPT_CHECK',
+      'SMART_ATTEMPT_RESERVE',
+      'SMART_ATTEMPT_CONFIRM',
+      'SMART_ATTEMPT_REVIEW',
+      'SMART_CHECKPOINT_TAKE',
+      'SMART_CHECKPOINT_CLEAR',
+    ].includes(message.type)
+  );
+}
+
 // Durable metadata only. Unconfirmed records must never be silently evicted.
+/**
+ * @param {import('./journal-rpc.type').JournalRpcCandidate} message
+ * @param {import('./journal-rpc.type').JournalTabSender} sender
+ * @returns {Promise<import('./journal-rpc.type').JournalRpcReply>}
+ */
 async function smartAttempt(message, sender) {
+  if (typeof message.token !== 'string')
+    return { ok: false, reason: 'Smart Task: блокировка чата потеряна.' };
   // Checkpoint removal is narrowly scoped safety cleanup, never a data-returning operation.
   const cleanup = message.type === 'SMART_CHECKPOINT_CLEAR';
-  const revision = await globalThis.privacyAdmission.capture();
+  const revision = await journalHost.privacyAdmission.capture();
   if (!cleanup && (privacyRuntimeStopping || revision === null))
     return { ok: false, reason: 'Обработка данных остановлена.' };
   const route = chatRoute(sender.url || sender.tab.url);
@@ -27,27 +61,37 @@ async function smartAttempt(message, sender) {
     (!privacyRuntimeStopping &&
       revision !== null &&
       lease.privacyRevision === revision &&
-      globalThis.privacyAdmission.authorize(revision));
+      journalHost.privacyAdmission.authorize(revision));
   if (!(await allowed())) return { ok: false, reason: 'Обработка данных остановлена.' };
-  const protectedMode = revision > 0;
-  const snapshot = protectedMode
-    ? await globalThis.smartJournalStorage.get(revision)
-    : await chrome.storage.local.get([
+  const protectedRevision = revision !== null && revision > 0 ? revision : null;
+  const protectedMode = protectedRevision !== null;
+  const snapshot =
+    protectedRevision !== null
+      ? await journalHost.smartJournalStorage.get(protectedRevision)
+      : null;
+  const legacy = snapshot
+    ? null
+    : await journalPlatform.storage.local.get([
         'smartAttempts',
         'smartJournalVaultState',
         'smartJournalRevision',
       ]);
   if (
-    !protectedMode &&
-    (snapshot.smartJournalVaultState !== undefined || snapshot.smartJournalRevision !== undefined)
+    legacy &&
+    (legacy.smartJournalVaultState !== undefined || legacy.smartJournalRevision !== undefined)
   )
     return { ok: false, reason: 'Защищённый журнал недоступен.' };
-  const stored = protectedMode ? snapshot.data : snapshot.smartAttempts || {};
+  // Preview compatibility only; protected records are checked by the repository.
+  const stored = snapshot
+    ? snapshot.data
+    : /** @type {import('./repository/smart-journal-storage.type').SmartJournalData} */ (
+        legacy?.smartAttempts || {}
+      );
   const save = async () => {
     if (!(await allowed())) throw Error('Journal access not authorized');
-    if (protectedMode)
-      await globalThis.smartJournalStorage.set(revision, snapshot.revision, stored);
-    else await chrome.storage.local.set({ smartAttempts: stored });
+    if (snapshot && protectedRevision !== null)
+      await journalHost.smartJournalStorage.set(protectedRevision, snapshot.revision, stored);
+    else await journalPlatform.storage.local.set({ smartAttempts: stored });
   };
   const record = Object.hasOwn(stored, key) ? stored[key] : null;
   if (record && !['reserved', 'confirmed', 'reviewed'].includes(record.state))
@@ -67,7 +111,7 @@ async function smartAttempt(message, sender) {
     }
     return { ok: true };
   }
-  if (['SMART_CHECKPOINT_TAKE', 'SMART_CHECKPOINT_CLEAR'].includes(message.type)) {
+  if (message.type === 'SMART_CHECKPOINT_TAKE' || message.type === 'SMART_CHECKPOINT_CLEAR') {
     if (record?.state !== 'confirmed' || record.attemptId !== message.expectedAttemptId)
       return { ok: false, reason: 'Сохранённая сессия изменилась.' };
     const checkpoint = record.checkpoint;
@@ -123,7 +167,7 @@ async function smartAttempt(message, sender) {
         version: 1,
         route,
         turnKey: cp.turnKey,
-        settings: automationSettings(cp.settings),
+        settings: automationSettings(cp.settings, undefined),
         startedAt: cp.startedAt,
         deadlineAt: cp.deadlineAt,
         iterations: cp.iterations,
@@ -163,21 +207,18 @@ async function smartAttempt(message, sender) {
   return { ok: true };
 }
 
-chrome.runtime.onMessage.addListener((message, sender, respond) => {
+journalPlatform.runtime.onMessage.addListener((message, sender, respond) => {
+  const tabId = sender.tab?.id;
   if (
-    ![
-      'SMART_ATTEMPT_CHECK',
-      'SMART_ATTEMPT_RESERVE',
-      'SMART_ATTEMPT_CONFIRM',
-      'SMART_ATTEMPT_REVIEW',
-      'SMART_CHECKPOINT_TAKE',
-      'SMART_CHECKPOINT_CLEAR',
-    ].includes(message?.type) ||
-    !sender.tab?.id ||
+    !isSmartJournalRequest(message) ||
+    typeof tabId !== 'number' ||
+    !Number.isInteger(tabId) ||
+    !tabId ||
     sender.frameId !== 0
   )
     return;
-  serialized(() => smartAttempt(message, sender)).then(respond, () =>
+  const tabSender = /** @type {import('./journal-rpc.type').JournalTabSender} */ (sender);
+  serialized(() => smartAttempt(message, tabSender)).then(respond, () =>
     respond({
       ok: false,
       reason: 'Smart Task: не удалось сохранить или проверить журнал отправки.',
@@ -187,31 +228,38 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
 });
 
 // The Popup receives only the selected chat's review and restore metadata.
-chrome.runtime.onMessage.addListener((message, sender, respond) => {
+journalPlatform.runtime.onMessage.addListener((raw, sender, respond) => {
+  const message =
+    raw && typeof raw === 'object' && !Array.isArray(raw)
+      ? /** @type {Record<string, unknown>} */ (raw)
+      : null;
   if (
     message?.type !== 'SMART_JOURNAL_VIEW' ||
-    sender.id !== chrome.runtime.id ||
-    (sender.url || '').split('#')[0] !== chrome.runtime.getURL('popup.html') ||
+    sender.id !== journalPlatform.runtime.id ||
+    (sender.url || '').split('#')[0] !== journalPlatform.runtime.getURL('popup.html') ||
     (sender.frameId !== undefined && sender.frameId !== 0) ||
     (sender.documentLifecycle && sender.documentLifecycle !== 'active')
   )
     return;
   serialized(async () => {
     const revision = message.privacyRevision;
-    const allowed = () =>
-      !privacyRuntimeStopping && globalThis.privacyAdmission.authorize(revision);
-    if (!Number.isSafeInteger(revision) || revision <= 0 || !(await allowed()))
+    if (typeof revision !== 'number' || !Number.isSafeInteger(revision) || revision <= 0)
       return { ok: false };
-    if (!Number.isInteger(message.tabId) || typeof message.route !== 'string') return { ok: false };
-    const tab = await leaseTabs.get(message.tabId);
+    const allowed = () =>
+      !privacyRuntimeStopping && journalHost.privacyAdmission.authorize(revision);
+    if (!(await allowed())) return { ok: false };
+    const tabId = message.tabId;
+    if (typeof tabId !== 'number' || !Number.isInteger(tabId) || typeof message.route !== 'string')
+      return { ok: false };
+    const tab = await leaseTabs.get(tabId);
     const route = chatRoute(tab.url);
-    if (!tab.active || route !== message.route) return { ok: false };
+    if (!tab.active || route !== message.route || typeof tab.id !== 'number') return { ok: false };
     const key = sessionKey(route, tab.id);
     if (!key.startsWith('chat:')) return { ok: true, record: null };
-    const { data } = await globalThis.smartJournalStorage.get(revision);
+    const { data } = await journalHost.smartJournalStorage.get(revision);
     const record = Object.hasOwn(data, key) ? data[key] : null;
     const checkpoint = record?.checkpoint;
-    const current = await leaseTabs.get(message.tabId);
+    const current = await leaseTabs.get(tabId);
     if (!current.active || chatRoute(current.url) !== route || !(await allowed()))
       return { ok: false };
     return {

@@ -32,7 +32,9 @@ function createSmartJournalStorage({ admission, lifecycle, legacy, vault, lockAp
         !route.startsWith('chat:') ||
         route.length > 500 ||
         !object(record) ||
-        (record.state !== 'reserved' && record.state !== 'confirmed' && record.state !== 'reviewed') ||
+        (record.state !== 'reserved' &&
+          record.state !== 'confirmed' &&
+          record.state !== 'reviewed') ||
         typeof record.attemptId !== 'string' ||
         !record.attemptId ||
         record.attemptId.length > 100 ||
