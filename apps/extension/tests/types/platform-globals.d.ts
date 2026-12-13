@@ -193,3 +193,5 @@ declare const requestManagerData: typeof import('../../src/app/privacy/page-gate
 declare const orchestratorMigrationFailure: typeof import('../../src/app/orchestrator/migration-runner').orchestratorMigrationFailure;
 declare const createOrchestratorMigrationRunner: typeof import('../../src/app/orchestrator/migration-runner').createOrchestratorMigrationRunner;
 declare const createPopupView: typeof import('../../src/app/popup/view').createPopupView;
+declare const showFieldError: typeof import('../../src/app/theme').showFieldError;
+declare const uiFieldError: typeof import('../../src/app/theme').uiFieldError;

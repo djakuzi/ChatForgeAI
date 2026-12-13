@@ -7,7 +7,7 @@ const source = [
   'src/core/platform/tool/scripting/index.ts',
   'src/app/domain/chat/runtime/content-script.ts',
   'src/core/platform/tool/clipboard/index.ts',
-  'src/app/popup/popup.js',
+  'src/app/popup/popup.ts',
 ]
   .map(readRuntimeSource)
   .join('\n');

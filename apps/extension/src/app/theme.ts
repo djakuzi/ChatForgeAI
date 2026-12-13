@@ -98,7 +98,7 @@ const nativeFieldErrors = new WeakMap<Element, HTMLSpanElement>();
 const validatingForms = new WeakSet<HTMLFormElement>();
 let fieldErrorSequence = 0;
 
-function uiFieldError(control: HTMLInputElement) {
+export function uiFieldError(control: HTMLInputElement) {
   const { validity } = control;
   const label = control.labels?.[0];
   const fieldLabel =
@@ -129,7 +129,7 @@ function uiFieldError(control: HTMLInputElement) {
   };
 }
 
-function showFieldError(control: HTMLInputElement, message: string) {
+export function showFieldError(control: Element, message: string) {
   const container = control.closest('.field, .check, .quick-marker');
   if (!container) return;
   let error = nativeFieldErrors.get(control);

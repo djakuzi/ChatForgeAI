@@ -9,7 +9,7 @@ type PopupSettings = AutomationSettings & { smartContinuation?: string | null };
 type PopupLog = Omit<LogEntry, 'level'> & { level?: LogEntry['level'] };
 type RequiredStatusFields = 'mode' | 'reason' | 'checks' | 'iterations' | 'maxIterations';
 export type PopupStatus = Pick<PublicControllerStatus, RequiredStatusFields> &
-  Partial<Omit<PublicControllerStatus, RequiredStatusFields | 'settings' | 'logs'>> & {
+  Partial<Omit<PublicControllerStatus, RequiredStatusFields | 'settings' | 'logs' | 'rejected'>> & {
     settings?: Partial<PopupSettings>;
     logs?: PopupLog[];
     canRestore?: boolean;
@@ -66,7 +66,7 @@ export function createPopupView() {
     const completed = status.stateCode
       ? status.stateCode === 'completed'
       : smartCompleted || status.reason?.startsWith('Найдено стоп-слово');
-    let heading = runStateLabel(status);
+    let heading = runStateLabel(status) as string;
     let description: string | null = status.reason || '';
     let tone = 'idle';
 
@@ -136,7 +136,9 @@ export function createPopupView() {
     } else {
       heading = status.stateCode ? runStateLabel(status) : 'Остановлено';
       tone =
-        problem || ['error', 'attention', 'limit'].includes(status.stateCode as string) ? 'warning' : 'idle';
+        problem || ['error', 'attention', 'limit'].includes(status.stateCode as string)
+          ? 'warning'
+          : 'idle';
     }
 
     const duration = runDuration(status);

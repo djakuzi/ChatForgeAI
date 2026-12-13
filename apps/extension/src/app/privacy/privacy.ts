@@ -21,8 +21,7 @@ declare const chrome: {
 };
 
 (() => {
-  const $ = <T extends HTMLElement = HTMLElement>(id: string) =>
-    document.getElementById(id) as T;
+  const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
   const accept = $<HTMLButtonElement>('privacy-accept');
   const decline = $<HTMLButtonElement>('privacy-decline');
   const revoke = $<HTMLButtonElement>('privacy-revoke');

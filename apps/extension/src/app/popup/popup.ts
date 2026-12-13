@@ -1,35 +1,127 @@
-'use strict';
-let tabId,
+import { ToolClipboard } from '../../core/platform/tool/clipboard';
+import {
+  smartTaskContinuationPrompt,
+  smartTaskStartPrompt,
+} from '../domain/automation/smart/prompts';
+import { injectChatContent } from '../domain/chat/runtime/content-script';
+import { automationSettings, chatRoute, sessionKey } from '../domain/sessions/model';
+import {
+  DEFAULTS,
+  SMART_TASK_MARKER_FIELDS,
+  SMART_TASK_TEMPLATE_FIELDS,
+  invalidSmartMarker,
+  smartMissingPolicy,
+  validSmartCheckpoint,
+  validateSettings,
+} from '../domain/settings/settings';
+import { createPrivacyPage, requestGlobalSettings, requestManagerData } from '../privacy/page-gate';
+import { applyTheme, resetUiFieldErrors, showFieldError } from '../theme';
+import { createPopupView } from './view';
+import type { AutomationSettings, SmartCheckpoint, SmartMarker } from '../domain/automation/runtime/type';
+import type { JournalRpcReply, JournalViewRecord } from '../domain/automation/smart/journal-rpc.type';
+import type { ChatScriptingPlatform, NativeChatTab } from '../domain/chat/runtime/type';
+import type { ChatProfile, SessionState } from '../domain/sessions/type';
+import type { ManagerStoredData } from '../domain/sessions/repository/manager-storage.type';
+import type { RuntimePort } from '../../core/platform/tool/messaging/type';
+import type { PopupStatus } from './view';
+
+type PromptKey = (typeof SMART_TASK_TEMPLATE_FIELDS)[number];
+type PopupReply = Omit<PopupStatus, 'rejected'> & { rejected?: boolean; ok?: boolean };
+type PopupJournalEntry = Omit<JournalViewRecord, 'checkpoint'> & {
+  checkpoint?: (Pick<SmartCheckpoint, 'route' | 'turnKey' | 'deadlineAt'> & { valid?: true }) | null;
+};
+type PopupJournal = Record<string, PopupJournalEntry>;
+type ProfileMap = Record<string, ChatProfile>;
+type PresetMap = Record<string, AutomationSettings>;
+type PopupStorage = { smartAttempts?: PopupJournal; manager?: SessionState };
+type PopupChanges = {
+  [K in keyof PopupStorage]?: { newValue?: PopupStorage[K] };
+} & Record<string, { newValue?: unknown } | undefined>;
+
+declare const chrome: ChatScriptingPlatform & {
+  runtime: RuntimePort & {
+    getURL: (file: string) => string;
+    openOptionsPage: () => Promise<unknown>;
+    getManifest: () => { background?: { service_worker?: string } };
+  };
+  tabs: {
+    query: (query: { active: boolean; currentWindow: boolean }) => Promise<NativeChatTab[]>;
+    sendMessage: (id: number, message: unknown) => Promise<unknown>;
+    create: (options: { url: string }) => Promise<unknown>;
+  };
+  storage: {
+    local: { get: (key: string) => Promise<PopupStorage> };
+    session: { get: (key: string) => Promise<PopupStorage> };
+    onChanged: {
+      addListener: (listener: (changes: PopupChanges, area: string) => void | Promise<void>) => void;
+    };
+  };
+};
+
+type PopupControls = Record<
+  | '#quick-mode'
+  | '#quick-strategy'
+  | '#quick-missing'
+  | '#quick-prompt-select'
+  | '#quick-variable'
+  | '#quick-preset'
+  | '#quick-scope'
+  | '#run-mode',
+  HTMLSelectElement
+> & Record<'#quick-message' | '#quick-prompt-text' | '#quick-guidance', HTMLTextAreaElement> &
+  Record<
+    | '#quick-stop'
+    | '#quick-delay'
+    | '#quick-limit'
+    | '#quick-time'
+    | '#quick-recovery'
+    | '#quick-startup'
+    | '#quick-preset-name'
+    | '#quick-rename'
+    | '#review-ack'
+    | `#quick-enabled-${string}`
+    | `#quick-marker-${string}`,
+    HTMLInputElement
+  > &
+  Record<
+    '#quick-preset-load' | '#quick-preset-rename' | '#quick-preset-delete',
+    HTMLButtonElement
+  > & { '#quick-preset-manage': HTMLDetailsElement };
+
+let tabId: number | undefined,
   busy = false,
-  latest = null,
+  latest: PopupReply | null = null,
   requestVersion = 0,
   updating = false,
   initialized = false,
-  profileKey = null,
-  globalSettings = {},
-  profiles = {},
-  presets = {},
-  tempProfiles = {},
-  smartAttempts = {},
-  runMode = null,
-  runOverrides = {},
+  profileKey: string | null = null,
+  globalSettings: Partial<AutomationSettings> = {},
+  profiles: ProfileMap = {},
+  presets: PresetMap = {},
+  tempProfiles: ProfileMap = {},
+  smartAttempts: PopupJournal = {},
+  runMode: AutomationSettings['automationMode'] | null = null,
+  runOverrides: Partial<AutomationSettings> = {},
   editing = false,
-  editorBase = null,
+  editorBase: AutomationSettings | null = null,
   initialDraft = '',
-  discardAction = null,
-  promptDraft = {},
-  promptKey = null,
-  reviewAttemptId = null,
-  currentRoute = null,
-  settings = { ...DEFAULTS };
-const $ = (s) => document.querySelector(s);
+  discardAction: (() => void) | null = null,
+  promptDraft: Partial<Record<PromptKey, string>> = {},
+  promptKey: PromptKey | null = null,
+  reviewAttemptId: string | null = null,
+  currentRoute: string | null = null,
+  settings: AutomationSettings = { ...DEFAULTS };
+const $ = <K extends string>(s: K) =>
+  document.querySelector<HTMLElement>(s) as K extends keyof PopupControls
+    ? PopupControls[K]
+    : HTMLElement;
 const view = createPopupView();
 const privacyPage = createPrivacyPage(() => {
   initialized = false;
   requestVersion++;
 });
 function currentProfile() {
-  const profile = profileKey?.startsWith('tab:') ? tempProfiles[profileKey] : profiles[profileKey];
+  const profile = profileKey?.startsWith('tab:') ? tempProfiles[profileKey!] : profiles[profileKey!];
   return profileKey?.startsWith('tab:') && profile?.route !== currentRoute ? null : profile;
 }
 function resolveSettings() {
@@ -51,14 +143,14 @@ function closeEditor() {
   $('#parameter-summary').hidden = false;
   $('#quick-error').textContent = '';
 }
-function activateEditorSection(section) {
+function activateEditorSection(section: string) {
   for (const key of ['main', 'markers', 'prompts', 'limits', 'protection', 'profiles']) {
     $('#quick-' + key).hidden = key !== section;
     $('#quick-tab-' + key).setAttribute('aria-pressed', String(key === section));
   }
   $('.quick-scroll').scrollTop = 0;
   if (section === 'prompts') updatePromptPreview();
-  if (section === 'main' && editing && editorBase.automationMode === 'smart') updatePolicyHelp();
+  if (section === 'main' && editing && editorBase!.automationMode === 'smart') updatePolicyHelp();
 }
 function updateMarkerWarning() {
   const count = $('#quick-marker-list').querySelectorAll('input[type="checkbox"]:checked').length;
@@ -68,7 +160,7 @@ function updateMarkerWarning() {
     ($('#quick-enabled-TASK_COMPLETED').checked ? '' : 'Завершение по метке выключено. ') +
     'Подтверждение, ввод и блокировка всегда ставят задачу на паузу.';
 }
-function fillMarkers(source) {
+function fillMarkers(source: AutomationSettings) {
   const list = $('#quick-marker-list');
   const labels = [
     'Продолжение',
@@ -88,12 +180,12 @@ function fillMarkers(source) {
       const check = document.createElement('input');
       check.type = 'checkbox';
       check.id = 'quick-enabled-' + id;
-      check.checked = !(source.smartDisabledMarkers || []).includes(id);
+      check.checked = !(source.smartDisabledMarkers || []).includes(id as SmartMarker);
       label.append(check, labels[index]);
       const input = document.createElement('input');
       input.id = 'quick-marker-' + id;
       input.maxLength = 64;
-      input.value = source[key];
+      input.value = source[key as (typeof SMART_TASK_MARKER_FIELDS)[SmartMarker]];
       input.setAttribute('aria-label', 'Название: ' + labels[index]);
       row.append(label, input);
       return row;
@@ -104,21 +196,21 @@ function fillMarkers(source) {
 function rememberPrompt() {
   if (promptKey) promptDraft[promptKey] = $('#quick-prompt-text').value;
 }
-function loadPrompt(key) {
+function loadPrompt(key: PromptKey) {
   rememberPrompt();
   promptKey = key;
   const start = key === 'smartStartTemplate';
   const field = $('#quick-prompt-text');
   field.maxLength = start ? 8000 : 2000;
-  field.value = promptDraft[key];
+  field.value = promptDraft[key]!;
   $('#quick-prompt-select').value = key;
   $('#quick-guidance-field').hidden = !start;
   updatePromptPreview();
 }
 function updatePolicyHelp() {
   const policy = smartMissingPolicy({
-    smartStrategy: $('#quick-strategy').value,
-    smartMissingStatus: $('#quick-missing').value,
+    smartStrategy: $('#quick-strategy').value as AutomationSettings['smartStrategy'],
+    smartMissingStatus: $('#quick-missing').value as AutomationSettings['smartMissingStatus'],
   });
   const noMarkers = !$('#quick-marker-list').querySelector('input[type="checkbox"]:checked');
   $('#quick-policy-help').textContent =
@@ -135,18 +227,19 @@ function updatePromptPreview() {
   const draft = readEditorSettings();
   const field = $('#quick-prompt-text');
   $('#quick-prompt-count').textContent = field.value.length + ' / ' + field.maxLength;
-  const status = {
+  const statuses: Partial<Record<PromptKey, SmartMarker>> = {
     smartContinuePrompt: 'TASK_CONTINUE',
     smartWaitPrompt: 'TASK_WAITING',
     smartErrorPrompt: 'TASK_ERROR',
-  }[promptKey];
+  };
+  const status = statuses[promptKey];
   let preview = validateSettings(draft);
   if (!preview) {
     if (promptKey === 'smartStartTemplate') {
       preview = draft.smartStartEnabled
         ? smartTaskStartPrompt(draft.smartGuidance, draft)
         : 'Стартовые инструкции отключены.';
-    } else if (status !== 'TASK_CONTINUE' && draft.smartDisabledMarkers.includes(status)) {
+    } else if (status !== 'TASK_CONTINUE' && draft.smartDisabledMarkers.includes(status as SmartMarker)) {
       preview = 'Маркер отключён. Этот шаблон по нему не отправляется.';
     } else {
       preview = smartTaskContinuationPrompt(status || null, draft);
@@ -154,7 +247,7 @@ function updatePromptPreview() {
   }
   $('#quick-preview').textContent = preview || 'Пустое сообщение не отправляется.';
 }
-function fillEditor(source) {
+function fillEditor(source: AutomationSettings) {
   resetUiFieldErrors($('#quick-settings'));
   $('#quick-error').textContent = '';
   editorBase = source;
@@ -177,9 +270,9 @@ function fillEditor(source) {
     loadPrompt('smartStartTemplate');
     updatePolicyHelp();
   }
-  $('#quick-delay').value = source.delay / 1000;
-  $('#quick-limit').value = source.maxIterations;
-  $('#quick-time').value = source.maxRunMinutes;
+  $('#quick-delay').value = String(source.delay / 1000);
+  $('#quick-limit').value = String(source.maxIterations);
+  $('#quick-time').value = String(source.maxRunMinutes);
   $('#quick-recovery').checked = source.smartRecoveryEnabled;
   $('#quick-startup').checked = source.smartStartEnabled;
   $('#quick-smart').hidden = !smart;
@@ -202,7 +295,7 @@ function openEditor() {
   render(latest);
   $('#quick-mode').focus();
 }
-function render(status) {
+function render(status: PopupReply | null | undefined) {
   if (!privacyPage.active()) return;
   if (!status) throw Error('Нет ответа контроллера');
   const same = latest?.instanceId === status.instanceId;
@@ -219,11 +312,11 @@ function render(status) {
       $('#review-result').textContent = '';
     }
     currentRoute = status.route;
-    profileKey = sessionKey(currentRoute, tabId);
+    profileKey = sessionKey(currentRoute, tabId!);
     settings = resolveSettings();
   }
   if (editing && latest.mode !== 'stopped') closeEditor();
-  const record = smartAttempts[profileKey];
+  const record = smartAttempts[profileKey!];
   const reserved = record?.state === 'reserved';
   const nextReviewId = reserved ? record.attemptId : null;
   if (nextReviewId !== reviewAttemptId) {
@@ -245,9 +338,9 @@ function render(status) {
     (privacyPage.revision() === 0
       ? validSmartCheckpoint(checkpoint)
       : checkpoint?.valid === true) &&
-    checkpoint.route === currentRoute &&
-    checkpoint.turnKey === latest.currentTurnKey &&
-    (checkpoint.deadlineAt === null || checkpoint.deadlineAt > Date.now()),
+    checkpoint!.route === currentRoute &&
+    checkpoint!.turnKey === latest.currentTurnKey &&
+    (checkpoint!.deadlineAt === null || checkpoint!.deadlineAt > Date.now()),
   );
   view.render(
     {
@@ -269,28 +362,28 @@ function render(status) {
     settings,
   );
 }
-function fail(message) {
+function fail(message: string) {
   closeEditor();
   latest = null;
   view.fail(message);
 }
-async function send(type, extra = {}) {
+async function send(type: string, extra: Record<string, unknown> = {}) {
   if (!tabId) return;
   if (!(await privacyPage.check())) throw Error('Обработка данных недоступна.');
-  return chrome.tabs.sendMessage(tabId, { type, ...extra });
+  return (await chrome.tabs.sendMessage(tabId, { type, ...extra })) as PopupReply | undefined;
 }
-async function readSmartJournal(status) {
+async function readSmartJournal(status: PopupReply | null | undefined): Promise<PopupJournal> {
   if (privacyPage.revision() === 0) return smartAttempts;
   if (!status?.route || status.mode !== 'stopped') return {};
-  const key = sessionKey(status.route, tabId);
+  const key = sessionKey(status.route, tabId!);
   if (!key.startsWith('chat:')) return {};
   if (!(await privacyPage.check())) throw Error('Обработка данных недоступна.');
-  const result = await chrome.runtime.sendMessage({
+  const result = (await chrome.runtime.sendMessage({
     type: 'SMART_JOURNAL_VIEW',
     tabId,
     route: status.route,
     privacyRevision: privacyPage.revision(),
-  });
+  })) as JournalRpcReply | null;
   if (!privacyPage.active() || result?.ok !== true)
     throw Error('Не удалось получить журнал отправки.');
   return result.record ? { [key]: result.record } : {};
@@ -317,7 +410,7 @@ async function update() {
     updating = false;
   }
 }
-async function command(type, extra = {}) {
+async function command(type: string, extra: Record<string, unknown> = {}) {
   if (busy) return;
   requestVersion++;
   busy = true;
@@ -340,7 +433,10 @@ async function command(type, extra = {}) {
 async function init() {
   if (!(await privacyPage.check())) return;
   const global = await requestGlobalSettings(privacyPage);
-  const stored = await requestManagerData(privacyPage);
+  const stored = (await requestManagerData(privacyPage)) as Pick<
+    ManagerStoredData,
+    'chatProfiles' | 'savedProfiles'
+  >;
   if (!(await privacyPage.check())) return;
   const journal =
     privacyPage.revision() === 0 ? await chrome.storage.local.get('smartAttempts') : {};
@@ -360,7 +456,7 @@ async function init() {
   }
   tabId = tab.id;
   currentRoute = chatRoute(tab.url);
-  profileKey = sessionKey(currentRoute, tabId);
+  profileKey = sessionKey(currentRoute, tabId!);
   settings = resolveSettings();
   try {
     if (!(await privacyPage.check())) return;
@@ -375,7 +471,7 @@ async function init() {
 }
 $('#run-mode').addEventListener('change', () => {
   if (busy || editing || latest?.mode !== 'stopped') return;
-  runMode = $('#run-mode').value;
+  runMode = $('#run-mode').value as AutomationSettings['automationMode'];
   settings = resolveSettings();
   render(latest);
 });
@@ -407,11 +503,11 @@ $('#review-confirm').addEventListener('click', async () => {
   } catch (error) {
     busy = false;
     if (latest) render(latest);
-    $('#review-result').textContent = error.message || 'Не удалось проверить отправку.';
+    $('#review-result').textContent = (error as Error).message || 'Не удалось проверить отправку.';
   }
 });
 $('#restore').addEventListener('click', () => {
-  const record = smartAttempts[profileKey];
+  const record = smartAttempts[profileKey!];
   if (busy || editing || latest?.mode !== 'stopped' || record?.state !== 'confirmed') return;
   command('SMART_RESTORE', { expectedRoute: currentRoute, expectedAttemptId: record.attemptId });
 });
@@ -424,7 +520,7 @@ $('#pause').addEventListener('click', () =>
 );
 $('#stop').addEventListener('click', () => command('STOP'));
 $('#clear').addEventListener('click', () => command('CLEAR_LOG'));
-$('#log-filter').addEventListener('change', (event) => view.setFilter(event.target.value));
+$('#log-filter').addEventListener('change', (event) => view.setFilter((event.target as HTMLSelectElement).value));
 $('#copy-log').addEventListener('click', async () => {
   try {
     if (!(await privacyPage.check())) return;
@@ -449,7 +545,7 @@ function clearDiscard() {
   discardAction = null;
   $('#quick-discard').hidden = true;
 }
-function confirmDiscard(action) {
+function confirmDiscard(action: () => void) {
   if (busy || !editing) return;
   if (JSON.stringify(readEditorSettings()) === initialDraft) return action();
   discardAction = action;
@@ -473,9 +569,9 @@ $('#quick-marker-list').addEventListener('change', updateMarkerWarning);
 for (const [selector, checked] of [
   ['#quick-markers-all', true],
   ['#quick-markers-none', false],
-]) {
+] as const) {
   $(selector).addEventListener('click', () => {
-    for (const input of $('#quick-marker-list').querySelectorAll('input[type="checkbox"]'))
+    for (const input of $('#quick-marker-list').querySelectorAll<HTMLInputElement>('input[type="checkbox"]'))
       input.checked = checked;
     updateMarkerWarning();
   });
@@ -489,11 +585,11 @@ $('#quick-reset').addEventListener('click', () => {
     $('#quick-source').textContent = 'Черновик исходных параметров';
   });
 });
-function readEditorSettings() {
-  const smart = editorBase.automationMode === 'smart';
+function readEditorSettings(): AutomationSettings {
+  const smart = editorBase!.automationMode === 'smart';
   rememberPrompt();
   return {
-    ...editorBase,
+    ...editorBase!,
     message: $('#quick-message').value,
     stopWord: $('#quick-stop').value,
     delay: Math.round($('#quick-delay').valueAsNumber * 1000),
@@ -509,7 +605,7 @@ function readEditorSettings() {
           ),
           smartDisabledMarkers: Object.keys(SMART_TASK_MARKER_FIELDS).filter(
             (id) => !$('#quick-enabled-' + id).checked,
-          ),
+          ) as SmartMarker[],
           ...promptDraft,
           smartStrategy: $('#quick-strategy').value,
           smartMissingStatus: $('#quick-missing').value,
@@ -522,7 +618,7 @@ function readEditorSettings() {
 }
 $('#quick-mode').addEventListener('change', () => {
   const draft = readEditorSettings();
-  fillEditor({ ...draft, automationMode: $('#quick-mode').value });
+  fillEditor({ ...draft, automationMode: $('#quick-mode').value as AutomationSettings['automationMode'] });
 });
 function refreshPresets(selected = $('#quick-preset').value) {
   const select = $('#quick-preset');
@@ -542,7 +638,7 @@ function syncPresetActions() {
   $('#quick-preset-delete').textContent = 'Удалить';
   $('#quick-rename').value = valid ? selected : '';
 }
-async function profileRequest(action, extra) {
+async function profileRequest(action: 'PROFILE' | 'PRESET', extra: Record<string, unknown>) {
   if (busy || !editing || latest?.mode !== 'stopped') return false;
   busy = true;
   requestVersion++;
@@ -550,22 +646,25 @@ async function profileRequest(action, extra) {
   $('#quick-error').textContent = 'Сохранение…';
   try {
     if (!(await privacyPage.check())) return false;
-    const result = await chrome.runtime.sendMessage({
+    const result = (await chrome.runtime.sendMessage({
       type: 'MANAGER',
       action,
       ...extra,
       privacyRevision: privacyPage.revision(),
-    });
+    })) as { ok?: boolean; error?: string } | null;
     if (!result?.ok) throw Error(result?.error || 'Не удалось сохранить параметры.');
     if (!(await privacyPage.check())) return false;
-    const stored = await requestManagerData(privacyPage);
+    const stored = (await requestManagerData(privacyPage)) as Pick<
+      ManagerStoredData,
+      'chatProfiles' | 'savedProfiles'
+    >;
     profiles = stored.chatProfiles || {};
     presets = stored.savedProfiles || {};
     tempProfiles = (await chrome.storage.session.get('manager')).manager?.tempProfiles || {};
     $('#quick-error').textContent = '';
     return true;
   } catch (error) {
-    $('#quick-error').textContent = error.message || 'Не удалось сохранить параметры.';
+    $('#quick-error').textContent = (error as Error).message || 'Не удалось сохранить параметры.';
     return false;
   } finally {
     busy = false;
@@ -582,7 +681,7 @@ $('#quick-preset-load').addEventListener('click', () => {
     $('#quick-source').textContent = 'Черновик: ' + name;
   });
 });
-async function changePreset(operation) {
+async function changePreset(operation: 'create' | 'rename' | 'delete') {
   const selected = $('#quick-preset').value;
   const create = operation === 'create';
   const remove = operation === 'delete';
@@ -624,16 +723,16 @@ for (const [id, operation] of [
   ['save', 'create'],
   ['rename', 'rename'],
   ['delete', 'delete'],
-]) {
+] as const) {
   $('#quick-preset-' + id).addEventListener('click', () => changePreset(operation));
 }
 $('#quick-strategy').addEventListener('change', updatePolicyHelp);
 $('#quick-missing').addEventListener('change', updatePolicyHelp);
 $('#quick-prompt-select').addEventListener('change', () =>
-  loadPrompt($('#quick-prompt-select').value),
+  loadPrompt($('#quick-prompt-select').value as PromptKey),
 );
 $('#quick-prompt-reset').addEventListener('click', () => {
-  $('#quick-prompt-text').value = DEFAULTS[promptKey];
+  $('#quick-prompt-text').value = DEFAULTS[promptKey!];
   updatePromptPreview();
 });
 $('#quick-variable').addEventListener('change', () => {
@@ -657,7 +756,7 @@ $('#quick-settings').addEventListener('input', () => {
   $('#quick-error').textContent = '';
   updatePromptPreview();
 });
-function showEditorError(section, selector, message) {
+function showEditorError(section: string, selector: string | null, message: string) {
   clearDiscard();
   activateEditorSection(section);
   const field = selector && $(selector);
@@ -668,13 +767,13 @@ function showEditorError(section, selector, message) {
     field.focus();
   } else $('#quick-error').textContent = message;
 }
-function validateEditor(next) {
+function validateEditor(next: AutomationSettings) {
   resetUiFieldErrors($('#quick-settings'));
   const error = validateSettings(next);
   $('#quick-error').textContent = '';
   if (!error) return true;
   let section = 'main';
-  let selector = '#quick-message';
+  let selector: string | null = '#quick-message';
   if (/^Маркеры/.test(error)) {
     section = 'markers';
     selector = '#quick-marker-' + invalidSmartMarker(next);
@@ -738,7 +837,7 @@ chrome.storage.onChanged.addListener(async (changes, area) => {
     const next = changes.manager.newValue?.tempProfiles || {};
     const changed =
       profileKey?.startsWith('tab:') &&
-      JSON.stringify(tempProfiles[profileKey]) !== JSON.stringify(next[profileKey]);
+      JSON.stringify(tempProfiles[profileKey!]) !== JSON.stringify(next[profileKey!]);
     tempProfiles = next;
     if (!changed) return;
   } else if (
@@ -752,7 +851,7 @@ chrome.storage.onChanged.addListener(async (changes, area) => {
   ) {
     if (changes.smartAttempts && privacyPage.revision() === 0)
       smartAttempts = changes.smartAttempts.newValue || {};
-    if (changes.smartJournalRevision && privacyPage.revision() > 0) {
+    if (changes.smartJournalRevision && (privacyPage.revision() as number) > 0) {
       await update();
       return;
     }
@@ -767,7 +866,10 @@ chrome.storage.onChanged.addListener(async (changes, area) => {
     }
     if (changes.chatProfiles || changes.savedProfiles || changes.managerDataRevision) {
       try {
-        const stored = await requestManagerData(privacyPage);
+        const stored = (await requestManagerData(privacyPage)) as Pick<
+      ManagerStoredData,
+      'chatProfiles' | 'savedProfiles'
+    >;
         profiles = stored.chatProfiles || {};
         presets = stored.savedProfiles || {};
         if (editing) refreshPresets();

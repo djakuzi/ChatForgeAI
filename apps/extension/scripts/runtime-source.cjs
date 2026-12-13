@@ -9,6 +9,7 @@ const root = path.resolve(__dirname, '..');
 // Transitional explicit bindings. Only registered modules and value imports can
 // use this adapter. Full module graphs will use a dedicated bundling stage.
 const moduleBindings = Object.freeze({
+  'src/app/popup/popup.ts': Object.freeze([]),
   'src/app/privacy/privacy.ts': Object.freeze([]),
   'src/app/popup/view.ts': 'createPopupView',
   'src/app/theme.ts': Object.freeze([
@@ -16,6 +17,8 @@ const moduleBindings = Object.freeze({
     'uiNoticeHistory',
     'clearUiNoticeHistory',
     'resetUiFieldErrors',
+    'showFieldError',
+    'uiFieldError',
     'showUiNotice',
   ]),
   'src/app/privacy/page-gate.ts': Object.freeze([
@@ -221,6 +224,24 @@ const moduleBindings = Object.freeze({
 // Bind explicit TS imports to the already-loaded classic shared module.
 // Getters preserve lazy access for consumers and avoid duplicate Settings instances.
 const classicImports = Object.freeze({
+  'src/app/popup/popup.ts': {
+    '../../core/platform/tool/clipboard': ['ToolClipboard'],
+    '../domain/automation/smart/prompts': ['smartTaskContinuationPrompt', 'smartTaskStartPrompt'],
+    '../domain/chat/runtime/content-script': ['injectChatContent'],
+    '../domain/sessions/model': ['automationSettings', 'chatRoute', 'sessionKey'],
+    '../domain/settings/settings': [
+      'DEFAULTS',
+      'SMART_TASK_MARKER_FIELDS',
+      'SMART_TASK_TEMPLATE_FIELDS',
+      'invalidSmartMarker',
+      'smartMissingPolicy',
+      'validSmartCheckpoint',
+      'validateSettings',
+    ],
+    '../privacy/page-gate': ['createPrivacyPage', 'requestGlobalSettings', 'requestManagerData'],
+    '../theme': ['applyTheme', 'resetUiFieldErrors', 'showFieldError'],
+    './view': ['createPopupView'],
+  },
   'src/app/popup/view.ts': {
     '../domain/automation/smart/prompts': ['smartTaskContinuationPrompt'],
     '../domain/settings/settings': ['runDuration', 'runStateLabel', 'validateSettings'],

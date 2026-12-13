@@ -210,3 +210,11 @@ test('privacy page and popup view retain their separate entry boundaries', () =>
   assert.deepEqual(bundles['privacy.js'], [privacy]);
   assert.deepEqual(bundles['view.js'], [view]);
 });
+
+test('popup entry retains its side-effect boundary and shared field error helpers', () => {
+  const entry = 'src/app/popup/popup.ts';
+  assert.equal(bundles['popup.js'].at(-1), entry);
+  assert.deepEqual(moduleBindings[entry], []);
+  assert.ok(moduleBindings['src/app/theme.ts'].includes('showFieldError'));
+  assert.ok(moduleBindings['src/app/theme.ts'].includes('uiFieldError'));
+});
