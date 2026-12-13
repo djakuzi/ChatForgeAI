@@ -758,7 +758,8 @@
         )
       )
         return;
-      if (!(await chrome.permissions.contains({ origins: ['https://chatgpt.com/*'] })))
+      const permissionTool = ToolPermissions.create(chrome);
+      if (!(await permissionTool.contains({ origins: ['https://chatgpt.com/*'] })))
         throw Error('Разрешите доступ к ChatGPT в центре управления.');
       const id = selectedTask.id;
       await navigator.locks.request(autoLock, { ifAvailable: true }, async (lock) => {

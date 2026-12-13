@@ -27,6 +27,7 @@
     dirty = false;
   });
   const origins = ['https://chatgpt.com/*'];
+  const permissionTool = ToolPermissions.create(chrome);
   const labels = {
     ready: 'Готов к запуску',
     queued: 'В очереди',
@@ -358,7 +359,7 @@
     loading = true;
     try {
       if (!(await privacyPage.check())) return;
-      permission = await chrome.permissions.contains({ origins });
+      permission = await permissionTool.contains({ origins });
       const incoming = await request('LIST');
       if ((incoming.revision || 0) < (data.revision || 0)) {
         Object.assign(incoming, {
@@ -549,7 +550,7 @@
   $('#grant').addEventListener('click', async () => {
     if (!privacyPage.active()) return;
     try {
-      await chrome.permissions.request({ origins });
+      await permissionTool.request({ origins });
       await refresh();
     } catch (error) {
       message(error.message);
@@ -696,7 +697,7 @@
   chrome.tabs.onUpdated.addListener((_id, change) => {
     if (change.url || change.status === 'complete') refreshLater();
   });
-  chrome.permissions.onAdded.addListener(refreshLater);
-  chrome.permissions.onRemoved.addListener(refreshLater);
+  permissionTool.onAdded(refreshLater);
+  permissionTool.onRemoved(refreshLater);
   refresh();
 })();

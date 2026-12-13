@@ -11,6 +11,11 @@ const chatInjectionSources = [
   'src/core/platform/tool/scripting/index.js',
   'src/app/domain/chat/runtime/content-script.js',
 ];
+const permissionSources = [
+  'src/core/platform/tool/permissions/adapters/chrome.adapter.js',
+  'src/core/platform/tool/permissions/tool.js',
+  'src/core/platform/tool/permissions/index.js',
+];
 function write(file, content) {
   const dest = path.join(out, file);
   fs.mkdirSync(path.dirname(dest), { recursive: true });
@@ -89,6 +94,7 @@ write(
     read('src/core/platform/tool/tabs/index.js'),
     read('src/platform/chrome/background.js'),
     ...chatInjectionSources.map(read),
+    ...permissionSources.map(read),
     read('src/platform/chrome/sessions.js'),
   ].join('\n'),
 );
@@ -114,7 +120,12 @@ for (const view of ['popup', 'options', 'dashboard', 'orchestrator', 'privacy'])
   write(`${view}.html`, html);
   write(
     `${view}.js`,
-    (['popup', 'orchestrator'].includes(view) ? chatInjectionSources.map(read).join('\n') + '\n' : '') +
+    (['dashboard', 'orchestrator'].includes(view)
+      ? permissionSources.map(read).join('\n') + '\n'
+      : '') +
+      (['popup', 'orchestrator'].includes(view)
+        ? chatInjectionSources.map(read).join('\n') + '\n'
+        : '') +
       (view === 'orchestrator' ? read('src/app/orchestrator/migration-runner.js') + '\n' : '') +
       read(`src/app/${view}/${view}.js`),
   );

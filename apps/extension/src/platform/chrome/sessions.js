@@ -7,6 +7,7 @@
   const sessionStorage = ToolStorage.createSessionRecord('manager');
   const messaging = ToolMessaging.create(chrome);
   const tabTool = ToolTabs.create(chrome);
+  const permissionTool = ToolPermissions.create(chrome);
   let timer = null;
   let timerAt = null;
   let alarmKnown = false;
@@ -190,7 +191,7 @@
     // Persist removal before sending: no replay after worker failure.
     await save(state);
     try {
-      if (!(await chrome.permissions.contains({ origins: ['https://chatgpt.com/*'] })))
+      if (!(await permissionTool.contains({ origins: ['https://chatgpt.com/*'] })))
         throw Error('Доступ к ChatGPT отозван.');
       await target(item.id, item.route);
       await connect(item.id);
@@ -222,7 +223,7 @@
     const state = await load();
     const prefs = await preferences();
     const available = await tabs();
-    const granted = await chrome.permissions.contains({ origins: ['https://chatgpt.com/*'] });
+    const granted = await permissionTool.contains({ origins: ['https://chatgpt.com/*'] });
     // Refresh only known active controllers when the dashboard explicitly opens/refreshes.
     for (const id of Object.keys(state.sessions)) {
       if (!available.some((tab) => tab.id === Number(id))) {
@@ -360,7 +361,7 @@
       });
     } else if (message.action === 'START') {
       const available = await tabs();
-      if (!(await chrome.permissions.contains({ origins: ['https://chatgpt.com/*'] })))
+      if (!(await permissionTool.contains({ origins: ['https://chatgpt.com/*'] })))
         throw Error('Разрешите доступ к ChatGPT.');
       const ids = [...new Set(message.ids || [])];
       if (ids.length > 100) throw Error('Выберите не более 100 чатов за один запуск.');
@@ -569,7 +570,7 @@
       }).catch(() => {});
     }
   });
-  chrome.permissions.onRemoved.addListener((permissions) => {
+  permissionTool.onRemoved((permissions) => {
     if (!permissions.origins?.includes('https://chatgpt.com/*')) return;
     serial(async () => {
       if (privacyStopping) return;
