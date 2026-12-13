@@ -156,8 +156,27 @@ module.exports = async function checkOrchestrator(browser, origin, output) {
       };
     });
     assert.deepEqual(saveReady, { invalid: [], hit: true, busy: 'false' });
-    await page.click('#project-form button[type="submit"]');
+    await page.evaluate(() => {
+      const form = document.querySelector('#project-form');
+      document.addEventListener(
+        'click',
+        (event) => {
+          const button = event.target.closest('button');
+          form.dataset.saveClick = button?.id || button?.textContent.trim() || event.target.tagName;
+        },
+        { capture: true, once: true },
+      );
+      form.addEventListener(
+        'submit',
+        (event) => {
+          form.dataset.saveSubmit = String(event.submitter?.type === 'submit');
+        },
+        { capture: true, once: true },
+      );
+    });
     try {
+      // Locator waits for a stable bounding box after the emulated viewport is restored.
+      await page.locator('#project-form button[type="submit"]').setTimeout(5000).click();
       await page.waitForFunction(
         () => document.querySelector('#project-title').textContent === 'Orchestrator fixture',
         { timeout: 5000 },
@@ -167,6 +186,11 @@ module.exports = async function checkOrchestrator(browser, origin, output) {
         'PROJECT_SAVE_UI',
         await page.evaluate(() => ({
           notice: document.querySelector('#notice').textContent,
+          noticeHidden: document.querySelector('.ui-notice').hidden,
+          saveClick: document.querySelector('#project-form').dataset.saveClick || null,
+          saveSubmit: document.querySelector('#project-form').dataset.saveSubmit || null,
+          selectedProject: document.querySelector('#project-select').value,
+          projectOptions: document.querySelector('#project-select').options.length,
           membership: document.querySelector('#membership').checked,
           editor: document.querySelector('#project-editor').hidden,
           busy: document.querySelector('main').getAttribute('aria-busy'),
@@ -175,6 +199,11 @@ module.exports = async function checkOrchestrator(browser, origin, output) {
       );
       throw error;
     }
+    assert.equal(
+      await page.$eval('#project-form', (form) => form.dataset.saveSubmit),
+      'true',
+      'The real Save button must submit the native form',
+    );
     await page.waitForFunction(() => !document.querySelector('#edit-project').disabled);
     assert.equal(await page.$eval('#project-empty', (hint) => hint.hidden), true);
     assert.equal(await page.$eval('#project-locked-hint', (hint) => hint.hidden), true);

@@ -8,10 +8,12 @@
 function createChromeMessagingAdapter(api) {
   return {
     sendRuntime(message) {
-      return (/** @type {import('../type').RuntimePort} */ (api.runtime)).sendMessage(message);
+      const runtime = /** @type {import('../type').RuntimePort} */ (api.runtime);
+      return runtime.sendMessage(message);
     },
     sendTab(...args) {
-      return (/** @type {import('../type').TabMessagePort} */ (api.tabs)).sendMessage(...args);
+      const tabs = /** @type {import('../type').TabMessagePort} */ (api.tabs);
+      return tabs.sendMessage(...args);
     },
   };
 }
