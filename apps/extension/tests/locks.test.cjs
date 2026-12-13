@@ -2,10 +2,10 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
 const fs = require('node:fs');
+const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
 
 const toolSources = [
-  'src/core/platform/tool/locking/tool.js',
-  'src/core/platform/tool/locking/index.js',
+  'src/core/platform/tool/locking/index.ts',
   'src/core/platform/tool/storage/adapters/chrome-session.adapter.js',
   'src/core/platform/tool/storage/tool.js',
   'src/core/platform/tool/storage/index.js',
@@ -24,7 +24,7 @@ const runtimeSources = [
   'src/app/domain/privacy/runtime/shutdown.js',
 ];
 const backgroundSource = [...toolSources, ...runtimeSources]
-  .map((file) => fs.readFileSync(file, 'utf8'))
+  .map(readRuntimeSource)
   .join('\n');
 
 test('serializes competing tabs, moves and releases leases', async () => {

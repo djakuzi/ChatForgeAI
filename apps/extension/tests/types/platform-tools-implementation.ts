@@ -1,3 +1,4 @@
+import { createSerialExecutor } from '../../src/core/platform/tool/locking/index';
 import type { StorageAdapter } from '../../src/core/platform/tool/storage/type';
 import type { MessagingTool } from '../../src/core/platform/tool/messaging/type';
 import type { TabsTool } from '../../src/core/platform/tool/tabs/type';

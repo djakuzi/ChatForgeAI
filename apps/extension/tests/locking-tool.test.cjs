@@ -1,11 +1,9 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
-const fs = require('node:fs');
+const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
 
-const source = ['src/core/platform/tool/locking/tool.js', 'src/core/platform/tool/locking/index.js']
-  .map((file) => fs.readFileSync(file, 'utf8'))
-  .join('\n');
+const source = readRuntimeSource('src/core/platform/tool/locking/index.ts');
 const { createSerialExecutor } = vm.runInNewContext(source + '\nToolLocking', { Promise });
 
 test('serial executor runs operations in submission order and returns values', async () => {
@@ -57,4 +55,12 @@ test('separate executors do not share a queue', async () => {
     release();
     await pending;
   }
+});
+
+test('classic bridge does not leak CommonJS globals', async () => {
+  const context = vm.createContext({ Promise });
+  vm.runInContext(source, context);
+  assert.equal(vm.runInContext('typeof exports', context), 'undefined');
+  assert.equal(vm.runInContext('typeof require', context), 'undefined');
+  assert.equal(await vm.runInContext('ToolLocking.createSerialExecutor()(() => 42)', context), 42);
 });

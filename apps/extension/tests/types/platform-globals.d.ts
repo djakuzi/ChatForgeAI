@@ -7,3 +7,6 @@ declare const chrome: {
     session: import('../../src/core/platform/tool/storage/type').SessionStorageArea;
   } & import('../../src/app/domain/automation/runtime/controller.type').ContentStorageEvents;
 };
+
+// Classic worker compatibility binding emitted from the real TypeScript module.
+declare const ToolLocking: typeof import('../../src/core/platform/tool/locking/index').ToolLocking;

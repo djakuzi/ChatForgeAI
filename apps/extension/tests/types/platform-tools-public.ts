@@ -1,3 +1,4 @@
+import { ToolLocking } from '../../src/core/platform/tool/locking/index';
 import type { RuntimePort, TabMessagePort } from '../../src/core/platform/tool/messaging/type';
 import type { TabsPlatform } from '../../src/core/platform/tool/tabs/type';
 import type { ScriptingPlatform } from '../../src/core/platform/tool/scripting/type';

@@ -1,0 +1,68 @@
+'use strict';
+
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { execFileSync } = require('node:child_process');
+
+const root = path.resolve(__dirname, '..');
+// Transitional explicit bindings. Only self-contained TS modules with type-only imports
+// can use this adapter. Full module graphs will use a dedicated bundling stage.
+const moduleBindings = Object.freeze({
+  'src/core/platform/tool/locking/index.ts': 'ToolLocking',
+});
+const compiled = new Map();
+
+function compileModule(file, binding) {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'chatforge-ts-'));
+  try {
+    const input = path.join(root, file);
+    const args = [
+      'exec',
+      '--yes',
+      '--package=typescript@5.8.3',
+      '--',
+      'tsc',
+      '--target',
+      'ES2022',
+      '--module',
+      'commonjs',
+      '--strict',
+      '--noEmitOnError',
+      '--outDir',
+      directory,
+      '--rootDir',
+      path.dirname(input),
+      input,
+    ];
+    // npm supplies its CLI path when invoked through a package script.
+    const npm = process.env.npm_execpath;
+    execFileSync(npm ? process.execPath : 'npm', npm ? [npm, ...args] : args, {
+      cwd: root,
+      stdio: 'inherit',
+    });
+    const output = fs.readFileSync(path.join(directory, path.basename(input, '.ts') + '.js'), 'utf8');
+    // No browser module loader or ambient CommonJS globals. Reject value imports.
+    if (/\brequire\s*\(/.test(output)) throw Error('Unsupported runtime import: ' + file);
+    return [
+      'const ' + binding + ' = (() => {',
+      'const exports = {};',
+      output,
+      'return exports.' + binding + ';',
+      '})();',
+    ].join('\n');
+  } finally {
+    fs.rmSync(directory, { recursive: true, force: true });
+  }
+}
+
+function readRuntimeSource(file) {
+  if (Object.hasOwn(moduleBindings, file)) {
+    if (!compiled.has(file)) compiled.set(file, compileModule(file, moduleBindings[file]));
+    return compiled.get(file);
+  }
+  if (!file.endsWith('.js')) throw Error('Unregistered runtime source: ' + file);
+  return fs.readFileSync(path.join(root, file), 'utf8');
+}
+
+module.exports = { readRuntimeSource, moduleBindings };

@@ -2,12 +2,12 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
 const fs = require('node:fs');
+const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
 
 const sources = [
   'src/app/domain/settings/settings.js',
   'src/app/domain/sessions/model.js',
-  'src/core/platform/tool/locking/tool.js',
-  'src/core/platform/tool/locking/index.js',
+  'src/core/platform/tool/locking/index.ts',
   'src/core/platform/tool/storage/adapters/chrome-session.adapter.js',
   'src/core/platform/tool/storage/tool.js',
   'src/core/platform/tool/storage/index.js',
@@ -38,7 +38,7 @@ const sources = [
   'src/app/domain/sessions/runtime/lifecycle.js',
   'src/app/domain/sessions/runtime/manager.js',
 ]
-  .map((path) => fs.readFileSync(path, 'utf8'))
+  .map(readRuntimeSource)
   .join('\n');
 
 function fixture(size, limit = 3) {

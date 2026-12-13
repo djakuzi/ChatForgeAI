@@ -6,6 +6,7 @@ const os = require('node:os');
 const path = require('node:path');
 const puppeteer = require('puppeteer');
 const leaseRuntimeSources = require('./lease-runtime-sources.cjs');
+const { readRuntimeSource } = require('./runtime-source.cjs');
 
 // Standalone MV3 fixture: no production changes, real IndexedDB and a persistent Chrome profile.
 async function main() {
@@ -45,9 +46,7 @@ async function main() {
   }
   fs.writeFileSync(
     path.join(extension, 'background.js'),
-    leaseRuntimeSources
-      .map((source) => fs.readFileSync(path.join(__dirname, '..', source), 'utf8'))
-      .join('\n'),
+    leaseRuntimeSources.map(readRuntimeSource).join('\n'),
   );
   for (const name of ['privacy.html', 'privacy.js', 'privacy.css']) {
     fs.copyFileSync(path.join(__dirname, '../src/app/privacy', name), path.join(extension, name));

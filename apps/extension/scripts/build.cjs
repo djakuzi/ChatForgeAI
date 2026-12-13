@@ -3,10 +3,11 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { minify } = require('uglify-js');
 const { bundles, views, workerImports } = require('./bundle-sources.cjs');
+const { readRuntimeSource } = require('./runtime-source.cjs');
 const root = path.resolve(__dirname, '..');
 const out = path.join(root, 'dist');
 const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
-const readBundle = (file) => bundles[file].map(read).join('\n');
+const readBundle = (file) => bundles[file].map(readRuntimeSource).join('\n');
 function write(file, content) {
   const dest = path.join(out, file);
   fs.mkdirSync(path.dirname(dest), { recursive: true });

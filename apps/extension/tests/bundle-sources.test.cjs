@@ -6,6 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { bundles, views, workerImports } = require('../scripts/bundle-sources.cjs');
 const leaseRuntimeSources = require('../scripts/lease-runtime-sources.cjs');
+const { moduleBindings } = require('../scripts/runtime-source.cjs');
 
 const root = path.resolve(__dirname, '..');
 function scripts(directory) {
@@ -18,7 +19,7 @@ function scripts(directory) {
   });
 }
 
-test('every classic runtime source belongs to a bundle without local duplicates', () => {
+test('every registered runtime source belongs to a bundle without local duplicates', () => {
   const sources = new Set();
   for (const [bundle, files] of Object.entries(bundles)) {
     assert.ok(files.length, bundle);
@@ -28,7 +29,10 @@ test('every classic runtime source belongs to a bundle without local duplicates'
       sources.add(file);
     }
   }
-  assert.deepEqual([...sources].sort(), scripts(path.join(root, 'src')).sort());
+  assert.deepEqual(
+    [...sources].sort(),
+    [...scripts(path.join(root, 'src')), ...Object.keys(moduleBindings)].sort(),
+  );
 });
 
 test('worker retains shared scripts, bootstrap and the contiguous lease runtime', () => {
