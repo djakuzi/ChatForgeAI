@@ -142,3 +142,4 @@ declare const createGlobalSettingsRepository: typeof import('../../src/app/domai
 declare const createSmartJournalStorage: typeof import('../../src/app/domain/automation/smart/repository/smart-journal-storage').createSmartJournalStorage;
 declare const createOrchestratorRecords: typeof import('../../src/app/domain/orchestrator/repository/orchestrator-records').createOrchestratorRecords;
 declare const createOrchestratorLegacySource: typeof import('../../src/app/domain/orchestrator/migration/orchestrator-legacy-source').createOrchestratorLegacySource;
+declare const createOrchestratorMigration: typeof import('../../src/app/domain/orchestrator/migration/orchestrator-migration').createOrchestratorMigration;

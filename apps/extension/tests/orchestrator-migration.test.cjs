@@ -1,14 +1,14 @@
 'use strict';
 
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
+const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
 const vm = require('node:vm');
 const { test } = require('node:test');
 const { webcrypto } = require('node:crypto');
 const { TextEncoder } = require('node:util');
 const context = vm.createContext({ crypto: webcrypto, TextEncoder });
 vm.runInContext(
-  fs.readFileSync('src/app/domain/orchestrator/migration/orchestrator-migration.js', 'utf8'),
+  readRuntimeSource('src/app/domain/orchestrator/migration/orchestrator-migration.ts'),
   context,
 );
 const create = vm.runInContext('createOrchestratorMigration', context);

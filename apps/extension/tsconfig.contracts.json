@@ -68,7 +68,7 @@
     "src/app/domain/orchestrator/api/orchestrator-access.js",
     "src/app/domain/orchestrator/migration/migration.type.ts",
     "src/app/domain/orchestrator/migration/orchestrator-migration-coordinator.js",
-    "src/app/domain/orchestrator/migration/orchestrator-migration.js",
+    "src/app/domain/orchestrator/migration/orchestrator-migration.ts",
     "src/app/domain/orchestrator/migration/orchestrator-migration-checkpoint.js",
     "src/app/domain/orchestrator/migration/orchestrator-legacy-source.ts",
     "src/app/domain/sessions/type.ts",

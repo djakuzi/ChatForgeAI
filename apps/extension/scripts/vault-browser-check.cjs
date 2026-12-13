@@ -28,7 +28,7 @@ async function main() {
       'orchestrator-legacy-source',
       'src/app/domain/orchestrator/migration/orchestrator-legacy-source.ts',
     ],
-    ['orchestrator-migration', 'src/app/domain/orchestrator/migration/orchestrator-migration.js'],
+    ['orchestrator-migration', 'src/app/domain/orchestrator/migration/orchestrator-migration.ts'],
     [
       'orchestrator-migration-checkpoint',
       'src/app/domain/orchestrator/migration/orchestrator-migration-checkpoint.js',

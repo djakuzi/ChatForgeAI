@@ -1,43 +1,42 @@
-'use strict';
+import type { RecordChange } from '../repository/orchestrator-records.type';
+import type {
+  LegacyMigration,
+  LegacyMigrationOptions,
+  MigrationCheck,
+  MigrationHashes,
+  MigrationKind,
+  MigrationManifest,
+  MigrationRow,
+  RowHash,
+} from './migration.type';
+
+type MigrationCopyItem = { namespace: string; id: string; value: unknown };
 
 // Staged migration only. The caller must fence every legacy writer before invoking this
 // coordinator. source.clearHashed must compare and clear all three stores atomically.
-/**
- * @param {import('./migration.type').LegacyMigrationOptions} options
- * @returns {import('./migration.type').LegacyMigration}
- */
-function createOrchestratorMigration({ admission, lifecycle, legacy, source, vault, lockApi }) {
+export function createOrchestratorMigration({
+  admission,
+  lifecycle,
+  legacy,
+  source,
+  vault,
+  lockApi,
+}: LegacyMigrationOptions): LegacyMigration {
   const marker = 'orchestratorVaultState';
   const ns = 'orchestrator-control';
   const manifestId = 'migration';
   const rootId = 'root';
-  /**
-   * @param {unknown} a
-   * @param {unknown} b
-   */
-  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-  /**
-   * @param {unknown} id
-   * @returns {id is string}
-   */
-  const validId = (id) => typeof id === 'string' && id.length > 0 && id.length <= 100;
-  /**
-   * @param {import('./migration.type').RowHash} a
-   * @param {import('./migration.type').RowHash} b
-   */
-  const order = (a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
-  /**
-   * @param {unknown} value
-   * @returns {Record<string, unknown> | null}
-   */
-  const record = (value) =>
+  const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+  const validId = (id: unknown): id is string =>
+    typeof id === 'string' && id.length > 0 && id.length <= 100;
+  const order = (a: RowHash, b: RowHash) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+  const record = (value: unknown): Record<string, unknown> | null =>
     value && typeof value === 'object' && !Array.isArray(value)
-      ? /** @type {Record<string, unknown>} */ (value)
+      ? (value as Record<string, unknown>)
       : null;
 
   const encoder = new TextEncoder();
-  /** @param {unknown} value */
-  async function hash(value) {
+  async function hash(value: unknown) {
     const bytes = encoder.encode(JSON.stringify(value));
     const digest = await crypto.subtle.digest('SHA-256', bytes);
     return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join(
@@ -45,10 +44,8 @@ function createOrchestratorMigration({ admission, lifecycle, legacy, source, vau
     );
   }
 
-  /** @type {import('./migration.type').MigrationKind[]} */
-  const kinds = ['projects', 'tasks', 'summaries'];
-  /** @param {Record<string, unknown>} row */
-  const projection = (row) => ({
+  const kinds: MigrationKind[] = ['projects', 'tasks', 'summaries'];
+  const projection = (row: Record<string, unknown>) => ({
     id: row.id,
     projectId: row.projectId,
     order: row.order,
@@ -59,28 +56,20 @@ function createOrchestratorMigration({ admission, lifecycle, legacy, source, vau
     step: row.step,
   });
 
-  /** @param {import('./migration.type').MigrationHashes} hashes */
-  async function fingerprint(hashes) {
-    /** @type {Record<import('./migration.type').MigrationKind, string[]>} */
-    const ordered = { projects: [], tasks: [], summaries: [] };
+  async function fingerprint(hashes: MigrationHashes) {
+    const ordered: Record<MigrationKind, string[]> = { projects: [], tasks: [], summaries: [] };
     for (const kind of kinds) ordered[kind] = hashes[kind].sort(order).map((row) => row.hash);
     return hash(ordered);
   }
 
-  /**
-   * @param {import('./migration.type').MigrationKind} kind
-   * @param {import('./migration.type').MigrationCheck} check
-   */
-  async function* pages(kind, check) {
-    /** @type {string | null} */
-    let after = null;
+  async function* pages(kind: MigrationKind, check: MigrationCheck) {
+    let after: string | null = null;
     do {
       await check();
       const page = await source.page(kind, after);
       if (!Array.isArray(page?.rows) || page.rows.length > 100)
         throw Error('Invalid legacy Orchestrator page');
-      /** @type {string | null} */
-      let last = after;
+      let last: string | null = after;
       for (const row of page.rows) {
         if (!validId(row?.id) || (last !== null && row.id <= last))
           throw Error('Invalid legacy Orchestrator record order');
@@ -93,25 +82,18 @@ function createOrchestratorMigration({ admission, lifecycle, legacy, source, vau
     } while (after !== null);
   }
 
-  /**
-   * @param {import('./migration.type').MigrationCheck} check
-   * @param {((changes: {namespace: string, id: string, value: unknown}[]) => Promise<void>) | null} [copy]
-   * @returns {Promise<import('./migration.type').MigrationManifest>}
-   */
-  async function scan(check, copy = null) {
-    /** @type {import('./migration.type').MigrationHashes} */
-    const hashes = { projects: [], tasks: [], summaries: [] };
-    /** @type {Set<string>} */
-    const projectIds = new Set();
-    /** @type {Map<string, string>} */
-    const tasks = new Map();
-    /** @type {Map<string, number>} */
-    const counts = new Map();
-    /** @type {Map<string, import('./migration.type').MigrationRow[]>} */
-    const buckets = new Map();
+  async function scan(
+    check: MigrationCheck,
+    copy: ((changes: MigrationCopyItem[]) => Promise<void>) | null = null,
+  ): Promise<MigrationManifest> {
+    const hashes: MigrationHashes = { projects: [], tasks: [], summaries: [] };
+    const projectIds = new Set<string>();
+    const tasks = new Map<string, string>();
+    const counts = new Map<string, number>();
+    const buckets = new Map<string, MigrationRow[]>();
     for (const kind of kinds) {
       for await (const rows of pages(kind, check)) {
-        const changes = [];
+        const changes: MigrationCopyItem[] = [];
         for (const row of rows) {
           await check();
           if (kind === 'projects') {
@@ -158,8 +140,7 @@ function createOrchestratorMigration({ admission, lifecycle, legacy, source, vau
     return { version: 2, digest: await fingerprint(hashes), projectIds: [...projectIds] };
   }
 
-  /** @param {import('./migration.type').MigrationCheck} check */
-  async function isEmpty(check) {
+  async function isEmpty(check: MigrationCheck) {
     for (const kind of kinds) {
       await check();
       const page = await source.page(kind, null, 1);
@@ -169,8 +150,7 @@ function createOrchestratorMigration({ admission, lifecycle, legacy, source, vau
     return true;
   }
 
-  /** @param {number} revision */
-  async function migrate(revision) {
+  async function migrate(revision: number) {
     if (!Number.isSafeInteger(revision) || revision <= 0) throw Error('Invalid consent revision');
     const check = async () => {
       if (!(await admission.authorize(revision))) throw Error('Orchestrator access not authorized');
@@ -223,7 +203,7 @@ function createOrchestratorMigration({ admission, lifecycle, legacy, source, vau
         await check();
         if (state === undefined) await legacy.set({ [marker]: 'copying' });
         const copied = await scan(check, async (items) => {
-          const changes = [];
+          const changes: RecordChange[] = [];
           for (const item of items) {
             const previous = await storage.get(item.namespace, item.id);
             if (previous === undefined) changes.push({ ...item, expected: undefined });
@@ -250,10 +230,8 @@ function createOrchestratorMigration({ admission, lifecycle, legacy, source, vau
       const root = await storage.get(ns, rootId);
       if (!same(root, { version: 1, generation: 0, projectIds: saved.projectIds }))
         throw Error('Protected Orchestrator migration root mismatch');
-      /** @type {import('./migration.type').MigrationHashes} */
-      const hashes = { projects: [], tasks: [], summaries: [] };
-      /** @type {Set<string>} */
-      const taskIds = new Set();
+      const hashes: MigrationHashes = { projects: [], tasks: [], summaries: [] };
+      const taskIds = new Set<string>();
       for (const id of saved.projectIds) {
         await check();
         const project = record(await storage.get('orchestrator-project', id));

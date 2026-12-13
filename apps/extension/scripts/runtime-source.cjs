@@ -119,6 +119,7 @@ const moduleBindings = Object.freeze({
   'src/app/domain/orchestrator/repository/orchestrator-records.ts': 'createOrchestratorRecords',
   'src/app/domain/orchestrator/migration/orchestrator-legacy-source.ts':
     'createOrchestratorLegacySource',
+  'src/app/domain/orchestrator/migration/orchestrator-migration.ts': 'createOrchestratorMigration',
   'src/app/domain/settings/api/settings-access.ts': Object.freeze([
     'createSettingsAccess',
     'registerSettingsMessages',

@@ -1,4 +1,5 @@
 import { createOrchestratorLegacySource } from '../../src/app/domain/orchestrator/migration/orchestrator-legacy-source';
+import { createOrchestratorMigration } from '../../src/app/domain/orchestrator/migration/orchestrator-migration';
 import type {
   LegacyMigrationOptions,
   LegacySourceOptions,

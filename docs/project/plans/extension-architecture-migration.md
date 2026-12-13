@@ -509,3 +509,9 @@ Vue, TypeScript, Vite и Pinia — целевые решения, а не уже
 - orchestrator-records.ts и orchestrator-legacy-source.ts заменяют classic JS. Типизированы generics транзакций, кеш записей, root/generation, IDB source ports, page proof и hash callbacks. Сохранены CAS batch, закрытие транзакций, schema version 3, keepalive, paging и atomic cleanup receipts.
 - Обновлены source graph, reader, unit/browser fixtures и compile-only imports. Исправлен Prettier diff smart-journal-storage.ts и runtime-source.cjs из CI 70dadc9; TypeScript contracts предыдущей ревизии прошли. Новые локальные и полные CI проверки не подтверждены.
 - Далее Orchestrator Migration и Migration Checkpoint.
+
+### Этап 3.69d — Orchestrator Legacy Migration
+
+- orchestrator-migration.ts заменяет classic JS с явными типами manifest, row hash, page scan, copy callback и CAS batch. Сохранены версия manifest 2, staging, fingerprint, проверка отношений и cleanup receipt. Формат защищённых данных и порядок блокировок не меняются.
+- Обновлены source graph, reader, unit/browser fixtures и compile-only imports. CI предыдущей ревизии на момент подготовки выполнялся; новые локальные и полные CI проверки не подтверждены.
+- Migration Checkpoint (v3, 570 строк) выделен в отдельный следующий этап для сохранения границ проверки.
