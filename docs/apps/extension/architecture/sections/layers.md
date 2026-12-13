@@ -17,6 +17,7 @@
 | `app/domain/automation/runtime/technical-recovery.js` | состояние, бюджет и расписание технического восстановления; проверка контекста и допуск Retry через внедрённые зависимости |
 | `app/domain/automation/runtime/smart-continuation.js` | чтение статуса, план продолжения и ожидание, подготовка промпта; чистая модель решений и commit состояния отделены |
 | `app/domain/automation/runtime/submission.js` | активная попытка, composer, проверка перед отправкой, допуск и подтверждение; общие переходы и счётчик у контроллера |
+| `app/domain/automation/runtime/navigation.js` | проверка перехода нового чата, состояние переноса lease и обработка устаревшего ответа; общий route и turn state у контроллера |
 | `app/domain/sessions` | модели сессий, маршрутов и очереди |
 | `app/domain/orchestrator` | модели проектов, задач и графов |
 | `core/integrations/chatgpt` | селекторы, чтение DOM, контекст чата, подписки и предварительная диагностика |

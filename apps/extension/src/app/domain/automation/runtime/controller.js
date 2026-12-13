@@ -16,8 +16,7 @@
   let restoredTurn = null;
   let smartState = smartTaskInitialState(),
     smartHold = false;
-  let moving = false,
-    token = null,
+  let token = null,
     route = null,
     boundPath = null,
     unsubscribe = null,
@@ -34,7 +33,7 @@
   const { add } = log;
   const reporter = createSessionReporter({
     instanceId,
-    canReport: () => !moving && !privacyHalted,
+    canReport: () => !navigationService.isMoving() && !privacyHalted,
     snapshot,
     getPrivacyRevision: () => privacy.revision(),
     send: (message) => chrome.runtime.sendMessage(message),
@@ -479,6 +478,37 @@
     schedule,
     send,
   });
+  const navigationService = createNavigationService({
+    getState: () => ({ token, route, manual, creation }),
+    getTime: () => Date.now(),
+    getArea: () => document.querySelector('[data-app-shell-active-page="true"]') || document,
+    getAttempt: submissionService.current,
+    isCurrent: (own) => token === own && mode !== 'stopped',
+    all,
+    selectors: S,
+    cancelEffectCheck,
+    prepareMove: (next, nextCreation, localId) => {
+      creation = nextCreation;
+      if (localId) rememberLocal(next.path, localId);
+      manual = { ...creation, path: next.path };
+      clock();
+      pending = generation = null;
+      releaseAttempt();
+      route = next;
+    },
+    bindPath: (value) => {
+      boundPath = value;
+    },
+    keyFor,
+    send: (message) => chrome.runtime.sendMessage(message),
+    releaseLease,
+    setPhase,
+    schedule,
+    stop,
+    add,
+    refresh,
+  });
+  const { moveRoute } = navigationService;
   async function reviewSmartAttempt(message) {
     if (privacyHalted || mode !== 'stopped' || draftLease || message.acknowledged !== true)
       return { ok: false, reason: 'Smart Task: остановите запуск и подтвердите ручную проверку.' };
@@ -534,7 +564,7 @@
     const clearing = code !== 'page_closed' ? clearCheckpoint() : journalService.clearing();
     journalService.reset();
     restoredTurn = null;
-    moving = false;
+    navigationService.reset();
     mode = 'stopped';
     reason = why;
     stopCode = code;
@@ -880,86 +910,9 @@
     if (attempt?.phase === 'editing' || pending || recoveryService.current() || restoredTurn)
       stop('Вы начали редактировать сообщение. Черновик сохранён.');
   }
-  async function moveRoute(next) {
-    cancelEffectCheck();
-    const own = token,
-      old = route;
-    const now = Date.now();
-    const first =
-      !old.id &&
-      next.id &&
-      manual?.path === old.path &&
-      manual.key === null &&
-      now < manual.expires;
-    const sameProject = old.path.split('/c/')[0] === next.path.split('/c/')[0];
-    const localId = old.id?.startsWith('local-chatgpt:') ? old.id : null;
-    const area = document.querySelector('[data-app-shell-active-page="true"]') || document;
-    const threads = all(area, S.thread),
-      forms = all(area, S.form);
-    const connected =
-      localId &&
-      threads.length === 1 &&
-      threads[0].getAttribute('data-chatgpt-conversation-selection-target') === localId &&
-      forms.length === 1 &&
-      forms[0].closest(S.map)?.getAttribute('data-map-composer-conversation') === localId;
-    const candidate =
-      localId &&
-      next.id &&
-      !next.id.startsWith('local-chatgpt:') &&
-      sameProject &&
-      creation?.path === old.path &&
-      now < creation.expires;
-    if (candidate && !connected) {
-      setPhase('Проверка нового чата', 'preparing');
-      schedule(Math.min(now + 200, creation.expires));
-      return;
-    }
-    const canonical = candidate && connected;
-    if (!first && !canonical) {
-      stop('Диалог изменился. Запустите расширение в новом чате вручную.', 'navigation');
-      return;
-    }
-    moving = true;
-    if (submissionService.current()?.reservationStarted) {
-      stop('Smart Task: адрес изменился во время защищённой отправки. Проверьте чат.');
-      return;
-    }
-    if (first) creation = { ...manual, path: next.path };
-    else {
-      creation = { ...creation, path: next.path };
-      rememberLocal(next.path, localId);
-    }
-    manual = { ...creation, path: next.path };
-    clock();
-    pending = generation = null;
-    releaseAttempt();
-    route = next;
-    setPhase('Проверка нового чата', 'preparing');
-    let lease;
-    try {
-      lease = await chrome.runtime.sendMessage({
-        type: 'LOCK_MOVE',
-        key: keyFor(next),
-        token: own,
-      });
-    } catch {
-      lease = { ok: false };
-    }
-    if (token !== own || mode === 'stopped') {
-      if (lease?.ok) releaseLease(own);
-      return;
-    }
-    if (!lease?.ok) {
-      stop(lease?.reason || 'Не удалось подтвердить новый чат.');
-      return;
-    }
-    moving = false;
-    boundPath = next.path;
-    add('Адрес нового чата обновлён.', true);
-    refresh();
-  }
   function inspect(permit) {
-    if (!['running', 'paused'].includes(mode) || moving || timeExpired()) return;
+    if (!['running', 'paused'].includes(mode) || navigationService.isMoving() || timeExpired())
+      return;
     try {
       chrome.runtime.getManifest();
     } catch {
