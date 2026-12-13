@@ -12,12 +12,30 @@ const entries = Object.freeze({
   'fixture-composer': 'tests/browser/composer.ts',
 });
 
+const visualEntries = Object.freeze({
+  'fixture-visual-data': 'tests/browser/visual-data.ts',
+  'fixture-visual-popup': 'tests/browser/visual-popup.ts',
+  'fixture-visual-dashboard': 'tests/browser/visual-dashboard.ts',
+});
+
 // The caller supplies the disposable copy created by prepareDraftRegression.
 // Never overwrite the candidate or production package with test-only globals.
 function prepareModuleBrowserFixture(source, target, temp) {
   assert.notEqual(path.resolve(source), path.resolve(target));
   assert.equal(path.resolve(target), path.resolve(temp, 'draft-regression-extension'));
   assert.ok(!fs.existsSync(path.join(target, 'settings.js')), 'Expected a module package');
+  buildFixtureEntries(entries, target);
+}
+
+// The visual harness owns a fresh temporary copy, separate from the installed extension.
+function prepareModuleVisualFixture(source, target, temp) {
+  assert.notEqual(path.resolve(source), path.resolve(target));
+  assert.equal(path.resolve(target), path.resolve(temp, 'after'));
+  assert.ok(!fs.existsSync(path.join(target, 'settings.js')), 'Expected a module package');
+  buildFixtureEntries(visualEntries, target);
+}
+
+function buildFixtureEntries(selectedEntries, target) {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'chatforge-browser-fixture-'));
   try {
     const args = [
@@ -26,7 +44,7 @@ function prepareModuleBrowserFixture(source, target, temp) {
       '--package=esbuild@0.25.12',
       '--',
       'esbuild',
-      ...Object.entries(entries).map(([name, entry]) => name + '=' + entry),
+      ...Object.entries(selectedEntries).map(([name, entry]) => name + '=' + entry),
       '--bundle',
       '--platform=browser',
       '--format=iife',
@@ -41,7 +59,7 @@ function prepareModuleBrowserFixture(source, target, temp) {
       cwd: root,
       stdio: 'inherit',
     });
-    for (const name of Object.keys(entries)) {
+    for (const name of Object.keys(selectedEntries)) {
       const file = name + '.js';
       fs.copyFileSync(path.join(directory, file), path.join(target, file));
     }
@@ -56,4 +74,10 @@ function contentScripts(directory) {
     : ['content.js'];
 }
 
-module.exports = { entries, prepareModuleBrowserFixture, contentScripts };
+module.exports = {
+  entries,
+  visualEntries,
+  prepareModuleBrowserFixture,
+  prepareModuleVisualFixture,
+  contentScripts,
+};

@@ -55,6 +55,11 @@ jobs:
         run: |
           npm run build:module-candidate
           NODE_PATH="$RUNNER_TEMP/popup-smoke/node_modules" xvfb-run -a node scripts/privacy-cutover-check.cjs --module-candidate
+      - name: Capture module candidate HTML and CSS
+        working-directory: apps/extension
+        env:
+          CHROME_BIN: google-chrome
+        run: npm run visual:check -- --module-candidate
       - name: Test native module candidate in disposable fixture
         working-directory: apps/extension
         run: |
@@ -74,6 +79,13 @@ jobs:
         with:
           name: extension-visual-comparison
           path: apps/extension/artifacts/visual/
+      - name: Upload module candidate visual results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: extension-module-visual
+          path: apps/extension/artifacts/module-visual/
+          if-no-files-found: ignore
       - name: Collect store screenshot candidates (not for submission)
         if: success()
         env:

@@ -19,7 +19,10 @@ async function main() {
   const source = path.resolve(__dirname, candidate ? '../artifacts/module-candidate' : '../dist');
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'auto-continue-native-'));
   const profile = path.join(temp, 'profile');
-  const output = path.resolve(__dirname, candidate ? '../artifacts/module-visual' : '../artifacts/visual');
+  const output = path.resolve(
+    __dirname,
+    candidate ? '../artifacts/module-visual' : '../artifacts/visual',
+  );
   fs.mkdirSync(output, { recursive: true });
   let browser;
   try {

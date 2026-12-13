@@ -8,9 +8,14 @@ const { spawn } = require('node:child_process');
 const { pathToFileURL } = require('node:url');
 const { setTimeout: sleep } = require('node:timers/promises');
 const { measurePerformance } = require('./performance-check.cjs');
+const { prepareModuleVisualFixture } = require('./module-browser-fixture.cjs');
 
-const dist = path.resolve(__dirname, '../dist');
-const output = path.resolve(__dirname, '../artifacts/visual');
+const candidate = process.argv[2] === '--module-candidate';
+const dist = path.resolve(__dirname, candidate ? '../artifacts/module-candidate' : '../dist');
+const output = path.resolve(
+  __dirname,
+  candidate ? '../artifacts/module-visual' : '../artifacts/visual',
+);
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'auto-continue-visual-'));
 
 const popupFixture = [
@@ -74,16 +79,28 @@ const dashboardFixture = [
 function prepare(source, name) {
   const target = path.join(temp, name);
   fs.cpSync(source, target, { recursive: true });
+  const moduleBuild = candidate && name === 'after';
+  if (moduleBuild) prepareModuleVisualFixture(source, target, temp);
+  const dataScript = moduleBuild ? '<script src="fixture-visual-data.js"></script>' : '';
   const popup = path.join(target, 'popup.html');
   const options = path.join(target, 'options.html');
   const popupHtml = fs.readFileSync(popup, 'utf8');
-  fs.writeFileSync(popup, popupHtml.replace('popup.js', 'fixture-popup.js'));
+  fs.writeFileSync(
+    popup,
+    moduleBuild
+      ? popupHtml.replace(
+          '<script src="popup.js"></script>',
+          dataScript +
+            '<script src="fixture-visual-popup.js"></script><script src="fixture-popup.js"></script>',
+        )
+      : popupHtml.replace('popup.js', 'fixture-popup.js'),
+  );
   if (name === 'after') {
     fs.writeFileSync(
       path.join(target, 'smart-popup.html'),
       popupHtml.replace(
         '<script src="popup.js"></script>',
-        '<script src="fixture-smart-popup.js"></script><script src="popup.js"></script>',
+        dataScript + '<script src="fixture-smart-popup.js"></script><script src="popup.js"></script>',
       ),
     );
     fs.writeFileSync(path.join(target, 'fixture-smart-popup.js'), smartPopupFixture);
@@ -94,7 +111,7 @@ function prepare(source, name) {
       .readFileSync(options, 'utf8')
       .replace(
         '<script src="options.js"></script>',
-        '<script src="fixture-options.js"></script><script src="options.js"></script>',
+        dataScript + '<script src="fixture-options.js"></script><script src="options.js"></script>',
       ),
   );
   fs.writeFileSync(path.join(target, 'fixture-popup.js'), popupFixture);
@@ -107,7 +124,11 @@ function prepare(source, name) {
         .readFileSync(dashboard, 'utf8')
         .replace(
           '<script src="dashboard.js"></script>',
-          '<script src="fixture-dashboard.js"></script><script src="dashboard.js"></script>',
+          dataScript +
+            '<script src="fixture-dashboard.js"></script>' +
+            (moduleBuild
+              ? '<script src="fixture-visual-dashboard.js"></script>'
+              : '<script src="dashboard.js"></script>'),
         ),
     );
     fs.writeFileSync(path.join(target, 'fixture-dashboard.js'), dashboardFixture);
@@ -1097,10 +1118,11 @@ async function main() {
           }
         }
       }
-      const source = build.name === 'before' ? process.env.BASELINE_DIST : dist;
-      performance.push(
-        await measurePerformance(client, evaluate, path.resolve(source, '../src'), build.name),
-      );
+      const source =
+        build.name === 'before'
+          ? path.resolve(process.env.BASELINE_DIST, '../src')
+          : path.resolve(__dirname, '../src');
+      performance.push(await measurePerformance(client, evaluate, source, build.name));
     }
     fs.writeFileSync(path.join(output, 'performance.json'), JSON.stringify(performance, null, 2));
     if (performance.length === 2) {
