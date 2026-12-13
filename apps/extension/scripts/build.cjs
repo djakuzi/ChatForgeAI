@@ -151,7 +151,9 @@ write('theme.js', read('src/app/theme.js'));
 write('view.js', read('src/app/popup/view.js'));
 write(
   'settings.js',
-  ['src/app/domain/settings/settings.js', 'src/app/domain/automation/smart/prompts.js'].map(read).join('\n'),
+  ['src/app/domain/settings/settings.js', 'src/app/domain/automation/smart/prompts.js']
+    .map(read)
+    .join('\n'),
 );
 write(
   'ui.css',
