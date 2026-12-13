@@ -131,3 +131,5 @@ declare const locks: typeof import('../../src/app/domain/sessions/runtime/lease-
 declare const isAlive: typeof import('../../src/app/domain/sessions/runtime/lease-context').isAlive;
 declare const isSmartJournalRequest: typeof import('../../src/app/domain/automation/smart/journal-rpc').isSmartJournalRequest;
 declare const smartAttempt: typeof import('../../src/app/domain/automation/smart/journal-rpc').smartAttempt;
+declare const createPrivacyConsentRepository: typeof import('../../src/app/domain/privacy/repository/privacy-consent').createPrivacyConsentRepository;
+declare const createPrivacyLifecycle: typeof import('../../src/app/domain/privacy/runtime/privacy-lifecycle').createPrivacyLifecycle;

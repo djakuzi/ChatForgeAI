@@ -1,3 +1,4 @@
+import { createPrivacyConsentRepository } from '../../src/app/domain/privacy/repository/privacy-consent';
 import type {
   PrivacyAdmissionSource,
   PrivacyConsentOptions,

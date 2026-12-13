@@ -1,37 +1,32 @@
-'use strict';
+import type {
+  PrivacyDecisionRequest,
+  PrivacyLifecycle,
+  PrivacyLifecycleOptions,
+  PrivacyLifecycleState,
+  PrivacyRecoveryRequest,
+  PrivacyStopMarker,
+} from '../type';
 
 // The worker owns this coordinator. The stop callback must drain all admitted work,
 // clear queued starts and confirm cancellation without deleting uncertain-send records.
 // Lock order: lifecycle -> settings migration -> vault storage. Read-only gate never locks.
-/**
- * @param {import('../type').PrivacyLifecycleOptions} options
- * @returns {import('../type').PrivacyLifecycle}
- */
-function createPrivacyLifecycle({
+export function createPrivacyLifecycle({
   repository,
   storage,
   quiesce,
   reset = async () => true,
   lockApi = navigator.locks,
-}) {
+}: PrivacyLifecycleOptions): PrivacyLifecycle {
   const key = 'privacyStopPending';
   let blocked = false;
-  /** @type {import('../type').PrivacyStopMarker | null} */
-  let unsavedStop = null;
-  /**
-   * @template T
-   * @param {() => Promise<T>} action
-   */
-  const exclusive = (action) => lockApi.request('auto-continue-privacy-lifecycle', action);
+  let unsavedStop: PrivacyStopMarker | null = null;
+  const exclusive = <T>(action: () => Promise<T>) =>
+    lockApi.request('auto-continue-privacy-lifecycle', action);
   const readPending = async () => (await storage.get(key))[key];
 
-  /**
-   * @param {unknown} input
-   * @returns {input is import('../type').PrivacyStopMarker}
-   */
-  function validPending(input) {
+  function validPending(input: unknown): input is PrivacyStopMarker {
     if (!input || typeof input !== 'object' || Array.isArray(input)) return false;
-    const value = /** @type {Record<string, unknown>} */ (input);
+    const value = input as Record<string, unknown>;
     return (
       typeof value.version === 'string' &&
       (value.decision === 'declined' || value.decision === 'revoked') &&
@@ -40,14 +35,12 @@ function createPrivacyLifecycle({
       value.expectedRevision >= 0
     );
   }
-  /** @returns {Promise<import('../type').PrivacyLifecycleState>} */
-  async function get() {
+  async function get(): Promise<PrivacyLifecycleState> {
     const state = await repository.get();
     const pending = await readPending();
     return { ...state, stopPending: blocked || pending !== undefined };
   }
-  /** @param {number} [revision] */
-  async function authorize(revision) {
+  async function authorize(revision?: number) {
     try {
       if (blocked || (await readPending()) !== undefined) return false;
       if (!(await repository.authorize(revision))) return false;
@@ -60,14 +53,13 @@ function createPrivacyLifecycle({
     if ((await quiesce()) !== true) throw Error('Privacy stop not confirmed');
   }
 
-  /** @param {import('../type').PrivacyStopMarker} pending */
-  async function persist(pending) {
+  async function persist(pending: PrivacyStopMarker) {
     await storage.set({ [key]: pending });
     const saved = await readPending();
     if (
       !validPending(saved) ||
       Object.entries(pending).some(
-        ([field, value]) => /** @type {Record<string, unknown>} */ (saved)[field] !== value,
+        ([field, value]) => (saved as Record<string, unknown>)[field] !== value,
       )
     )
       throw Error('Privacy stop marker not persisted');
@@ -77,8 +69,7 @@ function createPrivacyLifecycle({
     if ((await reset()) !== true) throw Error('Privacy runtime reset not confirmed');
   }
 
-  /** @param {unknown} pending */
-  async function finish(pending) {
+  async function finish(pending: unknown) {
     blocked = true;
     if (!validPending(pending)) throw Error('Invalid privacy stop marker');
     unsavedStop = pending;
@@ -114,7 +105,7 @@ function createPrivacyLifecycle({
   return Object.freeze({
     get,
     authorize,
-    decide(request) {
+    decide(request: PrivacyDecisionRequest) {
       return exclusive(async () => {
         const state = await repository.get();
         if (
@@ -139,8 +130,7 @@ function createPrivacyLifecycle({
         }
         if (pending !== undefined) throw Error('Recover pending privacy stop first');
         blocked = true;
-        /** @type {import('../type').PrivacyStopMarker} */
-        const marker = {
+        const marker: PrivacyStopMarker = {
           version: request.version,
           expectedRevision: request.expectedRevision,
           decision: request.decision,
@@ -155,7 +145,7 @@ function createPrivacyLifecycle({
         return finish(marker);
       });
     },
-    recover(request) {
+    recover(request?: PrivacyRecoveryRequest) {
       return exclusive(async () => {
         const state = await repository.get();
         if (

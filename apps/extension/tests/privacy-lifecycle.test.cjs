@@ -1,16 +1,15 @@
 'use strict';
 
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
+const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
 const vm = require('node:vm');
 const test = require('node:test');
 const context = vm.createContext({});
 for (const source of [
-  'src/app/domain/privacy/repository/privacy-consent.js',
-  'src/app/domain/privacy/runtime/privacy-lifecycle.js',
+  'src/app/domain/privacy/repository/privacy-consent.ts',
+  'src/app/domain/privacy/runtime/privacy-lifecycle.ts',
 ]) {
-  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', source), 'utf8'), context);
+  vm.runInContext(readRuntimeSource(source), context);
 }
 const createRepository = vm.runInContext('createPrivacyConsentRepository', context);
 const createLifecycle = vm.runInContext('createPrivacyLifecycle', context);

@@ -168,8 +168,6 @@ export default [
       'src/app/domain/orchestrator/model.js',
       'src/app/domain/orchestrator/repository/business-api.js',
       'src/app/domain/orchestrator/repository/orchestrator.js',
-      'src/app/domain/privacy/repository/privacy-consent.js',
-      'src/app/domain/privacy/runtime/privacy-lifecycle.js',
       'src/app/domain/privacy/runtime/privacy-admission.js',
       'src/app/domain/privacy/api/privacy-bridge.js',
       'src/app/domain/settings/repository/settings-migration.js',

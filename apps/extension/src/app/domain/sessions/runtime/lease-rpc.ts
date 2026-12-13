@@ -10,7 +10,6 @@ import {
 } from './lease-context';
 import type { LeaseHost } from './lease.type';
 
-
 const leaseHost = globalThis as typeof globalThis & LeaseHost;
 
 leasePlatform.runtime.onMessage.addListener((raw, sender, respond) => {

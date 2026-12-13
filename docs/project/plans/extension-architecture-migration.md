@@ -479,3 +479,9 @@ Vue, TypeScript, Vite и Pinia — целевые решения, а не уже
 - stop-state.ts владеет общим закрытым состоянием stopping/confirmed; lease-rpc.ts и journal-rpc.ts используют явный импорт одного экземпляра, shutdown.ts управляет переходами. Сохранены stop barrier, повторные попытки, acknowledgement, owner lease release, Orchestrator idle и reset только после подтверждения.
 - Обновлены shared worker/Vault runtime list, reader, fixtures и compile-only imports. Добавлены assertions общего состояния до/после stop/reset и worker-only source graph. Исправлен Prettier diff runtime-source.cjs из CI 0118573; TypeScript contracts предыдущей ревизии прошли. Новые локальные и полные CI проверки не подтверждены.
 - Далее Consent Repository, Privacy Lifecycle, Admission и Bridge. Classic bridge остаётся временным.
+
+### Этап 3.68d — Consent Repository и Privacy Lifecycle
+
+- privacy-consent.ts и privacy-lifecycle.ts заменяют classic JS с явными типами состояния, решений и stop marker. Сохранены версия политики, ревизии, readback verification, lock order, fail-closed admission, persist-before-drain, recovery и reset. Ключи хранения и формат consent не меняются.
+- Обновлены source graph, reader, unit/browser fixtures и compile-only imports. Исправлены Prettier замечания shutdown.ts и lease-rpc.ts из CI 998fc9f; TypeScript contracts предыдущей ревизии прошли. Новые локальные и полные CI проверки не подтверждены.
+- Далее Privacy Admission и Privacy Bridge.

@@ -1,9 +1,4 @@
-import {
-  leaseMessaging,
-  leaseTabs,
-  locks,
-  serialized,
-} from '../../sessions/runtime/lease-context';
+import { leaseMessaging, leaseTabs, locks, serialized } from '../../sessions/runtime/lease-context';
 import { privacyStopState } from './stop-state';
 import type { PrivacyShutdownHost } from './shutdown.type';
 

@@ -1,3 +1,4 @@
+import { createPrivacyLifecycle } from '../../src/app/domain/privacy/runtime/privacy-lifecycle';
 import type {
   PrivacyConsentRuntime,
   PrivacyLifecycleOptions,
