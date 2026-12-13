@@ -2,17 +2,20 @@
 
 // Independent serialization: never hold the lease mutex while messaging a controller.
 (() => {
-  const alarm = 'multi-chat-queue';
   const serial = ToolLocking.createSerialExecutor();
   const sessionStorage = ToolStorage.createSessionRecord('manager');
   const messaging = ToolMessaging.create(chrome);
   const tabTool = ToolTabs.create(chrome);
   const permissionTool = ToolPermissions.create(chrome);
   const alarmTool = ToolAlarms.create(chrome);
-  let timer = null;
-  let timerAt = null;
-  let alarmKnown = false;
   let privacyStopping = false;
+  const scheduler = createManagerQueueScheduler({
+    alarmTool,
+    getConfig: async () => managerConfig((await globalThis.managerStorage.get()).managerConfig),
+    isStopping: () => privacyStopping,
+    authorize: () => globalThis.privacyAdmission.authorize(),
+    onDue: () => serial(pump).catch(() => {}),
+  });
   async function load() {
     return (
       (await sessionStorage.read()) || {
@@ -104,30 +107,6 @@
     if (activeMode(next.mode)) state.queue = state.queue.filter((item) => item.id !== Number(id));
     return true;
   }
-  async function arm(state) {
-    if (privacyStopping || !(await globalThis.privacyAdmission.authorize())) return;
-    if (!state.queue.length && alarmKnown && timerAt === null) return;
-    const config = state.queue.length
-      ? managerConfig((await globalThis.managerStorage.get()).managerConfig)
-      : null;
-    const candidate = config && queueCandidate(state.queue, state.sessions, config.limit);
-    const when = candidate ? state.nextAt : null;
-    if (timer !== null && timerAt === when) return;
-    clearTimeout(timer);
-    timer = null;
-    timerAt = when;
-    await alarmTool.clear(alarm);
-    alarmKnown = true;
-    if (!candidate) return;
-    const delay = Math.max(0, when - Date.now());
-    // One-shot alarm survives worker suspension; short timer is best effort.
-    await alarmTool.scheduleOnce(alarm, Date.now() + Math.max(30000, delay));
-    timer = setTimeout(() => {
-      timer = null;
-      timerAt = null;
-      serial(pump).catch(() => {});
-    }, delay);
-  }
   async function pump() {
     const revision = await globalThis.privacyAdmission.capture();
     if (privacyStopping || revision === null) return;
@@ -140,7 +119,7 @@
     const prefs = await preferences();
     const item = queueCandidate(state.queue, state.sessions, prefs.config.limit);
     if (!item || Date.now() < state.nextAt) {
-      await arm(state);
+      await scheduler.arm(state);
       return;
     }
     state.queue.shift();
@@ -174,7 +153,7 @@
       });
     }
     await save(state);
-    await arm(state);
+    await scheduler.arm(state);
   }
   async function list() {
     const state = await load();
@@ -228,7 +207,7 @@
       }
     }
     await save(state);
-    await arm(state);
+    await scheduler.arm(state);
     return {
       ...prefs,
       history: (await globalThis.managerStorage.get()).chatHistory || [],
@@ -383,7 +362,7 @@
       await globalThis.managerStorage.set({ chatHistory: [] });
     } else throw Error('Неизвестная команда.');
     await save(state);
-    await arm(state);
+    await scheduler.arm(state);
     return { ok: true };
   }
   // Drain the manager's own serialization before stopping controllers. Never hold the
@@ -395,10 +374,7 @@
       state.queue = [];
       state.nextAt = 0;
       await save(state);
-      clearTimeout(timer);
-      timer = timerAt = null;
-      await alarmTool.clear(alarm);
-      alarmKnown = true;
+      await scheduler.cancel();
       return Object.entries(state.sessions)
         .filter(([, session]) => activeMode(session.mode))
         .map(([id]) => Number(id));
@@ -465,7 +441,7 @@
           return;
         }
         if (await record(state, sender.tab.id, snapshot)) await save(state);
-        await arm(state);
+        await scheduler.arm(state);
       }).then(
         () => respond({ ok: true }),
         () => respond({ ok: false }),
@@ -501,7 +477,7 @@
       if (state.tempProfiles) delete state.tempProfiles['tab:' + id];
       state.queue = state.queue.filter((item) => item.id !== id);
       await save(state);
-      await arm(state);
+      await scheduler.arm(state);
     }).catch(() => {});
   }
   tabTool.onRemoved(remove);
@@ -523,7 +499,7 @@
         else if (next.length === state.queue.length) return;
         state.queue = next;
         await save(state);
-        await arm(state);
+        await scheduler.arm(state);
       }).catch(() => {});
     }
   });
@@ -542,15 +518,8 @@
         }
       }
       await save(state);
-      await arm(state);
+      await scheduler.arm(state);
     }).catch(() => {});
   });
-  alarmTool.onAlarm((event) => {
-    if (event.name === alarm) {
-      clearTimeout(timer);
-      timer = null;
-      timerAt = null;
-      serial(pump).catch(() => {});
-    }
-  });
+  alarmTool.onAlarm(scheduler.onAlarm);
 })();

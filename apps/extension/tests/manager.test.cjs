@@ -28,6 +28,7 @@ const sources = [
   'src/core/platform/tool/alarms/tool.js',
   'src/core/platform/tool/alarms/index.js',
   'src/app/domain/sessions/summary.js',
+  'src/app/domain/sessions/runtime/queue-scheduler.js',
   'src/app/domain/sessions/runtime/manager.js',
 ]
   .map((path) => fs.readFileSync(path, 'utf8'))

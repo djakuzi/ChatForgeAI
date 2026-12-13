@@ -94,6 +94,7 @@ write(
     read('src/core/platform/tool/alarms/tool.js'),
     read('src/core/platform/tool/alarms/index.js'),
     read('src/app/domain/sessions/summary.js'),
+    read('src/app/domain/sessions/runtime/queue-scheduler.js'),
     read('src/app/domain/sessions/runtime/manager.js'),
   ].join('\n'),
 );
