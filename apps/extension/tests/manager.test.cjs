@@ -24,6 +24,9 @@ const sources = [
   'src/core/platform/tool/permissions/adapters/chrome.adapter.js',
   'src/core/platform/tool/permissions/tool.js',
   'src/core/platform/tool/permissions/index.js',
+  'src/core/platform/tool/alarms/adapters/chrome.adapter.js',
+  'src/core/platform/tool/alarms/tool.js',
+  'src/core/platform/tool/alarms/index.js',
   'src/platform/chrome/sessions.js',
 ]
   .map((path) => fs.readFileSync(path, 'utf8'))

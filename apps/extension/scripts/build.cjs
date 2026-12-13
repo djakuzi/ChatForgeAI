@@ -95,6 +95,9 @@ write(
     read('src/platform/chrome/background.js'),
     ...chatInjectionSources.map(read),
     ...permissionSources.map(read),
+    read('src/core/platform/tool/alarms/adapters/chrome.adapter.js'),
+    read('src/core/platform/tool/alarms/tool.js'),
+    read('src/core/platform/tool/alarms/index.js'),
     read('src/platform/chrome/sessions.js'),
   ].join('\n'),
 );

@@ -8,6 +8,7 @@
   const messaging = ToolMessaging.create(chrome);
   const tabTool = ToolTabs.create(chrome);
   const permissionTool = ToolPermissions.create(chrome);
+  const alarmTool = ToolAlarms.create(chrome);
   let timer = null;
   let timerAt = null;
   let alarmKnown = false;
@@ -159,12 +160,12 @@
     clearTimeout(timer);
     timer = null;
     timerAt = when;
-    await chrome.alarms.clear(alarm);
+    await alarmTool.clear(alarm);
     alarmKnown = true;
     if (!candidate) return;
     const delay = Math.max(0, when - Date.now());
     // One-shot alarm survives worker suspension; short timer is best effort.
-    await chrome.alarms.create(alarm, { when: Date.now() + Math.max(30000, delay) });
+    await alarmTool.scheduleOnce(alarm, Date.now() + Math.max(30000, delay));
     timer = setTimeout(() => {
       timer = null;
       timerAt = null;
@@ -440,7 +441,7 @@
       await save(state);
       clearTimeout(timer);
       timer = timerAt = null;
-      await chrome.alarms.clear(alarm);
+      await alarmTool.clear(alarm);
       alarmKnown = true;
       return Object.entries(state.sessions)
         .filter(([, session]) => activeMode(session.mode))
@@ -588,7 +589,7 @@
       await arm(state);
     }).catch(() => {});
   });
-  chrome.alarms.onAlarm.addListener((event) => {
+  alarmTool.onAlarm((event) => {
     if (event.name === alarm) {
       clearTimeout(timer);
       timer = null;
