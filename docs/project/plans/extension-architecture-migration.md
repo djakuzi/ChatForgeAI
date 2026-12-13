@@ -357,3 +357,9 @@ Vue, TypeScript, Vite и Pinia — целевые решения, а не уже
 - Реальная реализация client.ts и публичный index.ts экспортируют read-only GitHub client и типы. Старый client.js удалён. Сохранены фиксированный origin, closed endpoint set, кодирование сегментов, GET, отсутствие credentials/body/headers, запрет redirect, общий timeout и отсутствие retry.
 - Orchestrator verification остаётся в App Domain; Core не знает о задачах и release policy. Compile-only tests используют явный импорт, runtime tests клиента и network/release evidence используют общий reader. Classic bridge сохраняется до перевода потребителей на явные runtime imports.
 - Исправлены четыре замечания Prettier Vault из CI c37b559 (typecheck прошёл). Локальные проверки нового коммита не проводились; требуется итоговый CI. Далее ChatGPT Adapter, Composer и Observer.
+
+### Этап 3.64b — Core ChatGPT Integration
+
+- adapter.ts, composer.ts и observer.ts содержат реальные TypeScript реализации; старые JS удалены. index.ts экспортирует фабрики и типы. Сохранены DOM selectors, диагностика, проверка видимых блокировок и ошибок, защита пользовательского черновика, ручные события, throttling и disposal. Предметная политика остаётся в App.
+- Classic bridge сохраняет var для трёх content factories. Обновлены VM tests, compile-only imports, source graph и performance comparison: reader выбирается из измеряемой ревизии, старый JS поддерживается. Source graph ограничивает DOM integration content bundle. Исправлен Prettier GitHub barrel.
+- Git tree: 0 JS и 29 TS в Core. Это перенос исходников, не завершение ESM-сборки. Локальные проверки нового коммита не проводились; требуется итоговый CI. Далее App Domain и поэтапное устранение classic globals.

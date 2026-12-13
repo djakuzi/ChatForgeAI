@@ -6,6 +6,8 @@
 
 ### Изменено
 
+- Архитектура: ChatGPT Adapter, Composer и Observer перенесены на TypeScript с публичным API; сохранена повторная инъекция content script.
+
 - Архитектура: GitHub Integration перенесена на TypeScript с публичным API; сохранены сетевые ограничения read-only клиента.
 
 - Архитектура: Vault Crypto, Key Repository и Secure Storage перенесены на TypeScript; добавлен публичный module API и проверка доверенного worker bundle.
