@@ -363,3 +363,10 @@ Vue, TypeScript, Vite и Pinia — целевые решения, а не уже
 - adapter.ts, composer.ts и observer.ts содержат реальные TypeScript реализации; старые JS удалены. index.ts экспортирует фабрики и типы. Сохранены DOM selectors, диагностика, проверка видимых блокировок и ошибок, защита пользовательского черновика, ручные события, throttling и disposal. Предметная политика остаётся в App.
 - Classic bridge сохраняет var для трёх content factories. Обновлены VM tests, compile-only imports, source graph и performance comparison: reader выбирается из измеряемой ревизии, старый JS поддерживается. Source graph ограничивает DOM integration content bundle. Исправлен Prettier GitHub barrel.
 - Git tree: 0 JS и 29 TS в Core. Это перенос исходников, не завершение ESM-сборки. Локальные проверки нового коммита не проводились; требуется итоговый CI. Далее App Domain и поэтапное устранение classic globals.
+
+### Этап 3.65a — App Domain: Turn и Release Model
+
+- automation/turn.ts и orchestrator/release-model.ts содержат реальные TypeScript реализации с явными экспортами; прежние JS удалены. Сохранены сопоставление маршрута, хода и conversation identity, проверка GitHub repository/workflow/tag, SemVer и overflow guard.
+- Runtime reader поддерживает несколько явно зарегистрированных экспортов одного модуля; компилятор использует общий rootDir и согласованные DOM/ES libs. Value imports пока не поддерживаются. Для прежних function globals восстановлен var binding, в том числе globalThis и reinjection; lexical Tool constants сохранены. Это временная совместимость, не окончательная ESM-сборка.
+- Исправлена причина Visual CI a0ba830: globalThis.createVaultCrypto is not a function в vault-browser-check. Добавлены тесты globalThis binding, нескольких экспортов и turn identity/reinjection. Исправлен Prettier observer.ts из CI 476202b. Обновлены Orchestrator/GitHub fixtures и compile-only import.
+- Предыдущий CI: Extension / Verify: failure; Documentation / Verify: success; Extension / Visual: failure. Новый CI и локальные тесты не подтверждены. Далее Settings/Automation Policy и Session Model, с учётом их общих runtime зависимостей.

@@ -6,6 +6,8 @@
 
 ### Изменено
 
+- Архитектура: Turn и Release Model перенесены на TypeScript; classic bridge поддерживает несколько экспортов и прежние глобальные функции.
+
 - Архитектура: ChatGPT Adapter, Composer и Observer перенесены на TypeScript с публичным API; сохранена повторная инъекция content script.
 
 - Архитектура: GitHub Integration перенесена на TypeScript с публичным API; сохранены сетевые ограничения read-only клиента.
