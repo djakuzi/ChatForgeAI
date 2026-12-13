@@ -362,11 +362,7 @@ globalThis.stopPrivacyRuntime = async () => {
   const results = await Promise.all(
     [...targets].map(async (id) => {
       try {
-        const response = await leaseMessaging.sendTab(
-          id,
-          { type: 'PRIVACY_STOP' },
-          { frameId: 0 },
-        );
+        const response = await leaseMessaging.sendTab(id, { type: 'PRIVACY_STOP' }, { frameId: 0 });
         return response?.ok === true;
       } catch (error) {
         if (!known.has(id) && /Receiving end does not exist/i.test(error?.message || ''))
