@@ -54,7 +54,7 @@ test('worker retains shared scripts, bootstrap and the contiguous lease runtime'
 test('content and page controllers execute after their shared dependencies', () => {
   assert.equal(bundles['content.js'].at(-1), 'src/app/domain/automation/runtime/controller.ts');
   for (const view of views) {
-    assert.equal(bundles[view + '.js'].at(-1), `src/app/${view}/${view}.js`);
+    assert.equal(bundles[view + '.js'].at(-1), `src/app/${view}/${view}.ts`);
   }
 });
 

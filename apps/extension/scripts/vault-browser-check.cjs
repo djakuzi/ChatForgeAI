@@ -48,9 +48,13 @@ async function main() {
     path.join(extension, 'background.js'),
     leaseRuntimeSources.map(readRuntimeSource).join('\n'),
   );
-  for (const name of ['privacy.html', 'privacy.js', 'privacy.css']) {
+  for (const name of ['privacy.html', 'privacy.css']) {
     fs.copyFileSync(path.join(__dirname, '../src/app/privacy', name), path.join(extension, name));
   }
+  fs.writeFileSync(
+    path.join(extension, 'privacy.js'),
+    readRuntimeSource('src/app/privacy/privacy.ts'),
+  );
   fs.writeFileSync(
     path.join(extension, 'ui.css'),
     ['tokens', 'base', 'controls']
