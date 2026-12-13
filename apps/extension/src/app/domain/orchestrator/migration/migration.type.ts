@@ -110,7 +110,10 @@ export type MigrationCheckpoint = Readonly<{
     page: PositionedMigrationPage,
   ) => Promise<MigrationPosition>;
   loadVerification: (revision: number) => Promise<VerificationCheckpoint>;
-  verifyNext: (revision: number, expected: VerificationCheckpoint) => Promise<VerificationCheckpoint>;
+  verifyNext: (
+    revision: number,
+    expected: VerificationCheckpoint,
+  ) => Promise<VerificationCheckpoint>;
   loadCleanup: (revision: number) => Promise<MigrationPosition>;
   cleanupNext: (revision: number, expected: MigrationPosition) => Promise<MigrationPosition>;
   finalize: (revision: number) => Promise<OrchestratorRoot>;
@@ -125,3 +128,26 @@ export type MigrationCoordinatorOptions = MigrationPorts & {
 export type MigrationCoordinator = Readonly<{
   advance: (revision: number) => Promise<MigrationStatus>;
 }>;
+
+export type MigrationCheckpointOptions = Pick<
+  MigrationPorts,
+  'admission' | 'lifecycle' | 'vault' | 'lockApi'
+> & {
+  source: (revision: number) => Pick<LegacySource, 'page' | 'clearPage' | 'finishPagedCleanup'>;
+};
+
+export type MigrationBucket = { expected: unknown; rows: MigrationRow[] };
+
+export type MigrationCompletion = { version: 3; generation: number; rootDigest: string };
+
+export type LegacySourceOptions = {
+  authorize: () => Promise<boolean>;
+  databaseApi?: Pick<IDBFactory, 'open'>;
+  keyRange?: Pick<typeof IDBKeyRange, 'lowerBound'>;
+};
+
+export type LegacyTransactionAction<T> = (
+  tx: IDBTransaction,
+  finish: (value: T) => void,
+  abort: (error: unknown) => void,
+) => void;

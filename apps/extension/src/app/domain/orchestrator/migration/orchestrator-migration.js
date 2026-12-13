@@ -79,6 +79,7 @@ function createOrchestratorMigration({ admission, lifecycle, legacy, source, vau
       const page = await source.page(kind, after);
       if (!Array.isArray(page?.rows) || page.rows.length > 100)
         throw Error('Invalid legacy Orchestrator page');
+      /** @type {string | null} */
       let last = after;
       for (const row of page.rows) {
         if (!validId(row?.id) || (last !== null && row.id <= last))
@@ -267,7 +268,7 @@ function createOrchestratorMigration({ admission, lifecycle, legacy, source, vau
             throw Error('Invalid protected Orchestrator summary');
           taskIds.add(row.id);
           const task = record(await storage.get('orchestrator-task', row.id));
-          if (task?.id !== row.id || task.projectId !== id)
+          if (!task || task.id !== row.id || task.projectId !== id)
             throw Error('Invalid legacy Orchestrator records: protected task missing');
           hashes.tasks.push({ id: row.id, hash: await hash(task) });
           hashes.summaries.push({ id: row.id, hash: await hash(row) });

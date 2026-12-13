@@ -204,5 +204,8 @@ test('ready marker does not expose a malformed protected catalog', async () => {
     f.disk.set('orchestrator-control:root', invalid);
     await assert.rejects(f.api().advance(1), /root missing or invalid/);
   }
-  assert.equal(f.actions.some(([action]) => action === 'begin'), false);
+  assert.equal(
+    f.actions.some(([action]) => action === 'begin'),
+    false,
+  );
 });

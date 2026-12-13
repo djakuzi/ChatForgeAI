@@ -1,12 +1,17 @@
 'use strict';
 
 // Version 3 fences legacy writers and adds a content-free atomic cleanup receipt.
+/**
+ * @param {import('./migration.type').LegacySourceOptions} options
+ * @returns {import('./migration.type').LegacySource}
+ */
 function createOrchestratorLegacySource({
   authorize,
   databaseApi = indexedDB,
   keyRange = IDBKeyRange,
 }) {
   const name = 'auto-continue-orchestrator';
+  /** @type {import('./migration.type').MigrationKind[]} */
   const stores = ['projects', 'tasks', 'summaries'];
   const metadata = 'migration';
   const transactionStores = [...stores, metadata];
@@ -16,6 +21,7 @@ function createOrchestratorLegacySource({
     if ((await authorize()) !== true) throw Error('Orchestrator source access not authorized');
   }
 
+  /** @returns {Promise<IDBDatabase>} */
   function open() {
     return new Promise((resolve, reject) => {
       const request = databaseApi.open(name, 3);
@@ -27,6 +33,7 @@ function createOrchestratorLegacySource({
       request.onerror = () => reject(request.error);
       request.onupgradeneeded = (event) => {
         if (blocked || ![0, 1, 2].includes(event.oldVersion)) {
+          if (!request.transaction) throw Error('Legacy upgrade transaction missing');
           request.transaction.abort();
           return;
         }
@@ -61,17 +68,27 @@ function createOrchestratorLegacySource({
     });
   }
 
+  /**
+   * @template T
+   * @param {IDBTransactionMode} mode
+   * @param {import('./migration.type').LegacyTransactionAction<T>} action
+   * @returns {Promise<T>}
+   */
   async function run(mode, action) {
     await check();
     const db = await open();
     try {
       await check();
-      const result = await new Promise((resolve, reject) => {
+      /** @type {Promise<T>} */
+      const completion = new Promise((resolve, reject) => {
         const tx = db.transaction(transactionStores, mode, { durability: 'strict' });
+        /** @type {T} */
         let result;
+        /** @type {unknown} */
         let failure;
         tx.oncomplete = () => resolve(result);
         tx.onabort = () => reject(failure || tx.error || Error('Legacy transaction aborted'));
+        /** @param {unknown} error */
         function abort(error) {
           failure = error;
           tx.abort();
@@ -86,6 +103,7 @@ function createOrchestratorLegacySource({
           abort(error);
         }
       });
+      const result = await completion;
       await check();
       return result;
     } finally {
@@ -93,9 +111,19 @@ function createOrchestratorLegacySource({
     }
   }
 
+  /**
+   * @template T
+   * @param {IDBObjectStore} store
+   * @param {() => Promise<T>} action
+   * @param {(value: T) => void} resume
+   * @param {(error: unknown) => void} fail
+   * @param {() => boolean} stopped
+   */
   function whileActive(store, action, resume, fail, stopped) {
     let settled = false;
+    /** @type {T} */
     let value;
+    /** @type {unknown} */
     let error;
     Promise.resolve()
       .then(action)
@@ -131,6 +159,7 @@ function createOrchestratorLegacySource({
   }
 
   return Object.freeze({
+    /** @returns {Promise<boolean>} */
     cleanupReceipt() {
       return run('readonly', (tx, finish) => {
         const request = tx.objectStore(metadata).get('cleanup');
@@ -139,6 +168,13 @@ function createOrchestratorLegacySource({
     },
     // Exclusive lower bound prevents duplicates between pages. Stop at a row count
     // or a byte target; a single large record is still returned to guarantee progress.
+    /**
+     * @param {import('./migration.type').MigrationKind} kind
+     * @param {string | null} [after]
+     * @param {number} [limit]
+     * @param {number} [byteTarget]
+     * @returns {Promise<import('./migration.type').MigrationPage>}
+     */
     page(kind, after = null, limit = 16, byteTarget = 4 * 1024 * 1024) {
       if (
         !stores.includes(kind) ||
@@ -152,6 +188,7 @@ function createOrchestratorLegacySource({
       )
         throw Error('Invalid Orchestrator source page');
       return run('readonly', (tx, finish, abort) => {
+        /** @type {import('./migration.type').MigrationRow[]} */
         const rows = [];
         let bytes = 0;
         const request = tx
@@ -164,7 +201,7 @@ function createOrchestratorLegacySource({
               finish({ rows, next: null });
               return;
             }
-            const value = cursor.value;
+            const value = /** @type {import('./migration.type').MigrationRow} */ (cursor.value);
             if (
               typeof cursor.primaryKey !== 'string' ||
               !cursor.primaryKey ||
@@ -174,7 +211,7 @@ function createOrchestratorLegacySource({
               throw Error('Invalid legacy Orchestrator record key');
             const size = encoder.encode(JSON.stringify(value)).byteLength;
             if (rows.length && bytes + size > byteTarget) {
-              finish({ rows, next: rows.at(-1).id });
+              finish({ rows, next: rows[rows.length - 1].id });
               return;
             }
             rows.push(value);
@@ -192,6 +229,12 @@ function createOrchestratorLegacySource({
     },
     // The coordinator supplies a verified, encrypted page proof in generation order.
     // The source retains only a numeric receipt, never IDs, cursors or hashes.
+    /**
+     * @param {import('./migration.type').PageProof} proof
+     * @param {import('./migration.type').MigrationCheck} beforeClear
+     * @param {import('./migration.type').MigrationDigest} hashRow
+     * @returns {Promise<number>}
+     */
     async clearPage(proof, beforeClear, hashRow) {
       const { generation, kind, hashes, next } = proof;
       if (
@@ -215,6 +258,7 @@ function createOrchestratorLegacySource({
       await beforeClear();
       return run('readwrite', (tx, finish, abort) => {
         let failed = false;
+        /** @param {unknown} error */
         const fail = (error) => {
           if (failed) return;
           failed = true;
@@ -240,7 +284,10 @@ function createOrchestratorLegacySource({
               try {
                 const cursor = request.result;
                 if (replay || index === hashes.length) {
-                  if (cursor && (next === null || (replay && cursor.primaryKey <= next)))
+                  if (
+                    cursor &&
+                    (next === null || (replay && /** @type {string} */ (cursor.primaryKey) <= next))
+                  )
                     throw Error('Legacy Orchestrator cleanup source mismatch');
                   whileActive(
                     store,
@@ -289,12 +336,18 @@ function createOrchestratorLegacySource({
       });
     },
     // Final receipt is written only while all source stores are confirmed empty.
+    /**
+     * @param {number} generation
+     * @param {import('./migration.type').MigrationCheck} beforeClear
+     * @returns {Promise<number>}
+     */
     async finishPagedCleanup(generation, beforeClear) {
       if (!Number.isSafeInteger(generation) || generation < 3 || generation > 100053)
         throw Error('Invalid Orchestrator final cleanup generation');
       await beforeClear();
       return run('readwrite', (tx, finish, abort) => {
         let failed = false;
+        /** @param {unknown} error */
         const fail = (error) => {
           if (failed) return;
           failed = true;
@@ -339,13 +392,21 @@ function createOrchestratorLegacySource({
     },
     // A pending IDB request keeps the strict transaction alive while WebCrypto runs.
     // The continuation always executes in an IDB callback, never in the crypto promise.
+    /**
+     * @param {import('./migration.type').MigrationHashes} expected
+     * @param {import('./migration.type').MigrationCheck} beforeClear
+     * @param {import('./migration.type').MigrationDigest} hashRow
+     * @returns {Promise<boolean>}
+     */
     async clearHashed(expected, beforeClear, hashRow) {
       await beforeClear();
       return run('readwrite', (tx, finish, abort) => {
+        /** @type {Map<import('./migration.type').MigrationKind, Map<string, string>>} */
         const expectedRows = new Map();
         for (const kind of stores) {
           const rows = expected[kind];
           if (!Array.isArray(rows)) throw Error('Invalid expected legacy hashes');
+          /** @type {Map<string, string>} */
           const map = new Map();
           for (const row of rows) {
             if (
@@ -361,12 +422,14 @@ function createOrchestratorLegacySource({
           expectedRows.set(kind, map);
         }
         let failed = false;
+        /** @param {unknown} error */
         function fail(error) {
           if (failed) return;
           failed = true;
           abort(error);
         }
 
+        /** @param {number} index */
         function scan(index) {
           if (index === stores.length) {
             whileActive(
@@ -385,6 +448,7 @@ function createOrchestratorLegacySource({
           const kind = stores[index];
           const store = tx.objectStore(kind);
           const hashes = expectedRows.get(kind);
+          if (!hashes) throw Error('Invalid expected legacy hashes');
           const request = store.openCursor();
           request.onsuccess = () => {
             if (failed) return;
@@ -396,7 +460,7 @@ function createOrchestratorLegacySource({
                 return;
               }
               const id = cursor.primaryKey;
-              if (!hashes.has(id) || cursor.value?.id !== id)
+              if (typeof id !== 'string' || !hashes.has(id) || cursor.value?.id !== id)
                 throw Error('Legacy Orchestrator source changed during cleanup');
               const row = cursor.value;
               whileActive(

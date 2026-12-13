@@ -6,6 +6,8 @@
 
 ### Изменено
 
+- Архитектура: V3 Checkpoint и native Legacy Source Orchestrator включены в строгую проверку TypeScript.
+
 - Архитектура: типизированы координатор миграции Orchestrator, legacy v2 и контракты v3 checkpoint/source.
 
 - Архитектура: адаптеры IndexedDB, защищённого хранилища и Records Orchestrator включены в строгую проверку TypeScript.
