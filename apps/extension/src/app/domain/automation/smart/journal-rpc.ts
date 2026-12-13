@@ -1,3 +1,4 @@
+import { privacyStopState } from '../../privacy/runtime/stop-state';
 import { automationSettings, chatRoute, sessionKey } from '../../sessions/model';
 import { leaseTabs, locks, serialized } from '../../sessions/runtime/lease-context';
 import { validSmartCheckpoint } from '../../settings/settings';
@@ -10,8 +11,6 @@ import type {
 } from './journal-rpc.type';
 import type { SmartJournalData } from './repository/smart-journal-storage.type';
 
-// The classic privacy runtime owns this mutable stop barrier until its migration.
-declare const privacyRuntimeStopping: boolean;
 declare const chrome: JournalPlatform;
 
 const journalHost = globalThis as typeof globalThis & JournalHost;
@@ -43,7 +42,7 @@ export async function smartAttempt(
   // Checkpoint removal is narrowly scoped safety cleanup, never a data-returning operation.
   const cleanup = message.type === 'SMART_CHECKPOINT_CLEAR';
   const revision = await journalHost.privacyAdmission.capture();
-  if (!cleanup && (privacyRuntimeStopping || revision === null))
+  if (!cleanup && (privacyStopState.isStopping() || revision === null))
     return { ok: false, reason: 'Обработка данных остановлена.' };
   const route = chatRoute(sender.url || sender.tab.url);
   const key = sessionKey(route, sender.tab.id);
@@ -62,7 +61,7 @@ export async function smartAttempt(
     cleanup && lease.privacyRevision === 0 && (revision === null || revision === 0);
   const allowed = () =>
     previewCleanup ||
-    (!privacyRuntimeStopping &&
+    (!privacyStopState.isStopping() &&
       revision !== null &&
       lease.privacyRevision === revision &&
       journalHost.privacyAdmission.authorize(revision));
@@ -246,7 +245,7 @@ journalPlatform.runtime.onMessage.addListener((raw, sender, respond) => {
     if (typeof revision !== 'number' || !Number.isSafeInteger(revision) || revision <= 0)
       return { ok: false };
     const allowed = () =>
-      !privacyRuntimeStopping && journalHost.privacyAdmission.authorize(revision);
+      !privacyStopState.isStopping() && journalHost.privacyAdmission.authorize(revision);
     if (!(await allowed())) return { ok: false };
     const tabId = message.tabId;
     if (typeof tabId !== 'number' || !Number.isInteger(tabId) || typeof message.route !== 'string')

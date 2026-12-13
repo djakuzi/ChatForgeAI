@@ -1,3 +1,4 @@
+import { privacyStopAcknowledged } from '../../src/app/domain/privacy/runtime/shutdown';
 import type { PrivacyShutdownHost } from '../../src/app/domain/privacy/runtime/shutdown.type';
 
 export async function checkPrivacyShutdown(host: PrivacyShutdownHost) {

@@ -106,7 +106,12 @@ const moduleBindings = Object.freeze({
     'isAlive',
   ]),
   'src/app/domain/sessions/runtime/lease-rpc.ts': Object.freeze([]),
-  'src/app/domain/automation/smart/journal-rpc.ts': Object.freeze(['isSmartJournalRequest', 'smartAttempt']),
+  'src/app/domain/automation/smart/journal-rpc.ts': Object.freeze([
+    'isSmartJournalRequest',
+    'smartAttempt',
+  ]),
+  'src/app/domain/privacy/runtime/stop-state.ts': 'privacyStopState',
+  'src/app/domain/privacy/runtime/shutdown.ts': 'privacyStopAcknowledged',
   'src/app/domain/sessions/api/manager-commands.ts': 'createManagerCommands',
   'src/app/domain/sessions/repository/manager-storage.ts': Object.freeze([
     'createManagerStorage',
@@ -128,7 +133,12 @@ const moduleBindings = Object.freeze({
 // Bind explicit TS imports to the already-loaded classic shared module.
 // Getters preserve lazy access for consumers and avoid duplicate Settings instances.
 const classicImports = Object.freeze({
+  'src/app/domain/privacy/runtime/shutdown.ts': {
+    '../../sessions/runtime/lease-context': ['leaseMessaging', 'leaseTabs', 'locks', 'serialized'],
+    './stop-state': ['privacyStopState'],
+  },
   'src/app/domain/automation/smart/journal-rpc.ts': {
+    '../../privacy/runtime/stop-state': ['privacyStopState'],
     '../../sessions/model': ['automationSettings', 'chatRoute', 'sessionKey'],
     '../../sessions/runtime/lease-context': ['leaseTabs', 'locks', 'serialized'],
     '../../settings/settings': ['validSmartCheckpoint'],
@@ -140,6 +150,7 @@ const classicImports = Object.freeze({
     '../../../../core/platform/tool/tabs': ['ToolTabs'],
   },
   'src/app/domain/sessions/runtime/lease-rpc.ts': {
+    '../../privacy/runtime/stop-state': ['privacyStopState'],
     '../model': ['managerConfig'],
     './lease-context': [
       'isAlive',

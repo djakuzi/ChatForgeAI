@@ -11,10 +11,10 @@ const toolSources = [
 ];
 const runtimeSources = [
   'src/app/domain/sessions/runtime/lease-context.ts',
-  'src/app/domain/privacy/runtime/stop-state.js',
+  'src/app/domain/privacy/runtime/stop-state.ts',
   'src/app/domain/automation/smart/journal-rpc.ts',
   'src/app/domain/sessions/runtime/lease-rpc.ts',
-  'src/app/domain/privacy/runtime/shutdown.js',
+  'src/app/domain/privacy/runtime/shutdown.ts',
 ];
 const backgroundSource = [...toolSources, ...runtimeSources].map(readRuntimeSource).join('\n');
 
@@ -338,7 +338,11 @@ test('privacy stop requires owner acknowledgement, lease release and idle Orches
     },
   };
   vm.runInNewContext(backgroundSource, context);
+  assert.equal(context.privacyStopState.isStopping(), false);
+  assert.equal(context.privacyStopState.isConfirmed(), false);
   assert.equal(await context.stopPrivacyRuntime(), false);
+  assert.equal(context.privacyStopState.isStopping(), true);
+  assert.equal(context.privacyStopState.isConfirmed(), false);
   assert.equal(await context.resetPrivacyRuntime(), false);
   assert.equal(session.locks['chat:x'].token, 'lease');
   assert.equal(local.smartAttempts['chat:x'].state, 'reserved');
@@ -368,6 +372,10 @@ test('privacy stop requires owner acknowledgement, lease release and idle Orches
   assert.equal(await context.resetPrivacyRuntime(), false);
   malformedAcknowledgement = false;
   assert.equal(await context.stopPrivacyRuntime(), true);
+  assert.equal(context.privacyStopState.isStopping(), true);
+  assert.equal(context.privacyStopState.isConfirmed(), true);
   assert.equal(await context.resetPrivacyRuntime(), true);
+  assert.equal(context.privacyStopState.isStopping(), false);
+  assert.equal(context.privacyStopState.isConfirmed(), false);
   assert.equal(local.smartAttempts['chat:x'].state, 'reserved');
 });

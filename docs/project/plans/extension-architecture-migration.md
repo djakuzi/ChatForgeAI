@@ -473,3 +473,9 @@ Vue, TypeScript, Vite и Pinia — целевые решения, а не уже
 - journal-rpc.ts заменяет classic JS с явными imports Session Model, Lease Context и Settings. Сохранены общий serial executor, sender/route/token/consent checks, reserve/confirm/review, checkpoint take/clear, защита от replay, bounded journal и ограниченный Popup view. Legacy preview и Vault cutover не изменены.
 - Обновлены shared worker/Vault runtime list, reader, fixtures и compile-only imports. Добавлена проверка worker-only source graph. Classic stop-state сохраняется до миграции Privacy Runtime. Локальные тесты и новый полный CI не подтверждены.
 - Далее Privacy Runtime.
+
+### Этап 3.68c — Privacy Stop State и Shutdown
+
+- stop-state.ts владеет общим закрытым состоянием stopping/confirmed; lease-rpc.ts и journal-rpc.ts используют явный импорт одного экземпляра, shutdown.ts управляет переходами. Сохранены stop barrier, повторные попытки, acknowledgement, owner lease release, Orchestrator idle и reset только после подтверждения.
+- Обновлены shared worker/Vault runtime list, reader, fixtures и compile-only imports. Добавлены assertions общего состояния до/после stop/reset и worker-only source graph. Исправлен Prettier diff runtime-source.cjs из CI 0118573; TypeScript contracts предыдущей ревизии прошли. Новые локальные и полные CI проверки не подтверждены.
+- Далее Consent Repository, Privacy Lifecycle, Admission и Bridge. Classic bridge остаётся временным.

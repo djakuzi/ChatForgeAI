@@ -1,3 +1,4 @@
+import { privacyStopState } from '../../privacy/runtime/stop-state';
 import { managerConfig } from '../model';
 import {
   isAlive,
@@ -9,8 +10,6 @@ import {
 } from './lease-context';
 import type { LeaseHost } from './lease.type';
 
-// The classic privacy runtime owns this mutable stop barrier until its migration.
-declare const privacyRuntimeStopping: boolean;
 
 const leaseHost = globalThis as typeof globalThis & LeaseHost;
 
@@ -34,7 +33,7 @@ leasePlatform.runtime.onMessage.addListener((raw, sender, respond) => {
     if (typeof token !== 'string') return { ok: false };
     const cleanup = message.type === 'LOCK_RELEASE';
     const revision = cleanup ? null : await leaseHost.privacyAdmission.capture();
-    if (!cleanup && (privacyRuntimeStopping || revision === null))
+    if (!cleanup && (privacyStopState.isStopping() || revision === null))
       return { ok: false, reason: 'Обработка данных остановлена.' };
     const all = await locks();
     if (message.type === 'LOCK_RELEASE') {
@@ -87,7 +86,7 @@ leasePlatform.runtime.onMessage.addListener((raw, sender, respond) => {
     if (message.type === 'LOCK_MOVE')
       for (const [key, lease] of Object.entries(all))
         if (lease.tabId === tabId && lease.token === token) delete all[key];
-    if (privacyRuntimeStopping || !(await leaseHost.privacyAdmission.authorize(revision)))
+    if (privacyStopState.isStopping() || !(await leaseHost.privacyAdmission.authorize(revision)))
       return { ok: false, reason: 'Обработка данных остановлена.' };
     all[message.key] = { tabId, token, privacyRevision: revision };
     await leaseStorage.write(all);

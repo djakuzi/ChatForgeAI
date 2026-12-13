@@ -7,7 +7,7 @@ const vm = require('node:vm');
 
 const source = [
   'src/app/domain/sessions/runtime/lease-context.ts',
-  'src/app/domain/privacy/runtime/stop-state.js',
+  'src/app/domain/privacy/runtime/stop-state.ts',
   'src/app/domain/sessions/runtime/lease-rpc.ts',
 ]
   .map(readRuntimeSource)

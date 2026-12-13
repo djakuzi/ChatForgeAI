@@ -7,8 +7,8 @@ module.exports = [
   'src/core/platform/tool/messaging/index.ts',
   'src/core/platform/tool/tabs/index.ts',
   'src/app/domain/sessions/runtime/lease-context.ts',
-  'src/app/domain/privacy/runtime/stop-state.js',
+  'src/app/domain/privacy/runtime/stop-state.ts',
   'src/app/domain/automation/smart/journal-rpc.ts',
   'src/app/domain/sessions/runtime/lease-rpc.ts',
-  'src/app/domain/privacy/runtime/shutdown.js',
+  'src/app/domain/privacy/runtime/shutdown.ts',
 ];

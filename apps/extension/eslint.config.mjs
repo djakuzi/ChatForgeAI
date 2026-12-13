@@ -20,8 +20,6 @@ export default [
         leaseTabs: 'readonly',
         locks: 'readonly',
         isAlive: 'readonly',
-        privacyRuntimeStopping: 'writable',
-        privacyStopConfirmed: 'writable',
         summarizeManagerSession: 'readonly',
         requireManagerStatusReply: 'readonly',
         ToolLocking: 'readonly',
@@ -167,7 +165,6 @@ export default [
   {
     files: [
       'src/app/domain/automation/smart/*.js',
-      'src/app/domain/privacy/runtime/stop-state.js',
       'src/app/domain/orchestrator/model.js',
       'src/app/domain/orchestrator/repository/business-api.js',
       'src/app/domain/orchestrator/repository/orchestrator.js',
