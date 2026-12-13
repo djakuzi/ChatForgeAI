@@ -627,3 +627,9 @@ Vue, TypeScript, Vite и Pinia — целевые решения, а не уже
 - Visual harness поддерживает --module-candidate и отдельный artifacts/module-visual. Test-only composition roots visual-data, visual-popup и visual-dashboard обеспечивают прежние synthetic RPC fixtures, render-only popup и shared notice identity. Smart Popup и Options используют настоящие candidate entries; Dashboard test composition импортирует тот же production UI. Тестовые globals не входят в package allowlist. Performance fixture использует правильный source root независимо от выходного каталога.
 - Visual CI запускает отдельный candidate visual pass и загружает его screenshots/logs отдельно. Сохранены существующие assertions и baseline classic pass. Добавлены проверки изоляции test-only entries.
 - Production dist и lockfile не изменены. Полный Verify/Visual нового commit и browser parity ещё не подтверждены. Далее закрепить esbuild dependency и подготовить production switch после подтверждения браузерных gates.
+
+### Этап 3.81f — Dependency lock resolution
+
+- CI a3b8814 снова подтвердил contracts и module package (19 файлов, 681115 bytes unpacked, 186911 bytes ZIP). Исправлено единственное замечание Prettier в visual-check.cjs.
+- Локальная среда Node 22.16.0/npm 10.9.2 не разрешает registry.npmjs.org (DNS); cache esbuild отсутствует. Добавлена временная read-only CI job Resolve esbuild lockfile, только для PR #23 из исходной ветки этого репозитория. Она копирует текущие package/lock в RUNNER_TEMP, генерирует точную devDependency esbuild@0.25.12 средствами npm, выполняет npm ci и transform smoke, публикует только diff и generated manifests для review. Не изменяет checkout, не пушит файлы и не публикует extension.
+- Следующий шаг: проверить результат job, применить npm-generated diff к текущим package/lock, перевести оба сборщика с npm exec на локальный esbuild, удалить временную job. Полный Verify и Visual ещё не подтверждены. Production dist не переключён.

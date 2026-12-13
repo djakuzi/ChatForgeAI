@@ -100,7 +100,8 @@ function prepare(source, name) {
       path.join(target, 'smart-popup.html'),
       popupHtml.replace(
         '<script src="popup.js"></script>',
-        dataScript + '<script src="fixture-smart-popup.js"></script><script src="popup.js"></script>',
+        dataScript +
+          '<script src="fixture-smart-popup.js"></script><script src="popup.js"></script>',
       ),
     );
     fs.writeFileSync(path.join(target, 'fixture-smart-popup.js'), smartPopupFixture);
