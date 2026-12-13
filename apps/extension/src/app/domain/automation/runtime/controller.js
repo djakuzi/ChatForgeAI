@@ -355,6 +355,24 @@
     status,
   });
   const { begin, pause, resume } = runLifecycle;
+  const controllerStatus = createControllerStatus({
+    run,
+    generationService,
+    recoveryService,
+    submissionService,
+    timers,
+    path,
+    isPrivacyHalted: () => privacyHalted,
+    timeExpired,
+    report,
+    context,
+    instanceId,
+    getReportSequence: reporter.sequence,
+    log,
+    getPathname: () => location.pathname,
+    checks,
+    smartTaskContinuationPrompt,
+  });
   function releaseLease(old) {
     try {
       chrome.runtime.sendMessage({ type: 'LOCK_RELEASE', token: old }).catch(() => {});
@@ -363,92 +381,11 @@
   function stop(why, code) {
     return runLifecycle.stop(why, code);
   }
-  function smartWaiting() {
-    const plan = generationService.pending()?.smartPlan;
-    if (run.mode !== 'running' || run.phase !== 'Smart Task: ожидание события' || !plan) return {};
-    return {
-      smartWaiting: {
-        dueAt: plan.dueAt,
-        check: plan.decision.nextState.waitChecks,
-        limit: run.settings.smartWaitChecks,
-      },
-    };
-  }
-  function recoveryStatus() {
-    const recovery = recoveryService.current();
-    return run.mode === 'running' && recovery
-      ? {
-          technicalRecovery: {
-            reason: recovery.reason,
-            dueAt: recovery.dueAt,
-            check: recovery.check,
-            limit: run.settings.smartRecoveryChecks,
-          },
-        }
-      : {};
-  }
   function snapshot() {
-    return {
-      mode: run.mode,
-      phase: run.phase,
-      stateCode:
-        run.mode === 'paused'
-          ? run.smartHold
-            ? 'attention'
-            : 'paused'
-          : run.mode === 'stopped' && run.attemptUncertain
-            ? 'attention'
-            : run.stateCode,
-      stopCode: run.stopCode,
-      startedAt: run.startedAt,
-      endedAt: run.endedAt,
-      deadlineAt: run.deadlineAt,
-      nextActionAt: run.mode === 'running' ? timers.scheduledAt() : null,
-      recoveryChecks: recoveryService.checks(),
-      reason: run.reason,
-      iterations: run.iterations,
-      maxIterations: run.settings.maxIterations,
-      route: run.boundPath || path().path,
-      attemptUncertain: run.attemptUncertain || submissionService.current()?.phase === 'submitted',
-      ...smartWaiting(),
-      ...recoveryStatus(),
-      ...(run.smartHold ? { smartHold: true, canResume: generationService.hasWork() } : {}),
-      ...(run.restoredTurn ? { restored: true } : {}),
-    };
+    return controllerStatus.snapshot();
   }
-  function status(options = {}) {
-    if (privacyHalted)
-      return { mode: 'stopped', rejected: true, reason: 'Обработка данных остановлена.' };
-    if (run.mode !== 'stopped') timeExpired();
-    report();
-    let ctx;
-    try {
-      ctx = context();
-    } catch {}
-    return {
-      ...snapshot(),
-      currentTurnKey: ctx?.key || null,
-      canRestoreTurn: Boolean(ctx?.state === 'complete' && !ctx.busy),
-      instanceId,
-      reportSequence: reporter.sequence(),
-      verified: run.verified,
-      ...log.snapshot(options),
-      route: ctx?.route.path || location.pathname,
-      checks: ctx ? checks(ctx) : [],
-      settings: {
-        automationMode: run.settings.automationMode,
-        message: run.settings.message,
-        delay: run.settings.delay,
-        stopWord: run.settings.stopWord,
-        maxRunMinutes: run.settings.maxRunMinutes,
-        smartCompletedMarker: run.settings.smartCompletedMarker,
-        smartStrategy: run.settings.smartStrategy,
-        smartStartEnabled: run.settings.smartStartEnabled,
-        ...(run.mode !== 'stopped' && run.settings.automationMode === 'smart'
-          ? { smartContinuation: smartTaskContinuationPrompt('TASK_CONTINUE', run.settings) }
-          : {}),
-      },
-    };
+  function status(options) {
+    return controllerStatus.status(options);
   }
   function inspect(permit) {
     if (!['running', 'paused'].includes(run.mode) || navigationService.isMoving() || timeExpired())

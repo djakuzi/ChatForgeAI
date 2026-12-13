@@ -87,11 +87,7 @@ function createControllerCommands({
       return;
     }
     if (m?.type === 'PRIVACY_STOP') {
-      if (
-        sender.id !== runtime.id ||
-        sender.url !== runtime.getURL('background.js') ||
-        sender.tab
-      )
+      if (sender.id !== runtime.id || sender.url !== runtime.getURL('background.js') || sender.tab)
         return;
       privacy.halt();
       // A draft/port operation owns its lease until its finally block completes.
@@ -108,10 +104,7 @@ function createControllerCommands({
       return;
     }
     if (m?.type === 'ORCHESTRATOR_PREPARE_DRAFT') {
-      if (
-        sender.id !== runtime.id ||
-        sender.url !== runtime.getURL('orchestrator.html')
-      ) {
+      if (sender.id !== runtime.id || sender.url !== runtime.getURL('orchestrator.html')) {
         respond({ ok: false, reason: 'Недопустимый источник команды.' });
         return;
       }

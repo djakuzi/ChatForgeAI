@@ -74,6 +74,7 @@ write(
     'src/app/domain/automation/runtime/run-lifecycle.js',
     'src/app/domain/automation/runtime/orchestrator-bridge.js',
     'src/app/domain/automation/runtime/controller-commands.js',
+    'src/app/domain/automation/runtime/controller-status.js',
     'src/app/domain/automation/runtime/controller.js',
   ]
     .map(read)
