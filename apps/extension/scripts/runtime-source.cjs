@@ -96,6 +96,7 @@ const moduleBindings = Object.freeze({
   'src/app/domain/sessions/runtime/queue-execution.ts': 'createQueueExecutionService',
   'src/app/domain/sessions/runtime/lifecycle.ts': 'createManagerLifecycle',
   'src/app/domain/sessions/runtime/manager.ts': Object.freeze([]),
+  'src/app/setup/worker/privacy-bootstrap.ts': Object.freeze([]),
   'src/app/domain/sessions/runtime/lease-context.ts': Object.freeze([
     'leasePlatform',
     'serialized',
@@ -159,6 +160,46 @@ const moduleBindings = Object.freeze({
 // Bind explicit TS imports to the already-loaded classic shared module.
 // Getters preserve lazy access for consumers and avoid duplicate Settings instances.
 const classicImports = Object.freeze({
+  'src/app/setup/worker/privacy-bootstrap.ts': {
+    '../../../core/platform/storage/vault': [
+      'createSecureStorage',
+      'createVaultCrypto',
+      'createVaultKeyRepository',
+    ],
+    '../../domain/automation/smart/repository/smart-journal-storage': ['createSmartJournalStorage'],
+    '../../domain/orchestrator/api/orchestrator-access': [
+      'createOrchestratorAccess',
+      'registerOrchestratorMessages',
+    ],
+    '../../domain/orchestrator/migration/orchestrator-legacy-source': [
+      'createOrchestratorLegacySource',
+    ],
+    '../../domain/orchestrator/migration/orchestrator-migration': ['createOrchestratorMigration'],
+    '../../domain/orchestrator/migration/orchestrator-migration-checkpoint': [
+      'createOrchestratorMigrationCheckpoint',
+    ],
+    '../../domain/orchestrator/migration/orchestrator-migration-coordinator': [
+      'createOrchestratorMigrationCoordinator',
+    ],
+    '../../domain/orchestrator/repository/orchestrator-records': ['createOrchestratorRecords'],
+    '../../domain/privacy/api/privacy-bridge': ['registerPrivacyConsentMessages'],
+    '../../domain/privacy/repository/privacy-consent': ['createPrivacyConsentRepository'],
+    '../../domain/privacy/runtime/privacy-admission': [
+      'createPrivacyAdmission',
+      'registerPrivacyAdmissionMessages',
+    ],
+    '../../domain/privacy/runtime/privacy-lifecycle': ['createPrivacyLifecycle'],
+    '../../domain/sessions/repository/manager-storage': [
+      'createManagerStorage',
+      'registerManagerStorageMessages',
+    ],
+    '../../domain/settings/api/settings-access': [
+      'createSettingsAccess',
+      'registerSettingsMessages',
+    ],
+    '../../domain/settings/repository/settings-migration': ['createGlobalSettingsRepository'],
+    '../../domain/settings/settings': ['DEFAULTS', 'validateSettings'],
+  },
   'src/app/domain/settings/api/settings-access.ts': {
     '../settings': ['DEFAULTS', 'validateSettings'],
   },

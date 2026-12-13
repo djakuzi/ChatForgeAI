@@ -117,7 +117,7 @@
     "src/core/platform/storage/vault/vault-keys.ts",
     "src/core/platform/storage/vault/secure-storage.ts",
     "src/app/setup/worker/type.ts",
-    "src/app/setup/worker/privacy-bootstrap.js",
+    "src/app/setup/worker/privacy-bootstrap.ts",
     "tests/types/*.ts"
   ]
 }

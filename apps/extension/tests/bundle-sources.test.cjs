@@ -47,7 +47,7 @@ test('worker retains shared scripts, bootstrap and the contiguous lease runtime'
   const start = worker.indexOf(leaseRuntimeSources[0]);
   assert.ok(start > 0);
   assert.deepEqual(worker.slice(start, start + leaseRuntimeSources.length), leaseRuntimeSources);
-  assert.equal(worker[start - 1], 'src/app/setup/worker/privacy-bootstrap.js');
+  assert.equal(worker[start - 1], 'src/app/setup/worker/privacy-bootstrap.ts');
   assert.equal(worker.at(-1), 'src/app/domain/sessions/runtime/manager.ts');
 });
 
@@ -130,5 +130,13 @@ test('privacy shutdown shares one worker-only stop barrier with lease and journa
   for (const [bundle, files] of Object.entries(bundles)) {
     assert.equal(files.includes(stop), bundle === 'background.js');
     assert.equal(files.includes(shutdown), bundle === 'background.js');
+  }
+});
+
+test('privacy bootstrap is a worker-only composition entry without classic exports', () => {
+  const entry = 'src/app/setup/worker/privacy-bootstrap.ts';
+  assert.deepEqual(moduleBindings[entry], []);
+  for (const [bundle, files] of Object.entries(bundles)) {
+    assert.equal(files.includes(entry), bundle === 'background.js');
   }
 });

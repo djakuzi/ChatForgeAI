@@ -21,7 +21,8 @@ export function createOrchestratorAccess({
   const id: Validator = (value) => text(value, 100);
   const step: Validator = (value) =>
     typeof value === 'number' && Number.isSafeInteger(value) && value >= 1 && value <= 1001;
-  const version: Validator = (value) => typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
+  const version: Validator = (value) =>
+    typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
   const token: Validator = (value) => text(value, 100);
   const boolean: Validator = (value) => typeof value === 'boolean';
   const project: Validator = (value) =>
@@ -31,8 +32,14 @@ export function createOrchestratorAccess({
     'confirmedMembership' in value &&
     value.confirmedMembership === true &&
     JSON.stringify(value).length <= 512000;
-  const optional = (validate: Validator): Validator => (value) => value === undefined || validate(value);
-  const nullable = (validate: Validator): Validator => (value) => value === null || validate(value);
+  const optional =
+    (validate: Validator): Validator =>
+    (value) =>
+      value === undefined || validate(value);
+  const nullable =
+    (validate: Validator): Validator =>
+    (value) =>
+      value === null || validate(value);
   const operations = Object.freeze<Record<AccessOperation, Validator[]>>({
     migrationAdvance: [],
     projects: [],

@@ -69,7 +69,7 @@ const bundles = {
     'src/app/domain/orchestrator/migration/orchestrator-migration-checkpoint.ts',
     'src/app/domain/orchestrator/migration/orchestrator-migration-coordinator.ts',
     'src/app/domain/orchestrator/api/orchestrator-access.ts',
-    'src/app/setup/worker/privacy-bootstrap.js',
+    'src/app/setup/worker/privacy-bootstrap.ts',
     ...leaseRuntimeSources,
     ...chatInjectionSources,
     ...permissionSources,

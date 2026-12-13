@@ -1,10 +1,71 @@
-'use strict';
+import {
+  createSecureStorage,
+  createVaultCrypto,
+  createVaultKeyRepository,
+} from '../../../core/platform/storage/vault';
+import {
+  createSmartJournalStorage,
+} from '../../domain/automation/smart/repository/smart-journal-storage';
+import {
+  createOrchestratorAccess,
+  registerOrchestratorMessages,
+} from '../../domain/orchestrator/api/orchestrator-access';
+import {
+  createOrchestratorLegacySource,
+} from '../../domain/orchestrator/migration/orchestrator-legacy-source';
+import {
+  createOrchestratorMigration,
+} from '../../domain/orchestrator/migration/orchestrator-migration';
+import {
+  createOrchestratorMigrationCheckpoint,
+} from '../../domain/orchestrator/migration/orchestrator-migration-checkpoint';
+import {
+  createOrchestratorMigrationCoordinator,
+} from '../../domain/orchestrator/migration/orchestrator-migration-coordinator';
+import {
+  createOrchestratorRecords,
+} from '../../domain/orchestrator/repository/orchestrator-records';
+import { registerPrivacyConsentMessages } from '../../domain/privacy/api/privacy-bridge';
+import { createPrivacyConsentRepository } from '../../domain/privacy/repository/privacy-consent';
+import {
+  createPrivacyAdmission,
+  registerPrivacyAdmissionMessages,
+} from '../../domain/privacy/runtime/privacy-admission';
+import { createPrivacyLifecycle } from '../../domain/privacy/runtime/privacy-lifecycle';
+import {
+  createManagerStorage,
+  registerManagerStorageMessages,
+} from '../../domain/sessions/repository/manager-storage';
+import {
+  createSettingsAccess,
+  registerSettingsMessages,
+} from '../../domain/settings/api/settings-access';
+import {
+  createGlobalSettingsRepository,
+} from '../../domain/settings/repository/settings-migration';
+import { DEFAULTS, validateSettings } from '../../domain/settings/settings';
+import type { GitHubRequest } from '../../../core/integrations/github/type';
+import type {
+  OrchestratorRecords,
+  RecordsAuthorization,
+} from '../../domain/orchestrator/repository/orchestrator-records.type';
+import type { OrchestratorRepository } from '../../domain/orchestrator/repository/orchestrator.type';
+import type { WorkerHost, WorkerPlatform } from './type';
+
+declare const chrome: WorkerPlatform;
+// Temporary classic boundary until the Orchestrator business repository is migrated.
+declare function protectedOrchestratorStoreApi(
+  records: OrchestratorRecords,
+  revision: number,
+  authorize: RecordsAuthorization,
+  request?: GitHubRequest,
+): OrchestratorRepository;
 
 // Strict release candidate: no legacy admission without explicit policy consent.
 // Public distribution is separately gated by release-privacy-check and the approved policy.
 (() => {
-  const host = /** @type {typeof globalThis & import('./type').WorkerHost} */ (globalThis);
-  const platform = /** @type {import('./type').WorkerPlatform} */ (/** @type {unknown} */ (chrome));
+  const host = globalThis as typeof globalThis & WorkerHost;
+  const platform = chrome;
   const repository = createPrivacyConsentRepository({
     storage: platform.storage.local,
     policy: { version: '1.0', active: true },
@@ -16,9 +77,9 @@
     reset: () => host.resetPrivacyRuntime(),
   });
   host.privacyAdmission = createPrivacyAdmission(lifecycle, { draftPreview: false });
-  registerPrivacyAdmissionMessages(chrome.runtime, host.privacyAdmission);
+  registerPrivacyAdmissionMessages(platform.runtime, host.privacyAdmission);
   registerPrivacyConsentMessages(
-    chrome.runtime,
+    platform.runtime,
     lifecycle,
     'https://djakuzi.github.io/ChatForgeAI/docs/legal/privacy-policy/',
   );
@@ -40,7 +101,7 @@
       return { repository, storage };
     },
   });
-  registerSettingsMessages(chrome.runtime, host.globalSettingsAccess);
+  registerSettingsMessages(platform.runtime, host.globalSettingsAccess);
   host.managerStorage = createManagerStorage({
     admission: host.privacyAdmission,
     lifecycle,
@@ -48,20 +109,17 @@
     lockApi: navigator.locks,
     vault: (authorize) => createSecureStorage(keys, authorize),
   });
-  registerManagerStorageMessages(chrome.runtime, host.managerStorage);
-  /** @param {() => Promise<boolean>} authorize */
-  const orchestratorVault = (authorize) => createSecureStorage(keys, authorize);
-  /** @param {AbortSignal} signal */
-  function orchestratorContext(signal) {
-    /** @param {number} value */
-    const authorize = async (value) =>
+  registerManagerStorageMessages(platform.runtime, host.managerStorage);
+  const orchestratorVault = (authorize: () => Promise<boolean>) => createSecureStorage(keys, authorize);
+  function orchestratorContext(signal: AbortSignal) {
+    const authorize = async (value: number) =>
       !signal.aborted && (await host.privacyAdmission.authorize(value)) && !signal.aborted;
     return {
       authorize,
       admission: { authorize },
       lifecycle: { authorize },
       legacy: platform.storage.local,
-      source: (/** @type {number} */ revision) =>
+      source: (revision: number) =>
         createOrchestratorLegacySource({ authorize: () => authorize(revision) }),
       vault: orchestratorVault,
       lockApi: navigator.locks,
@@ -94,8 +152,7 @@
         vault: orchestratorVault,
         lockApi: navigator.locks,
       });
-      /** @type {import('../../../core/integrations/github/type').GitHubRequest} */
-      const request = async (url, options) => {
+      const request: GitHubRequest = async (url, options) => {
         if (!(await authorize(revision))) throw Error('Orchestrator access not authorized');
         const signals = options.signal ? [signal, options.signal] : [signal];
         return fetch(url, { ...options, signal: AbortSignal.any(signals) });
@@ -103,7 +160,7 @@
       return protectedOrchestratorStoreApi(records, revision, authorize, request);
     },
   });
-  registerOrchestratorMessages(chrome.runtime, host.orchestratorAccess);
+  registerOrchestratorMessages(platform.runtime, host.orchestratorAccess);
   host.smartJournalStorage = createSmartJournalStorage({
     admission: host.privacyAdmission,
     lifecycle,

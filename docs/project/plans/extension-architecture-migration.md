@@ -527,3 +527,9 @@ Vue, TypeScript, Vite и Pinia — целевые решения, а не уже
 - orchestrator-migration-coordinator.ts и orchestrator-access.ts заменяют classic JS. Типизированы MigrationStatus, operation allowlist, validators, RepositoryCall, pending abort controllers и RPC reply. Сохранены v2/v3 protocol selection, one durable advance, consent checks, bounded concurrency, stop/reset, sender validation и error codes.
 - Обновлены source graph, reader, unit/browser fixtures и compile-only imports. Исправлен Prettier diff checkpoint из CI 2d3ca1c; TypeScript contracts предыдущей ревизии прошли. Новые локальные и полные CI проверки не подтверждены.
 - Исходники Protected Repositories перенесены; далее Worker Bootstrap. Classic bridge остаётся временным.
+
+### Этап 3.70 — Worker Bootstrap
+
+- privacy-bootstrap.ts заменяет classic JS. Явные imports Privacy, Vault public API, Settings, Manager Storage, Smart Journal и Orchestrator migration/access; native WorkerPlatform и WorkerHost остаются typed composition boundary. Сохранены strict policy, consent admission, порядок регистрации RPC и deferred shutdown/reset. Protected Orchestrator business repository пока подключён через узкий classic port.
+- Обновлены source graph, reader, release privacy guard, compile-only configuration и worker-only regression. Исправлен точный Prettier diff Access/Coordinator из CI 0936bb3. Локальные и полные CI проверки новой ревизии не подтверждены.
+- Исходники Worker Services перенесены. Далее Orchestrator business/model и оставшиеся UI/classic entrypoints; затем полноценная модульная сборка.
