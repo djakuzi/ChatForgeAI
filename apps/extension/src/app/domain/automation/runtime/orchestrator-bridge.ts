@@ -1,11 +1,16 @@
-'use strict';
+import type { ChatContext } from '../../../../core/integrations/chatgpt/type';
+import type {
+  DraftRequest,
+  DraftResult,
+  LeaseResult,
+  OrchestratorBridge,
+  OrchestratorBridgeOptions,
+  OrchestratorPort,
+  ReadyDraftContext,
+} from './orchestrator-bridge.type';
 
 // Share the draft lease with automation and manual Smart Task review.
-/**
- * @param {import('./orchestrator-bridge.type').OrchestratorBridgeOptions} options
- * @returns {import('./orchestrator-bridge.type').OrchestratorBridge}
- */
-function createOrchestratorBridgeService({
+export function createOrchestratorBridgeService({
   run,
   leaseState,
   isPrivacyHalted,
@@ -29,11 +34,9 @@ function createOrchestratorBridgeService({
   selectors,
   all,
   readFinalResponse,
-}) {
-  /** @param {import('./orchestrator-bridge.type').DraftRequest} message */
-  async function prepareDraft(message) {
-    /** @param {string} why */
-    const reject = (why) => ({ ok: false, reason: why });
+}: OrchestratorBridgeOptions): OrchestratorBridge {
+  async function prepareDraft(message: DraftRequest): Promise<DraftResult> {
+    const reject = (why: string) => ({ ok: false, reason: why });
     if (isPrivacyHalted() || run.mode !== 'stopped' || leaseState.token || run.attemptUncertain)
       return reject('Остановите автоматизацию и проверьте предыдущую отправку.');
     if (
@@ -42,11 +45,7 @@ function createOrchestratorBridgeService({
       message.prompt.length > 200000
     )
       return reject('Некорректный размер промпта. Используйте ручное копирование.');
-    /**
-     * @param {import('../../../../core/integrations/chatgpt/type').ChatContext} ctx
-     * @returns {ctx is import('./orchestrator-bridge.type').ReadyDraftContext}
-     */
-    function ready(ctx) {
+    function ready(ctx: ChatContext): ctx is ReadyDraftContext {
       return Boolean(
         getHostname() === 'chatgpt.com' &&
         ctx.route.id &&
@@ -64,14 +63,11 @@ function createOrchestratorBridgeService({
     const own = createId();
     leaseState.token = own;
     try {
-      const lease =
-        /** @type {import('./orchestrator-bridge.type').LeaseResult | null | undefined} */ (
-          await runtime.sendMessage({
-            type: 'LOCK_ACQUIRE',
-            key: keyFor(before.route),
-            token: own,
-          })
-        );
+      const lease = (await runtime.sendMessage({
+        type: 'LOCK_ACQUIRE',
+        key: keyFor(before.route),
+        token: own,
+      })) as LeaseResult | null | undefined;
       if (!lease?.ok) return reject(lease?.reason || 'Не удалось получить блокировку чата.');
       if (!(await privacy.check())) return reject('Обработка данных остановлена.');
       const current = context();
@@ -104,8 +100,7 @@ function createOrchestratorBridgeService({
     }
   }
   // One explicit orchestrator turn, sharing the normal controller's chat lease.
-  /** @param {import('./orchestrator-bridge.type').OrchestratorPort} port */
-  function connectOrchestrator(port) {
+  function connectOrchestrator(port: OrchestratorPort) {
     if (
       port.name !== 'orchestrator-turn' ||
       port.sender?.id !== runtime.id ||
@@ -120,11 +115,10 @@ function createOrchestratorBridgeService({
       disconnected = true;
     });
     port.onMessage.addListener(async (payload) => {
-      const message = /** @type {import('./orchestrator-bridge.type').DraftRequest} */ (payload);
+      const message = payload as DraftRequest;
       if (started) return;
       started = true;
-      /** @type {string | null} */
-      let own = null;
+      let own: string | null = null;
       let acquired = false;
       const events = createAbort();
       const check = () => {
@@ -135,7 +129,7 @@ function createOrchestratorBridgeService({
           throw Error('Назначенный чат изменился.');
         const barrier = blocked(ctx);
         if (barrier) throw Error(barrier);
-        if (interrupted.has(/** @type {string} */ (ctx.state))) throw Error('Генерация прервана.');
+        if (interrupted.has(ctx.state as string)) throw Error('Генерация прервана.');
         return ctx;
       };
       try {
@@ -152,7 +146,7 @@ function createOrchestratorBridgeService({
         own = createId();
         leaseState.token = own;
         const loadingDeadline = now() + 30000;
-        let before;
+        let before: ChatContext | undefined;
         while (now() < loadingDeadline) {
           if (!(await privacy.check())) throw Error('Обработка данных остановлена.');
           before = check();
@@ -172,20 +166,16 @@ function createOrchestratorBridgeService({
           draft(before.editor)
         )
           throw Error('Чат не готов или содержит пользовательский черновик.');
-        const lease =
-          /** @type {import('./orchestrator-bridge.type').LeaseResult | null | undefined} */ (
-            await runtime.sendMessage({
-              type: 'LOCK_ACQUIRE',
-              key: keyFor(before.route),
-              token: own,
-            })
-          );
+        const lease = (await runtime.sendMessage({
+          type: 'LOCK_ACQUIRE',
+          key: keyFor(before.route),
+          token: own,
+        })) as LeaseResult | null | undefined;
         if (!lease?.ok) throw Error(lease?.reason || 'Не удалось заблокировать чат.');
         acquired = true;
         if (!(await privacy.check())) throw Error('Обработка данных остановлена.');
-        /** @param {Event} event */
-        const onEdit = (event) => {
-          const target = /** @type {Element} */ (event.target);
+        const onEdit = (event: Event) => {
+          const target = event.target as Element;
           if (event.isTrusted && target.closest?.(selectors.editor)) cancelled = true;
         };
         pageDocument.addEventListener('beforeinput', onEdit, {
@@ -199,7 +189,7 @@ function createOrchestratorBridgeService({
         pageDocument.addEventListener(
           'click',
           (event) => {
-            const target = /** @type {Element} */ (event.target);
+            const target = event.target as Element;
             if (event.isTrusted && target.closest?.(selectors.send + ', ' + selectors.stop))
               cancelled = true;
           },
@@ -255,7 +245,7 @@ function createOrchestratorBridgeService({
             continue;
           }
           confirmed = true;
-          const buttons = all(/** @type {HTMLElement} */ (ctx.form), selectors.send).filter(
+          const buttons = all(ctx.form as HTMLElement, selectors.send).filter(
             (button) => button.matches(':enabled') && !button.closest('[aria-disabled="true"]'),
           );
           if (buttons.length === 1) {
@@ -268,7 +258,7 @@ function createOrchestratorBridgeService({
         if (!sent) throw Error('Кнопка отправки недоступна. Черновик сохранён.');
         const confirmationDeadline = now() + 30000;
         const responseDeadline = now() + 20 * 60 * 1000;
-        let turnKey = null;
+        let turnKey: string | null = null;
         let stable = '';
         let stableAt = 0;
         while (now() < responseDeadline) {
@@ -281,7 +271,7 @@ function createOrchestratorBridgeService({
           if (!turnKey && now() > confirmationDeadline)
             throw Error('Отправка не подтверждена. Не повторяйте её без проверки.');
           if (turnKey && ctx.key === turnKey && ctx.state === 'complete' && !ctx.busy) {
-            const turn = /** @type {HTMLElement} */ (ctx.turn);
+            const turn = ctx.turn as HTMLElement;
             const code = all(turn, selectors.body).flatMap((body) => all(body, 'pre code'));
             const response = code.length === 1 ? code[0].innerText.trim() : readFinalResponse(turn);
             if (response !== stable) {
@@ -302,13 +292,13 @@ function createOrchestratorBridgeService({
       } catch (error) {
         if (!disconnected) {
           try {
-            port.postMessage({ ok: false, reason: /** @type {Error} */ (error).message });
+            port.postMessage({ ok: false, reason: (error as Error).message });
           } catch {}
         }
       } finally {
         events.abort();
         if (leaseState.token === own) leaseState.token = null;
-        if (acquired) releaseLease(/** @type {string} */ (own));
+        if (acquired) releaseLease(own as string);
       }
     });
   }

@@ -166,7 +166,6 @@ export default [
   },
   {
     files: [
-      'src/app/domain/automation/runtime/orchestrator-bridge.js',
       'src/app/domain/automation/smart/*.js',
       'src/app/domain/sessions/runtime/queue-scheduler.js',
       'src/app/domain/sessions/runtime/queue-execution.js',

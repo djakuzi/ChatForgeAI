@@ -40,6 +40,7 @@ const moduleBindings = Object.freeze({
   'src/app/domain/automation/runtime/manual-interaction.ts': 'createManualInteractionService',
   'src/app/domain/automation/runtime/controller-status.ts': 'createControllerStatus',
   'src/app/domain/automation/runtime/controller-commands.ts': 'createControllerCommands',
+  'src/app/domain/automation/runtime/orchestrator-bridge.ts': 'createOrchestratorBridgeService',
   'src/app/domain/privacy/api/privacy-client.ts': 'createPrivacyClient',
   'src/app/domain/automation/runtime/smart-journal.ts': 'createSmartJournalService',
   'src/app/domain/automation/runtime/smart-attempt.ts': 'createSmartAttemptService',

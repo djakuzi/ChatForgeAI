@@ -105,3 +105,5 @@ declare const createControllerCommands: typeof import('../../src/app/domain/auto
 declare const createPrivacyClient: typeof import('../../src/app/domain/privacy/api/privacy-client').createPrivacyClient;
 declare const createSmartJournalService: typeof import('../../src/app/domain/automation/runtime/smart-journal').createSmartJournalService;
 declare const createSmartAttemptService: typeof import('../../src/app/domain/automation/runtime/smart-attempt').createSmartAttemptService;
+
+declare const createOrchestratorBridgeService: typeof import('../../src/app/domain/automation/runtime/orchestrator-bridge').createOrchestratorBridgeService;

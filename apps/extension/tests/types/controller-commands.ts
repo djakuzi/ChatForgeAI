@@ -1,3 +1,4 @@
+import { createOrchestratorBridgeService } from '../../src/app/domain/automation/runtime/orchestrator-bridge';
 import { createControllerCommands } from '../../src/app/domain/automation/runtime/controller-commands';
 import type {
   ControllerCommand,
