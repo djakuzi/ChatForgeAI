@@ -129,6 +129,7 @@
     "src/app/orchestrator/orchestrator.ts",
     "src/app/setup/worker/index.ts",
     "src/app/setup/content/index.ts",
+    "tests/browser/*.ts",
     "tests/types/*.ts"
   ]
 }

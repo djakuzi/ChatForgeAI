@@ -614,3 +614,9 @@ Vue, TypeScript, Vite и Pinia — целевые решения, а не уже
 - Visual CI ca8ce5e упал на вызове private popup update(). Fixture теперь ожидает реальный polling и DOM transition; production test hook не добавлен. Disposable draft privacy fixture использует точный policy URL вместо minifier-dependent identifiers; добавлен regression test.
 - В Visual CI добавлен strict privacy cutover для отдельного module-candidate: новый Chrome profile, действующая политика без подмены, decline/accept, migration, revoke/reaccept, stale revision и plaintext fallback rejection. Production dist не заменяется.
 - Full candidate package и browser checks ещё не подтверждены; часть legacy browser fixtures по-прежнему зависит от classic globals. Lockfile не обновлялся. Далее проверить CI и перенести оставшиеся fixtures, затем переключить production build.
+
+### Этап 3.81d — Native module browser fixtures
+
+- CI ca33b70 подтвердил module package: 7 JS entrypoints, 91 input, 19 package files, 681115 bytes unpacked и 186911 bytes ZIP. Privacy configuration и budgets прошли; полный Verify остановился на Prettier, применён точный diff.
+- Добавлены test-only composition roots в tests/browser: Orchestrator UI и diagnostics используют один граф и shared module identity, composer доступен только в fixture. Production entries и package allowlist не расширяются. Native candidate checks используют отдельную disposable copy и проверяют прежние UI/repository/transport/Smart Task/protected scenarios. Content injection выбирается по layout установленного fixture.
+- В Visual CI добавлен native candidate gate после strict cutover. Production dist не переключён. Локальный npm registry повторно проверен: EAI_AGAIN, lockfile не генерировался. Новый CI и browser parity ещё не подтверждены. Далее адаптировать file-based visual fixtures и закрепить bundler dependency.

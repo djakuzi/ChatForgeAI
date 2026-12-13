@@ -1,0 +1,36 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { test } = require('node:test');
+const {
+  entries,
+  contentScripts,
+  prepareModuleBrowserFixture,
+} = require('../scripts/module-browser-fixture.cjs');
+const { expectedFiles } = require('../scripts/module-candidate.cjs');
+const { entries: productionEntries } = require('../scripts/module-graph-check.cjs');
+
+test('test-only entrypoints remain outside the production source graph', () => {
+  for (const entry of Object.values(entries)) {
+    assert.ok(entry.startsWith('tests/browser/'));
+    assert.ok(fs.existsSync(path.resolve(__dirname, '..', entry)));
+    assert.ok(!Object.values(productionEntries).includes(entry));
+  }
+  assert.ok(!expectedFiles.has('fixture-composer.js'));
+});
+
+test('native fixtures select the content injection layout of the installed copy', () => {
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'module-fixture-test-'));
+  try {
+    assert.deepEqual(contentScripts(temp), ['content.js']);
+    fs.writeFileSync(path.join(temp, 'settings.js'), '');
+    assert.deepEqual(contentScripts(temp), ['settings.js', 'content.js']);
+    assert.throws(() => prepareModuleBrowserFixture(temp, temp, temp));
+    assert.throws(() => prepareModuleBrowserFixture(temp, path.join(temp, 'dist'), temp));
+  } finally {
+    fs.rmSync(temp, { recursive: true, force: true });
+  }
+});

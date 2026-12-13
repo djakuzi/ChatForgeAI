@@ -15,7 +15,8 @@ test('disposable privacy fixture is independent of minified local identifiers', 
     const source = path.join(temp, 'source');
     fs.mkdirSync(source);
     const background = path.join(source, 'background.js');
-    const original = 'f({version:"1.0",active:!0});g({draftPreview:!1});x(a.runtime,b,"' + policy + '");';
+    const original =
+      'f({version:"1.0",active:!0});g({draftPreview:!1});x(a.runtime,b,"' + policy + '");';
     fs.writeFileSync(background, original);
     const target = prepareDraftRegression(source, temp);
     const fixture = fs.readFileSync(path.join(target, 'background.js'), 'utf8');

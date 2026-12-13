@@ -162,7 +162,8 @@ async function main() {
     assert.equal((await getSettings(0)).ok, false);
     assert.equal(fs.readFileSync(path.join(dist, 'background.js'), 'utf8'), original);
     console.log(
-      'PRIVACY_CUTOVER_SOURCE ' + (candidate ? 'module-candidate' : draft ? 'isolated-fixture' : 'unmodified-build'),
+      'PRIVACY_CUTOVER_SOURCE ' +
+        (candidate ? 'module-candidate' : draft ? 'isolated-fixture' : 'unmodified-build'),
     );
     console.log(
       'PRIVACY_CUTOVER_UI decline=true accept=true migrated=true revoke=true reaccept=true fallback=blocked',

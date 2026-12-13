@@ -7,6 +7,7 @@ const os = require('node:os');
 const path = require('node:path');
 const puppeteer = require('puppeteer');
 const { prepareDraftRegression } = require('./privacy-regression-fixture.cjs');
+const { prepareModuleBrowserFixture } = require('./module-browser-fixture.cjs');
 const checkOrchestrator = require('./orchestrator-check.cjs');
 const checkDraft = require('./orchestrator-draft-check.cjs');
 const checkDraftTransport = require('./orchestrator-transport-check.cjs');
@@ -14,14 +15,16 @@ const checkSmartTask = require('./smart-task-browser-check.cjs');
 const checkProtectedOrchestrator = require('./orchestrator-protected-check.cjs');
 
 async function main() {
-  const source = path.resolve(__dirname, '../dist');
+  const candidate = process.argv[2] === '--module-candidate';
+  const source = path.resolve(__dirname, candidate ? '../artifacts/module-candidate' : '../dist');
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'auto-continue-native-'));
   const profile = path.join(temp, 'profile');
-  const output = path.resolve(__dirname, '../artifacts/visual');
+  const output = path.resolve(__dirname, candidate ? '../artifacts/module-visual' : '../artifacts/visual');
   fs.mkdirSync(output, { recursive: true });
   let browser;
   try {
     const dist = prepareDraftRegression(source, temp);
+    if (candidate) prepareModuleBrowserFixture(source, dist, temp);
     const options = {
       headless: false,
       userDataDir: profile,
