@@ -14,12 +14,12 @@
 | `app/domain/automation/runtime/effect-admission.ts` | жизненный цикл ожидающего допуска Send/Retry; контроллер проверяет актуальность и повторно инспектирует DOM |
 | `app/domain/automation/runtime/smart-journal.js` | транспорт Smart Task RPC, канонический маршрут, идентификатор и аннулирование контрольной точки; не владеет переходами запуска |
 | `app/domain/automation/runtime/smart-attempt.js` | резервирование, подтверждение и формирование checkpoint; проверка актуальности ответа без самостоятельной отправки |
-| `app/domain/automation/runtime/technical-recovery.js` | состояние, бюджет и расписание технического восстановления; проверка контекста и допуск Retry через внедрённые зависимости |
+| `app/domain/automation/runtime/technical-recovery.ts` | состояние, бюджет и расписание технического восстановления; проверка контекста и допуск Retry через внедрённые зависимости |
 | `app/domain/automation/runtime/smart-continuation.js` | чтение статуса, план продолжения и ожидание, подготовка промпта; чистая модель решений и commit состояния отделены |
-| `app/domain/automation/runtime/submission.js` | активная попытка, composer, проверка перед отправкой, допуск и подтверждение; общие переходы и счётчик у контроллера |
-| `app/domain/automation/runtime/navigation.js` | проверка перехода нового чата, состояние переноса lease и обработка устаревшего ответа; общий route и turn state у контроллера |
+| `app/domain/automation/runtime/submission.ts` | активная попытка, composer, проверка перед отправкой, допуск и подтверждение; общие переходы и счётчик у контроллера |
+| `app/domain/automation/runtime/navigation.ts` | проверка перехода нового чата, состояние переноса lease и обработка устаревшего ответа; общий route и turn state у контроллера |
 | `app/domain/automation/runtime/manual-interaction.js` | обработка ручной отправки, остановки, Retry, редактирования и перехода по ссылке; подписки остаются у Observer |
-| `app/domain/automation/runtime/generation-lifecycle.js` | состояние генерации, pending, manual; стабилизация ответа, запуск Classic или Smart continuation |
+| `app/domain/automation/runtime/generation-lifecycle.ts` | состояние генерации, pending, manual; стабилизация ответа, запуск Classic или Smart continuation |
 | `app/domain/automation/runtime/run-lifecycle.js` | явное состояние запуска и переходы begin/stop/pause/resume/hold; получение lease, восстановление и освобождение ресурсов |
 | `app/domain/automation/runtime/orchestrator-bridge.js` | подготовка черновика и одноразовый обмен через порт, проверки допуска, отправка и подтверждение ответа |
 | `app/domain/automation/runtime/controller-commands.js` | маршрутизация входящих RPC, проверки источника, согласия и маршрута; ручная проверка Smart Task с общим lease |

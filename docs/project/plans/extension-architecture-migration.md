@@ -390,3 +390,10 @@ Vue, TypeScript, Vite и Pinia — целевые решения, а не уже
 - Effect Admission имеет явные overloads для submit/retry, соответствующие существующему контракту; механизм допуска не изменён. Обновлены source graph, runtime reader, unit fixtures и compile-only imports. Classic bridge сохраняется до полноценной модульной сборки.
 - Исправлено форматирование parseSmartTaskStatus из CI b27a2bd. Предыдущий CI: Extension / Visual: in_progress; Extension / Verify: failure; Documentation / Verify: in_progress. Новый CI и локальные тесты не подтверждены.
 - Далее Submission, Navigation, Technical Recovery и Generation Lifecycle.
+
+### Этап 3.66b — Automation Runtime Services
+
+- submission.ts, navigation.ts, technical-recovery.ts, generation-lifecycle.ts заменяют четыре classic JS. Сохранены управление attempt и composer ownership, проверка current turn и разрешения, lease transfer, canonical route, recovery budget, pending generation и manual evidence.
+- Обновлены runtime reader, source graph, unit fixtures и compile-only imports. Сохранены injected ports; classic bridge остаётся до полноценной модульной сборки.
+- Исправлено форматирование log.ts из CI b6e968b. Предыдущий CI: Documentation / Verify: in_progress; Extension / Verify: failure; Extension / Visual: in_progress. Новый CI и локальные тесты не подтверждены.
+- Далее Run Lifecycle, Manual Interaction и Smart Continuation; затем Controller и композиция.

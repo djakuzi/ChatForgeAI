@@ -6,6 +6,8 @@
 
 ### Изменено
 
+- Архитектура: Submission, Navigation, Technical Recovery и Generation Lifecycle перенесены на TypeScript с явными экспортами и сохранением runtime-контрактов.
+
 - Архитектура: Automation Timers, Log, Reporter и Effect Admission перенесены на TypeScript с явными экспортами и сохранением текущих runtime-контрактов.
 
 - Архитектура: Smart Task Protocol, Prompts и State Machine перенесены на TypeScript с публичным API и явными импортами Settings.
