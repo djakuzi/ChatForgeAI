@@ -13,8 +13,6 @@
     iterations = 0,
     settings = { ...DEFAULTS };
   let smartStartupPending = false;
-  let recovery = null;
-  let recoveryChecks = 0;
   let restoredTurn = null;
   let smartState = smartTaskInitialState(),
     smartHold = false;
@@ -97,7 +95,9 @@
       !privacyHalted &&
       mode === 'running' &&
       token === request.token &&
-      (request.kind === 'submit' ? attempt === request.subject : recovery === request.subject),
+      (request.kind === 'submit'
+        ? attempt === request.subject
+        : recoveryService.current() === request.subject),
     onPermit: refresh,
   });
   const { cancel: cancelEffectCheck, authorize: authorizeEffect } = effects;
@@ -383,12 +383,42 @@
       startedAt,
       deadlineAt,
       iterations: iterations + 1,
-      recoveryChecks,
+      recoveryChecks: recoveryService.checks(),
       smartState,
     }),
     setPhase,
     stop,
     refresh,
+  });
+  const recoveryService = createTechnicalRecoveryService({
+    getState: () => ({
+      settings,
+      attempt,
+      smartHold,
+      generation,
+      pending,
+      smartStartupPending,
+      mode,
+      iterations,
+    }),
+    getToken: () => token,
+    setGeneration: (value) => {
+      generation = value;
+    },
+    isOffline: () => window.navigator?.onLine === false,
+    journal: journalService,
+    sameTurn,
+    draft,
+    retryControl,
+    interrupted,
+    authorizeEffect,
+    timeExpired,
+    clock,
+    schedule,
+    setPhase,
+    stop,
+    refresh,
+    add,
   });
   async function reviewSmartAttempt(message) {
     if (privacyHalted || mode !== 'stopped' || draftLease || message.acknowledged !== true)
@@ -473,7 +503,7 @@
     clock();
     pending = generation = manual = creation = null;
     smartStartupPending = false;
-    recovery = null;
+    recoveryService.clear();
     smartHold = false;
     attemptUncertain = Boolean(attempt?.phase === 'submitted' || attempt?.reservationStarted);
     releaseAttempt();
@@ -503,6 +533,7 @@
     };
   }
   function recoveryStatus() {
+    const recovery = recoveryService.current();
     return mode === 'running' && recovery
       ? {
           technicalRecovery: {
@@ -531,7 +562,7 @@
       endedAt,
       deadlineAt,
       nextActionAt: mode === 'running' ? timers.scheduledAt() : null,
-      recoveryChecks,
+      recoveryChecks: recoveryService.checks(),
       reason,
       iterations,
       maxIterations: settings.maxIterations,
@@ -580,7 +611,7 @@
   async function begin(s, restoreId = null) {
     if (privacyHalted || mode !== 'stopped' || draftLease) return status();
     startedAt = endedAt = deadlineAt = null;
-    recoveryChecks = 0;
+    recoveryService.setChecks(0);
     settings = restoreId ? { ...DEFAULTS, automationMode: 'smart' } : { ...DEFAULTS, ...s };
     journalService.reset();
     restoredTurn = null;
@@ -708,8 +739,8 @@
     )
       pending = { ...fresh, text: '', readyAt: null, expires: Date.now() + settings.uiTimeout };
     smartState = checkpoint ? { ...checkpoint.smartState } : smartTaskInitialState();
-    recovery = null;
-    recoveryChecks = checkpoint?.recoveryChecks || 0;
+    recoveryService.clear();
+    recoveryService.setChecks(checkpoint?.recoveryChecks || 0);
     smartHold = false;
     restoredTurn = checkpoint ? fresh : null;
     if (checkpoint) {
@@ -752,7 +783,7 @@
       if (!ok && token === own && mode !== 'stopped')
         stop('Не удалось аннулировать сохранённую сессию.', 'blocked');
     });
-    if (recovery) {
+    if (recoveryService.current()) {
       stop('Обнаружена ручная отправка во время восстановления.');
       return;
     }
@@ -779,7 +810,7 @@
       return;
     }
     const form = target.closest(S.form);
-    if (recovery && target === retryControl(context())) {
+    if (recoveryService.current() && target === retryControl(context())) {
       stop('Пользователь самостоятельно повторил генерацию.', 'manual_stop');
       return;
     }
@@ -790,7 +821,7 @@
   function edit(e) {
     if (!e.isTrusted || !e.target.closest?.(S.editor)) return;
     if (attempt?.phase === 'editing') attempt.userEdited = true;
-    if (attempt?.phase === 'editing' || pending || recovery || restoredTurn)
+    if (attempt?.phase === 'editing' || pending || recoveryService.current() || restoredTurn)
       stop('Вы начали редактировать сообщение. Черновик сохранён.');
   }
   async function moveRoute(next) {
@@ -1010,121 +1041,6 @@
     else schedule(attempt.expires);
     return true;
   }
-  function recoverTechnical(ctx, now, barrier, permit) {
-    if (settings.automationMode !== 'smart' || !settings.smartRecoveryEnabled) return false;
-    const offline = window.navigator?.onLine === false;
-    // Never recover by sending again while any prior submission is unresolved.
-    if (attempt) {
-      if (offline) {
-        stop('Соединение потеряно во время отправки. Проверьте чат.');
-        return true;
-      }
-      return false;
-    }
-    if (smartHold) return false;
-    if (journalService.clearing()) return true;
-    if (recovery && (!ctx.thread || !sameTurn(recovery.anchor, ctx))) {
-      stop('Диалог изменился во время восстановления. Проверьте чат.');
-      return true;
-    }
-    if (ctx.editor && draft(ctx.editor) && recovery) {
-      stop('Обнаружен черновик во время восстановления. Черновик сохранён.');
-      return true;
-    }
-    const retry =
-      generation && sameTurn(generation, ctx) && durableSmartRoute(ctx) ? retryControl(ctx) : null;
-    // A visible confirmation, service limit or explicit cancellation always wins.
-    if ((barrier && !retry) || (interrupted.has(ctx.state) && !retry)) {
-      if (!(recovery?.retrying && !barrier && ['error', 'failed'].includes(ctx.state)))
-        return false;
-    }
-    if (recovery?.retrying) {
-      if (ctx.state === 'in_progress' || ctx.state === 'complete') {
-        add('Повторная генерация подтверждена интерфейсом.', false, 'success');
-        recovery = null;
-        clock();
-      } else {
-        if (mode === 'paused') return true;
-        if (now >= recovery.dueAt) stop('Повторная генерация не подтверждена. Проверьте чат.');
-        else schedule(recovery.dueAt);
-        return true;
-      }
-    }
-    const signal = offline
-      ? 'Нет соединения'
-      : retry
-        ? 'Ошибка генерации'
-        : !ctx.editor && ctx.state === 'complete' && (pending || generation || smartStartupPending)
-          ? 'Редактор временно недоступен'
-          : null;
-    if (!signal) {
-      if (recovery) {
-        recovery = null;
-        clock();
-        if (pending) {
-          pending.expires = now + settings.uiTimeout;
-          pending.readyAt = null;
-        }
-        add('Технический сбой устранён.', false, 'success');
-      }
-      return false;
-    }
-    // Only resume an identified, unchanged canonical turn with no user draft.
-    if (!durableSmartRoute(ctx) || !ctx.key || (ctx.editor && draft(ctx.editor))) return false;
-    if (mode === 'paused') return true;
-    if (offline && ctx.state === 'in_progress' && !generation) generation = ctx;
-    if (recovery && now < recovery.dueAt) {
-      schedule(recovery.dueAt);
-      return true;
-    }
-    if (journalService.checkpointId() || journalService.clearing()) {
-      const own = token;
-      if (!journalService.clearing())
-        clearCheckpoint().then((ok) => {
-          if (token !== own) return;
-          if (!ok) stop('Не удалось аннулировать сохранённую сессию.', 'blocked');
-          else refresh();
-        });
-      return true;
-    }
-    if (recovery && retry && !offline && ctx.editor) {
-      if (iterations >= settings.maxIterations) {
-        stop('Достигнут лимит автоматических отправок.', 'iteration_limit');
-        return true;
-      }
-      if (timeExpired()) return true;
-      if (permit?.kind !== 'retry' || permit.subject !== recovery) {
-        authorizeEffect('retry', recovery);
-        return true;
-      }
-      recovery.retrying = true;
-      recovery.dueAt = now + settings.uiTimeout;
-      add('Повтор генерации через кнопку Retry.', false, 'warning');
-      schedule(recovery.dueAt);
-      retry.click();
-      return true;
-    }
-    if (recoveryChecks >= settings.smartRecoveryChecks) {
-      stop('Исчерпаны проверки восстановления: ' + signal + '.');
-      return true;
-    }
-    const delay =
-      Math.min(
-        600,
-        settings.smartRecoveryDelay * (settings.smartRecoveryBackoff ? 2 ** recoveryChecks : 1),
-      ) * 1000;
-    recovery = {
-      anchor: ctx,
-      reason: signal,
-      check: ++recoveryChecks,
-      dueAt: now + delay,
-      retrying: false,
-    };
-    setPhase('Восстановление', 'recovery');
-    add(signal + ': проверка через ' + delay / 1000 + ' сек.', false, 'warning');
-    schedule(recovery.dueAt);
-    return true;
-  }
   function inspect(permit) {
     if (!['running', 'paused'].includes(mode) || moving || timeExpired()) return;
     try {
@@ -1154,7 +1070,7 @@
       }
       return;
     }
-    if (recoverTechnical(ctx, now, barrier, permit)) return;
+    if (recoveryService.inspect(ctx, now, barrier, permit)) return;
     if (barrier) {
       stop(barrier, 'blocked');
       return;
@@ -1416,8 +1332,7 @@
     reason = null;
     mode = 'running';
     if (pending) pending.readyAt = null;
-    if (recovery && !recovery.retrying)
-      recovery.dueAt = Date.now() + settings.smartRecoveryDelay * 1000;
+    recoveryService.resume(() => Date.now(), settings.smartRecoveryDelay);
     add('Работа возобновлена.');
     refresh();
     return status();

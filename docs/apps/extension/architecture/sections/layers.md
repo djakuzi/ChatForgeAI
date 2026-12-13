@@ -14,6 +14,7 @@
 | `app/domain/automation/runtime/effect-admission.js` | жизненный цикл ожидающего допуска Send/Retry; контроллер проверяет актуальность и повторно инспектирует DOM |
 | `app/domain/automation/runtime/smart-journal.js` | транспорт Smart Task RPC, канонический маршрут, идентификатор и аннулирование контрольной точки; не владеет переходами запуска |
 | `app/domain/automation/runtime/smart-attempt.js` | резервирование, подтверждение и формирование checkpoint; проверка актуальности ответа без самостоятельной отправки |
+| `app/domain/automation/runtime/technical-recovery.js` | состояние, бюджет и расписание технического восстановления; проверка контекста и допуск Retry через внедрённые зависимости |
 | `app/domain/sessions` | модели сессий, маршрутов и очереди |
 | `app/domain/orchestrator` | модели проектов, задач и графов |
 | `core/integrations/chatgpt` | селекторы, чтение DOM, контекст чата, подписки и предварительная диагностика |
