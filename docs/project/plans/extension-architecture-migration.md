@@ -639,3 +639,10 @@ Vue, TypeScript, Vite и Pinia — целевые решения, а не уже
 - Job Resolve esbuild lockfile в CI 65a4471 завершилась успешно: npm-generated manifest/lock, npm ci и ESBUILD_LOCK_SMOKE_OK. Применён точный diff из job 151285480211; все прежние dependency records сохранены. Добавлены esbuild@0.25.12 и его 26 optional platform packages с registry integrity metadata.
 - scripts/module-bundler.cjs объединяет настройки browser IIFE build для candidate graph и test-only fixtures через локальный esbuild.buildSync, без npm exec/download при сборке. Добавлены regression tests exact pin и реального fixture build. Временная CI job удалена.
 - TypeScript contracts и candidate package предыдущего commit прошли. Проверки новой ревизии (npm ci, bundle parity, полный Verify/Visual) пока не подтверждены. Production dist остаётся classic до browser gates; далее production switch и cleanup.
+
+### Этап 3.81h — Independent module browser gates
+
+- CI 0c3951e: npm ci с закреплённым esbuild, TypeScript contracts и module candidate package прошли. Полный Verify ещё выполняется. Предыдущие Visual runs отменялись новыми commits до окончания slow classic build.
+- Extension / Visual сохраняет существующую classic regression job и baseline comparison. Module candidate privacy, file-based visual и native browser checks вынесены в независимую matrix job (fail-fast: false), каждая устанавливает lockfile и собирает candidate напрямую. Артефакты визуальных проверок разделены по scenario; старые screenshot/store gates сохранены. Отсутствует зависимость candidate checks от classic build.
+- npm run check -- --module-candidate использует тот же verifier для version/manifest/permissions/icons/HTML/JS, с точной module allowlist и release privacy guard. Добавлено в Verify и module browser jobs. Default npm run check и production dist по-прежнему classic.
+- Browser parity ещё не подтверждён; production switch не выполнен. Для следующего шага необходимо получить результаты независимых candidate jobs и исправить выявленные регрессии, не отменяя проверку бессодержательными commits.

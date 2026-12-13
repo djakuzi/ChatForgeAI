@@ -50,20 +50,6 @@ jobs:
         working-directory: apps/extension
         run: |
           NODE_PATH="$RUNNER_TEMP/popup-smoke/node_modules" xvfb-run -a node scripts/privacy-cutover-check.cjs
-      - name: Verify module candidate privacy cutover
-        working-directory: apps/extension
-        run: |
-          npm run build:module-candidate
-          NODE_PATH="$RUNNER_TEMP/popup-smoke/node_modules" xvfb-run -a node scripts/privacy-cutover-check.cjs --module-candidate
-      - name: Capture module candidate HTML and CSS
-        working-directory: apps/extension
-        env:
-          CHROME_BIN: google-chrome
-        run: npm run visual:check -- --module-candidate
-      - name: Test native module candidate in disposable fixture
-        working-directory: apps/extension
-        run: |
-          NODE_PATH="$RUNNER_TEMP/popup-smoke/node_modules" xvfb-run -a node scripts/native-popup-check.cjs --module-candidate
       - name: Verify vault persistence across Chrome restart
         working-directory: apps/extension
         run: |
@@ -79,13 +65,6 @@ jobs:
         with:
           name: extension-visual-comparison
           path: apps/extension/artifacts/visual/
-      - name: Upload module candidate visual results
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: extension-module-visual
-          path: apps/extension/artifacts/module-visual/
-          if-no-files-found: ignore
       - name: Collect store screenshot candidates (not for submission)
         if: success()
         env:
@@ -156,3 +135,49 @@ jobs:
             base64 -w 1000 "apps/extension/artifacts/visual/$f.png"
             echo "SCREENSHOT_END:$f"
           done
+
+  # Candidate checks do not depend on the slow classic build or on each other.
+  module-browser:
+    name: Module candidate / ${{ matrix.scenario }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        scenario: [privacy, visual, native]
+    defaults:
+      run:
+        working-directory: apps/extension
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install locked development dependencies
+        run: npm ci
+      - name: Build and verify module candidate
+        run: |
+          npm run build:module-candidate
+          npm run check -- --module-candidate
+      - name: Install browser harness
+        if: matrix.scenario != 'visual'
+        run: npm install --prefix "$RUNNER_TEMP/popup-smoke" --no-save puppeteer@24.31.0
+      - name: Verify strict candidate privacy cutover
+        if: matrix.scenario == 'privacy'
+        run: |
+          NODE_PATH="$RUNNER_TEMP/popup-smoke/node_modules" xvfb-run -a node scripts/privacy-cutover-check.cjs --module-candidate
+      - name: Capture candidate HTML and CSS
+        if: matrix.scenario == 'visual'
+        env:
+          CHROME_BIN: google-chrome
+        run: npm run visual:check -- --module-candidate
+      - name: Test native candidate in disposable fixture
+        if: matrix.scenario == 'native'
+        run: |
+          NODE_PATH="$RUNNER_TEMP/popup-smoke/node_modules" xvfb-run -a node scripts/native-popup-check.cjs --module-candidate
+      - name: Upload candidate visual results
+        if: always() && matrix.scenario != 'privacy'
+        uses: actions/upload-artifact@v4
+        with:
+          name: extension-module-visual-${{ matrix.scenario }}
+          path: apps/extension/artifacts/module-visual/
+          if-no-files-found: ignore

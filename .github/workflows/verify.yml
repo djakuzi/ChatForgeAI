@@ -34,6 +34,7 @@ jobs:
       - name: Verify module candidate package
         run: |
           npm run build:module-candidate
+          npm run check -- --module-candidate
           (cd artifacts/module-candidate && zip -9 -X -D -q -r "$RUNNER_TEMP/chatforge-module-candidate.zip" .)
           node scripts/module-candidate.cjs "$RUNNER_TEMP/chatforge-module-candidate.zip"
       - name: Verify extension
