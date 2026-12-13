@@ -9,3 +9,9 @@ export type AlarmsTool = Readonly<{
   clear: (name: string) => Promise<boolean>;
   onAlarm: (listener: (alarm: AlarmEvent) => void) => () => void;
 }>;
+
+export type AlarmsAdapter = Readonly<{
+  create: (name: string, details: { when: number }) => Promise<void>;
+  clear: AlarmsTool['clear'];
+  onAlarm: AlarmsTool['onAlarm'];
+}>;

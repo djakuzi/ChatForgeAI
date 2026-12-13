@@ -1,6 +1,11 @@
 'use strict';
 
 // Tab transport only: route checks and permission decisions belong to callers.
+/**
+ * @template TTab, TQuery, TCreate, TUpdate, TRemoved, TChanged
+ * @param {import('./type').TabsTool<TTab, TQuery, TCreate, TUpdate, TRemoved, TChanged>} adapter
+ * @returns {import('./type').TabsTool<TTab, TQuery, TCreate, TUpdate, TRemoved, TChanged>}
+ */
 function createTabsTool(adapter) {
   return Object.freeze({
     get: (id) => adapter.get(id),
