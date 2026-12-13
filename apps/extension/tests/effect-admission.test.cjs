@@ -1,10 +1,10 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
-const vm = require('node:vm');
+const { loadTestModule } = require('./helpers/load-test-module.cjs');
 
-const source = readRuntimeSource('src/app/domain/automation/runtime/effect-admission.ts');
-const createAdmission = vm.runInNewContext(source + '\ncreateEffectAdmission');
+const { createEffectAdmission: createAdmission } = loadTestModule(
+  'src/app/domain/automation/runtime/effect-admission.ts',
+);
 
 function fixture() {
   let token = 'run';

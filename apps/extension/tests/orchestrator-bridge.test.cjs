@@ -1,10 +1,10 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
-const vm = require('node:vm');
+const { loadTestModule } = require('./helpers/load-test-module.cjs');
 
-const source = readRuntimeSource('src/app/domain/automation/runtime/orchestrator-bridge.ts');
-const createService = vm.runInNewContext(source + '\ncreateOrchestratorBridgeService');
+const { createOrchestratorBridgeService: createService } = loadTestModule(
+  'src/app/domain/automation/runtime/orchestrator-bridge.ts',
+);
 const clone = (value) => JSON.parse(JSON.stringify(value));
 
 function fixture() {

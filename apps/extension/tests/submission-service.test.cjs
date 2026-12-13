@@ -1,10 +1,10 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
-const vm = require('node:vm');
+const { loadTestModule } = require('./helpers/load-test-module.cjs');
 
-const source = readRuntimeSource('src/app/domain/automation/runtime/submission.ts');
-const createService = vm.runInNewContext(source + '\ncreateSubmissionService');
+const { createSubmissionService: createService } = loadTestModule(
+  'src/app/domain/automation/runtime/submission.ts',
+);
 
 function fixture(mode = 'classic') {
   const editor = { value: '', focus: () => {} };

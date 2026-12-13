@@ -1,10 +1,10 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
-const vm = require('node:vm');
+const { loadTestModule } = require('./helpers/load-test-module.cjs');
 
-const source = readRuntimeSource('src/app/domain/automation/runtime/generation-lifecycle.ts');
-const createService = vm.runInNewContext(source + '\ncreateGenerationLifecycleService');
+const { createGenerationLifecycleService: createService } = loadTestModule(
+  'src/app/domain/automation/runtime/generation-lifecycle.ts',
+);
 
 function fixture() {
   const settings = {

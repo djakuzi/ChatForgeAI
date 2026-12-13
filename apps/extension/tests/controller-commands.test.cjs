@@ -1,10 +1,10 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
-const vm = require('node:vm');
+const { loadTestModule } = require('./helpers/load-test-module.cjs');
 
-const source = readRuntimeSource('src/app/domain/automation/runtime/controller-commands.ts');
-const createCommands = vm.runInNewContext(source + '\ncreateControllerCommands');
+const { createControllerCommands: createCommands } = loadTestModule(
+  'src/app/domain/automation/runtime/controller-commands.ts',
+);
 const clone = (value) => JSON.parse(JSON.stringify(value));
 
 function fixture() {

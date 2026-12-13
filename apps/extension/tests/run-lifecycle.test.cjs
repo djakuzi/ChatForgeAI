@@ -1,13 +1,9 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
-const vm = require('node:vm');
+const { loadTestModule } = require('./helpers/load-test-module.cjs');
 
-const source = readRuntimeSource('src/app/domain/automation/runtime/run-lifecycle.ts');
-const { createState, createService } = vm.runInNewContext(
-  source +
-    '\n({ createState: createAutomationRunState, createService: createRunLifecycleService })',
-);
+const { createAutomationRunState: createState, createRunLifecycleService: createService } =
+  loadTestModule('src/app/domain/automation/runtime/run-lifecycle.ts');
 
 function fixture() {
   const defaults = { automationMode: 'classic', maxRunMinutes: 2, smartRecoveryDelay: 5 };

@@ -1,10 +1,10 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
-const vm = require('node:vm');
+const { loadTestModule } = require('./helpers/load-test-module.cjs');
 
-const source = readRuntimeSource('src/app/domain/automation/runtime/timers.ts');
-const createTimers = vm.runInNewContext(source + '\ncreateAutomationTimers');
+const { createAutomationTimers: createTimers } = loadTestModule(
+  'src/app/domain/automation/runtime/timers.ts',
+);
 
 function fixture() {
   let now = 100;

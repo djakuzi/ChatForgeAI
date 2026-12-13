@@ -2,8 +2,7 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
-const vm = require('node:vm');
+const { loadTestModule } = require('./helpers/load-test-module.cjs');
 
 function node(overrides = {}) {
   return {
@@ -19,19 +18,14 @@ function node(overrides = {}) {
 }
 
 function fixture() {
-  const core = vm.createContext({ getComputedStyle: () => ({ visibility: 'visible' }) });
-  vm.runInContext(readRuntimeSource('src/core/integrations/chatgpt/adapter.ts'), core);
-  const adapter = vm.runInContext('createChatGptAdapter({ localThreads: new Map() })', core);
-  const app = vm.createContext({
-    hasStandaloneFinalParagraph: adapter.hasStandaloneFinalParagraph,
+  const { createChatGptAdapter } = loadTestModule('src/core/integrations/chatgpt/adapter.ts', {
+    getComputedStyle: () => ({ visibility: 'visible' }),
   });
-  for (const file of [
-    'src/app/domain/settings/settings.ts',
+  const adapter = createChatGptAdapter({ localThreads: new Map() });
+  const { createSmartStatusReader } = loadTestModule(
     'src/app/domain/automation/smart/protocol.ts',
-  ]) {
-    vm.runInContext(readRuntimeSource(file), app);
-  }
-  const read = vm.runInContext('createSmartStatusReader(hasStandaloneFinalParagraph)', app);
+  );
+  const read = createSmartStatusReader(adapter.hasStandaloneFinalParagraph);
   const turn = (...bodies) => ({ querySelectorAll: () => bodies });
   return { adapter, read, turn };
 }

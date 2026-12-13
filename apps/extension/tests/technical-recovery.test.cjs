@@ -1,10 +1,10 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
-const vm = require('node:vm');
+const { loadTestModule } = require('./helpers/load-test-module.cjs');
 
-const source = readRuntimeSource('src/app/domain/automation/runtime/technical-recovery.ts');
-const createService = vm.runInNewContext(source + '\ncreateTechnicalRecoveryService');
+const { createTechnicalRecoveryService: createService } = loadTestModule(
+  'src/app/domain/automation/runtime/technical-recovery.ts',
+);
 
 function fixture() {
   const ctx = { thread: {}, key: 'turn', state: 'error', editor: {} };

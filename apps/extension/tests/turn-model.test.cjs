@@ -2,13 +2,9 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const vm = require('node:vm');
-const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
+const { loadTestModule } = require('./helpers/load-test-module.cjs');
 
-const context = vm.createContext({});
-const source = readRuntimeSource('src/app/domain/automation/turn.ts');
-vm.runInContext(source, context);
-const sameTurn = context.sameTurn;
+const { sameTurn } = loadTestModule('src/app/domain/automation/turn.ts');
 
 test('turn identity requires route, key and conversation identity', () => {
   const turn = { route: { path: '/c/a', id: 'a' }, key: 'one', id: 'a' };
@@ -17,5 +13,7 @@ test('turn identity requires route, key and conversation identity', () => {
   assert.equal(sameTurn(turn, { ...turn, id: 'b' }), false);
   assert.equal(sameTurn(turn, { ...turn, route: { path: '/c/b', id: 'b' } }), false);
   assert.equal(sameTurn({ ...turn, id: 'local-chatgpt:x' }, turn), true);
-  assert.doesNotThrow(() => vm.runInContext(source, context));
+  const other = loadTestModule('src/app/domain/automation/turn.ts');
+  assert.notEqual(other.sameTurn, sameTurn);
+  assert.equal(other.sameTurn(turn, { ...turn }), true);
 });

@@ -1,16 +1,12 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
-const vm = require('node:vm');
+const { loadTestModule } = require('./helpers/load-test-module.cjs');
 
-const source = [
+const { createAutomationLog: createLog } = loadTestModule(
   'src/app/domain/automation/runtime/log.ts',
+);
+const { createSessionReporter: createReporter } = loadTestModule(
   'src/app/domain/automation/runtime/reporter.ts',
-]
-  .map(readRuntimeSource)
-  .join('\n');
-const { createLog, createReporter } = vm.runInNewContext(
-  source + '\n({ createLog: createAutomationLog, createReporter: createSessionReporter })',
 );
 const clone = (value) => JSON.parse(JSON.stringify(value));
 
