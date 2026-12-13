@@ -5,7 +5,8 @@ const vm = require('node:vm');
 
 const source = fs.readFileSync('src/app/domain/automation/runtime/run-lifecycle.js', 'utf8');
 const { createState, createService } = vm.runInNewContext(
-  source + '\n({ createState: createAutomationRunState, createService: createRunLifecycleService })',
+  source +
+    '\n({ createState: createAutomationRunState, createService: createRunLifecycleService })',
 );
 
 function fixture() {

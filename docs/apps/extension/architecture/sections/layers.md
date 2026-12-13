@@ -21,6 +21,7 @@
 | `app/domain/automation/runtime/manual-interaction.js` | обработка ручной отправки, остановки, Retry, редактирования и перехода по ссылке; подписки остаются у Observer |
 | `app/domain/automation/runtime/generation-lifecycle.js` | состояние генерации, pending, manual; стабилизация ответа, запуск Classic или Smart continuation |
 | `app/domain/automation/runtime/run-lifecycle.js` | явное состояние запуска и переходы begin/stop/pause/resume/hold; получение lease, восстановление и освобождение ресурсов |
+| `app/domain/automation/runtime/orchestrator-bridge.js` | подготовка черновика и одноразовый обмен через порт, проверки допуска, отправка и подтверждение ответа |
 | `app/domain/sessions` | модели сессий, маршрутов и очереди |
 | `app/domain/orchestrator` | модели проектов, задач и графов |
 | `core/integrations/chatgpt` | селекторы, чтение DOM, контекст чата, подписки и предварительная диагностика |

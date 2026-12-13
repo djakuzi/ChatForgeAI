@@ -52,7 +52,7 @@
   });
   const { timeExpired, armDeadline, clock, schedule } = timers;
   const composer = createChatGptComposer({ visible, text });
-  let draftLease = null;
+  const leaseState = { token: null };
   let privacyHalted = false;
   const privacy = createPrivacyClient(chrome.runtime, () => {
     privacyHalted = true;
@@ -77,265 +77,31 @@
   });
   const { cancel: cancelEffectCheck, authorize: authorizeEffect } = effects;
 
-  async function prepareDraft(message) {
-    const reject = (why) => ({ ok: false, reason: why });
-    if (privacyHalted || run.mode !== 'stopped' || draftLease || run.attemptUncertain)
-      return reject('Остановите автоматизацию и проверьте предыдущую отправку.');
-    if (
-      typeof message.prompt !== 'string' ||
-      !message.prompt.trim() ||
-      message.prompt.length > 200000
-    )
-      return reject('Некорректный размер промпта. Используйте ручное копирование.');
-    function ready(ctx) {
-      return (
-        location.hostname === 'chatgpt.com' &&
-        ctx.route.id &&
-        ctx.route.path === message.expectedRoute &&
-        ctx.thread &&
-        ctx.editor &&
-        ctx.state === 'complete' &&
-        !ctx.busy &&
-        !draft(ctx.editor) &&
-        !blocked(ctx)
-      );
-    }
-    const before = context();
-    if (!ready(before)) return reject('Чат не готов или уже содержит черновик.');
-    const own = crypto.randomUUID();
-    draftLease = own;
-    try {
-      const lease = await chrome.runtime.sendMessage({
-        type: 'LOCK_ACQUIRE',
-        key: keyFor(before.route),
-        token: own,
-      });
-      if (!lease?.ok) return reject(lease?.reason || 'Не удалось получить блокировку чата.');
-      if (!(await privacy.check())) return reject('Обработка данных остановлена.');
-      const current = context();
-      if (
-        draftLease !== own ||
-        run.mode !== 'stopped' ||
-        !ready(current) ||
-        current.editor !== before.editor ||
-        current.key !== before.key
-      )
-        return reject('Чат изменился до подготовки черновика.');
-      current.editor.focus({ preventScroll: true });
-      const fresh = context();
-      if (
-        draftLease !== own ||
-        !ready(fresh) ||
-        fresh.editor !== current.editor ||
-        fresh.key !== current.key
-      )
-        return reject('Поле ввода изменилось до подготовки черновика.');
-      const result = composer.insert(fresh.editor, message.prompt);
-      if (result.reason === 'focus' || !composer.matchesMultiline(fresh.editor, message.prompt))
-        return reject('Ввод не подтверждён. Проверьте черновик вручную; повтор не выполнялся.');
-      return { ok: true };
-    } catch {
-      return reject('Не удалось подтвердить подготовку. Проверьте поле ввода вручную.');
-    } finally {
-      if (draftLease === own) draftLease = null;
-      releaseLease(own);
-    }
-  }
-  // One explicit orchestrator turn, sharing the normal controller's chat lease.
-  function connectOrchestrator(port) {
-    if (
-      port.name !== 'orchestrator-turn' ||
-      port.sender?.id !== chrome.runtime.id ||
-      port.sender?.url !== chrome.runtime.getURL('orchestrator.html')
-    )
-      return;
-    let cancelled = false;
-    let disconnected = false;
-    let started = false;
-    port.onDisconnect.addListener(() => {
-      cancelled = true;
-      disconnected = true;
-    });
-    port.onMessage.addListener(async (message) => {
-      if (started) return;
-      started = true;
-      let own = null;
-      let acquired = false;
-      const events = new AbortController();
-      const sleep = () => new Promise((resolve) => setTimeout(resolve, 300));
-      const check = () => {
-        if (cancelled || privacyHalted) throw Error('Автоматическая передача остановлена.');
-        chrome.runtime.getManifest();
-        const ctx = context();
-        if (ctx.route.path !== message.expectedRoute || location.hostname !== 'chatgpt.com')
-          throw Error('Назначенный чат изменился.');
-        const barrier = blocked(ctx);
-        if (barrier) throw Error(barrier);
-        if (interrupted.has(ctx.state)) throw Error('Генерация прервана.');
-        return ctx;
-      };
-      try {
-        if (!(await privacy.check())) throw Error('Обработка данных остановлена.');
-        if (
-          run.mode !== 'stopped' ||
-          draftLease ||
-          run.attemptUncertain ||
-          typeof message.prompt !== 'string' ||
-          !message.prompt.trim() ||
-          message.prompt.length > 200000
-        )
-          throw Error('Чат занят, отправка неоднозначна или промпт некорректен.');
-        own = crypto.randomUUID();
-        draftLease = own;
-        const loadingDeadline = Date.now() + 30000;
-        let before;
-        while (Date.now() < loadingDeadline) {
-          if (!(await privacy.check())) throw Error('Обработка данных остановлена.');
-          before = check();
-          if (before.route.id && before.thread && before.editor && before.state === 'complete')
-            break;
-          if (before.busy || before.state === 'in_progress')
-            throw Error('В назначенном чате уже выполняется генерация.');
-          await sleep();
-        }
-        if (
-          !before?.route.id ||
-          !before.thread ||
-          !before.key ||
-          !before.editor ||
-          before.state !== 'complete' ||
-          before.busy ||
-          draft(before.editor)
-        )
-          throw Error('Чат не готов или содержит пользовательский черновик.');
-        const lease = await chrome.runtime.sendMessage({
-          type: 'LOCK_ACQUIRE',
-          key: keyFor(before.route),
-          token: own,
-        });
-        if (!lease?.ok) throw Error(lease?.reason || 'Не удалось заблокировать чат.');
-        acquired = true;
-        if (!(await privacy.check())) throw Error('Обработка данных остановлена.');
-        const onEdit = (event) => {
-          if (event.isTrusted && event.target.closest?.(S.editor)) cancelled = true;
-        };
-        document.addEventListener('beforeinput', onEdit, { capture: true, signal: events.signal });
-        document.addEventListener('compositionstart', onEdit, {
-          capture: true,
-          signal: events.signal,
-        });
-        document.addEventListener(
-          'click',
-          (event) => {
-            if (event.isTrusted && event.target.closest?.(S.send + ', ' + S.stop)) cancelled = true;
-          },
-          { capture: true, signal: events.signal },
-        );
-        window.addEventListener('pagehide', () => (cancelled = true), { signal: events.signal });
-        let ctx = check();
-        if (
-          draftLease !== own ||
-          run.mode !== 'stopped' ||
-          !sameTurn(before, ctx) ||
-          ctx.editor !== before.editor ||
-          ctx.state !== 'complete' ||
-          ctx.busy ||
-          draft(ctx.editor)
-        )
-          throw Error('Чат изменился перед подготовкой сообщения.');
-        ctx.editor.focus({ preventScroll: true });
-        ctx = check();
-        if (
-          !sameTurn(before, ctx) ||
-          ctx.editor !== before.editor ||
-          ctx.state !== 'complete' ||
-          ctx.busy ||
-          draft(ctx.editor)
-        )
-          throw Error('Поле ввода изменилось.');
-        const inserted = composer.insert(ctx.editor, message.prompt);
-        if (inserted.reason === 'focus') throw Error('Не удалось установить фокус редактора.');
-        const draftDeadline = Date.now() + 1500;
-        const sendDeadline = Date.now() + 12000;
-        let confirmed = false;
-        let sent = false;
-        while (Date.now() < sendDeadline) {
-          if (!(await privacy.check())) throw Error('Обработка данных остановлена.');
-          ctx = check();
-          if (
-            draftLease !== own ||
-            !sameTurn(before, ctx) ||
-            ctx.editor !== before.editor ||
-            ctx.state !== 'complete' ||
-            ctx.busy
-          )
-            throw Error('Чат изменился перед отправкой.');
-          if (!composer.matchesMultiline(ctx.editor, message.prompt)) {
-            if (confirmed || Date.now() >= draftDeadline)
-              throw Error(
-                `Черновик не совпадает с промптом (ожидалось ${message.prompt.length}, отображается ${ctx.editor.innerText.length} символов). Проверьте его вручную; повторного ввода не было.`,
-              );
-            await sleep();
-            continue;
-          }
-          confirmed = true;
-          const buttons = all(ctx.form, S.send).filter(
-            (button) => button.matches(':enabled') && !button.closest('[aria-disabled="true"]'),
-          );
-          if (buttons.length === 1) {
-            sent = true;
-            buttons[0].click();
-            break;
-          }
-          await sleep();
-        }
-        if (!sent) throw Error('Кнопка отправки недоступна. Черновик сохранён.');
-        const confirmationDeadline = Date.now() + 30000;
-        const responseDeadline = Date.now() + 20 * 60 * 1000;
-        let turnKey = null;
-        let stable = '';
-        let stableAt = 0;
-        while (Date.now() < responseDeadline) {
-          if (!(await privacy.check())) throw Error('Обработка данных остановлена.');
-          ctx = check();
-          if (ctx.key && ctx.key !== before.key) {
-            if (turnKey && turnKey !== ctx.key) throw Error('Ход диалога изменился.');
-            turnKey = ctx.key;
-          }
-          if (!turnKey && Date.now() > confirmationDeadline)
-            throw Error('Отправка не подтверждена. Не повторяйте её без проверки.');
-          if (turnKey && ctx.key === turnKey && ctx.state === 'complete' && !ctx.busy) {
-            const code = all(ctx.turn, S.body).flatMap((body) => all(body, 'pre code'));
-            const response =
-              code.length === 1 ? code[0].innerText.trim() : readFinalResponse(ctx.turn);
-            if (response !== stable) {
-              stable = response;
-              stableAt = Date.now();
-            } else if (stable && Date.now() - stableAt >= 1200) {
-              if (stable.length > 200000)
-                throw Error('Ответ превышает лимит JSON: 200000 символов.');
-              port.postMessage({ ok: true, response: stable });
-              return;
-            }
-          } else {
-            stable = '';
-          }
-          await sleep();
-        }
-        throw Error('Истёк лимит ожидания ответа. Проверьте чат вручную.');
-      } catch (error) {
-        if (!disconnected) {
-          try {
-            port.postMessage({ ok: false, reason: error.message });
-          } catch {}
-        }
-      } finally {
-        events.abort();
-        if (draftLease === own) draftLease = null;
-        if (acquired) releaseLease(own);
-      }
-    });
-  }
+  const { prepareDraft, connectOrchestrator } = createOrchestratorBridgeService({
+    run,
+    leaseState,
+    isPrivacyHalted: () => privacyHalted,
+    privacy,
+    runtime: chrome.runtime,
+    getHostname: () => location.hostname,
+    createId: () => crypto.randomUUID(),
+    now: () => Date.now(),
+    sleep: () => new Promise((resolve) => setTimeout(resolve, 300)),
+    createAbort: () => new AbortController(),
+    pageDocument: document,
+    pageWindow: window,
+    context,
+    draft,
+    blocked,
+    sameTurn,
+    composer,
+    keyFor,
+    releaseLease,
+    interrupted,
+    selectors: S,
+    all,
+    readFinalResponse,
+  });
 
   const journalService = createSmartJournalService({
     send: (message) => chrome.runtime.sendMessage(message),
@@ -543,7 +309,7 @@
     validateSettings,
     validSmartCheckpoint,
     isPrivacyHalted: () => privacyHalted,
-    getDraftLease: () => draftLease,
+    getDraftLease: () => leaseState.token,
     getHostname: () => location.hostname,
     createId: () => crypto.randomUUID(),
     now: () => Date.now(),
@@ -590,13 +356,18 @@
   });
   const { begin, pause, resume } = runLifecycle;
   async function reviewSmartAttempt(message) {
-    if (privacyHalted || run.mode !== 'stopped' || draftLease || message.acknowledged !== true)
+    if (
+      privacyHalted ||
+      run.mode !== 'stopped' ||
+      leaseState.token ||
+      message.acknowledged !== true
+    )
       return { ok: false, reason: 'Smart Task: остановите запуск и подтвердите ручную проверку.' };
     const before = context();
     if (!durableSmartRoute(before) || before.route.path !== message.expectedRoute)
       return { ok: false, reason: 'Smart Task: не удалось подтвердить текущий чат.' };
     const own = crypto.randomUUID();
-    draftLease = own;
+    leaseState.token = own;
     try {
       const lease = await chrome.runtime.sendMessage({
         type: 'LOCK_ACQUIRE',
@@ -627,7 +398,7 @@
     } catch {
       return { ok: false, reason: 'Smart Task: не удалось завершить ручную проверку.' };
     } finally {
-      if (draftLease === own) draftLease = null;
+      if (leaseState.token === own) leaseState.token = null;
       releaseLease(own);
     }
   }
@@ -797,7 +568,7 @@
       respond({
         alive:
           (run.token === m.token && run.mode !== 'stopped') ||
-          (draftLease !== null && draftLease === m.token),
+          (leaseState.token !== null && leaseState.token === m.token),
       });
       return;
     }
@@ -810,7 +581,7 @@
         return;
       privacy.halt();
       // A draft/port operation owns its lease until its finally block completes.
-      respond({ ok: run.mode === 'stopped' && draftLease === null });
+      respond({ ok: run.mode === 'stopped' && leaseState.token === null });
       return;
     }
     if (privacyHalted) {
@@ -887,7 +658,7 @@
       return true;
     }
     if (m?.type === 'STOP') {
-      if (draftLease) {
+      if (leaseState.token) {
         respond({ ...status(), rejected: true, reason: 'Остановите передачу в оркестраторе.' });
         return;
       }
