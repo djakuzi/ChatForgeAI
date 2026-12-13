@@ -69,7 +69,9 @@ async function smartAttempt(message, sender) {
     protectedRevision !== null
       ? await journalHost.smartJournalStorage.get(protectedRevision)
       : null;
-  const legacy = snapshot
+  if (protectedMode && !snapshot)
+    return { ok: false, reason: 'Защищённый журнал недоступен.' };
+  const legacy = protectedMode
     ? null
     : await journalPlatform.storage.local.get([
         'smartAttempts',
@@ -89,9 +91,10 @@ async function smartAttempt(message, sender) {
       );
   const save = async () => {
     if (!(await allowed())) throw Error('Journal access not authorized');
-    if (snapshot && protectedRevision !== null)
+    if (protectedRevision !== null) {
+      if (!snapshot) throw Error('Protected journal missing');
       await journalHost.smartJournalStorage.set(protectedRevision, snapshot.revision, stored);
-    else await journalPlatform.storage.local.set({ smartAttempts: stored });
+    } else await journalPlatform.storage.local.set({ smartAttempts: stored });
   };
   const record = Object.hasOwn(stored, key) ? stored[key] : null;
   if (record && !['reserved', 'confirmed', 'reviewed'].includes(record.state))
