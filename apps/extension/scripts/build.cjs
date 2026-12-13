@@ -67,6 +67,8 @@ write(
     read('src/platform/chrome/orchestrator-migration-coordinator.js'),
     read('src/platform/chrome/orchestrator-access.js'),
     read('src/platform/chrome/privacy-bootstrap.js'),
+    read('src/core/platform/tool/locking/tool.js'),
+    read('src/core/platform/tool/locking/index.js'),
     read('src/platform/chrome/background.js'),
     read('src/platform/chrome/sessions.js'),
   ].join('\n'),

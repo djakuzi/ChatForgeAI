@@ -3,6 +3,14 @@ const assert = require('node:assert/strict');
 const vm = require('node:vm');
 const fs = require('node:fs');
 
+const lockingSources = [
+  'src/core/platform/tool/locking/tool.js',
+  'src/core/platform/tool/locking/index.js',
+];
+const backgroundSource = [...lockingSources, 'src/platform/chrome/background.js']
+  .map((file) => fs.readFileSync(file, 'utf8'))
+  .join('\n');
+
 test('serializes competing tabs, moves and releases leases', async () => {
   let listener,
     stored = {},
@@ -38,7 +46,7 @@ test('serializes competing tabs, moves and releases leases', async () => {
       },
     },
   };
-  vm.runInNewContext(fs.readFileSync('src/platform/chrome/background.js', 'utf8'), {
+  vm.runInNewContext(backgroundSource, {
     chrome,
     privacyAdmission: { capture: async () => 0, authorize: async () => true },
     managerConfig: (input) => input,
@@ -104,6 +112,7 @@ test('Smart Task durable journal survives worker restart and forbids replay of a
     const source = [
       'src/core/settings/settings.js',
       'src/core/sessions/model.js',
+      ...lockingSources,
       'src/platform/chrome/background.js',
     ]
       .map((file) => fs.readFileSync(file, 'utf8'))
@@ -318,7 +327,7 @@ test('privacy stop requires owner acknowledgement, lease release and idle Orches
       },
     },
   };
-  vm.runInNewContext(fs.readFileSync('src/platform/chrome/background.js', 'utf8'), context);
+  vm.runInNewContext(backgroundSource, context);
   assert.equal(await context.stopPrivacyRuntime(), false);
   assert.equal(await context.resetPrivacyRuntime(), false);
   assert.equal(session.locks['chat:x'].token, 'lease');

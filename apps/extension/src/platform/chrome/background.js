@@ -1,13 +1,8 @@
 'use strict';
 // Serialize leases even if the worker is suspended between requests.
-let queue = Promise.resolve();
+const serialized = ToolLocking.createSerialExecutor();
 let privacyRuntimeStopping = false;
 let privacyStopConfirmed = false;
-function serialized(fn) {
-  const result = queue.then(fn, fn);
-  queue = result.catch(() => {});
-  return result;
-}
 async function locks() {
   return (await chrome.storage.session.get('locks')).locks || {};
 }

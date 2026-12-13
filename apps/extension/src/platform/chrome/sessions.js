@@ -3,16 +3,11 @@
 // Independent serialization: never hold the lease mutex while messaging a controller.
 (() => {
   const alarm = 'multi-chat-queue';
-  let chain = Promise.resolve();
+  const serial = ToolLocking.createSerialExecutor();
   let timer = null;
   let timerAt = null;
   let alarmKnown = false;
   let privacyStopping = false;
-  function serial(fn) {
-    const result = chain.then(fn, fn);
-    chain = result.catch(() => {});
-    return result;
-  }
   async function load() {
     return (
       (await chrome.storage.session.get('manager')).manager || {

@@ -6,6 +6,8 @@ const fs = require('node:fs');
 const sources = [
   'src/core/settings/settings.js',
   'src/core/sessions/model.js',
+  'src/core/platform/tool/locking/tool.js',
+  'src/core/platform/tool/locking/index.js',
   'src/platform/chrome/sessions.js',
 ]
   .map((path) => fs.readFileSync(path, 'utf8'))

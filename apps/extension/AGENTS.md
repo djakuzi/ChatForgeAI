@@ -8,6 +8,7 @@
 - `src/core` — настройки, цикл автоматизации и модель сессий.
 - `src/core/integrations/chatgpt` — DOM, composer, события и диагностика.
 - `src/core/integrations/github` — техническая интеграция с GitHub.
+- `src/core/platform/tool` — переиспользуемые инфраструктурные инструменты без предметной логики.
 - `src/platform/chrome` — Chrome API, межвкладочные блокировки и менеджер сессий.
 - `assets` — иконки и исходные ресурсы.
 - `scripts`, `tests` — сборка, проверки и тестирование.
