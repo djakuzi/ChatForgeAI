@@ -17,8 +17,15 @@ import {
 import { createPrivacyPage, requestGlobalSettings, requestManagerData } from '../privacy/page-gate';
 import { applyTheme, resetUiFieldErrors, showFieldError } from '../theme';
 import { createPopupView } from './view';
-import type { AutomationSettings, SmartCheckpoint, SmartMarker } from '../domain/automation/runtime/type';
-import type { JournalRpcReply, JournalViewRecord } from '../domain/automation/smart/journal-rpc.type';
+import type {
+  AutomationSettings,
+  SmartCheckpoint,
+  SmartMarker,
+} from '../domain/automation/runtime/type';
+import type {
+  JournalRpcReply,
+  JournalViewRecord,
+} from '../domain/automation/smart/journal-rpc.type';
 import type { ChatScriptingPlatform, NativeChatTab } from '../domain/chat/runtime/type';
 import type { ChatProfile, SessionState } from '../domain/sessions/type';
 import type { ManagerStoredData } from '../domain/sessions/repository/manager-storage.type';
@@ -28,7 +35,8 @@ import type { PopupStatus } from './view';
 type PromptKey = (typeof SMART_TASK_TEMPLATE_FIELDS)[number];
 type PopupReply = Omit<PopupStatus, 'rejected'> & { rejected?: boolean; ok?: boolean };
 type PopupJournalEntry = Omit<JournalViewRecord, 'checkpoint'> & {
-  checkpoint?: (Pick<SmartCheckpoint, 'route' | 'turnKey' | 'deadlineAt'> & { valid?: true }) | null;
+  checkpoint?:
+    (Pick<SmartCheckpoint, 'route' | 'turnKey' | 'deadlineAt'> & { valid?: true }) | null;
 };
 type PopupJournal = Record<string, PopupJournalEntry>;
 type ProfileMap = Record<string, ChatProfile>;
@@ -53,7 +61,9 @@ declare const chrome: ChatScriptingPlatform & {
     local: { get: (key: string) => Promise<PopupStorage> };
     session: { get: (key: string) => Promise<PopupStorage> };
     onChanged: {
-      addListener: (listener: (changes: PopupChanges, area: string) => void | Promise<void>) => void;
+      addListener: (
+        listener: (changes: PopupChanges, area: string) => void | Promise<void>,
+      ) => void;
     };
   };
 };
@@ -68,7 +78,8 @@ type PopupControls = Record<
   | '#quick-scope'
   | '#run-mode',
   HTMLSelectElement
-> & Record<'#quick-message' | '#quick-prompt-text' | '#quick-guidance', HTMLTextAreaElement> &
+> &
+  Record<'#quick-message' | '#quick-prompt-text' | '#quick-guidance', HTMLTextAreaElement> &
   Record<
     | '#quick-stop'
     | '#quick-delay'
@@ -121,7 +132,9 @@ const privacyPage = createPrivacyPage(() => {
   requestVersion++;
 });
 function currentProfile() {
-  const profile = profileKey?.startsWith('tab:') ? tempProfiles[profileKey!] : profiles[profileKey!];
+  const profile = profileKey?.startsWith('tab:')
+    ? tempProfiles[profileKey!]
+    : profiles[profileKey!];
   return profileKey?.startsWith('tab:') && profile?.route !== currentRoute ? null : profile;
 }
 function resolveSettings() {
@@ -239,7 +252,10 @@ function updatePromptPreview() {
       preview = draft.smartStartEnabled
         ? smartTaskStartPrompt(draft.smartGuidance, draft)
         : 'Стартовые инструкции отключены.';
-    } else if (status !== 'TASK_CONTINUE' && draft.smartDisabledMarkers.includes(status as SmartMarker)) {
+    } else if (
+      status !== 'TASK_CONTINUE' &&
+      draft.smartDisabledMarkers.includes(status as SmartMarker)
+    ) {
       preview = 'Маркер отключён. Этот шаблон по нему не отправляется.';
     } else {
       preview = smartTaskContinuationPrompt(status || null, draft);
@@ -520,7 +536,9 @@ $('#pause').addEventListener('click', () =>
 );
 $('#stop').addEventListener('click', () => command('STOP'));
 $('#clear').addEventListener('click', () => command('CLEAR_LOG'));
-$('#log-filter').addEventListener('change', (event) => view.setFilter((event.target as HTMLSelectElement).value));
+$('#log-filter').addEventListener('change', (event) =>
+  view.setFilter((event.target as HTMLSelectElement).value),
+);
 $('#copy-log').addEventListener('click', async () => {
   try {
     if (!(await privacyPage.check())) return;
@@ -571,7 +589,9 @@ for (const [selector, checked] of [
   ['#quick-markers-none', false],
 ] as const) {
   $(selector).addEventListener('click', () => {
-    for (const input of $('#quick-marker-list').querySelectorAll<HTMLInputElement>('input[type="checkbox"]'))
+    for (const input of $('#quick-marker-list').querySelectorAll<HTMLInputElement>(
+      'input[type="checkbox"]',
+    ))
       input.checked = checked;
     updateMarkerWarning();
   });
@@ -600,15 +620,15 @@ function readEditorSettings(): AutomationSettings {
           ...Object.fromEntries(
             Object.entries(SMART_TASK_MARKER_FIELDS).map(([id, key]) => [
               key,
-              $('#quick-marker-' + id).value,
+              $(`#quick-marker-${id}`).value,
             ]),
           ),
           smartDisabledMarkers: Object.keys(SMART_TASK_MARKER_FIELDS).filter(
-            (id) => !$('#quick-enabled-' + id).checked,
+            (id) => !$(`#quick-enabled-${id}`).checked,
           ) as SmartMarker[],
           ...promptDraft,
-          smartStrategy: $('#quick-strategy').value,
-          smartMissingStatus: $('#quick-missing').value,
+          smartStrategy: $('#quick-strategy').value as AutomationSettings['smartStrategy'],
+          smartMissingStatus: $('#quick-missing').value as AutomationSettings['smartMissingStatus'],
           smartGuidance: $('#quick-guidance').value,
           smartRecoveryEnabled: $('#quick-recovery').checked,
           smartStartEnabled: $('#quick-startup').checked,
@@ -618,7 +638,10 @@ function readEditorSettings(): AutomationSettings {
 }
 $('#quick-mode').addEventListener('change', () => {
   const draft = readEditorSettings();
-  fillEditor({ ...draft, automationMode: $('#quick-mode').value as AutomationSettings['automationMode'] });
+  fillEditor({
+    ...draft,
+    automationMode: $('#quick-mode').value as AutomationSettings['automationMode'],
+  });
 });
 function refreshPresets(selected = $('#quick-preset').value) {
   const select = $('#quick-preset');
@@ -867,9 +890,9 @@ chrome.storage.onChanged.addListener(async (changes, area) => {
     if (changes.chatProfiles || changes.savedProfiles || changes.managerDataRevision) {
       try {
         const stored = (await requestManagerData(privacyPage)) as Pick<
-      ManagerStoredData,
-      'chatProfiles' | 'savedProfiles'
-    >;
+          ManagerStoredData,
+          'chatProfiles' | 'savedProfiles'
+        >;
         profiles = stored.chatProfiles || {};
         presets = stored.savedProfiles || {};
         if (editing) refreshPresets();

@@ -1,8 +1,25 @@
-'use strict';
-const form = document.querySelector('#settings');
-const notice = document.querySelector('#notice');
+import { smartTaskStartPrompt } from '../domain/automation/smart/prompts';
+import type { AutomationSettings } from '../domain/automation/runtime/type';
+import {
+  DEFAULTS,
+  SMART_TASK_MARKER_FIELDS,
+  SMART_TASK_TEMPLATE_FIELDS,
+  validateSettings,
+} from '../domain/settings/settings';
+import { createPrivacyPage, requestGlobalSettings } from '../privacy/page-gate';
+import { applyTheme, showUiNotice } from '../theme';
+
+// The options markup provides named controls, including the theme RadioNodeList.
+// Values read from these controls still require the existing runtime validation.
+type FormControl = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement | HTMLButtonElement;
+type SettingsForm = HTMLFormElement & {
+  elements: HTMLFormControlsCollection & Record<string, HTMLInputElement>;
+};
+
+const form = document.querySelector('#settings') as SettingsForm;
+const notice = document.querySelector<HTMLElement>('#notice')!;
 const privacyPage = createPrivacyPage();
-const messages = {
+const messages: Record<string, string> = {
   smartGuidance: 'Не более 4000 символов.',
   smartWaitInitial: 'Укажите целое число от 5 до 600 секунд.',
   smartWaitMax: 'Укажите целое число от 5 до 600 секунд.',
@@ -18,27 +35,29 @@ const messages = {
   uiTimeout: 'Укажите целое число от 3 до 120 секунд.',
   logLimit: 'Укажите целое число от 20 до 1000.',
 };
-let preservedDisabledMarkers = [];
-let settingsRevision = null;
-function fill(settings) {
+let preservedDisabledMarkers: AutomationSettings['smartDisabledMarkers'] = [];
+let settingsRevision: number | null = null;
+function fill(settings: Readonly<AutomationSettings>) {
   preservedDisabledMarkers = settings.smartDisabledMarkers || [];
   for (const [key, value] of Object.entries(settings)) {
     const field = form.elements[key];
     if (!field) continue;
     if (key === 'theme') {
-      field.value = ['light', 'dark', 'system'].includes(value) ? value : DEFAULTS.theme;
+      field.value = ['light', 'dark', 'system'].includes(value as string)
+        ? (value as string)
+        : DEFAULTS.theme;
       continue;
     }
-    if (field.type === 'checkbox') field.checked = value;
-    else field.value = ['delay', 'uiTimeout'].includes(key) ? value / 1000 : value;
+    if (field.type === 'checkbox') field.checked = value as boolean;
+    else field.value = String(['delay', 'uiTimeout'].includes(key) ? (value as number) / 1000 : value);
   }
   applyTheme(form.elements.theme.value);
   updateSmartPreview();
 }
-function read() {
+function read(): AutomationSettings {
   return {
     smartDisabledMarkers: preservedDisabledMarkers,
-    automationMode: form.elements.automationMode.value,
+    automationMode: form.elements.automationMode.value as AutomationSettings['automationMode'],
     smartGuidance: form.elements.smartGuidance.value,
     smartStartEnabled: form.elements.smartStartEnabled.checked,
     ...Object.fromEntries(
@@ -67,22 +86,22 @@ function read() {
     maxRunMinutes: Number(form.elements.maxRunMinutes.value),
     debug: form.elements.debug.checked,
     caseSensitive: form.elements.caseSensitive.checked,
-    matchMode: form.elements.matchMode.value,
+    matchMode: form.elements.matchMode.value as AutomationSettings['matchMode'],
     uiTimeout: Number(form.elements.uiTimeout.value) * 1000,
     logLimit: Number(form.elements.logLimit.value),
     theme: form.elements.theme.value,
-  };
+  } as AutomationSettings;
 }
 function updateSmartPreview() {
   const settings = read();
   const error = validateSettings(settings);
-  document.querySelector('#smart-start-preview').value =
+  document.querySelector<HTMLTextAreaElement>('#smart-start-preview')!.value =
     error ||
     (settings.smartStartEnabled
       ? smartTaskStartPrompt(settings.smartGuidance, settings)
       : 'Стартовые инструкции не будут отправлены.');
 }
-function fieldIsInvalid(field) {
+function fieldIsInvalid(field: FormControl) {
   return (
     !field.validity.valid || (['message', 'stopWord'].includes(field.name) && !field.value.trim())
   );
@@ -112,14 +131,14 @@ async function load() {
 }
 form.addEventListener('input', (event) => {
   updateSmartPreview();
-  const field = event.target;
+  const field = event.target as FormControl;
   if (field.getAttribute('aria-invalid') !== 'true' || fieldIsInvalid(field)) return;
   field.removeAttribute('aria-invalid');
   const error = document.getElementById(field.name + '-error');
   if (error) error.textContent = '';
 });
 form.addEventListener('change', (event) => {
-  if (event.target.name === 'theme') applyTheme(form.elements.theme.value);
+  if ((event.target as FormControl).name === 'theme') applyTheme(form.elements.theme.value);
   updateSmartPreview();
 });
 form.addEventListener('submit', async (event) => {
@@ -128,7 +147,7 @@ form.addEventListener('submit', async (event) => {
   clearErrors();
   showUiNotice(notice, '', 'info', 'Настройки', 'inline');
   const settings = read();
-  const invalid = [...form.elements].find(
+  const invalid = ([...form.elements] as FormControl[]).find(
     (field) => field.name && !field.disabled && field.willValidate && fieldIsInvalid(field),
   );
   if (invalid) {
@@ -192,13 +211,13 @@ form.addEventListener('submit', async (event) => {
     );
   }
 });
-document.querySelector('#reset-smart-prompts').addEventListener('click', () => {
-  for (const key of [...SMART_TASK_TEMPLATE_FIELDS, 'smartStrategy', 'smartMissingStatus'])
+document.querySelector('#reset-smart-prompts')!.addEventListener('click', () => {
+  for (const key of [...SMART_TASK_TEMPLATE_FIELDS, 'smartStrategy', 'smartMissingStatus'] as const)
     form.elements[key].value = DEFAULTS[key];
   form.elements.smartStartEnabled.checked = DEFAULTS.smartStartEnabled;
   updateSmartPreview();
 });
-document.querySelector('#reset').addEventListener('click', () => {
+document.querySelector('#reset')!.addEventListener('click', () => {
   fill(DEFAULTS);
   clearErrors();
   showUiNotice(
@@ -209,18 +228,18 @@ document.querySelector('#reset').addEventListener('click', () => {
     'inline',
   );
 });
-const settingsLinks = [...document.querySelectorAll('.settings-nav a')];
-const settingsSections = [...form.querySelectorAll('.settings-section, .advanced')];
-function activateSection(hash, updateHash = true) {
+const settingsLinks = [...document.querySelectorAll<HTMLAnchorElement>('.settings-nav a')];
+const settingsSections = [...form.querySelectorAll<HTMLElement>('.settings-section, .advanced')];
+function activateSection(hash: string, updateHash = true) {
   const active = settingsLinks.find((link) => link.hash === hash) || settingsLinks[0];
-  const heading = document.getElementById(active.hash.slice(1));
-  const section = heading.closest('.settings-section, .advanced');
+  const heading = document.getElementById(active.hash.slice(1))!;
+  const section = heading.closest<HTMLElement>('.settings-section, .advanced')!;
   for (const link of settingsLinks) {
     if (link === active) link.setAttribute('aria-current', 'location');
     else link.removeAttribute('aria-current');
   }
   for (const item of settingsSections) item.hidden = item !== section;
-  if (section.matches('details')) section.open = true;
+  if (section.matches('details')) (section as HTMLDetailsElement).open = true;
   if (updateHash && location.hash !== active.hash) history.replaceState(null, '', active.hash);
 }
 for (const link of settingsLinks) {

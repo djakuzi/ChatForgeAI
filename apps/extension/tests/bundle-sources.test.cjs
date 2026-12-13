@@ -218,3 +218,9 @@ test('popup entry retains its side-effect boundary and shared field error helper
   assert.ok(moduleBindings['src/app/theme.ts'].includes('showFieldError'));
   assert.ok(moduleBindings['src/app/theme.ts'].includes('uiFieldError'));
 });
+
+test('options retains an isolated side-effect entry', () => {
+  const entry = 'src/app/options/options.ts';
+  assert.deepEqual(bundles['options.js'], [entry]);
+  assert.deepEqual(moduleBindings[entry], []);
+});

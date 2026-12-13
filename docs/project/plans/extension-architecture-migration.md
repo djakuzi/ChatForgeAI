@@ -575,3 +575,9 @@ Vue, TypeScript, Vite и Pinia — целевые решения, а не уже
 - popup.ts заменяет classic JS с явными imports Settings, Sessions, Smart Prompts, Chat Runtime, Privacy Page, Theme и View. Типизированы DOM selectors, profile/preset state, RPC candidate, journal projection, draft settings и storage changes. Сохранены requestVersion, stale response protection, busy/updating guards, route checks, consent revision, explicit review/restore и polling cadence. HTML/CSS не изменены.
 - Исправлены TS2322/TS2367 в Popup View и Prettier diff Privacy Page из CI d698227. Восстановлены exports showFieldError/uiFieldError для оставшихся UI consumers. Обновлены source graph, reader, fixtures и contracts. Локальные и полные CI проверки новой ревизии не подтверждены.
 - Далее Options, Dashboard, Orchestrator. Classic bridge остаётся временным.
+
+### Этап 3.78 — Options Entry
+
+- options.ts заменяет classic JS с явными imports Settings, Smart Prompts, Privacy Page и Theme. Типизированы named form controls, настройки, CAS revision, native validation, section navigation. Сохранены radio theme, draft preview, disabled markers, explicit save/reset и privacy checks. HTML/CSS не изменены.
+- Исправлены три ошибки TypeScript Popup из CI cae3d6e: динамические DOM selectors и strategy/missing policy values; применён точный Prettier diff. Обновлены source graph, reader, contracts и bundle regression. Новые локальные и полные CI проверки не подтверждены.
+- Далее Dashboard и Orchestrator; classic bridge пока сохраняется.

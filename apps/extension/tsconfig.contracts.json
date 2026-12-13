@@ -124,6 +124,7 @@
     "src/app/privacy/privacy.ts",
     "src/app/popup/view.ts",
     "src/app/popup/popup.ts",
+    "src/app/options/options.ts",
     "tests/types/*.ts"
   ]
 }
