@@ -6,12 +6,8 @@ const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
 
 const toolSources = [
   'src/core/platform/tool/locking/index.ts',
-  'src/core/platform/tool/storage/adapters/chrome-session.adapter.js',
-  'src/core/platform/tool/storage/tool.js',
-  'src/core/platform/tool/storage/index.js',
-  'src/core/platform/tool/messaging/adapters/chrome.adapter.js',
-  'src/core/platform/tool/messaging/tool.js',
-  'src/core/platform/tool/messaging/index.js',
+  'src/core/platform/tool/storage/index.ts',
+  'src/core/platform/tool/messaging/index.ts',
   'src/core/platform/tool/tabs/adapters/chrome.adapter.js',
   'src/core/platform/tool/tabs/tool.js',
   'src/core/platform/tool/tabs/index.js',
@@ -23,9 +19,7 @@ const runtimeSources = [
   'src/app/domain/sessions/runtime/lease-rpc.js',
   'src/app/domain/privacy/runtime/shutdown.js',
 ];
-const backgroundSource = [...toolSources, ...runtimeSources]
-  .map(readRuntimeSource)
-  .join('\n');
+const backgroundSource = [...toolSources, ...runtimeSources].map(readRuntimeSource).join('\n');
 
 test('serializes competing tabs, moves and releases leases', async () => {
   let listener,

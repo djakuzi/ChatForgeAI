@@ -1,3 +1,5 @@
+import { createMessagingTool } from '../../src/core/platform/tool/messaging/index';
+import { createStorageRecord } from '../../src/core/platform/tool/storage/index';
 import { createSerialExecutor } from '../../src/core/platform/tool/locking/index';
 import type { StorageAdapter } from '../../src/core/platform/tool/storage/type';
 import type { MessagingTool } from '../../src/core/platform/tool/messaging/type';

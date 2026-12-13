@@ -10,6 +10,8 @@ const root = path.resolve(__dirname, '..');
 // can use this adapter. Full module graphs will use a dedicated bundling stage.
 const moduleBindings = Object.freeze({
   'src/core/platform/tool/locking/index.ts': 'ToolLocking',
+  'src/core/platform/tool/storage/index.ts': 'ToolStorage',
+  'src/core/platform/tool/messaging/index.ts': 'ToolMessaging',
 });
 const compiled = new Map();
 
@@ -41,11 +43,17 @@ function compileModule(file, binding) {
       cwd: root,
       stdio: 'inherit',
     });
-    const output = fs.readFileSync(path.join(directory, path.basename(input, '.ts') + '.js'), 'utf8');
+    const output = fs.readFileSync(
+      path.join(directory, path.basename(input, '.ts') + '.js'),
+      'utf8',
+    );
     // No browser module loader or ambient CommonJS globals. Reject value imports.
     if (/\brequire\s*\(/.test(output)) throw Error('Unsupported runtime import: ' + file);
+    // Content scripts may be injected again in the same realm. Preserve the legacy
+    // messaging var binding; worker-only factories remain lexical constants.
+    const declaration = binding === 'ToolMessaging' ? 'var ' : 'const ';
     return [
-      'const ' + binding + ' = (() => {',
+      declaration + binding + ' = (() => {',
       'const exports = {};',
       output,
       'return exports.' + binding + ';',

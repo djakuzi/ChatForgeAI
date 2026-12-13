@@ -1,3 +1,5 @@
+import { ToolMessaging } from '../../src/core/platform/tool/messaging/index';
+import { ToolStorage } from '../../src/core/platform/tool/storage/index';
 import { ToolLocking } from '../../src/core/platform/tool/locking/index';
 import type { RuntimePort, TabMessagePort } from '../../src/core/platform/tool/messaging/type';
 import type { TabsPlatform } from '../../src/core/platform/tool/tabs/type';

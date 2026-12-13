@@ -2,7 +2,7 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
+const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
 const vm = require('node:vm');
 
 function fixture() {
@@ -34,13 +34,11 @@ function fixture() {
   };
   const context = vm.createContext({ document, chrome });
   for (const path of [
-    'src/core/platform/tool/messaging/adapters/chrome.adapter.js',
-    'src/core/platform/tool/messaging/tool.js',
-    'src/core/platform/tool/messaging/index.js',
+    'src/core/platform/tool/messaging/index.ts',
     'src/app/domain/privacy/api/privacy-client.js',
     'src/app/privacy/page-gate.js',
   ])
-    vm.runInContext(fs.readFileSync(path, 'utf8'), context);
+    vm.runInContext(readRuntimeSource(path), context);
   const page = vm.runInContext('createPrivacyPage', context)(() => stops++);
   return {
     page,

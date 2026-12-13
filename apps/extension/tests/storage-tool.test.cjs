@@ -1,15 +1,9 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
-const fs = require('node:fs');
+const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
 
-const source = [
-  'src/core/platform/tool/storage/adapters/chrome-session.adapter.js',
-  'src/core/platform/tool/storage/tool.js',
-  'src/core/platform/tool/storage/index.js',
-]
-  .map((file) => fs.readFileSync(file, 'utf8'))
-  .join('\n');
+const source = readRuntimeSource('src/core/platform/tool/storage/index.ts');
 
 function fixture(session) {
   const storage = {

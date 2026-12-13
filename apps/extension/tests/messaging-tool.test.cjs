@@ -1,15 +1,9 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
+const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
 const vm = require('node:vm');
 
-const source = [
-  'src/core/platform/tool/messaging/adapters/chrome.adapter.js',
-  'src/core/platform/tool/messaging/tool.js',
-  'src/core/platform/tool/messaging/index.js',
-]
-  .map((file) => fs.readFileSync(file, 'utf8'))
-  .join('\n');
+const source = readRuntimeSource('src/core/platform/tool/messaging/index.ts');
 const { create } = vm.runInNewContext(source + '\nToolMessaging');
 
 test('runtime transport needs no tabs API and returns the original response', async () => {
@@ -61,4 +55,14 @@ test('failed delivery is propagated without retry or fallback', async () => {
   });
   await assert.rejects(tool.sendTab(1, {}), (error) => error === failure);
   assert.equal(calls, 1);
+});
+
+test('classic messaging bridge supports reinjection without leaking module globals', async () => {
+  const context = vm.createContext({});
+  vm.runInContext(source, context);
+  vm.runInContext(source, context);
+  assert.equal(vm.runInContext('typeof exports', context), 'undefined');
+  assert.equal(vm.runInContext('typeof require', context), 'undefined');
+  const tool = vm.runInContext('ToolMessaging', context);
+  assert.equal(await tool.create({ runtime: { sendMessage: async () => 7 } }).sendRuntime({}), 7);
 });

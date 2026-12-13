@@ -10,3 +10,5 @@ declare const chrome: {
 
 // Classic worker compatibility binding emitted from the real TypeScript module.
 declare const ToolLocking: typeof import('../../src/core/platform/tool/locking/index').ToolLocking;
+declare const ToolStorage: typeof import('../../src/core/platform/tool/storage/index').ToolStorage;
+declare const ToolMessaging: typeof import('../../src/core/platform/tool/messaging/index').ToolMessaging;

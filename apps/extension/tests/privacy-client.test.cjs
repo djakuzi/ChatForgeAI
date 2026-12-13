@@ -2,15 +2,13 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
+const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
 const vm = require('node:vm');
 const source = [
-  'src/core/platform/tool/messaging/adapters/chrome.adapter.js',
-  'src/core/platform/tool/messaging/tool.js',
-  'src/core/platform/tool/messaging/index.js',
+  'src/core/platform/tool/messaging/index.ts',
   'src/app/domain/privacy/api/privacy-client.js',
 ]
-  .map((file) => fs.readFileSync(file, 'utf8'))
+  .map(readRuntimeSource)
   .join('\n');
 const create = vm.runInNewContext(source + '\ncreatePrivacyClient');
 
