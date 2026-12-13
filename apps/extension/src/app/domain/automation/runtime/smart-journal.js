@@ -26,7 +26,7 @@ function createSmartJournalService({ send, keyFor, getToken, getRoute }) {
   }
 
   /** @param {import('./smart-journal.type').JournalRequestArgs} args */
-  async function request(...[type, own, ctx, id, extra = {}]) {
+  async function request(...[type, own, ctx, id, extra]) {
     try {
       return await send({
         type,

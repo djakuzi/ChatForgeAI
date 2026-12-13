@@ -152,3 +152,10 @@ Vue, TypeScript, Vite и Pinia — целевые решения, а не уже
 - Durable route отражает существующую проверку идентичности, наличие thread и turn key. CheckpointCandidate допускает nullable startedAt и текущие настройки; полученный checkpoint остаётся unknown до validSmartCheckpoint. Типы не заменяют проверки lease, согласия и сохранения в worker. Порядок reserve/confirm/clear, dedup и токены не изменены; request использует деструктуризацию tuple вместо отдельных параметров.
 - Пять отрицательных compile-only проверок, исправлены два точных Prettier diff предыдущей ревизии. Typecheck на 8189fe7 прошёл; новый CI требует подтверждения, локальный typecheck не выполнялся.
 - Далее — Navigation/Manual Interaction, Log/Reporter/Status и Controller Commands; затем проверка всей композиции и worker RPC.
+
+### Этап 3.40 — Navigation и Manual Interaction
+
+- Выделены `navigation.type.ts` и `manual-interaction.type.ts`; оба сервиса включены в strict checkJs. Пять отрицательных compile-only проверок, включая совместимость обработчиков с Observer. Core CreationEvidence учитывает null в предыдущих thread ID, который может вернуть getAttribute.
+- Navigation явно останавливается при отсутствующем маршруте или токене до отправки LOCK_MOVE; добавлен регрессионный тест обоих случаев. Существующие проверки локального/канонического маршрута, reservationStarted, таймаута и устаревшего lease сохранены. Приведение creation evidence отражает существующее предположение о происхождении первого перехода из manual submit. Синтетические события и пользовательские черновики по-прежнему защищены прежними условиями Manual Interaction.
+- Исправлен TS2322 предыдущей ревизии в smart-journal.js: удалён несовместимый default extra={}, spread undefined сохраняет прежний RPC envelope. Новый CI требует подтверждения, локальный typecheck и тесты не выполнялись.
+- Далее — Log/Reporter и Controller Status, затем Orchestrator Bridge/Commands и композиция.

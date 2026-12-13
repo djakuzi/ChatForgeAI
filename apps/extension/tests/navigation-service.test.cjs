@@ -174,3 +174,15 @@ test('failed or rejected lease transfer stops the current run without binding', 
   assert.equal(failed.stops.length, 1);
   assert.deepEqual(failed.bindings, []);
 });
+
+test('missing active route or lease token stops before a route transfer', async () => {
+  for (const field of ['route', 'token']) {
+    const f = fixture();
+    f.state[field] = null;
+    await f.service.moveRoute(f.next);
+    assert.equal(f.stops[0][1], 'navigation');
+    assert.equal(f.calls.length, 0);
+    assert.equal(f.preparations.length, 0);
+    assert.equal(f.service.isMoving(), false);
+  }
+});

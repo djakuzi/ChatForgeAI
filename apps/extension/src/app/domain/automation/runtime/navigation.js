@@ -1,6 +1,10 @@
 'use strict';
 
 // Own the in-flight route transfer. The controller owns the active run and turn state.
+/**
+ * @param {import('./navigation.type').NavigationOptions} options
+ * @returns {import('./navigation.type').NavigationService}
+ */
 function createNavigationService({
   getState,
   getTime,
@@ -23,9 +27,14 @@ function createNavigationService({
 }) {
   let moving = false;
 
+  /** @param {import('../../../../core/integrations/chatgpt/type').ChatRoute} next */
   async function moveRoute(next) {
     cancelEffectCheck();
     const { token: own, route: old, manual, creation } = getState();
+    if (!old || !own) {
+      stop('Не удалось подтвердить текущий чат перед сменой адреса.', 'navigation');
+      return;
+    }
     const now = getTime();
     const first =
       !old.id &&
@@ -66,7 +75,10 @@ function createNavigationService({
       stop('Smart Task: адрес изменился во время защищённой отправки. Проверьте чат.');
       return;
     }
-    const nextCreation = { ...(first ? manual : creation), path: next.path };
+    // The first transition comes from manual submission evidence; subsequent ones
+    // retain the same creation evidence, including the original thread set.
+    const evidence = /** @type {import('./type').CreationEvidence} */ (first ? manual : creation);
+    const nextCreation = { ...evidence, path: next.path };
     prepareMove(next, nextCreation, first ? null : localId);
     setPhase('Проверка нового чата', 'preparing');
     let lease;

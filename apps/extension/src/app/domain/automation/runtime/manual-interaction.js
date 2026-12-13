@@ -1,6 +1,10 @@
 'use strict';
 
 // Translate trusted page interactions into run transitions without owning subscriptions.
+/**
+ * @param {import('./manual-interaction.type').ManualInteractionOptions} options
+ * @returns {import('./manual-interaction.type').ManualInteractionService}
+ */
 function createManualInteractionService({
   context,
   getState,
@@ -20,6 +24,7 @@ function createManualInteractionService({
   clock,
   stop,
 }) {
+  /** @param {EventTarget | null} form */
   function manualSubmit(form) {
     const ctx = context();
     if (form !== ctx.form) return;
@@ -48,9 +53,11 @@ function createManualInteractionService({
       ),
     });
   }
+  /** @param {MouseEvent} e */
   function click(e) {
     if (!e.isTrusted) return;
-    const target = e.target.closest?.('button, a[href], [role="link"]');
+    const source = /** @type {Element} */ (e.target);
+    const target = source.closest?.('button, a[href], [role="link"]');
     if (!target) return;
     if (target.matches('a[href], [role="link"]')) {
       cancelNavigationEvidence();
@@ -65,8 +72,9 @@ function createManualInteractionService({
       stop('Генерация остановлена пользователем.', 'manual_stop');
     else if (form && target.matches(selectors.send)) manualSubmit(form);
   }
+  /** @param {Event} e */
   function edit(e) {
-    if (!e.isTrusted || !e.target.closest?.(selectors.editor)) return;
+    if (!e.isTrusted || !(/** @type {Element} */ (e.target)).closest?.(selectors.editor)) return;
     const attempt = getAttempt();
     if (attempt?.phase === 'editing') attempt.userEdited = true;
     if (
@@ -78,6 +86,7 @@ function createManualInteractionService({
       stop('Вы начали редактировать сообщение. Черновик сохранён.');
   }
 
+  /** @param {EventTarget | null} form */
   function formSubmit(form) {
     if (getAttempt()?.phase !== 'submitted') manualSubmit(form);
   }

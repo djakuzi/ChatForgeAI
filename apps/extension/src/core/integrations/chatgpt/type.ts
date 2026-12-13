@@ -4,7 +4,7 @@ export type ChatRoute = { path: string; id: string | null };
 export type CreationEvidence = {
   path: string;
   expires: number;
-  previous: ReadonlySet<string>;
+  previous: ReadonlySet<string | null>;
 };
 
 export type ChatContext = {
