@@ -1,18 +1,29 @@
 'use strict';
 
-chrome.runtime.onMessage.addListener((message, sender, respond) => {
+const leaseHost = /** @type {typeof globalThis & import('./lease.type').LeaseHost} */ (globalThis);
+
+leasePlatform.runtime.onMessage.addListener((raw, sender, respond) => {
+  const message =
+    raw && typeof raw === 'object' && !Array.isArray(raw)
+      ? /** @type {Record<string, unknown>} */ (raw)
+      : null;
+  const tabId = sender.tab?.id;
   if (
-    !['LOCK_ACQUIRE', 'LOCK_MOVE', 'LOCK_RELEASE'].includes(message?.type) ||
-    !sender.tab?.id ||
+    !message ||
+    (message.type !== 'LOCK_ACQUIRE' &&
+      message.type !== 'LOCK_MOVE' &&
+      message.type !== 'LOCK_RELEASE') ||
+    typeof tabId !== 'number' ||
+    !Number.isInteger(tabId) ||
+    !tabId ||
     sender.frameId !== 0
   )
     return;
   serialized(async () => {
-    const tabId = sender.tab.id;
     const token = message.token;
     if (typeof token !== 'string') return { ok: false };
     const cleanup = message.type === 'LOCK_RELEASE';
-    const revision = cleanup ? null : await globalThis.privacyAdmission.capture();
+    const revision = cleanup ? null : await leaseHost.privacyAdmission.capture();
     if (!cleanup && (privacyRuntimeStopping || revision === null))
       return { ok: false, reason: 'Обработка данных остановлена.' };
     const all = await locks();
@@ -27,6 +38,7 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
       if (changed) await leaseStorage.write(all);
       return { ok: true };
     }
+    if (revision === null) return { ok: false, reason: 'Обработка данных остановлена.' };
     if (
       message.type === 'LOCK_MOVE' &&
       !Object.values(all).some(
@@ -51,7 +63,7 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
       delete all[message.key];
     }
     if (message.type === 'LOCK_ACQUIRE') {
-      const config = managerConfig((await globalThis.managerStorage.get(revision)).managerConfig);
+      const config = managerConfig((await leaseHost.managerStorage.get(revision)).managerConfig);
       if (!all[message.key] && Object.keys(all).length >= config.limit) {
         for (const [key, lease] of Object.entries(all))
           if (!(await isAlive(lease.tabId, lease.token))) delete all[key];
@@ -65,7 +77,7 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
     if (message.type === 'LOCK_MOVE')
       for (const [key, lease] of Object.entries(all))
         if (lease.tabId === tabId && lease.token === token) delete all[key];
-    if (privacyRuntimeStopping || !(await globalThis.privacyAdmission.authorize(revision)))
+    if (privacyRuntimeStopping || !(await leaseHost.privacyAdmission.authorize(revision)))
       return { ok: false, reason: 'Обработка данных остановлена.' };
     all[message.key] = { tabId, token, privacyRevision: revision };
     await leaseStorage.write(all);

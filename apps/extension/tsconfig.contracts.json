@@ -94,6 +94,10 @@
     "src/app/domain/sessions/repository/manager-storage.js",
     "src/app/domain/sessions/runtime/manager.type.ts",
     "src/app/domain/sessions/runtime/manager.js",
+    "src/app/domain/sessions/runtime/lease.type.ts",
+    "src/app/domain/sessions/runtime/lease-context.js",
+    "src/app/domain/sessions/runtime/lease-rpc.js",
+    "src/app/domain/privacy/runtime/stop-state.js",
     "tests/types/*.ts"
   ]
 }

@@ -118,8 +118,7 @@
       );
       return true;
     }
-    if (message?.type !== 'MANAGER' || !sender.url?.startsWith(platform.runtime.getURL('')))
-      return;
+    if (message?.type !== 'MANAGER' || !sender.url?.startsWith(platform.runtime.getURL(''))) return;
     // Sender/admission checks and operation-specific validation remain in place.
     // The candidate assertion is not a full validator of the incoming RPC.
     const candidate = /** @type {import('../api/manager-commands.type').ManagerCommand} */ (
