@@ -6,6 +6,8 @@
 
 ### Изменено
 
+- Архитектура: Profile Service, Chat Runtime, Content Script Injection, Session State и Session Service перенесены на TypeScript с явными зависимостями.
+
 - Архитектура: Orchestrator Bridge и Controller перенесены на TypeScript; точка входа content script использует явные импорты зависимостей без нового глобального экспорта.
 
 - Архитектура: Privacy Client, Smart Journal и Smart Attempt перенесены на TypeScript; Privacy Client явно импортирует Core Messaging.

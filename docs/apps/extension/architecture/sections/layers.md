@@ -44,9 +44,9 @@
 | `app/domain/privacy/runtime` | типизированная остановка, подтверждение и сброс runtime при отзыве согласия |
 | `core/platform/storage/vault` | TypeScript реализации криптографии, ключей и защищённого хранилища; публичный `index.ts`, injected ports, транзакции и batch CAS с обязательной авторизацией |
 | `app/domain/settings/repository`, `api` | типизированные миграция, CAS и worker API доступа к настройкам |
-| `app/domain/profile/service.js` | индивидуальные настройки, пресеты, перенос временных профилей, разрешение настроек запуска |
+| `app/domain/profile/service.ts` | индивидуальные настройки, пресеты, перенос временных профилей, разрешение настроек запуска |
 | `app/domain/sessions/repository` | защищённые коллекции менеджера и сессионный snapshot с ревизией |
-| `app/domain/sessions/service.js` | обработка отчётов контроллеров, обновление состояния, ограниченная история запусков |
+| `app/domain/sessions/service.ts` | обработка отчётов контроллеров, обновление состояния, ограниченная история запусков |
 | `app/domain/automation/smart/repository` | защищённый журнал попыток, типизированный CAS и migration; checkpoint остаётся unknown до проверки worker |
 | `app/domain/orchestrator/api`, `repository`, `migration` | доступ, хранение и миграции Orchestrator |
 | `app/domain/privacy/api`, `repository`, `runtime` | типизированные согласие, допуск, lifecycle, recovery marker и RPC |

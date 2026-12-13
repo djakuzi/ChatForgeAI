@@ -425,3 +425,10 @@ Vue, TypeScript, Vite и Pinia — целевые решения, а не уже
 - Git tree: automation/runtime — 0 JS, 30 TS (включая типы); src — 43 JS и 94 TS. Это завершение переноса исходников content runtime, а не полноценной ESM-сборки.
 - Предыдущий CI: Extension / Visual: cancelled; Documentation / Verify: success; Extension / Verify: cancelled. TypeScript contracts 474baee прошли, полный Verify/Visual отменены при обновлении ветки. CI новой ревизии и локальные тесты не подтверждены.
 - Далее Session Manager: Profile, Chat Runtime, Session State/Service, Queue и Manager Composition; затем остальные worker services и UI. Полноценная модульная сборка остаётся отдельной задачей.
+
+### Этап 3.67a — Profile, Chat Runtime и Session State
+
+- profile/service.ts, chat/runtime/service.ts, chat/runtime/content-script.ts, sessions/repository/session-state.ts и sessions/service.ts заменяют пять classic JS. Сохранены profile limits, route validation, temporary profile promotion, controller command tuples, порядок settings/content injection, snapshot revision, stale report rejection и history limits.
+- Добавлены явные импорты Settings, Session Model, Session Summary и Core Scripting. Runtime reader связывает их с существующими classic bindings. Обновлены source graph, manager/popup/unit fixtures и compile-only imports. Новых зависимостей нет.
+- Предыдущий CI: Extension / Verify: in_progress; Extension / Visual: in_progress; Documentation / Verify: success. TypeScript contracts 08d6ece прошли; полный Verify новой ревизии и локальные тесты не подтверждены.
+- Далее Queue Scheduler, Queue Execution, Manager Storage/Commands/Lifecycle и Composition. Classic bridge остаётся временным до полноценной модульной сборки.
