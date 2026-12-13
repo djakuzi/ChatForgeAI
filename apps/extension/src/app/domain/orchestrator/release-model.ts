@@ -40,8 +40,7 @@ export function orchestratorIsReleaseBump(value: unknown): value is ReleaseBump 
 }
 
 export function orchestratorReleasePlan(input: unknown): ReleasePlan {
-  const candidate =
-    input && typeof input === 'object' ? (input as Record<string, unknown>) : {};
+  const candidate = input && typeof input === 'object' ? (input as Record<string, unknown>) : {};
   const { baseTag, initialTag, bump } = candidate;
   if (baseTag === null) {
     const initial =

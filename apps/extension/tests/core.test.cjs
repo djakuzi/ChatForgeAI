@@ -2,6 +2,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
 const fs = require('node:fs');
+const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
 const shared = fs.readFileSync('dist/settings.js', 'utf8');
 const content = fs.readFileSync('dist/content.js', 'utf8');
 
@@ -713,7 +714,7 @@ test('Smart Task checks durable uncertainty after controller recreation', async 
 test('continuation policy gives completion priority over the limit', () => {
   const c = vm.createContext({});
   vm.runInContext(shared, c);
-  vm.runInContext(fs.readFileSync('src/app/domain/automation/policy.js', 'utf8'), c);
+  vm.runInContext(readRuntimeSource('src/app/domain/automation/policy.ts'), c);
   assert.match(
     vm.runInContext("continuationStopReason('TASK_COMPLETED', DEFAULTS, 20)", c),
     /стоп-слово/,

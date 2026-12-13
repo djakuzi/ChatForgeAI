@@ -59,9 +59,9 @@ async function main() {
       )
       .join('\n'),
   );
-  fs.copyFileSync(
-    path.join(__dirname, '../src/app/domain/settings/settings.js'),
+  fs.writeFileSync(
     path.join(extension, 'settings.js'),
+    readRuntimeSource('src/app/domain/settings/settings.ts'),
   );
   fs.copyFileSync(
     path.join(__dirname, '../src/app/domain/sessions/model.js'),

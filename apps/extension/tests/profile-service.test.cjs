@@ -1,14 +1,14 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
+const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
 const vm = require('node:vm');
 
 const source = [
-  'src/app/domain/settings/settings.js',
+  'src/app/domain/settings/settings.ts',
   'src/app/domain/sessions/model.js',
   'src/app/domain/profile/service.js',
 ]
-  .map((file) => fs.readFileSync(file, 'utf8'))
+  .map(readRuntimeSource)
   .join('\n');
 
 function fixture() {

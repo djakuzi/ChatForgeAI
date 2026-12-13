@@ -2,13 +2,14 @@
 
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
 const path = require('node:path');
 const vm = require('node:vm');
 const test = require('node:test');
 
 const source = path.join(__dirname, '../src/app/domain/automation/smart');
 const context = vm.createContext({});
-vm.runInContext(fs.readFileSync(path.join(source, '../../settings/settings.js'), 'utf8'), context);
+vm.runInContext(readRuntimeSource('src/app/domain/settings/settings.ts'), context);
 for (const name of ['protocol', 'prompts', 'state-machine']) {
   vm.runInContext(fs.readFileSync(path.join(source, name + '.js'), 'utf8'), context);
 }

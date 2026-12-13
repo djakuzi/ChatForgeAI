@@ -2,16 +2,16 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
+const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
 const vm = require('node:vm');
 
 const source = [
-  'src/app/domain/settings/settings.js',
+  'src/app/domain/settings/settings.ts',
   'src/app/domain/sessions/model.js',
   'src/app/domain/sessions/summary.js',
   'src/app/domain/sessions/runtime/queue-execution.js',
 ]
-  .map((path) => fs.readFileSync(path, 'utf8'))
+  .map(readRuntimeSource)
   .join('\n');
 const create = vm.runInNewContext(source + '\ncreateQueueExecutionService', { URL });
 

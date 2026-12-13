@@ -37,3 +37,21 @@ declare const orchestratorReleaseTag: typeof import('../../src/app/domain/orches
 declare const orchestratorIsReleaseBump: typeof import('../../src/app/domain/orchestrator/release-model').orchestratorIsReleaseBump;
 declare const orchestratorReleasePlan: typeof import('../../src/app/domain/orchestrator/release-model').orchestratorReleasePlan;
 declare const sameTurn: typeof import('../../src/app/domain/automation/turn').sameTurn;
+
+// Transitional Settings and policy bindings for classic consumers.
+declare const SMART_TASK_MARKER_FIELDS: typeof import('../../src/app/domain/settings/settings').SMART_TASK_MARKER_FIELDS;
+declare const smartMarker: typeof import('../../src/app/domain/settings/settings').smartMarker;
+declare const SMART_TASK_TEMPLATE_FIELDS: typeof import('../../src/app/domain/settings/settings').SMART_TASK_TEMPLATE_FIELDS;
+declare const SMART_TASK_VARIABLES: typeof import('../../src/app/domain/settings/settings').SMART_TASK_VARIABLES;
+declare const DEFAULTS: typeof import('../../src/app/domain/settings/settings').DEFAULTS;
+declare const smartMissingPolicy: typeof import('../../src/app/domain/settings/settings').smartMissingPolicy;
+declare const renderSmartTemplate: typeof import('../../src/app/domain/settings/settings').renderSmartTemplate;
+declare const validateSmartTemplates: typeof import('../../src/app/domain/settings/settings').validateSmartTemplates;
+declare const invalidSmartMarker: typeof import('../../src/app/domain/settings/settings').invalidSmartMarker;
+declare const validateSettings: typeof import('../../src/app/domain/settings/settings').validateSettings;
+declare const matchesStop: typeof import('../../src/app/domain/settings/settings').matchesStop;
+declare const RUN_STATE_LABELS: typeof import('../../src/app/domain/settings/settings').RUN_STATE_LABELS;
+declare const runStateLabel: typeof import('../../src/app/domain/settings/settings').runStateLabel;
+declare const runDuration: typeof import('../../src/app/domain/settings/settings').runDuration;
+declare const validSmartCheckpoint: typeof import('../../src/app/domain/settings/settings').validSmartCheckpoint;
+declare const continuationStopReason: typeof import('../../src/app/domain/automation/policy').continuationStopReason;

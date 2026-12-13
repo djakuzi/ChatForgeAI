@@ -2,7 +2,6 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
 const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
 const vm = require('node:vm');
 
@@ -27,10 +26,10 @@ function fixture() {
     hasStandaloneFinalParagraph: adapter.hasStandaloneFinalParagraph,
   });
   for (const file of [
-    'src/app/domain/settings/settings.js',
+    'src/app/domain/settings/settings.ts',
     'src/app/domain/automation/smart/protocol.js',
   ]) {
-    vm.runInContext(fs.readFileSync(file, 'utf8'), app);
+    vm.runInContext(readRuntimeSource(file), app);
   }
   const read = vm.runInContext('createSmartStatusReader(hasStandaloneFinalParagraph)', app);
   const turn = (...bodies) => ({ querySelectorAll: () => bodies });

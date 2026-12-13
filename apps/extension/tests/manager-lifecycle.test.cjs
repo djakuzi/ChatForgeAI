@@ -4,7 +4,7 @@ const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
 const vm = require('node:vm');
 
 const source = [
-  'src/app/domain/settings/settings.js',
+  'src/app/domain/settings/settings.ts',
   'src/app/domain/sessions/model.js',
   'src/app/domain/sessions/summary.js',
   'src/core/platform/tool/locking/index.ts',

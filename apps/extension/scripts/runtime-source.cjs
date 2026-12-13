@@ -6,8 +6,8 @@ const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 
 const root = path.resolve(__dirname, '..');
-// Transitional explicit bindings. Only self-contained TS modules with type-only imports
-// can use this adapter. Full module graphs will use a dedicated bundling stage.
+// Transitional explicit bindings. Only registered modules and value imports can
+// use this adapter. Full module graphs will use a dedicated bundling stage.
 const moduleBindings = Object.freeze({
   'src/core/platform/tool/locking/index.ts': 'ToolLocking',
   'src/core/platform/tool/storage/index.ts': 'ToolStorage',
@@ -25,6 +25,24 @@ const moduleBindings = Object.freeze({
   'src/core/integrations/chatgpt/composer.ts': 'createChatGptComposer',
   'src/core/integrations/chatgpt/observer.ts': 'observeChatGptPage',
   'src/app/domain/automation/turn.ts': 'sameTurn',
+  'src/app/domain/settings/settings.ts': Object.freeze([
+    'SMART_TASK_MARKER_FIELDS',
+    'smartMarker',
+    'SMART_TASK_TEMPLATE_FIELDS',
+    'SMART_TASK_VARIABLES',
+    'DEFAULTS',
+    'smartMissingPolicy',
+    'renderSmartTemplate',
+    'validateSmartTemplates',
+    'invalidSmartMarker',
+    'validateSettings',
+    'matchesStop',
+    'RUN_STATE_LABELS',
+    'runStateLabel',
+    'runDuration',
+    'validSmartCheckpoint',
+  ]),
+  'src/app/domain/automation/policy.ts': 'continuationStopReason',
   'src/app/domain/orchestrator/release-model.ts': Object.freeze([
     'orchestratorGitHubRepo',
     'orchestratorWorkflows',
@@ -32,6 +50,11 @@ const moduleBindings = Object.freeze({
     'orchestratorIsReleaseBump',
     'orchestratorReleasePlan',
   ]),
+});
+// Bind explicit TS imports to the already-loaded classic shared module.
+// Getters preserve lazy access for consumers and avoid duplicate Settings instances.
+const classicImports = Object.freeze({
+  'src/app/domain/automation/policy.ts': { '../settings/settings': ['matchesStop'] },
 });
 const compiled = new Map();
 
@@ -65,8 +88,14 @@ function compileModule(file, binding) {
       cwd: root,
       stdio: 'inherit',
     });
-    const output = fs.readFileSync(path.join(directory, file.replace(/\.ts$/, '.js')), 'utf8');
-    // No browser module loader or ambient CommonJS globals. Reject value imports.
+    let output = fs.readFileSync(path.join(directory, file.replace(/\.ts$/, '.js')), 'utf8');
+    for (const [specifier, exports] of Object.entries(classicImports[file] || {})) {
+      const request = 'require(' + JSON.stringify(specifier) + ')';
+      if (!output.includes(request)) throw Error('Missing declared runtime import: ' + file);
+      const getters = exports.map((name) => 'get ' + name + '() { return ' + name + '; }');
+      output = output.replaceAll(request, '({ ' + getters.join(', ') + ' })');
+    }
+    // Never ship a browser-side module loader. Unregistered value imports fail the build.
     if (/\brequire\s*\(/.test(output)) throw Error('Unsupported runtime import: ' + file);
     // Preserve classic function globals (including globalThis access and reinjection).
     // Only the original lexical Tool constants stay const.
