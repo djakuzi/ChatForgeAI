@@ -168,9 +168,6 @@ export default [
     files: [
       'src/app/domain/automation/runtime/smart-journal.js',
       'src/app/domain/automation/runtime/smart-attempt.js',
-      'src/app/domain/automation/runtime/smart-continuation.js',
-      'src/app/domain/automation/runtime/manual-interaction.js',
-      'src/app/domain/automation/runtime/run-lifecycle.js',
       'src/app/domain/automation/runtime/orchestrator-bridge.js',
       'src/app/domain/automation/runtime/controller-commands.js',
       'src/app/domain/automation/runtime/controller-status.js',

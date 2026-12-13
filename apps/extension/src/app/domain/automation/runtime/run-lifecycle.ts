@@ -1,11 +1,17 @@
-'use strict';
+import type {
+  AutomationRunState,
+  AutomationSettings,
+  RunLifecycle,
+  RunLifecycleOptions,
+  SmartCheckpoint,
+  SmartState,
+  StopCode,
+} from './type';
 
-/**
- * @param {import('./type').AutomationSettings} defaults
- * @param {() => import('./type').SmartState} smartTaskInitialState
- * @returns {import('./type').AutomationRunState}
- */
-function createAutomationRunState(defaults, smartTaskInitialState) {
+export function createAutomationRunState(
+  defaults: AutomationSettings,
+  smartTaskInitialState: () => SmartState,
+): AutomationRunState {
   return {
     mode: 'stopped',
     reason: 'Запуск ещё не выполнялся',
@@ -32,12 +38,7 @@ function createAutomationRunState(defaults, smartTaskInitialState) {
 }
 
 // Coordinate run transitions. The same explicit state is read by runtime collaborators.
-/**
- * @template TStatus
- * @param {import('./type').RunLifecycleOptions<TStatus>} options
- * @returns {import('./type').RunLifecycle<TStatus>}
- */
-function createRunLifecycleService({
+export function createRunLifecycleService<TStatus>({
   run,
   defaults,
   smartTaskInitialState,
@@ -78,12 +79,8 @@ function createRunLifecycleService({
   report,
   refresh,
   status,
-}) {
-  /**
-   * @param {string} [why]
-   * @param {import('./type').StopCode} [code]
-   */
-  function stop(why = 'Остановлено пользователем', code = 'error') {
+}: RunLifecycleOptions<TStatus>): RunLifecycle<TStatus> {
+  function stop(why = 'Остановлено пользователем', code: StopCode = 'error') {
     if (run.mode === 'stopped') return;
     cancelEffectCheck();
     const old = run.token;
@@ -135,11 +132,10 @@ function createRunLifecycleService({
     report();
   }
 
-  /**
-   * @param {Partial<import('./type').AutomationSettings> | null | undefined} s
-   * @param {string | null} [restoreId]
-   */
-  async function begin(s, restoreId = null) {
+  async function begin(
+    s: Partial<AutomationSettings> | null | undefined,
+    restoreId: string | null = null,
+  ): Promise<TStatus> {
     if (isPrivacyHalted() || run.mode !== 'stopped' || getDraftLease()) return status();
     run.startedAt = run.endedAt = run.deadlineAt = null;
     recoveryService.setChecks(0);
@@ -188,7 +184,7 @@ function createRunLifecycleService({
     run.attemptUncertain = false;
     log.clear();
     report();
-    let lease;
+    let lease: Awaited<ReturnType<RunLifecycleOptions<TStatus>['sendMessage']>>;
     try {
       lease = await sendMessage({
         type: 'LOCK_ACQUIRE',
@@ -207,8 +203,7 @@ function createRunLifecycleService({
       stop(lease?.reason || 'Не удалось получить блокировку чата.');
       return status();
     }
-    /** @type {import('./type').SmartCheckpoint | null} */
-    let checkpoint = null;
+    let checkpoint: SmartCheckpoint | null = null;
     if (
       run.settings.automationMode === 'smart' &&
       ctx.route.id &&
@@ -287,7 +282,7 @@ function createRunLifecycleService({
     run.unsubscribe = observe(() => stop('Страница закрыта или перезагружена.', 'page_closed'));
     add(
       checkpoint
-        ? /** @type {string} */ (run.reason)
+        ? (run.reason as string)
         : run.smartStartupPending
           ? 'Запуск Smart Task. Подготовка инструкций.'
           : 'Запуск. Ожидание генерации.',
@@ -296,8 +291,7 @@ function createRunLifecycleService({
     return status();
   }
 
-  /** @param {string} why */
-  function holdSmart(why) {
+  function holdSmart(why: string) {
     cancelEffectCheck();
     clearCheckpoint();
     run.smartHold = true;

@@ -1,3 +1,4 @@
+import { createManualInteractionService } from '../../src/app/domain/automation/runtime/manual-interaction';
 import { createNavigationService } from '../../src/app/domain/automation/runtime/navigation';
 import type { NavigationOptions } from '../../src/app/domain/automation/runtime/navigation.type';
 import type { ManualInteractionOptions } from '../../src/app/domain/automation/runtime/manual-interaction.type';

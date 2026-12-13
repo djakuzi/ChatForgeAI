@@ -1,11 +1,10 @@
-'use strict';
+import type {
+  ManualInteractionOptions,
+  ManualInteractionService,
+} from './manual-interaction.type';
 
 // Translate trusted page interactions into run transitions without owning subscriptions.
-/**
- * @param {import('./manual-interaction.type').ManualInteractionOptions} options
- * @returns {import('./manual-interaction.type').ManualInteractionService}
- */
-function createManualInteractionService({
+export function createManualInteractionService({
   context,
   getState,
   getAttempt,
@@ -23,9 +22,8 @@ function createManualInteractionService({
   retryControl,
   clock,
   stop,
-}) {
-  /** @param {EventTarget | null} form */
-  function manualSubmit(form) {
+}: ManualInteractionOptions): ManualInteractionService {
+  function manualSubmit(form: EventTarget | null) {
     const ctx = context();
     if (form !== ctx.form) return;
     if (getState().restoredTurn) {
@@ -53,10 +51,9 @@ function createManualInteractionService({
       ),
     });
   }
-  /** @param {MouseEvent} e */
-  function click(e) {
+  function click(e: MouseEvent) {
     if (!e.isTrusted) return;
-    const source = /** @type {Element} */ (e.target);
+    const source = e.target as Element;
     const target = source.closest?.('button, a[href], [role="link"]');
     if (!target) return;
     if (target.matches('a[href], [role="link"]')) {
@@ -72,10 +69,9 @@ function createManualInteractionService({
       stop('Генерация остановлена пользователем.', 'manual_stop');
     else if (form && target.matches(selectors.send)) manualSubmit(form);
   }
-  /** @param {Event} e */
-  function edit(e) {
+  function edit(e: Event) {
     if (!e.isTrusted) return;
-    const target = /** @type {Element} */ (e.target);
+    const target = e.target as Element;
     if (!target.closest?.(selectors.editor)) return;
     const attempt = getAttempt();
     if (attempt?.phase === 'editing') attempt.userEdited = true;
@@ -88,8 +84,7 @@ function createManualInteractionService({
       stop('Вы начали редактировать сообщение. Черновик сохранён.');
   }
 
-  /** @param {EventTarget | null} form */
-  function formSubmit(form) {
+  function formSubmit(form: EventTarget | null) {
     if (getAttempt()?.phase !== 'submitted') manualSubmit(form);
   }
 

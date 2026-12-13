@@ -33,6 +33,12 @@ const moduleBindings = Object.freeze({
   'src/app/domain/automation/runtime/navigation.ts': 'createNavigationService',
   'src/app/domain/automation/runtime/technical-recovery.ts': 'createTechnicalRecoveryService',
   'src/app/domain/automation/runtime/generation-lifecycle.ts': 'createGenerationLifecycleService',
+  'src/app/domain/automation/runtime/run-lifecycle.ts': Object.freeze([
+    'createAutomationRunState',
+    'createRunLifecycleService',
+  ]),
+  'src/app/domain/automation/runtime/manual-interaction.ts': 'createManualInteractionService',
+  'src/app/domain/automation/runtime/smart-continuation.ts': 'createSmartContinuationService',
   'src/app/domain/settings/settings.ts': Object.freeze([
     'SMART_TASK_MARKER_FIELDS',
     'smartMarker',

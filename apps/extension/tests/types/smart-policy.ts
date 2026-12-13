@@ -1,3 +1,4 @@
+import { createSmartContinuationService } from '../../src/app/domain/automation/runtime/smart-continuation';
 import type {
   SmartCheckpoint,
   SmartContinuationOptions,

@@ -90,3 +90,9 @@ declare const createSubmissionService: typeof import('../../src/app/domain/autom
 declare const createNavigationService: typeof import('../../src/app/domain/automation/runtime/navigation').createNavigationService;
 declare const createTechnicalRecoveryService: typeof import('../../src/app/domain/automation/runtime/technical-recovery').createTechnicalRecoveryService;
 declare const createGenerationLifecycleService: typeof import('../../src/app/domain/automation/runtime/generation-lifecycle').createGenerationLifecycleService;
+
+// Transitional lifecycle and interaction bindings for classic consumers.
+declare const createAutomationRunState: typeof import('../../src/app/domain/automation/runtime/run-lifecycle').createAutomationRunState;
+declare const createRunLifecycleService: typeof import('../../src/app/domain/automation/runtime/run-lifecycle').createRunLifecycleService;
+declare const createManualInteractionService: typeof import('../../src/app/domain/automation/runtime/manual-interaction').createManualInteractionService;
+declare const createSmartContinuationService: typeof import('../../src/app/domain/automation/runtime/smart-continuation').createSmartContinuationService;

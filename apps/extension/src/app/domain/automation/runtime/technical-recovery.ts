@@ -67,11 +67,7 @@ export function createTechnicalRecoveryService({
         : null;
     // A visible confirmation, service limit or explicit cancellation always wins.
     if ((barrier && !retry) || (interrupted.has(ctx.state as string) && !retry)) {
-      if (!(
-        recovery?.retrying &&
-        !barrier &&
-        ['error', 'failed'].includes(ctx.state as string)
-      ))
+      if (!(recovery?.retrying && !barrier && ['error', 'failed'].includes(ctx.state as string)))
         return false;
     }
     if (recovery?.retrying) {
