@@ -1,6 +1,10 @@
 'use strict';
 
 // The same renderer supplies the outgoing message and the settings preview.
+/**
+ * @param {string} [guidance]
+ * @param {import('../runtime/type').SmartSettings} [settings]
+ */
 function smartTaskStartPrompt(guidance = '', settings = {}) {
   return [
     renderSmartTemplate(settings.smartStartTemplate ?? DEFAULTS.smartStartTemplate, settings),
@@ -14,14 +18,20 @@ function smartTaskStartPrompt(guidance = '', settings = {}) {
     .replace(/\s*[\r\n]+\s*/g, ' ');
 }
 
+/**
+ * @param {import('../runtime/type').SmartStatus} status
+ * @param {import('../runtime/type').SmartSettings} [settings]
+ * @returns {string | null}
+ */
 function smartTaskContinuationPrompt(status, settings = {}) {
   const s = { ...DEFAULTS, ...settings };
   if (status === 'TASK_CONTINUE' && s.smartStrategy === 'minimal') return s.message;
-  const key = {
+  const fields = /** @type {const} */ ({
     TASK_CONTINUE: 'smartContinuePrompt',
     TASK_WAITING: 'smartWaitPrompt',
     TASK_ERROR: 'smartErrorPrompt',
     null: 'smartClarifyPrompt',
-  }[status];
+  });
+  const key = fields[/** @type {keyof typeof fields} */ (String(status))];
   return key ? renderSmartTemplate(s[key], s) : null;
 }

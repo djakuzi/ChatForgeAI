@@ -19,6 +19,11 @@
     "src/app/domain/automation/runtime/effect-admission.js",
     "src/app/domain/automation/runtime/run-lifecycle.js",
     "src/app/domain/automation/runtime/generation-lifecycle.js",
+    "src/app/domain/automation/runtime/smart-continuation.js",
+    "src/app/domain/automation/smart/protocol.js",
+    "src/app/domain/automation/smart/state-machine.js",
+    "src/app/domain/automation/smart/prompts.js",
+    "src/app/domain/settings/settings.js",
     "tests/types/*.ts"
   ]
 }

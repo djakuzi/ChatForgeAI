@@ -278,7 +278,10 @@ export type SendContinuation = (
 ) => void;
 
 export type GenerationLifecycleOptions = {
-  getRun: () => Pick<AutomationRunState, 'mode' | 'settings' | 'iterations' | 'smartStartupPending'>;
+  getRun: () => Pick<
+    AutomationRunState,
+    'mode' | 'settings' | 'iterations' | 'smartStartupPending'
+  >;
   getSettings: () => AutomationSettings;
   sameTurn: SameTurn;
   readFinalResponse: ChatGptAdapter['readFinalResponse'];
@@ -395,4 +398,50 @@ export type RunLifecycle<TStatus> = Readonly<{
   pause: () => TStatus;
   resume: () => TStatus;
   holdSmart: (why: string) => void;
+}>;
+
+// The settings helpers accept partial profiles and apply the existing defaults.
+export type SmartSettings = Partial<AutomationSettings>;
+
+export type SmartDecisionOptions = {
+  now: number;
+  iterations: number;
+  maxIterations: number;
+  settings?: SmartSettings;
+  response?: unknown;
+};
+
+export type SmartDecisionArgs =
+  | [action: 'stop', reason: Extract<SmartDecision, { action: 'stop' }>['reason'], delay?: number]
+  | [action: 'pause', reason: Extract<SmartDecision, { action: 'pause' }>['reason'], delay?: number]
+  | [action: 'send', reason: Extract<SmartDecision, { action: 'send' }>['reason'], delay?: number]
+  | [action: 'wait', reason: 'waiting', delay?: number];
+
+export type SmartStatusReader = (
+  turn: HTMLElement,
+  response: string,
+  settings: SmartSettings,
+) => SmartStatus;
+
+export type SmartContinuationOptions = {
+  getState: () => {
+    pending: PendingTurn;
+    settings: AutomationSettings;
+    smartState: SmartState;
+    iterations: number;
+  };
+  readStatus: SmartStatusReader;
+  decide: (status: SmartStatus, state: SmartState, options: SmartDecisionOptions) => SmartDecision;
+  marker: (status: SmartMarker, settings: SmartSettings) => string;
+  continuationPrompt: (status: SmartStatus, settings: SmartSettings) => string | null;
+  add: AddLog;
+  stop: StopRun;
+  holdSmart: (why: string) => void;
+  setPhase: SetPhase;
+  schedule: (when: number) => void;
+  send: SendContinuation;
+};
+
+export type SmartContinuation = Readonly<{
+  inspect: (ctx: ChatContext, response: string, now: number) => void;
 }>;

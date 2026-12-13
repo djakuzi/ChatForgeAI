@@ -1,12 +1,19 @@
 'use strict';
 
 // Smart Task v1 is deliberately independent of the legacy stop-word policy.
-var SMART_TASK_MARKERS = Object.freeze(Object.keys(SMART_TASK_MARKER_FIELDS));
+var SMART_TASK_MARKERS = Object.freeze(
+  /** @type {import('../runtime/type').SmartMarker[]} */ (Object.keys(SMART_TASK_MARKER_FIELDS)),
+);
 
+/**
+ * @param {unknown} response
+ * @param {import('../runtime/type').SmartSettings} [settings]
+ * @returns {import('../runtime/type').SmartMarker | null}
+ */
 function parseSmartTaskStatus(response, settings = {}) {
   if (typeof response !== 'string') return null;
   const lines = response.trimEnd().split(/\r?\n/);
-  const marker = lines.at(-1).trim();
+  const marker = /** @type {string} */ (lines.at(-1)).trim();
   const status = SMART_TASK_MARKERS.find((id) => smartMarker(id, settings) === marker);
   if (!status) return null;
   // Also reject contradictory legacy markers after changing a profile.
@@ -32,6 +39,10 @@ function parseSmartTaskStatus(response, settings = {}) {
   return !fence && count === 1 ? status : null;
 }
 
+/**
+ * @param {string} response
+ * @param {import('../runtime/type').SmartSettings} [settings]
+ */
 function smartTaskHasMarker(response, settings = {}) {
   const lower = response.toLocaleLowerCase();
   return SMART_TASK_MARKERS.some((id) =>
@@ -40,7 +51,12 @@ function smartTaskHasMarker(response, settings = {}) {
 }
 
 // The App interprets status values; the DOM integration only verifies structure.
+/**
+ * @param {import('../../../../core/integrations/chatgpt/type').ChatGptAdapter['hasStandaloneFinalParagraph']} hasStandaloneFinalParagraph
+ * @returns {import('../runtime/type').SmartStatusReader}
+ */
 function createSmartStatusReader(hasStandaloneFinalParagraph) {
+  /** @type {import('../runtime/type').SmartStatusReader} */
   return function readSmartTaskStatus(turn, response, settings) {
     const marker = parseSmartTaskStatus(response, settings);
     if (!marker) return smartTaskHasMarker(response, settings) ? null : 'NO_STATUS';

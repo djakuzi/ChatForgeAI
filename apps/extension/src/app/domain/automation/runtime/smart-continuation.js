@@ -2,6 +2,10 @@
 
 // Coordinate the pure Smart Task decision with the current pending turn.
 // The controller commits nextState only when the message is submitted.
+/**
+ * @param {import('./type').SmartContinuationOptions} options
+ * @returns {import('./type').SmartContinuation}
+ */
 function createSmartContinuationService({
   getState,
   readStatus,
@@ -15,9 +19,14 @@ function createSmartContinuationService({
   schedule,
   send,
 }) {
+  /**
+   * @param {import('../../../../core/integrations/chatgpt/type').ChatContext} ctx
+   * @param {string} response
+   * @param {number} now
+   */
   function inspect(ctx, response, now) {
     const { pending, settings, smartState, iterations } = getState();
-    const status = readStatus(ctx.turn, response, settings);
+    const status = readStatus(/** @type {HTMLElement} */ (ctx.turn), response, settings);
     if (
       !pending.smartPlan ||
       pending.smartPlan.status !== status ||

@@ -8,10 +8,15 @@ var SMART_TASK_MARKER_FIELDS = Object.freeze({
   TASK_ERROR: 'smartErrorMarker',
   TASK_BLOCKED: 'smartBlockedMarker',
 });
+/**
+ * @param {import('../automation/runtime/type').SmartMarker} status
+ * @param {import('../automation/runtime/type').SmartSettings} [settings]
+ */
 function smartMarker(status, settings = {}) {
   const value = settings[SMART_TASK_MARKER_FIELDS[status]];
   return value === undefined ? status : value;
 }
+/** @type {readonly ('smartStartTemplate' | 'smartContinuePrompt' | 'smartWaitPrompt' | 'smartErrorPrompt' | 'smartClarifyPrompt')[]} */
 var SMART_TASK_TEMPLATE_FIELDS = Object.freeze([
   'smartStartTemplate',
   'smartContinuePrompt',
@@ -28,6 +33,7 @@ var SMART_TASK_VARIABLES = Object.freeze({
   error: 'TASK_ERROR',
   blocked: 'TASK_BLOCKED',
 });
+/** @type {Readonly<import('../automation/runtime/type').AutomationSettings>} */
 var DEFAULTS = Object.freeze({
   smartDisabledMarkers: Object.freeze([]),
   smartContinueMarker: 'TASK_CONTINUE',
@@ -85,11 +91,16 @@ var DEFAULTS = Object.freeze({
   logLimit: 150,
   theme: 'system',
 });
+/** @param {import('../automation/runtime/type').SmartSettings} [settings] */
 function smartMissingPolicy(settings = {}) {
   const policy = settings.smartMissingStatus ?? DEFAULTS.smartMissingStatus;
   if (policy !== 'auto') return policy;
   return (settings.smartStrategy ?? DEFAULTS.smartStrategy) === 'minimal' ? 'continue' : 'clarify';
 }
+/**
+ * @param {string} template
+ * @param {import('../automation/runtime/type').SmartSettings} [settings]
+ */
 function renderSmartTemplate(template, settings = {}) {
   const rule =
     smartMissingPolicy(settings) === 'continue'
@@ -120,12 +131,16 @@ function renderSmartTemplate(template, settings = {}) {
       key === 'statusRule'
         ? activeRule
         : Object.hasOwn(SMART_TASK_VARIABLES, key)
-          ? smartMarker(SMART_TASK_VARIABLES[key], settings)
+          ? smartMarker(
+              SMART_TASK_VARIABLES[/** @type {keyof typeof SMART_TASK_VARIABLES} */ (key)],
+              settings,
+            )
           : token,
     )
     .replace(/\s*[\r\n]+\s*/g, ' ')
     .trim();
 }
+/** @param {import('../automation/runtime/type').AutomationSettings} settings */
 function validateSmartTemplates(settings) {
   for (const key of SMART_TASK_TEMPLATE_FIELDS) {
     const value = settings[key];
@@ -146,7 +161,9 @@ function validateSmartTemplates(settings) {
       return 'Неизвестная или незакрытая переменная шаблона: ' + key;
   }
   const required = Object.keys(SMART_TASK_VARIABLES).filter(
-    (name) => !(settings.smartDisabledMarkers || []).includes(SMART_TASK_VARIABLES[name]),
+    (name) => !(settings.smartDisabledMarkers || []).includes(
+      SMART_TASK_VARIABLES[/** @type {keyof typeof SMART_TASK_VARIABLES} */ (name)],
+    ),
   );
   for (const name of ['statusRule', ...required]) {
     if (!settings.smartStartTemplate.includes('{{' + name + '}}'))
@@ -154,11 +171,12 @@ function validateSmartTemplates(settings) {
   }
   return null;
 }
+/** @param {import('../automation/runtime/type').AutomationSettings} settings */
 function invalidSmartMarker(settings) {
   const ids = Object.keys(SMART_TASK_MARKER_FIELDS);
   const seen = new Set();
   return ids.find((id) => {
-    const value = smartMarker(id, settings);
+    const value = smartMarker(/** @type {import('../automation/runtime/type').SmartMarker} */ (id), settings);
     if (
       typeof value !== 'string' ||
       !/^\p{L}[\p{L}\p{N}_-]{0,63}$/u.test(value) ||
@@ -171,8 +189,10 @@ function invalidSmartMarker(settings) {
     return false;
   });
 }
+/** @param {unknown} input */
 function validateSettings(input) {
-  const s = { ...DEFAULTS, ...input };
+  // A candidate shape is not a validation result; all existing checks below still run.
+  const s = { ...DEFAULTS, .../** @type {import('../automation/runtime/type').SmartSettings} */ (input) };
   if (!['classic', 'smart'].includes(s.automationMode)) return 'Некорректный режим автоматизации';
   if (typeof s.smartGuidance !== 'string' || s.smartGuidance.length > 4000)
     return 'Дополнительные инструкции Smart Task: не более 4000 символов';
@@ -180,7 +200,7 @@ function validateSettings(input) {
     !['minimal', 'contextual'].includes(s.smartStrategy) ||
     !['auto', 'continue', 'clarify', 'pause'].includes(s.smartMissingStatus) ||
     ['smartStartEnabled', 'smartRecoveryEnabled', 'smartRecoveryBackoff'].some(
-      (key) => typeof s[key] !== 'boolean',
+      (key) => typeof s[/** @type {keyof typeof s} */ (key)] !== 'boolean',
     )
   )
     return 'Некорректная стратегия Smart Task';
@@ -206,7 +226,8 @@ function validateSettings(input) {
     smartClarifications: [0, 3],
   };
   for (const [key, [min, max]] of Object.entries(ranges)) {
-    if (!Number.isInteger(s[key]) || s[key] < min || s[key] > max)
+    const value = s[/** @type {keyof typeof ranges} */ (key)];
+    if (!Number.isInteger(value) || value < min || value > max)
       return 'Некорректные лимиты Smart Task';
   }
   if (s.smartWaitInitial > s.smartWaitMax)
@@ -238,11 +259,15 @@ function validateSettings(input) {
   if (
     !['contains', 'equals'].includes(s.matchMode) ||
     !['light', 'dark', 'system'].includes(s.theme) ||
-    ['debug', 'caseSensitive'].some((k) => typeof s[k] !== 'boolean')
+    ['debug', 'caseSensitive'].some((k) => typeof s[/** @type {keyof typeof s} */ (k)] !== 'boolean')
   )
     return 'Некорректные настройки';
   return null;
 }
+/**
+ * @param {string} text
+ * @param {import('../automation/runtime/type').AutomationSettings} settings
+ */
 function matchesStop(text, settings) {
   // Trim only the tail, then extract the last nonempty line without allocating every line.
   const tail = text.trimEnd();
@@ -271,12 +296,19 @@ var RUN_STATE_LABELS = Object.freeze({
   stopped: 'Остановлено',
   error: 'Ошибка',
 });
+/** @param {Partial<Pick<import('../automation/runtime/type').AutomationRunState, 'stateCode' | 'phase'>> | null | undefined} status */
 function runStateLabel(status) {
-  return RUN_STATE_LABELS[status?.stateCode] || status?.phase || '';
+  return RUN_STATE_LABELS[/** @type {keyof typeof RUN_STATE_LABELS} */ (status?.stateCode)] ||
+    status?.phase || '';
 }
+/**
+ * @param {Partial<Pick<import('../automation/runtime/type').AutomationRunState, 'startedAt' | 'endedAt'>> | null | undefined} status
+ * @param {number} [now]
+ */
 function runDuration(status, now = Date.now()) {
   if (!Number.isFinite(status?.startedAt)) return '';
-  const seconds = Math.max(0, Math.floor(((status.endedAt ?? now) - status.startedAt) / 1000));
+  const current = /** @type {{startedAt: number, endedAt?: number | null}} */ (status);
+  const seconds = Math.max(0, Math.floor(((current.endedAt ?? now) - current.startedAt) / 1000));
   return (
     Math.floor(seconds / 3600) +
     ':' +
@@ -286,7 +318,13 @@ function runDuration(status, now = Date.now()) {
   );
 }
 
-function validSmartCheckpoint(value) {
+/**
+ * @param {unknown} input
+ * @returns {input is import('../automation/runtime/type').SmartCheckpoint}
+ */
+function validSmartCheckpoint(input) {
+  // The legacy predicate owns runtime checks; the candidate cast alone grants no validity.
+  const value = /** @type {import('../automation/runtime/type').SmartCheckpoint & {settings: import('../automation/runtime/type').AutomationSettings}} */ (input);
   if (
     !value ||
     value.version !== 1 ||
