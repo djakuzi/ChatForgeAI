@@ -521,3 +521,9 @@ Vue, TypeScript, Vite и Pinia — целевые решения, а не уже
 - orchestrator-migration-checkpoint.ts заменяет classic JS. Типизированы MigrationPosition, PageProof, VerificationCheckpoint, MigrationCompletion, MigrationBucket, CAS changes и generic vault action. Сохранены версия 3, copy/verify/cleanup phases, проверка hash proof, generation/count limits, atomic receipts, write capacity и root publication. Схема и порядок блокировок не меняются.
 - Обновлены source graph, reader, unit/browser fixtures и compile-only imports. Локальные и полные CI проверки новой ревизии не подтверждены.
 - Далее Migration Coordinator и Orchestrator Access.
+
+### Этап 3.69f — Migration Coordinator и Orchestrator Access
+
+- orchestrator-migration-coordinator.ts и orchestrator-access.ts заменяют classic JS. Типизированы MigrationStatus, operation allowlist, validators, RepositoryCall, pending abort controllers и RPC reply. Сохранены v2/v3 protocol selection, one durable advance, consent checks, bounded concurrency, stop/reset, sender validation и error codes.
+- Обновлены source graph, reader, unit/browser fixtures и compile-only imports. Исправлен Prettier diff checkpoint из CI 2d3ca1c; TypeScript contracts предыдущей ревизии прошли. Новые локальные и полные CI проверки не подтверждены.
+- Исходники Protected Repositories перенесены; далее Worker Bootstrap. Classic bridge остаётся временным.

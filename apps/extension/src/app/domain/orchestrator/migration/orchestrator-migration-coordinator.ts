@@ -1,12 +1,13 @@
-'use strict';
+import type { MigrationStatus } from '../api/orchestrator-access.type';
+import type {
+  MigrationCoordinator,
+  MigrationCoordinatorOptions,
+  MigrationKind,
+} from './migration.type';
 
 // Staged worker-only coordinator. One advance performs one durable unit of v3 work.
 // All migration entrypoints must use this coordinator before exposing business records.
-/**
- * @param {import('./migration.type').MigrationCoordinatorOptions} options
- * @returns {import('./migration.type').MigrationCoordinator}
- */
-function createOrchestratorMigrationCoordinator({
+export function createOrchestratorMigrationCoordinator({
   admission,
   lifecycle,
   legacy,
@@ -15,28 +16,20 @@ function createOrchestratorMigrationCoordinator({
   lockApi,
   checkpoint,
   legacyMigration,
-}) {
+}: MigrationCoordinatorOptions): MigrationCoordinator {
   const marker = 'orchestratorVaultState';
   const ns = 'orchestrator-migration-v3';
   const control = 'orchestrator-control';
-  /** @type {import('./migration.type').MigrationKind[]} */
-  const kinds = ['projects', 'tasks', 'summaries'];
-  /**
-   * @param {unknown} id
-   * @returns {id is string}
-   */
-  const validId = (id) => typeof id === 'string' && id.length > 0 && id.length <= 100;
-  /**
-   * @param {unknown} value
-   * @returns {Record<string, unknown> | null}
-   */
-  const record = (value) =>
+  const kinds: MigrationKind[] = ['projects', 'tasks', 'summaries'];
+  const validId = (id: unknown): id is string =>
+    typeof id === 'string' && id.length > 0 && id.length <= 100;
+  const record = (value: unknown): Record<string, unknown> | null =>
     value && typeof value === 'object' && !Array.isArray(value)
-      ? /** @type {Record<string, unknown>} */ (value)
+      ? (value as Record<string, unknown>)
       : null;
 
   return Object.freeze({
-    async advance(revision) {
+    async advance(revision: number): Promise<MigrationStatus> {
       const check = async () => {
         if (
           !Number.isSafeInteger(revision) ||
@@ -45,7 +38,7 @@ function createOrchestratorMigrationCoordinator({
         )
           throw Error('Orchestrator migration not authorized');
       };
-      return lockApi.request('auto-continue-orchestrator-migration-coordinator', async () => {
+      return lockApi.request<MigrationStatus>('auto-continue-orchestrator-migration-coordinator', async () => {
         await check();
         const flags = await legacy.get([
           marker,

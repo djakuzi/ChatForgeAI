@@ -35,7 +35,7 @@ async function main() {
     ],
     [
       'orchestrator-migration-coordinator',
-      'src/app/domain/orchestrator/migration/orchestrator-migration-coordinator.js',
+      'src/app/domain/orchestrator/migration/orchestrator-migration-coordinator.ts',
     ],
     ['privacy-admission', 'src/app/domain/privacy/runtime/privacy-admission.ts'],
     ['privacy-consent', 'src/app/domain/privacy/repository/privacy-consent.ts'],

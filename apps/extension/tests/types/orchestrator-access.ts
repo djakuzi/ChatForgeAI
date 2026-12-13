@@ -1,3 +1,4 @@
+import { createOrchestratorAccess } from '../../src/app/domain/orchestrator/api/orchestrator-access';
 import type {
   OrchestratorAccessOptions,
   OrchestratorDataRequest,

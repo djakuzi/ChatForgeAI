@@ -168,8 +168,6 @@ export default [
       'src/app/domain/orchestrator/model.js',
       'src/app/domain/orchestrator/repository/business-api.js',
       'src/app/domain/orchestrator/repository/orchestrator.js',
-      'src/app/domain/orchestrator/migration/orchestrator-migration-coordinator.js',
-      'src/app/domain/orchestrator/api/orchestrator-access.js',
       'src/app/privacy/page-gate.js',
       'src/app/orchestrator/migration-runner.js',
       'src/app/domain/orchestrator/api/github-verification.js',

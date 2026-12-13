@@ -122,6 +122,12 @@ const moduleBindings = Object.freeze({
   'src/app/domain/orchestrator/migration/orchestrator-migration.ts': 'createOrchestratorMigration',
   'src/app/domain/orchestrator/migration/orchestrator-migration-checkpoint.ts':
     'createOrchestratorMigrationCheckpoint',
+  'src/app/domain/orchestrator/migration/orchestrator-migration-coordinator.ts':
+    'createOrchestratorMigrationCoordinator',
+  'src/app/domain/orchestrator/api/orchestrator-access.ts': Object.freeze([
+    'createOrchestratorAccess',
+    'registerOrchestratorMessages',
+  ]),
   'src/app/domain/settings/api/settings-access.ts': Object.freeze([
     'createSettingsAccess',
     'registerSettingsMessages',

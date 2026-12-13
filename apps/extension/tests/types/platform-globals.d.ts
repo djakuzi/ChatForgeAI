@@ -144,3 +144,6 @@ declare const createOrchestratorRecords: typeof import('../../src/app/domain/orc
 declare const createOrchestratorLegacySource: typeof import('../../src/app/domain/orchestrator/migration/orchestrator-legacy-source').createOrchestratorLegacySource;
 declare const createOrchestratorMigration: typeof import('../../src/app/domain/orchestrator/migration/orchestrator-migration').createOrchestratorMigration;
 declare const createOrchestratorMigrationCheckpoint: typeof import('../../src/app/domain/orchestrator/migration/orchestrator-migration-checkpoint').createOrchestratorMigrationCheckpoint;
+declare const createOrchestratorMigrationCoordinator: typeof import('../../src/app/domain/orchestrator/migration/orchestrator-migration-coordinator').createOrchestratorMigrationCoordinator;
+declare const createOrchestratorAccess: typeof import('../../src/app/domain/orchestrator/api/orchestrator-access').createOrchestratorAccess;
+declare const registerOrchestratorMessages: typeof import('../../src/app/domain/orchestrator/api/orchestrator-access').registerOrchestratorMessages;

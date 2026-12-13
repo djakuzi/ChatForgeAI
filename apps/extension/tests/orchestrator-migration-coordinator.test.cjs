@@ -1,15 +1,12 @@
 'use strict';
 
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
+const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
 const vm = require('node:vm');
 const { test } = require('node:test');
 const context = vm.createContext({});
 vm.runInContext(
-  fs.readFileSync(
-    'src/app/domain/orchestrator/migration/orchestrator-migration-coordinator.js',
-    'utf8',
-  ),
+  readRuntimeSource('src/app/domain/orchestrator/migration/orchestrator-migration-coordinator.ts'),
   context,
 );
 const create = vm.runInContext('createOrchestratorMigrationCoordinator', context);

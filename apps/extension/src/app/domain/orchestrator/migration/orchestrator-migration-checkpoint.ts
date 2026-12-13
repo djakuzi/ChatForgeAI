@@ -443,13 +443,9 @@ export function createOrchestratorMigrationCheckpoint({
     finalize(revision) {
       return run(revision, async (storage, check) => {
         const completed = (await storage.get(namespace, 'completed')) as
-          | MigrationCompletion
-          | null
-          | undefined;
+          MigrationCompletion | null | undefined;
         const root = (await storage.get(rootNamespace, 'root')) as
-          | OrchestratorRoot
-          | null
-          | undefined;
+          OrchestratorRoot | null | undefined;
         const reader = source(revision);
         if (completed !== undefined) {
           if (
