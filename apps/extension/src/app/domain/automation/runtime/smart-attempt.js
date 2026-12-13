@@ -1,7 +1,11 @@
 'use strict';
 
-// The controller owns the active attempt and the actual browser effect.
+// Submission owns the active attempt and the actual browser effect.
 // Journal confirmation must precede counting a successful Smart Task send.
+/**
+ * @param {import('./smart-attempt.type').SmartAttemptOptions} options
+ * @returns {import('./smart-attempt.type').SmartAttemptService}
+ */
 function createSmartAttemptService({
   journal,
   getToken,
@@ -12,6 +16,7 @@ function createSmartAttemptService({
   stop,
   refresh,
 }) {
+  /** @param {import('./type').SubmissionAttempt} owned */
   function reserve(owned) {
     const own = getToken();
     owned.reservationStarted = true;
@@ -28,13 +33,18 @@ function createSmartAttemptService({
     });
   }
 
+  /**
+   * @param {import('./type').SubmissionAttempt} owned
+   * @param {import('../../../../core/integrations/chatgpt/type').ChatContext} ctx
+   */
   function confirm(owned, ctx) {
     const own = getToken();
     owned.confirming = true;
+    /** @type {import('./smart-journal.type').CheckpointCandidate | null} */
     const checkpoint =
       journal.durableRoute(ctx) &&
       ctx.key !== owned.key &&
-      ['complete', 'in_progress'].includes(ctx.state)
+      ['complete', 'in_progress'].includes(/** @type {string} */ (ctx.state))
         ? {
             version: 1,
             route: ctx.route.path,

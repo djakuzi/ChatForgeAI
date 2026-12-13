@@ -159,8 +159,7 @@ function createSubmissionService({
               /** @type {HTMLElement} */ (ctx.turn),
               attempt.waiting.text,
               settings,
-            ) !==
-              attempt.waiting.smartPlan.status))
+            ) !== attempt.waiting.smartPlan.status))
       ) {
         stop('Поле ввода или состояние диалога изменилось перед отправкой.');
         return true;

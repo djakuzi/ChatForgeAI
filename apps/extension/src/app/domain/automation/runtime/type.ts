@@ -3,6 +3,7 @@ import type {
   ChatGptAdapter,
   ChatRoute,
 } from '../../../../core/integrations/chatgpt/type';
+import type { JournalRequest, SmartJournal } from './smart-journal.type';
 
 export type SmartMarker =
   | 'TASK_CONTINUE'
@@ -317,24 +318,7 @@ export type GenerationLifecycle = Readonly<{
   resetDelay: () => void;
 }>;
 
-type JournalReply = { ok?: boolean; reason?: string; uncertain?: boolean; checkpoint?: unknown };
 type LeaseReply = { ok?: boolean; reason?: string };
-type StartJournal = {
-  (
-    type: 'SMART_CHECKPOINT_TAKE',
-    token: string,
-    ctx: ChatContext,
-    id: null,
-    extra: { expectedAttemptId: string; turnKey: string | null },
-  ): Promise<JournalReply | null | undefined>;
-  (
-    type: 'SMART_ATTEMPT_CHECK',
-    token: string,
-    ctx: ChatContext,
-    id: null,
-    extra: { discardCheckpoint: boolean },
-  ): Promise<JournalReply | null | undefined>;
-};
 
 export type RunLifecycleOptions<TStatus> = Pick<
   ChatGptAdapter,
@@ -352,9 +336,9 @@ export type RunLifecycleOptions<TStatus> = Pick<
   now: () => number;
   sameTurn: SameTurn;
   privacy: { check: () => Promise<boolean> };
-  journalService: { reset: () => void; clearing: () => Promise<boolean> | null };
+  journalService: Pick<SmartJournal, 'reset' | 'clearing'>;
   durableSmartRoute: (ctx: ChatContext) => boolean;
-  smartJournal: StartJournal;
+  smartJournal: JournalRequest<'SMART_CHECKPOINT_TAKE' | 'SMART_ATTEMPT_CHECK'>;
   clearCheckpoint: () => Promise<boolean>;
   navigationService: { reset: () => void };
   generationService: Pick<

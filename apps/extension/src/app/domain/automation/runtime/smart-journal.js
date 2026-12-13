@@ -1,10 +1,20 @@
 'use strict';
 
 // Own the journal transport and local checkpoint bookkeeping, not run transitions.
+/**
+ * @param {import('./smart-journal.type').SmartJournalOptions} options
+ * @returns {import('./smart-journal.type').SmartJournal}
+ */
 function createSmartJournalService({ send, keyFor, getToken, getRoute }) {
+  /** @type {string | null} */
   let checkpointId = null;
+  /** @type {Promise<boolean> | null} */
   let checkpointClearing = null;
 
+  /**
+   * @param {import('../../../../core/integrations/chatgpt/type').ChatContext} ctx
+   * @returns {ctx is import('./smart-journal.type').DurableChatContext}
+   */
   function durableRoute(ctx) {
     return Boolean(
       ctx.route.id &&
@@ -15,7 +25,8 @@ function createSmartJournalService({ send, keyFor, getToken, getRoute }) {
     );
   }
 
-  async function request(type, own, ctx, id, extra = {}) {
+  /** @param {import('./smart-journal.type').JournalRequestArgs} args */
+  async function request(...[type, own, ctx, id, extra = {}]) {
     try {
       return await send({
         type,

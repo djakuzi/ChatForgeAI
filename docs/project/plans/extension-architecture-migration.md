@@ -145,3 +145,10 @@ Vue, TypeScript, Vite и Pinia — целевые решения, а не уже
 - Сохранены проверки идентичности хода и permit, резервирование/подтверждение Smart Task, запрет повторной отправки при незавершённой попытке, таймауты и бюджет восстановления. В Submission advance добавлен защитный ранний возврат при отсутствии attempt (контроллер уже проверяет current() перед вызовом); остальные переходы не менялись. Приведения DOM описывают существующие предположения, не добавляют runtime-гарантии.
 - Исправлены шесть точных hunks Prettier settings.js на b1d1809. TypeScript предыдущей ревизии прошёл. Новый typecheck требует подтверждения CI, локально не выполнялся.
 - Далее — Smart Attempt и Journal, затем оставшиеся runtime-сервисы, композиция и RPC.
+
+### Этап 3.39 — Smart Attempt и Smart Journal
+
+- Введены отдельные `smart-attempt.type.ts` и `smart-journal.type.ts`; обе реализации включены в strict checkJs. Шесть операций журнала описаны tuple union, ограничивающим аргументы reserve/confirm/check/take/clear/review. Run Lifecycle использует общий контракт вместо дублирования сигнатур. Внутренний RPC envelope сохраняет прежний формат; worker RPC пока не типизирован.
+- Durable route отражает существующую проверку идентичности, наличие thread и turn key. CheckpointCandidate допускает nullable startedAt и текущие настройки; полученный checkpoint остаётся unknown до validSmartCheckpoint. Типы не заменяют проверки lease, согласия и сохранения в worker. Порядок reserve/confirm/clear, dedup и токены не изменены; request использует деструктуризацию tuple вместо отдельных параметров.
+- Пять отрицательных compile-only проверок, исправлены два точных Prettier diff предыдущей ревизии. Typecheck на 8189fe7 прошёл; новый CI требует подтверждения, локальный typecheck не выполнялся.
+- Далее — Navigation/Manual Interaction, Log/Reporter/Status и Controller Commands; затем проверка всей композиции и worker RPC.

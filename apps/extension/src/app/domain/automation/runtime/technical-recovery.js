@@ -71,9 +71,11 @@ function createTechnicalRecoveryService({
         : null;
     // A visible confirmation, service limit or explicit cancellation always wins.
     if ((barrier && !retry) || (interrupted.has(/** @type {string} */ (ctx.state)) && !retry)) {
-      if (
-        !(recovery?.retrying && !barrier && ['error', 'failed'].includes(/** @type {string} */ (ctx.state)))
-      )
+      if (!(
+        recovery?.retrying &&
+        !barrier &&
+        ['error', 'failed'].includes(/** @type {string} */ (ctx.state))
+      ))
         return false;
     }
     if (recovery?.retrying) {
