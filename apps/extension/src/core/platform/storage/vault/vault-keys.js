@@ -2,11 +2,17 @@
 
 // Trusted extension context only. The caller must authorize creation after checking consent and
 // proving that no encrypted data exists outside this repository. A normal load never creates keys.
+/**
+ * @param {import('./type').VaultCrypto} vaultCrypto
+ * @param {IDBFactory} [databaseApi]
+ * @returns {import('./type').VaultKeyRepository}
+ */
 function createVaultKeyRepository(vaultCrypto, databaseApi = indexedDB) {
   const database = 'auto-continue-vault-keys';
   const storeName = 'keys';
   const version = 1;
 
+  /** @returns {Promise<IDBDatabase>} */
   function openDatabase() {
     return new Promise((resolve, reject) => {
       const request = databaseApi.open(database, version);
@@ -26,6 +32,10 @@ function createVaultKeyRepository(vaultCrypto, databaseApi = indexedDB) {
     });
   }
 
+  /**
+   * @param {import('./type').VaultKeyset} [candidate]
+   * @returns {Promise<unknown>}
+   */
   async function readOrInstall(candidate) {
     const db = await openDatabase();
     try {
@@ -33,7 +43,9 @@ function createVaultKeyRepository(vaultCrypto, databaseApi = indexedDB) {
         // Both reads and any initial writes share one transaction across all connections.
         const tx = db.transaction(storeName, 'readwrite', { durability: 'strict' });
         const store = tx.objectStore(storeName);
+        /** @type {unknown} */
         let result;
+        /** @type {unknown} */
         let failure;
         tx.oncomplete = () => resolve(result);
         tx.onabort = () => reject(failure || tx.error || Error('Vault key transaction aborted'));
@@ -41,8 +53,11 @@ function createVaultKeyRepository(vaultCrypto, databaseApi = indexedDB) {
         const keyRequest = store.get('active');
         keyRequest.onsuccess = () => {
           try {
-            const marker = markerRequest.result;
-            const keyset = keyRequest.result;
+            // IDB results are untrusted; restore validates the full keyset.
+            const marker = /** @type {{version?: unknown, vaultId?: unknown} | null | undefined} */ (
+              markerRequest.result
+            );
+            const keyset = /** @type {{vaultId?: unknown} | null | undefined} */ (keyRequest.result);
             if (marker === undefined && keyset === undefined) {
               if (candidate) {
                 store.add({ version, vaultId: candidate.vaultId }, 'identity');

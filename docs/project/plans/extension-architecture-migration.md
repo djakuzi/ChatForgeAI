@@ -298,3 +298,8 @@ Vue, TypeScript, Vite и Pinia — целевые решения, а не уже
 
 - Реальные settings-access.js и settings-migration.js включены в strict checkJs; общие контракты SettingsValue, protected envelope, operation, legacy/Vault ports, repository, access и RPC reply. Использован AutomationSettings, unknown write fields проверяются до построения операции. Legacy preview merge остаётся compatibility assertion.
 - Сохранены порядок блокировок и consent checks, CAS, committing/ready, проверка staged record, удаление legacy после проверки и запрет plaintext fallback. Пять отрицательных compile-only проверок, тест malformed protected revision и дополнительные malformed RPC cases. Исправлен точный Prettier diff privacy/type.ts из CI ac808a2, где typecheck прошёл. Локальные проверки не проводились; требуется CI. Далее Vault Crypto / Keys / Secure Storage.
+
+### Этап 3.60b — Vault Crypto и Key Repository
+
+- Реальные vault-crypto.js и vault-keys.js включены в strict checkJs; общие контракты VaultCiphertext, VaultKeyset, VaultSession и KeyRepository в core/platform/storage/vault/type.ts. Расшифрованные данные и IDB keyset остаются unknown до проверки. Native Web Crypto и IndexedDB используются без замены.
+- Сохранены AES-GCM, HMAC, AAD, версия 2, канонический Base64, non-extractable keys, проверка пары ключей и транзакция identity/active. Отсутствие или повреждение ключей не разрешает их автоматическую замену. Пять отрицательных compile-only проверок, тест malformed envelopes. Исправлены три hunks Prettier Settings из CI 7f9bd3d, где typecheck прошёл. Локальные проверки не проводились; требуется CI. Далее Secure Storage.

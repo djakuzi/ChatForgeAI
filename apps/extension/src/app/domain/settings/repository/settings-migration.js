@@ -38,10 +38,7 @@ function createGlobalSettingsRepository({
       throw Error('Unknown settings field');
     const keys = /** @type {(keyof typeof defaults)[]} */ (Object.keys(defaults));
     const settings = Object.fromEntries(
-      keys.map((key) => [
-        key,
-        Object.hasOwn(source, key) ? source[key] : defaults[key],
-      ]),
+      keys.map((key) => [key, Object.hasOwn(source, key) ? source[key] : defaults[key]]),
     );
     if (validate(settings)) throw Error('Invalid settings');
     // The existing validator and key projection establish the repository contract.

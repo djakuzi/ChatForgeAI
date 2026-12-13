@@ -31,9 +31,10 @@ function createSettingsAccess({ admission, lifecycle, legacy, protectedRepositor
       if (operation.action === 'get') {
         await check(revision);
         // Preserve the unpublished preview's existing legacy merge.
-        const settings = /** @type {Partial<import('../../automation/runtime/type').AutomationSettings>} */ (
-          stored.settings
-        );
+        const settings =
+          /** @type {Partial<import('../../automation/runtime/type').AutomationSettings>} */ (
+            stored.settings
+          );
         return { settings: { ...DEFAULTS, ...settings }, revision: current };
       }
       const { settings, expectedRevision } = operation;

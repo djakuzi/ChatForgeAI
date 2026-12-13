@@ -160,3 +160,11 @@ test('vault rejects noncanonical and internally padded Base64 chunks', async () 
   for (const ciphertext of invalid)
     await assert.rejects(session.open('tasks', 'large', { ...record, ciphertext }));
 });
+
+test('vault rejects non-object ciphertext and keyset envelopes', async () => {
+  const { session } = await fixture;
+  for (const input of [null, [], 'invalid', 2]) {
+    await assert.rejects(session.open('tasks', 'one', input), /Unsupported vault record/);
+    await assert.rejects(vault.restore(input), /Unsupported vault keyset/);
+  }
+});

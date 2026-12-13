@@ -10,8 +10,7 @@ export type ProtectedSettingsRecord = SettingsValue & {
 };
 
 export type SettingsOperation =
-  | { action: 'get' }
-  | { action: 'set'; settings: AutomationSettings; expectedRevision: number };
+  { action: 'get' } | { action: 'set'; settings: AutomationSettings; expectedRevision: number };
 
 export type SettingsLegacyStorage = {
   get: (keys: string | string[]) => Promise<Record<string, unknown>>;
