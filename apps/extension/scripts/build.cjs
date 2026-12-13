@@ -62,6 +62,7 @@ write(
     'src/app/domain/automation/runtime/log.js',
     'src/app/domain/automation/runtime/reporter.js',
     'src/app/domain/automation/runtime/timers.js',
+    'src/app/domain/automation/runtime/effect-admission.js',
     'src/app/domain/automation/runtime/controller.js',
   ]
     .map(read)

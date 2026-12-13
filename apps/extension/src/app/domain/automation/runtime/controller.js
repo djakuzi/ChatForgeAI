@@ -83,43 +83,26 @@
   const composer = createChatGptComposer({ visible, text });
   let draftLease = null;
   let privacyHalted = false;
-  let effectCheck = null;
   const privacy = createPrivacyClient(chrome.runtime, () => {
     privacyHalted = true;
     stop('Обработка данных остановлена.', 'user_stop');
   });
 
-  // A fresh worker reply is usable only for this exact effect and run. Re-run
-  // inspection after the await; never retain a DOM button across the boundary.
-  function cancelEffectCheck() {
-    if (effectCheck) clearTimeout(effectCheck.timer);
-    effectCheck = null;
-  }
-
-  function authorizeEffect(kind, subject) {
-    if (effectCheck?.kind === kind && effectCheck.subject === subject) return;
-    cancelEffectCheck();
-    const request = { kind, subject, token, timer: null };
-    effectCheck = request;
-    request.timer = setTimeout(() => {
-      if (effectCheck === request) privacy.halt();
-    }, settings.uiTimeout);
-    privacy.check().then(
-      (allowed) => {
-        if (effectCheck !== request) return;
-        cancelEffectCheck();
-        if (
-          allowed &&
-          !privacyHalted &&
-          mode === 'running' &&
-          token === request.token &&
-          (kind === 'submit' ? attempt === subject : recovery === subject)
-        )
-          refresh(request);
-      },
-      () => privacy.halt(),
-    );
-  }
+  const effects = createEffectAdmission({
+    getToken: () => token,
+    getTimeout: () => settings.uiTimeout,
+    setTimer: (callback, delay) => setTimeout(callback, delay),
+    clearTimer: (handle) => clearTimeout(handle),
+    check: privacy.check,
+    halt: privacy.halt,
+    isCurrent: (request) =>
+      !privacyHalted &&
+      mode === 'running' &&
+      token === request.token &&
+      (request.kind === 'submit' ? attempt === request.subject : recovery === request.subject),
+    onPermit: refresh,
+  });
+  const { cancel: cancelEffectCheck, authorize: authorizeEffect } = effects;
 
   async function prepareDraft(message) {
     const reject = (reason) => ({ ok: false, reason });

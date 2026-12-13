@@ -11,6 +11,7 @@
 | `app/domain/automation` | состояние запуска, правила продолжения и координация отправки |
 | `app/domain/automation/runtime/log.js`, `reporter.js` | ограниченный диагностический журнал, инкрементальная выдача и дедупликация SESSION_REPORT |
 | `app/domain/automation/runtime/timers.js` | независимые таймеры абсолютного дедлайна и следующего наблюдения; контроллер определяет режим и действия |
+| `app/domain/automation/runtime/effect-admission.js` | жизненный цикл ожидающего допуска Send/Retry; контроллер проверяет актуальность и повторно инспектирует DOM |
 | `app/domain/sessions` | модели сессий, маршрутов и очереди |
 | `app/domain/orchestrator` | модели проектов, задач и графов |
 | `core/integrations/chatgpt` | селекторы, чтение DOM, контекст чата, подписки и предварительная диагностика |
