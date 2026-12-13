@@ -368,8 +368,28 @@
     getToken: () => token,
     getRoute: () => route,
   });
-  const { durableRoute: durableSmartRoute, request: smartJournal, clear: clearCheckpoint } =
-    journalService;
+  const {
+    durableRoute: durableSmartRoute,
+    request: smartJournal,
+    clear: clearCheckpoint,
+  } = journalService;
+  const { reserve: reserveSmart, confirm: confirmSmart } = createSmartAttemptService({
+    journal: journalService,
+    getToken: () => token,
+    isCurrent: (own, owned) => token === own && attempt === owned,
+    isRunning: () => mode === 'running',
+    checkpointState: () => ({
+      settings,
+      startedAt,
+      deadlineAt,
+      iterations: iterations + 1,
+      recoveryChecks,
+      smartState,
+    }),
+    setPhase,
+    stop,
+    refresh,
+  });
   async function reviewSmartAttempt(message) {
     if (privacyHalted || mode !== 'stopped' || draftLease || message.acknowledged !== true)
       return { ok: false, reason: 'Smart Task: остановите запуск и подтвердите ручную проверку.' };
@@ -898,53 +918,6 @@
       return;
     }
     queueMicrotask(refresh);
-  }
-  function reserveSmart(owned) {
-    const own = token;
-    owned.reservationStarted = true;
-    setPhase('Smart Task: запись попытки', 'preparing');
-    smartJournal('SMART_ATTEMPT_RESERVE', own, owned, owned.attemptId).then((result) => {
-      if (token !== own || attempt !== owned || mode !== 'running') return;
-      if (!result?.ok) {
-        stop(result?.reason || 'Smart Task: запись отправки не подтверждена.');
-        return;
-      }
-      owned.reserved = true;
-      journalService.setCheckpoint(null);
-      refresh();
-    });
-  }
-  function confirmSmart(owned, ctx) {
-    const own = token;
-    owned.confirming = true;
-    const checkpoint =
-      durableSmartRoute(ctx) &&
-      ctx.key !== owned.key &&
-      ['complete', 'in_progress'].includes(ctx.state)
-        ? {
-            version: 1,
-            route: ctx.route.path,
-            turnKey: ctx.key,
-            settings,
-            startedAt,
-            deadlineAt,
-            iterations: iterations + 1,
-            recoveryChecks,
-            smartState,
-          }
-        : null;
-    journalService.setCheckpoint(checkpoint ? owned.attemptId : null);
-    smartJournal('SMART_ATTEMPT_CONFIRM', own, owned, owned.attemptId, { checkpoint }).then(
-      (result) => {
-        if (token !== own || attempt !== owned) return;
-        if (!result?.ok) {
-          stop(result?.reason || 'Smart Task: подтверждение не сохранено.');
-          return;
-        }
-        owned.confirmed = true;
-        refresh();
-      },
-    );
   }
   function advance(ctx, now, permit) {
     if (attempt.phase === 'submitted') {
