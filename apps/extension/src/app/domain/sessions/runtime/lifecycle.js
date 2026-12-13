@@ -1,6 +1,10 @@
 'use strict';
 
 // Own the stop barrier and lifecycle reactions; share the manager's serial executor.
+/**
+ * @param {import('./lifecycle.type').ManagerLifecycleOptions} options
+ * @returns {import('./lifecycle.type').ManagerLifecycle}
+ */
 function createManagerLifecycle({
   repository,
   serial,
@@ -52,6 +56,7 @@ function createManagerLifecycle({
     });
   }
 
+  /** @param {number} id */
   function remove(id) {
     serial(async () => {
       if (privacyStopping || !(await admission.authorize())) return;
@@ -80,6 +85,10 @@ function createManagerLifecycle({
       await scheduler.arm(state);
     }).catch(() => {});
   }
+  /**
+   * @param {number} id
+   * @param {import('./lifecycle.type').ManagerTabChange} change
+   */
   function onUpdated(id, change) {
     if (change.status === 'loading' || change.discarded === true) remove(id);
     else if (change.url) {
@@ -88,13 +97,14 @@ function createManagerLifecycle({
         const state = await repository.load();
         const route = chatRoute(change.url);
         const next = state.queue.filter((item) => item.id !== id || item.route === route);
-        const temporary = state.tempProfiles?.['tab:' + id];
+        const temporaryProfiles = state.tempProfiles;
+        const temporary = temporaryProfiles?.['tab:' + id];
         const migrating =
           activeMode(state.sessions[id]?.mode) &&
           temporary &&
           sessionKey(route, id).startsWith('chat:');
-        if (temporary && temporary.route !== route && !migrating)
-          delete state.tempProfiles['tab:' + id];
+        if (temporaryProfiles && temporary && temporary.route !== route && !migrating)
+          delete temporaryProfiles['tab:' + id];
         else if (next.length === state.queue.length) return;
         state.queue = next;
         await repository.save(state);
@@ -102,6 +112,7 @@ function createManagerLifecycle({
       }).catch(() => {});
     }
   }
+  /** @param {import('../../../../core/platform/tool/permissions/type').PermissionScope} permissions */
   function onPermissionRemoved(permissions) {
     if (!permissions.origins?.includes('https://chatgpt.com/*')) return;
     serial(async () => {
@@ -111,7 +122,8 @@ function createManagerLifecycle({
       for (const [id, session] of Object.entries(state.sessions)) {
         if (!activeMode(session.mode)) continue;
         try {
-          await sessions.record(state, id, await chatRuntime.send(Number(id), 'STOP'));
+          const status = await chatRuntime.send(Number(id), 'STOP');
+          await sessions.record(state, id, requireManagerStatusReply(status, 'Нет ответа'));
         } catch {
           session.reason = 'Доступ отозван. Проверьте вкладку.';
         }

@@ -125,3 +125,18 @@ function historyStats(history) {
   }
   return stats;
 }
+
+// A transport reply is not proof of an effect. Check the minimum status shape
+// before recording a session; other fields are normalized by Session Service.
+/**
+ * @param {unknown} input
+ * @param {string} fallback
+ * @returns {Record<string, unknown>}
+ */
+function requireManagerStatusReply(input, fallback) {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) throw Error(fallback);
+  const reply = /** @type {Record<string, unknown>} */ (input);
+  if (reply.rejected) throw Error(String(reply.reason || fallback));
+  if (!activeMode(reply.mode) && reply.mode !== 'stopped') throw Error(fallback);
+  return reply;
+}

@@ -86,6 +86,10 @@
     "src/app/domain/chat/runtime/type.ts",
     "src/app/domain/chat/runtime/service.js",
     "src/app/domain/chat/runtime/content-script.js",
+    "src/app/domain/sessions/api/manager-commands.type.ts",
+    "src/app/domain/sessions/api/manager-commands.js",
+    "src/app/domain/sessions/runtime/lifecycle.type.ts",
+    "src/app/domain/sessions/runtime/lifecycle.js",
     "tests/types/*.ts"
   ]
 }

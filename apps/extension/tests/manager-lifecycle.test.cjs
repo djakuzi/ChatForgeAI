@@ -28,6 +28,7 @@ function fixture() {
   const serial = createSerial();
   let permitted = true;
   let failure = false;
+  let reply = { mode: 'stopped' };
   const lifecycle = create({
     serial,
     repository: {
@@ -58,7 +59,7 @@ function fixture() {
       async send(id, type) {
         calls.push(['send', id, type]);
         if (failure) throw Error('Unconfirmed');
-        return { mode: 'stopped' };
+        return reply;
       },
     },
   });
@@ -70,6 +71,7 @@ function fixture() {
     flush: () => serial(() => {}),
     deny: () => (permitted = false),
     fail: () => (failure = true),
+    reply: (value) => (reply = value),
   };
 }
 
@@ -132,6 +134,17 @@ test('permission removal clears the queue and preserves an unconfirmed active st
   await f.flush();
   assert.deepEqual(f.calls, []);
   f.fail();
+  f.lifecycle.onPermissionRemoved({ origins: ['https://chatgpt.com/*'] });
+  await f.flush();
+  assert.equal(f.state.queue.length, 0);
+  assert.equal(f.state.sessions[1].mode, 'running');
+  assert.match(f.state.sessions[1].reason, /Доступ отозван/);
+  assert.deepEqual(f.calls, ['load', ['send', 1, 'STOP'], 'save', 'arm']);
+});
+
+test('permission removal retains active state if controller rejects the stop', async () => {
+  const f = fixture();
+  f.reply({ mode: 'stopped', rejected: true });
   f.lifecycle.onPermissionRemoved({ origins: ['https://chatgpt.com/*'] });
   await f.flush();
   assert.equal(f.state.queue.length, 0);

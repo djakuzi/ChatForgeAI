@@ -6,6 +6,8 @@
 
 ### Изменено
 
+- Архитектура: Manager Commands и Manager Lifecycle подключены к строгой проверке TypeScript; общий guard ответов сохраняет активное состояние при неподтверждённой остановке.
+
 - Архитектура: Profile Service, Chat Runtime и content script injection включены в строгую проверку TypeScript; очередь проверяет режим ответа START.
 
 - Архитектура: планировщик очереди и сервис запуска Session Manager включены в строгую проверку TypeScript.

@@ -1,6 +1,10 @@
 'use strict';
 
 // Invoked only by the manager's admitted sender boundary and serial executor.
+/**
+ * @param {import('./manager-commands.type').ManagerCommandsOptions} options
+ * @returns {import('./manager-commands.type').ManagerCommands}
+ */
 function createManagerCommands({
   repository,
   preferences,
@@ -16,6 +20,7 @@ function createManagerCommands({
   tabTool,
   permissionTool,
 }) {
+  /** @returns {Promise<import('./manager-commands.type').ManagerListResult>} */
   async function list() {
     const state = await repository.load();
     const prefs = await preferences();
@@ -49,10 +54,10 @@ function createManagerCommands({
       if (!activeMode(state.sessions[id].mode)) continue;
       try {
         const status = await chatRuntime.send(Number(id), 'SESSION_STATUS');
-        if (status) await sessions.record(state, id, status);
-        else throw Error('Нет ответа');
+        await sessions.record(state, id, requireManagerStatusReply(status, 'Нет ответа'));
       } catch (error) {
-        if (/Receiving end does not exist/i.test(error?.message || '')) {
+        const failure = /** @type {{message?: unknown} | null | undefined} */ (error);
+        if (/Receiving end does not exist/i.test(String(failure?.message || ''))) {
           await sessions.record(state, id, {
             ...state.sessions[id],
             mode: 'stopped',
@@ -76,6 +81,10 @@ function createManagerCommands({
       ...state,
     };
   }
+  /**
+   * @param {import('./manager-commands.type').ManagerCommand} message
+   * @returns {Promise<import('./manager-commands.type').ManagerCommandResult>}
+   */
   async function execute(message) {
     const revision = await admission.capture();
     if (
@@ -97,7 +106,12 @@ function createManagerCommands({
       await profiles.savePreset(prefs, message);
     } else if (message.action === 'START') {
       await execution.enqueue(state, prefs, message.ids, revision);
-    } else if (['PAUSE', 'RESUME', 'STOP', 'STOP_ALL'].includes(message.action)) {
+    } else if (
+      message.action === 'PAUSE' ||
+      message.action === 'RESUME' ||
+      message.action === 'STOP' ||
+      message.action === 'STOP_ALL'
+    ) {
       const type = message.action === 'STOP_ALL' ? 'STOP' : message.action;
       const ids =
         message.action === 'STOP_ALL'
@@ -114,13 +128,11 @@ function createManagerCommands({
         try {
           if (type !== 'STOP' && !(await admission.authorize(revision)))
             throw Error('Обработка данных остановлена.');
-          const status = await chatRuntime.send(
-            id,
-            type,
-            type === 'STOP' ? {} : { expectedRoute: session.route },
-          );
-          if (!status || status.rejected) throw Error(status?.reason || 'Нет ответа');
-          await sessions.record(state, id, status);
+          const status =
+            type === 'STOP'
+              ? await chatRuntime.send(id, 'STOP', {})
+              : await chatRuntime.send(id, type, { expectedRoute: session.route });
+          await sessions.record(state, id, requireManagerStatusReply(status, 'Нет ответа'));
         } catch {
           // Do not assume a failed message stopped a live controller.
           session.reason = 'Команда не подтверждена. Проверьте вкладку.';
@@ -128,8 +140,11 @@ function createManagerCommands({
       }
     } else if (message.action === 'LOG') {
       const tab = await chatRuntime.requireRoute(message.id, message.route);
+      if (typeof tab.id !== 'number' || !Number.isInteger(tab.id))
+        throw Error('Некорректная вкладка.');
       const status = await chatRuntime.send(tab.id, 'STATUS');
-      return { logs: (status?.logs || []).slice(-1000) };
+      const reply = /** @type {{logs?: unknown} | null | undefined} */ (status);
+      return { logs: Array.isArray(reply?.logs) ? reply.logs.slice(-1000) : [] };
     } else if (message.action === 'CLEAR_HISTORY') {
       await persist({ chatHistory: [] });
     } else throw Error('Неизвестная команда.');

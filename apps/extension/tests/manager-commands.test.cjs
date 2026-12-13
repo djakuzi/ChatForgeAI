@@ -22,6 +22,7 @@ function fixture() {
   let revision = 2;
   let authorized = true;
   let failure = false;
+  let reply = { mode: 'stopped' };
   const commands = create({
     repository: {
       async load() {
@@ -70,7 +71,7 @@ function fixture() {
         calls.push(['send', id, type, extra === undefined ? null : clone(extra)]);
         if (failure) throw Error('Unconfirmed');
         if (type === 'STATUS') return { logs: Array.from({ length: 1002 }, (_, i) => i) };
-        return { mode: 'stopped' };
+        return reply;
       },
     },
     tabTool: {},
@@ -83,6 +84,7 @@ function fixture() {
     revoke: () => (revision = null),
     deny: () => (authorized = false),
     fail: () => (failure = true),
+    reply: (value) => (reply = value),
   };
 }
 
@@ -127,4 +129,15 @@ test('LOG validates route and returns at most 1000 entries without saving', asyn
   assert.equal(result.logs.length, 1000);
   assert.equal(result.logs[0], 2);
   assert.deepEqual(f.calls, ['load', ['route', 1, '/c/first'], ['send', 1, 'STATUS', null]]);
+});
+
+test('malformed or rejected stop replies do not mark a live session as stopped', async () => {
+  for (const reply of [null, true, [], {}, { mode: 'stopped', rejected: true }]) {
+    const f = fixture();
+    f.reply(reply);
+    await f.commands.execute({ action: 'STOP_ALL', privacyRevision: 2 });
+    assert.equal(f.state.sessions[1].mode, 'running');
+    assert.match(f.state.sessions[1].reason, /не подтверждена/);
+    assert.equal(f.calls.includes('record'), false);
+  }
 });
