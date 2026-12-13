@@ -6,6 +6,8 @@
 
 ### Изменено
 
+- Архитектура: Orchestrator Bridge и Controller Commands включены в строгую проверку TypeScript; добавлены контракты команд, портов и lease.
+
 - Архитектура: типизированы Log, Reporter и Controller Status; контракты worker snapshot и публичной диагностики разделены.
 
 - Архитектура: Navigation и Manual Interaction включены в строгую проверку TypeScript; добавлена защита переноса lease при отсутствии маршрута или токена.

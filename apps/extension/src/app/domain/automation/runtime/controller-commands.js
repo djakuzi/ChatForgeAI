@@ -1,6 +1,10 @@
 'use strict';
 
 // Preserve the content-script RPC boundary and the shared manual-review lease.
+/**
+ * @param {import('./controller-commands.type').ControllerCommandsOptions} options
+ * @returns {import('./controller-commands.type').ControllerCommands}
+ */
 function createControllerCommands({
   run,
   leaseState,
@@ -29,6 +33,7 @@ function createControllerCommands({
   report,
   log,
 }) {
+  /** @param {import('./controller-commands.type').CommandCandidate} message */
   async function reviewSmartAttempt(message) {
     if (
       isPrivacyHalted() ||
@@ -61,7 +66,7 @@ function createControllerCommands({
         return { ok: false, reason: 'Smart Task: чат изменился или требует внимания.' };
       const result = await smartJournal('SMART_ATTEMPT_REVIEW', own, fresh, null, {
         acknowledged: true,
-        expectedAttemptId: message.expectedAttemptId,
+        expectedAttemptId: /** @type {string | null} */ (message.expectedAttemptId),
       });
       if (!isPrivacyHalted() && result?.ok && sameTurn(fresh, context())) {
         run.attemptUncertain = false;
@@ -77,6 +82,11 @@ function createControllerCommands({
     }
   }
 
+  /**
+   * @param {import('./controller-commands.type').CommandCandidate | null | undefined} m
+   * @param {import('./orchestrator-bridge.type').ContentSender} sender
+   * @param {import('./controller-commands.type').CommandRespond} respond
+   */
   function handleCommand(m, sender, respond) {
     if (m?.type === 'LEASE_PING') {
       respond({
@@ -132,8 +142,8 @@ function createControllerCommands({
       return;
     }
     if (
-      ['START', 'PAUSE', 'RESUME'].includes(m?.type) &&
-      m.expectedRoute &&
+      ['START', 'PAUSE', 'RESUME'].includes(m?.type ?? '') &&
+      m?.expectedRoute &&
       m.expectedRoute !== path().path
     ) {
       respond({ ...status(), rejected: true, reason: 'Чат изменился до выполнения команды.' });
@@ -187,8 +197,17 @@ function createControllerCommands({
     }
   }
 
-  function receive(m, sender, respond) {
-    if (['LEASE_PING', 'PRIVACY_STOP'].includes(m?.type)) return handleCommand(m, sender, respond);
+  /**
+   * @param {unknown} message
+   * @param {import('./orchestrator-bridge.type').ContentSender} sender
+   * @param {import('./controller-commands.type').CommandRespond} respond
+   */
+  function receive(message, sender, respond) {
+    const m = /** @type {import('./controller-commands.type').CommandCandidate | null | undefined} */ (
+      message
+    );
+    if (['LEASE_PING', 'PRIVACY_STOP'].includes(m?.type ?? ''))
+      return handleCommand(m, sender, respond);
     if (
       ![
         'STATUS',
@@ -201,7 +220,7 @@ function createControllerCommands({
         'SMART_RESTORE',
         'SMART_REVIEW_ATTEMPT',
         'ORCHESTRATOR_PREPARE_DRAFT',
-      ].includes(m?.type)
+      ].includes(m?.type ?? '')
     )
       return;
     const deny = () =>

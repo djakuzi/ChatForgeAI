@@ -1,6 +1,10 @@
 'use strict';
 
 // Share the draft lease with automation and manual Smart Task review.
+/**
+ * @param {import('./orchestrator-bridge.type').OrchestratorBridgeOptions} options
+ * @returns {import('./orchestrator-bridge.type').OrchestratorBridge}
+ */
 function createOrchestratorBridgeService({
   run,
   leaseState,
@@ -26,7 +30,9 @@ function createOrchestratorBridgeService({
   all,
   readFinalResponse,
 }) {
+  /** @param {import('./orchestrator-bridge.type').DraftRequest} message */
   async function prepareDraft(message) {
+    /** @param {string} why */
     const reject = (why) => ({ ok: false, reason: why });
     if (isPrivacyHalted() || run.mode !== 'stopped' || leaseState.token || run.attemptUncertain)
       return reject('Остановите автоматизацию и проверьте предыдущую отправку.');
@@ -36,8 +42,12 @@ function createOrchestratorBridgeService({
       message.prompt.length > 200000
     )
       return reject('Некорректный размер промпта. Используйте ручное копирование.');
+    /**
+     * @param {import('../../../../core/integrations/chatgpt/type').ChatContext} ctx
+     * @returns {ctx is import('./orchestrator-bridge.type').ReadyDraftContext}
+     */
     function ready(ctx) {
-      return (
+      return Boolean(
         getHostname() === 'chatgpt.com' &&
         ctx.route.id &&
         ctx.route.path === message.expectedRoute &&
@@ -91,6 +101,7 @@ function createOrchestratorBridgeService({
     }
   }
   // One explicit orchestrator turn, sharing the normal controller's chat lease.
+  /** @param {import('./orchestrator-bridge.type').OrchestratorPort} port */
   function connectOrchestrator(port) {
     if (
       port.name !== 'orchestrator-turn' ||
@@ -105,9 +116,11 @@ function createOrchestratorBridgeService({
       cancelled = true;
       disconnected = true;
     });
-    port.onMessage.addListener(async (message) => {
+    port.onMessage.addListener(async (payload) => {
+      const message = /** @type {import('./orchestrator-bridge.type').DraftRequest} */ (payload);
       if (started) return;
       started = true;
+      /** @type {string | null} */
       let own = null;
       let acquired = false;
       const events = createAbort();
@@ -119,7 +132,7 @@ function createOrchestratorBridgeService({
           throw Error('Назначенный чат изменился.');
         const barrier = blocked(ctx);
         if (barrier) throw Error(barrier);
-        if (interrupted.has(ctx.state)) throw Error('Генерация прервана.');
+        if (interrupted.has(/** @type {string} */ (ctx.state))) throw Error('Генерация прервана.');
         return ctx;
       };
       try {
@@ -164,8 +177,10 @@ function createOrchestratorBridgeService({
         if (!lease?.ok) throw Error(lease?.reason || 'Не удалось заблокировать чат.');
         acquired = true;
         if (!(await privacy.check())) throw Error('Обработка данных остановлена.');
+        /** @param {Event} event */
         const onEdit = (event) => {
-          if (event.isTrusted && event.target.closest?.(selectors.editor)) cancelled = true;
+          const target = /** @type {Element} */ (event.target);
+          if (event.isTrusted && target.closest?.(selectors.editor)) cancelled = true;
         };
         pageDocument.addEventListener('beforeinput', onEdit, {
           capture: true,
@@ -178,7 +193,8 @@ function createOrchestratorBridgeService({
         pageDocument.addEventListener(
           'click',
           (event) => {
-            if (event.isTrusted && event.target.closest?.(selectors.send + ', ' + selectors.stop))
+            const target = /** @type {Element} */ (event.target);
+            if (event.isTrusted && target.closest?.(selectors.send + ', ' + selectors.stop))
               cancelled = true;
           },
           { capture: true, signal: events.signal },
@@ -233,7 +249,7 @@ function createOrchestratorBridgeService({
             continue;
           }
           confirmed = true;
-          const buttons = all(ctx.form, selectors.send).filter(
+          const buttons = all(/** @type {HTMLElement} */ (ctx.form), selectors.send).filter(
             (button) => button.matches(':enabled') && !button.closest('[aria-disabled="true"]'),
           );
           if (buttons.length === 1) {
@@ -259,9 +275,10 @@ function createOrchestratorBridgeService({
           if (!turnKey && now() > confirmationDeadline)
             throw Error('Отправка не подтверждена. Не повторяйте её без проверки.');
           if (turnKey && ctx.key === turnKey && ctx.state === 'complete' && !ctx.busy) {
-            const code = all(ctx.turn, selectors.body).flatMap((body) => all(body, 'pre code'));
+            const turn = /** @type {HTMLElement} */ (ctx.turn);
+            const code = all(turn, selectors.body).flatMap((body) => all(body, 'pre code'));
             const response =
-              code.length === 1 ? code[0].innerText.trim() : readFinalResponse(ctx.turn);
+              code.length === 1 ? code[0].innerText.trim() : readFinalResponse(turn);
             if (response !== stable) {
               stable = response;
               stableAt = now();
@@ -280,13 +297,13 @@ function createOrchestratorBridgeService({
       } catch (error) {
         if (!disconnected) {
           try {
-            port.postMessage({ ok: false, reason: error.message });
+            port.postMessage({ ok: false, reason: /** @type {Error} */ (error).message });
           } catch {}
         }
       } finally {
         events.abort();
         if (leaseState.token === own) leaseState.token = null;
-        if (acquired) releaseLease(own);
+        if (acquired) releaseLease(/** @type {string} */ (own));
       }
     });
   }

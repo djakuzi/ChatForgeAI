@@ -166,3 +166,10 @@ Vue, TypeScript, Vite и Pinia — целевые решения, а не уже
 - Пять отрицательных compile-only проверок охватывают отсутствие DOM и журнала в worker snapshot, privacy-denied статус, необязательные log entries и допустимый уровень событий. Это проверка публичного интерфейса, не гарантия очистки произвольного RPC payload: worker validation и композиция контроллера остаются отдельными этапами.
 - Изменения в трёх runtime-файлах только JSDoc. Сохранены dedup отчётов, порядок report/deadline/context, sequence guard при позднем сбое и log revision. Исправлен точный Prettier diff manual-interaction.js на e991e20, где typecheck прошёл. Новый typecheck требует подтверждения CI, локальные проверки не выполнялись.
 - Далее — Orchestrator Bridge и Controller Commands, затем типизация композиции контроллера и полный gate.
+
+### Этап 3.42 — Orchestrator Bridge и Controller Commands
+
+- Выделены orchestrator-bridge.type.ts и controller-commands.type.ts, обе реализации включены в strict checkJs. Общие ContentRuntimePort, ContentPrivacyPort и DraftLeaseState описывают используемые возможности. ControllerCommand описывает исходящие команды, receive принимает unknown; CommandCandidate и DraftRequest отражают legacy dispatch, а не полную проверку внешних данных. Ответы порта, публичный статус и RPC reply типизированы отдельно.
+- Сохранены проверки sender, consent, route, journal, таймаутов и владения lease. Приведения DOM и кандидатов не заменяют проверки. В ready явный Boolean сохраняет прежнюю truthiness; пустой discriminator при nullish type не меняет dispatch. Исправлен повторный Prettier diff в Manual Interaction через локальную ссылку и отдельный trusted guard.
+- Добавлены пять отрицательных compile-only проверок. Typecheck предыдущей ревизии успешен; локальный typecheck и тесты новой ревизии не проводились, требуется CI.
+- Далее — Controller Composition, privacy client и узкие внешние порты; только после проверки связей считать типизацию runtime завершённой.
