@@ -6,6 +6,8 @@
 
 ### Изменено
 
+- Архитектура: первый Core Tool (Locking) перенесён на TypeScript с явными экспортами и временным classic bridge. Восстановлены статические privacy fixture anchors.
+
 - Архитектура: граф classic-сборки вынесен в единый каталог источников; тесты контролируют полноту и порядок entry points перед переходом к TS/ESM.
 
 - Архитектура: Worker Bootstrap включён в строгую проверку TypeScript; проверена на уровне контрактов композиция Privacy, Settings, Manager, Orchestrator и Smart Journal с Vault.

@@ -29,7 +29,7 @@
 | `core/integrations/chatgpt` | селекторы, чтение DOM, контекст чата, подписки и предварительная диагностика; `type.ts` описывает Adapter, Composer и Observer |
 | `core/integrations/github/client.js` | GET-клиент публичного GitHub API, фиксированный origin и закрытый набор endpoints |
 | `app/domain/orchestrator/api/github-verification.js` | проверка SemVer, релизного плана, утверждённой ревизии и CI evidence |
-| `core/platform/tool/locking` | независимые последовательные исполнители; без знания о сессиях и lease |
+| `core/platform/tool/locking/index.ts` | независимые последовательные исполнители, явные TS exports; временный classic binding |
 | `core/platform/tool/storage` | доступ к одной записи сессионного хранилища через адаптер; без доступа к Vault |
 | `core/platform/tool/messaging` | транспорт сообщений worker, вкладок и UI; без знания RPC и допуска |
 | `core/platform/tool/tabs` | чтение, поиск, создание и активация вкладок, подписки на события; без правил маршрутизации |
