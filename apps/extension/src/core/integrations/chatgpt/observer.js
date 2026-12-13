@@ -1,5 +1,9 @@
 'use strict';
 
+/**
+ * @param {import('./type').ChatGptObserverOptions} options
+ * @returns {() => void}
+ */
 function observeChatGptPage({
   selectors,
   draft,
@@ -18,6 +22,7 @@ function observeChatGptPage({
   document.addEventListener(
     'keydown',
     (e) => {
+      const target = /** @type {Element} */ (e.target);
       if (
         e.isTrusted &&
         e.key === 'Enter' &&
@@ -26,10 +31,10 @@ function observeChatGptPage({
         !e.altKey &&
         !e.ctrlKey &&
         !e.metaKey &&
-        e.target.closest?.(selectors.editor) &&
-        draft(e.target.closest(selectors.editor))
+        target.closest?.(selectors.editor) &&
+        draft(/** @type {HTMLElement | null} */ (target.closest(selectors.editor)))
       )
-        manualSubmit(e.target.closest(selectors.form));
+        manualSubmit(target.closest(selectors.form));
     },
     options,
   );
@@ -43,9 +48,11 @@ function observeChatGptPage({
   window.addEventListener('online', refresh, options);
   window.addEventListener('offline', refresh, options);
   window.addEventListener('popstate', refresh, options);
-  window.navigation?.addEventListener('currententrychange', refresh, options);
+  const navigationWindow = /** @type {Window & { navigation?: EventTarget }} */ (window);
+  navigationWindow.navigation?.addEventListener('currententrychange', refresh, options);
   window.addEventListener('pagehide', pageHide, options);
   // Leading and trailing checks: never debounce indefinitely during streaming.
+  /** @type {ReturnType<typeof setTimeout> | null} */
   let timer = null;
   let dirty = false;
   function flush() {
@@ -65,8 +72,8 @@ function observeChatGptPage({
     if (abort.signal.aborted) return;
     dirty = true;
     // State and identity changes must not wait behind streaming text mutations.
-    if (records?.some((record) => immediateAttributes.has(record.attributeName))) {
-      clearTimeout(timer);
+    if (records?.some((record) => immediateAttributes.has(/** @type {string} */ (record.attributeName)))) {
+      clearTimeout(/** @type {ReturnType<typeof setTimeout> | undefined} */ (timer));
       timer = null;
     }
     if (timer === null) flush();
@@ -103,7 +110,7 @@ function observeChatGptPage({
   return () => {
     observer.disconnect();
     abort.abort();
-    clearTimeout(timer);
+    clearTimeout(/** @type {ReturnType<typeof setTimeout> | undefined} */ (timer));
     timer = null;
     dirty = false;
   };

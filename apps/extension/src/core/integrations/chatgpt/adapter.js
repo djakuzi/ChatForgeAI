@@ -1,4 +1,8 @@
 'use strict';
+/**
+ * @param {import('./type').ChatGptAdapterOptions} options
+ * @returns {import('./type').ChatGptAdapter}
+ */
 function createChatGptAdapter({ localThreads, getCreation }) {
   const S = {
     form: 'form[data-chatgpt-composer]',
@@ -29,26 +33,46 @@ function createChatGptAdapter({ localThreads, getCreation }) {
     /rate limit|usage limit|message limit|too many requests|quota exceeded|captcha|verify (?:that )?you(?: are|'re) human|human verification|security check|sign in (?:again|to continue)|log in (?:again|to continue)|session expired|authentication required|проверка безопасности|подтвердите,? что вы человек|войдите (?:снова|в аккаунт|чтобы продолжить)|сессия истекла|try again|something went wrong|network error|error generating|confirm (?:this|the) action|лимит|попробуйте (?:снова|позже|ещё раз)|произошла ошибка|ошибка (?:сети|генерации)|подтвердите действие/i;
   const action =
     /^(?:allow(?: once| always)?|always allow|deny|approve|reject|confirm|retry|try again|разрешить(?: один раз| всегда)?|отклонить|подтвердить|повторить попытку)(?:[.!…])?$/i;
-  const visible = (el) =>
-    Boolean(
+  /** @param {Node | null | undefined} node */
+  const visible = (node) => {
+    const el = /** @type {Element | null | undefined} */ (node);
+    return Boolean(
       el?.isConnected &&
       !el.closest('[hidden], [inert], [aria-hidden="true"]') &&
       el.getClientRects().length &&
       getComputedStyle(el).visibility === 'visible',
     );
-  const all = (root, selector) => Array.from(root.querySelectorAll(selector)).filter(visible);
+  };
+  /** @type {import('./type').ChatGptAdapter['all']} */
+  const all = (root, selector) => {
+    const nodes = /** @type {NodeListOf<HTMLElement>} */ (root.querySelectorAll(selector));
+    return Array.from(nodes).filter(visible);
+  };
+  /**
+   * @param {ParentNode} root
+   * @param {string} selector
+   * @returns {HTMLElement | null}
+   */
   function lastVisible(root, selector) {
-    const nodes = root.querySelectorAll(selector);
+    const nodes = /** @type {NodeListOf<HTMLElement>} */ (root.querySelectorAll(selector));
     for (let index = nodes.length - 1; index >= 0; index--) {
       if (visible(nodes[index])) return nodes[index];
     }
     return null;
   }
+  /**
+   * @param {string} route
+   * @param {string} id
+   */
   function rememberLocal(route, id) {
     localThreads.delete(route);
     localThreads.set(route, id);
-    while (localThreads.size > 16) localThreads.delete(localThreads.keys().next().value);
+    while (localThreads.size > 16) {
+      const oldest = /** @type {string} */ (localThreads.keys().next().value);
+      localThreads.delete(oldest);
+    }
   }
+  /** @returns {import('./type').ChatRoute} */
   function path() {
     const pathname = location.pathname.replace(/\/+$/, '') || '/';
     const raw = pathname.match(/\/c\/([^/]+)$/)?.[1];
@@ -58,31 +82,43 @@ function createChatGptAdapter({ localThreads, getCreation }) {
     } catch {}
     return { path: pathname, id };
   }
+  /** @param {string} p */
   function allowed(p) {
     return p === '/' || /^\/c\/[^/]+$/.test(p) || /^\/g\/[^/]+(?:\/c\/[^/]+)?$/.test(p);
   }
+  /** @returns {import('./type').ChatContext} */
   function context() {
     const r = path(),
       area = document.querySelector('[data-app-shell-active-page="true"]') || document;
     const forms = all(area, S.form),
       threads = all(area, S.thread);
+    /** @type {string | null | undefined} */
     let id = r.id;
     if (
       r.id &&
       !threads.some((n) => n.getAttribute('data-chatgpt-conversation-selection-target') === id)
     ) {
       id = localThreads.get(r.path);
-      if (!id && getCreation()?.path === r.path && Date.now() < getCreation().expires) {
-        const local = threads
-          .map((n) => n.getAttribute('data-chatgpt-conversation-selection-target'))
-          .filter((v) => v?.startsWith('local-chatgpt:') && !getCreation().previous.has(v));
+      if (!id && getCreation()?.path === r.path) {
+        const creation = /** @type {import('./type').CreationEvidence} */ (getCreation());
+        const local =
+          Date.now() < creation.expires
+            ? threads
+                .map((n) => n.getAttribute('data-chatgpt-conversation-selection-target'))
+                .filter(
+                  (v) =>
+                    v !== null &&
+                    v.startsWith('local-chatgpt:') &&
+                    !creation.previous.has(v),
+                )
+            : [];
         if (
           local.length === 1 &&
           forms.some(
             (f) => f.closest(S.map)?.getAttribute('data-map-composer-conversation') === local[0],
           )
         ) {
-          id = local[0];
+          id = /** @type {string} */ (local[0]);
           rememberLocal(r.path, id);
         }
       }
@@ -116,12 +152,17 @@ function createChatGptAdapter({ localThreads, getCreation }) {
       busy: Boolean(form && all(form, S.stop).length),
     };
   }
+  /** @param {HTMLElement} turn */
   function readFinalResponse(turn) {
     return all(turn, S.body)
       .map((body) => body.innerText.trim())
       .filter(Boolean)
       .join('\n');
   }
+  /**
+   * @param {HTMLElement} turn
+   * @param {string} expectedText
+   */
   function hasStandaloneFinalParagraph(turn, expectedText) {
     const body = all(turn, S.body)
       .filter((node) => node.innerText.trim())
@@ -137,9 +178,11 @@ function createChatGptAdapter({ localThreads, getCreation }) {
       !paragraph.closest('pre, code, blockquote, li, ul, ol, table, [role="listitem"]'),
     );
   }
+  /** @param {Node | null | undefined} editor */
   function text(editor) {
     return (editor?.textContent || '').replace(/[\u200B\uFEFF]/g, '');
   }
+  /** @param {HTMLElement | null | undefined} editor */
   function draft(editor) {
     return Boolean(
       text(editor) ||
@@ -150,6 +193,7 @@ function createChatGptAdapter({ localThreads, getCreation }) {
   function challengeVisible() {
     return all(document, S.challenge).length > 0;
   }
+  /** @param {import('./type').ChatContext} ctx */
   function blocked(ctx) {
     if (challengeVisible())
       return 'Обнаружена проверка безопасности или форма входа. Проверьте чат вручную.';
@@ -176,11 +220,12 @@ function createChatGptAdapter({ localThreads, getCreation }) {
   }
   // A retry is only eligible in the failed current turn, not in an arbitrary toast
   // or in the assistant's rendered response. Unknown service notices fail closed.
+  /** @param {import('./type').ChatContext} ctx */
   function retryControl(ctx) {
     if (
       !ctx.turn ||
       ctx.busy ||
-      !['error', 'failed'].includes(ctx.state) ||
+      !['error', 'failed'].includes(/** @type {string} */ (ctx.state)) ||
       readFinalResponse(ctx.turn) ||
       challengeVisible() ||
       all(document, S.modal).length
@@ -206,6 +251,10 @@ function createChatGptAdapter({ localThreads, getCreation }) {
       ? button
       : null;
   }
+  /**
+   * @param {import('./type').ChatContext} [ctx]
+   * @returns {import('./type').DiagnosticCheck[]}
+   */
   function checks(ctx = context()) {
     const problem = blocked(ctx),
       hasDraft = Boolean(ctx.editor && draft(ctx.editor)),

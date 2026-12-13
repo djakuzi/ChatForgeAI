@@ -7,11 +7,13 @@
     "target": "ES2022",
     "module": "ESNext",
     "moduleResolution": "Bundler",
-    "lib": ["ES2022"]
+    "lib": ["ES2022", "DOM", "DOM.Iterable"]
   },
   "include": [
     "src/core/platform/tool/**/*.ts",
     "src/core/platform/tool/**/*.js",
+    "src/core/integrations/chatgpt/*.ts",
+    "src/core/integrations/chatgpt/*.js",
     "tests/types/*.ts"
   ]
 }

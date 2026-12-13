@@ -26,7 +26,7 @@
 | `app/domain/automation/runtime/controller-status.js` | worker snapshot и публичный status, диагностика, Smart Waiting/Recovery, неопределённость отправки и восстановление |
 | `app/domain/sessions` | модели сессий, маршрутов и очереди |
 | `app/domain/orchestrator` | модели проектов, задач и графов |
-| `core/integrations/chatgpt` | селекторы, чтение DOM, контекст чата, подписки и предварительная диагностика |
+| `core/integrations/chatgpt` | селекторы, чтение DOM, контекст чата, подписки и предварительная диагностика; `type.ts` описывает Adapter, Composer и Observer |
 | `core/integrations/github/client.js` | GET-клиент публичного GitHub API, фиксированный origin и закрытый набор endpoints |
 | `app/domain/orchestrator/api/github-verification.js` | проверка SemVer, релизного плана, утверждённой ревизии и CI evidence |
 | `core/platform/tool/locking` | независимые последовательные исполнители; без знания о сессиях и lease |

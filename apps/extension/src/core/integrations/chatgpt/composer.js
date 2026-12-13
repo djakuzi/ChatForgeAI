@@ -1,7 +1,15 @@
 'use strict';
 
 // Keep editor mutations in one place. Callers must validate the chat immediately before use.
+/**
+ * @param {import('./type').ComposerOptions} options
+ * @returns {import('./type').ChatGptComposer}
+ */
 function createChatGptComposer({ visible, text }) {
+  /**
+   * @param {HTMLElement} editor
+   * @param {boolean} collapse
+   */
   function selectContents(editor, collapse) {
     const selection = window.getSelection();
     if (!selection || document.activeElement !== editor) return false;
@@ -13,6 +21,11 @@ function createChatGptComposer({ visible, text }) {
     return true;
   }
 
+  /**
+   * @param {HTMLElement} editor
+   * @param {string} message
+   * @returns {import('./type').ComposerResult}
+   */
   function insert(editor, message) {
     if (!selectContents(editor, true)) return { inserted: false, reason: 'focus' };
     document.execCommand('insertText', false, message);
@@ -21,6 +34,10 @@ function createChatGptComposer({ visible, text }) {
 
   // Multiline contenteditable editors can render a single logical newline as
   // a paragraph boundary. Compare logical lines without collapsing whitespace.
+  /**
+   * @param {HTMLElement | null | undefined} editor
+   * @param {string} message
+   */
   function matchesMultiline(editor, message) {
     if (
       !editor ||
@@ -43,10 +60,11 @@ function createChatGptComposer({ visible, text }) {
       for (const [index, child] of children.entries()) {
         if (child.nodeType === 3) line += child.nodeValue;
         else if (child.nodeName === 'BR') {
+          const br = /** @type {Element} */ (child);
           const placeholder =
             children.length === 1 ||
             (index === children.length - 1 &&
-              child.classList.contains('ProseMirror-trailingBreak'));
+              br.classList.contains('ProseMirror-trailingBreak'));
           if (!placeholder) line += '\n';
         } else return false;
       }
@@ -55,6 +73,10 @@ function createChatGptComposer({ visible, text }) {
     return lines.join('\n') === message;
   }
 
+  /**
+   * @param {import('./type').ComposerAttempt | null | undefined} attempt
+   * @param {string | undefined} message
+   */
   function release(attempt, message) {
     if (
       attempt?.phase !== 'editing' ||
