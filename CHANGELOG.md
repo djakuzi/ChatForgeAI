@@ -6,6 +6,8 @@
 
 ### Изменено
 
+- Архитектура: Smart Task Protocol, Prompts и State Machine перенесены на TypeScript с публичным API и явными импортами Settings.
+
 - Архитектура: Settings, Automation Policy, Session Model и Session Summary перенесены на TypeScript; добавлены явные импорты общих моделей и ограниченный переходный адаптер.
 
 - Архитектура: Turn и Release Model перенесены на TypeScript; classic bridge поддерживает несколько экспортов и прежние глобальные функции.
