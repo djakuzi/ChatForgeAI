@@ -25,15 +25,13 @@ export type ContentRuntimePort = {
     type: 'LOCK_ACQUIRE';
     key: string;
     token: string;
-  }) => Promise<LeaseResult | null | undefined>;
+  }) => Promise<unknown>;
 };
 
 // Candidate payload: the bridge still checks prompt, route, consent and lease.
 export type DraftRequest = { prompt?: unknown; expectedRoute?: unknown };
 export type DraftResult = { ok: boolean; reason?: string };
-export type OrchestratorTurnResult =
-  | { ok: true; response: string }
-  | { ok: false; reason: string };
+export type OrchestratorTurnResult = { ok: true; response: string } | { ok: false; reason: string };
 
 export type OrchestratorPort = {
   name: string;

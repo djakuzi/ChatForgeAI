@@ -56,7 +56,7 @@ function createOrchestratorBridgeService({
         ctx.state === 'complete' &&
         !ctx.busy &&
         !draft(ctx.editor) &&
-        !blocked(ctx)
+        !blocked(ctx),
       );
     }
     const before = context();
@@ -64,11 +64,13 @@ function createOrchestratorBridgeService({
     const own = createId();
     leaseState.token = own;
     try {
-      const lease = await runtime.sendMessage({
-        type: 'LOCK_ACQUIRE',
-        key: keyFor(before.route),
-        token: own,
-      });
+      const lease = /** @type {import('./orchestrator-bridge.type').LeaseResult | null | undefined} */ (
+        await runtime.sendMessage({
+          type: 'LOCK_ACQUIRE',
+          key: keyFor(before.route),
+          token: own,
+        })
+      );
       if (!lease?.ok) return reject(lease?.reason || 'Не удалось получить блокировку чата.');
       if (!(await privacy.check())) return reject('Обработка данных остановлена.');
       const current = context();
@@ -169,11 +171,13 @@ function createOrchestratorBridgeService({
           draft(before.editor)
         )
           throw Error('Чат не готов или содержит пользовательский черновик.');
-        const lease = await runtime.sendMessage({
-          type: 'LOCK_ACQUIRE',
-          key: keyFor(before.route),
-          token: own,
-        });
+        const lease = /** @type {import('./orchestrator-bridge.type').LeaseResult | null | undefined} */ (
+          await runtime.sendMessage({
+            type: 'LOCK_ACQUIRE',
+            key: keyFor(before.route),
+            token: own,
+          })
+        );
         if (!lease?.ok) throw Error(lease?.reason || 'Не удалось заблокировать чат.');
         acquired = true;
         if (!(await privacy.check())) throw Error('Обработка данных остановлена.');
@@ -277,8 +281,7 @@ function createOrchestratorBridgeService({
           if (turnKey && ctx.key === turnKey && ctx.state === 'complete' && !ctx.busy) {
             const turn = /** @type {HTMLElement} */ (ctx.turn);
             const code = all(turn, selectors.body).flatMap((body) => all(body, 'pre code'));
-            const response =
-              code.length === 1 ? code[0].innerText.trim() : readFinalResponse(turn);
+            const response = code.length === 1 ? code[0].innerText.trim() : readFinalResponse(turn);
             if (response !== stable) {
               stable = response;
               stableAt = now();

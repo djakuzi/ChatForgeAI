@@ -1,7 +1,10 @@
 'use strict';
 (() => {
   const INSTANCE = '__chatgptAutoContinueController_v1__';
-  if (globalThis[INSTANCE]) return;
+  const host = /** @type {typeof globalThis & {__chatgptAutoContinueController_v1__?: boolean}} */ (
+    globalThis
+  );
+  if (host[INSTANCE]) return;
   const run = createAutomationRunState(DEFAULTS, smartTaskInitialState);
   let runningRefresh = false,
     again = false;
@@ -12,12 +15,22 @@
   const isPrivacyHalted = () => privacyHalted;
   const now = () => Date.now();
   const createId = () => crypto.randomUUID();
-  const sendRuntime = (message) => chrome.runtime.sendMessage(message);
+  /**
+   * @param {import('./controller.type').ControllerMessage} message
+   * @returns {Promise<import('./controller.type').ControllerReply>}
+   */
+  const sendRuntime = (message) =>
+    /** @type {Promise<import('./controller.type').ControllerReply>} */ (
+      chrome.runtime.sendMessage(message)
+    );
+  /** @type {import('./type').TimerPorts['setTimer']} */
   const setTimer = (callback, delay) => setTimeout(callback, delay);
-  const clearTimer = (handle) => clearTimeout(handle);
+  /** @type {import('./type').TimerPorts['clearTimer']} */
+  const clearTimer = (handle) => clearTimeout(handle ?? undefined);
   const instanceId = createId();
   const log = createAutomationLog({ instanceId, getSettings });
   const { add } = log;
+  /** @type {import('./reporter.type').SessionReporter} */
   const reporter = createSessionReporter({
     instanceId,
     canReport: () => !navigationService.isMoving() && !privacyHalted,
@@ -26,6 +39,7 @@
     send: sendRuntime,
   });
   const { report } = reporter;
+  /** @type {Map<string, string>} */
   const localThreads = new Map();
   const {
     S,
@@ -45,9 +59,14 @@
     rememberLocal,
   } = createChatGptAdapter({ localThreads, getCreation: () => run.creation });
   const readSmartTaskStatus = createSmartStatusReader(hasStandaloneFinalParagraph);
+  /** @param {import('../../../../core/integrations/chatgpt/type').ChatRoute} r */
   function keyFor(r) {
     return r.id ? `chat:${r.id}` : `new:${run.token}`;
   }
+  /**
+   * @param {string} value
+   * @param {import('./type').RunStateCode} code
+   */
   function setPhase(value, code) {
     run.phase = value;
     run.stateCode = code;
@@ -63,6 +82,7 @@
   });
   const { timeExpired, armDeadline, clock, schedule } = timers;
   const composer = createChatGptComposer({ visible, text });
+  /** @type {import('./orchestrator-bridge.type').DraftLeaseState} */
   const leaseState = { token: null };
   let privacyHalted = false;
   const privacy = createPrivacyClient(chrome.runtime, () => {
@@ -142,6 +162,7 @@
     stop,
     refresh,
   });
+  /** @type {import('./technical-recovery.type').TechnicalRecoveryService} */
   const recoveryService = createTechnicalRecoveryService({
     getState: () => ({
       settings: run.settings,
@@ -170,6 +191,7 @@
     refresh,
     add,
   });
+  /** @type {import('./submission.type').SubmissionService} */
   const submissionService = createSubmissionService({
     getSettings,
     takePending: () => generationService.takePending(),
@@ -229,6 +251,7 @@
     schedule,
     send,
   });
+  /** @type {import('./navigation.type').NavigationService} */
   const navigationService = createNavigationService({
     getState: () => ({
       token: run.token,
@@ -286,12 +309,13 @@
     setManual: (value) => generationService.setManual(value),
     cancelNavigationEvidence: () => {
       if (run.creation) run.creation = null;
-      if (generationService.manual() && !run.route.id) generationService.setManual(null);
+      if (generationService.manual() && !run.route?.id) generationService.setManual(null);
     },
     retryControl,
     clock,
     stop,
   });
+  /** @type {import('./type').GenerationLifecycle} */
   const generationService = createGenerationLifecycleService({
     getRun: () => ({
       mode: run.mode,
@@ -313,6 +337,7 @@
     stop,
     add,
   });
+  /** @type {import('./type').RunLifecycle<import('./controller-status.type').ControllerStatusResult>} */
   const runLifecycle = createRunLifecycleService({
     run,
     defaults: DEFAULTS,
@@ -366,6 +391,7 @@
     status,
   });
   const { begin, pause, resume } = runLifecycle;
+  /** @type {import('./controller-status.type').ControllerStatus} */
   const controllerStatus = createControllerStatus({
     run,
     generationService,
@@ -384,20 +410,31 @@
     checks,
     smartTaskContinuationPrompt,
   });
+  /** @param {string} old */
   function releaseLease(old) {
     try {
       sendRuntime({ type: 'LOCK_RELEASE', token: old }).catch(() => {});
     } catch {}
   }
+  /**
+   * @param {string} [why]
+   * @param {import('./type').StopCode} [code]
+   */
   function stop(why, code) {
     return runLifecycle.stop(why, code);
   }
+  /** @returns {import('./controller-status.type').SessionSnapshot} */
   function snapshot() {
     return controllerStatus.snapshot();
   }
+  /**
+   * @param {import('./log.type').LogReadOptions} [options]
+   * @returns {import('./controller-status.type').ControllerStatusResult}
+   */
   function status(options) {
     return controllerStatus.status(options);
   }
+  /** @param {import('./type').EffectRequest | null | undefined} permit */
   function inspect(permit) {
     if (!['running', 'paused'].includes(run.mode) || navigationService.isMoving() || timeExpired())
       return;
@@ -405,6 +442,10 @@
       chrome.runtime.getManifest();
     } catch {
       stop('Расширение обновлено или отключено. Запустите его снова.');
+      return;
+    }
+    if (!run.route) {
+      stop('Не удалось подтвердить текущий чат.', 'navigation');
       return;
     }
     const next = path();
@@ -433,16 +474,18 @@
       stop(barrier, 'blocked');
       return;
     }
-    if (interrupted.has(ctx.state)) {
+    if (interrupted.has(/** @type {string} */ (ctx.state))) {
       stop(`Генерация прервана: ${ctx.state}. Проверьте чат.`, 'blocked');
       return;
     }
     if (submissionService.current() && advance(ctx, observedAt, permit)) return;
     generationService.inspect(ctx, observedAt);
   }
+  /** @param {string} why */
   function holdSmart(why) {
     return runLifecycle.holdSmart(why);
   }
+  /** @param {import('./type').EffectRequest | null} [permit] */
   function refresh(permit) {
     if (privacyHalted) return;
     if (runningRefresh) {
@@ -503,5 +546,5 @@
   });
   chrome.runtime.onConnect?.addListener(connectOrchestrator);
   chrome.runtime.onMessage.addListener(commands.receive);
-  globalThis[INSTANCE] = true;
+  host[INSTANCE] = true;
 })();

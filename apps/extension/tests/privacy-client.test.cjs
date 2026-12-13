@@ -52,7 +52,16 @@ test('a revocation racing an admission reply cannot reopen the document', async 
 });
 
 test('malformed, denied or failed replies close admission', async () => {
-  for (const reply of [undefined, { ok: false }, { ok: true, revision: null }]) {
+  for (const reply of [
+    undefined,
+    null,
+    true,
+    { ok: false },
+    { ok: true, revision: null },
+    { ok: true, revision: '2' },
+    { ok: true, revision: -1 },
+    { ok: true, revision: 1.5 },
+  ]) {
     const client = create({ sendMessage: async () => reply }, () => {});
     assert.equal(await client.check(), false);
   }

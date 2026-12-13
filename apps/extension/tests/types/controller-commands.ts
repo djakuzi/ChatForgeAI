@@ -17,7 +17,10 @@ export async function checkControllerCommands() {
   const bridge = createOrchestratorBridgeService(bridgeOptions);
   bridge.connectOrchestrator(port);
   const draft = await bridge.prepareDraft({ prompt: 'next', expectedRoute: '/c/chat' });
-  const commands = createControllerCommands({ ...commandOptions, prepareDraft: bridge.prepareDraft });
+  const commands = createControllerCommands({
+    ...commandOptions,
+    prepareDraft: bridge.prepareDraft,
+  });
   const message: ControllerCommand = {
     type: 'SMART_RESTORE',
     expectedRoute: '/c/chat',

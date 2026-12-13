@@ -6,6 +6,8 @@
 
 ### Изменено
 
+- Архитектура: реальная композиция Automation Controller, Privacy Client и общие функции policy/turn включены в строгую проверку TypeScript.
+
 - Архитектура: Orchestrator Bridge и Controller Commands включены в строгую проверку TypeScript; добавлены контракты команд, портов и lease.
 
 - Архитектура: типизированы Log, Reporter и Controller Status; контракты worker snapshot и публичной диагностики разделены.

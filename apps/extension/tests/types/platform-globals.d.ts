@@ -1,5 +1,8 @@
-// Minimal ambient port for the legacy worker-only default argument.
-// This is not a declaration of the complete Chrome API.
+// Narrow structural ports for the legacy worker storage default and content
+// composition. These are not declarations of the complete Chrome API.
 declare const chrome: {
-  storage: { session: import('../../src/core/platform/tool/storage/type').SessionStorageArea };
+  runtime: import('../../src/app/domain/automation/runtime/controller.type').ControllerRuntime;
+  storage: {
+    session: import('../../src/core/platform/tool/storage/type').SessionStorageArea;
+  } & import('../../src/app/domain/automation/runtime/controller.type').ContentStorageEvents;
 };

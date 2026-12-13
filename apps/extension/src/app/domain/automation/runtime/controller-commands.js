@@ -48,11 +48,13 @@ function createControllerCommands({
     const own = createId();
     leaseState.token = own;
     try {
-      const lease = await runtime.sendMessage({
-        type: 'LOCK_ACQUIRE',
-        key: keyFor(before.route),
-        token: own,
-      });
+      const lease = /** @type {import('./orchestrator-bridge.type').LeaseResult | null | undefined} */ (
+        await runtime.sendMessage({
+          type: 'LOCK_ACQUIRE',
+          key: keyFor(before.route),
+          token: own,
+        })
+      );
       if (!lease?.ok) return { ok: false, reason: lease?.reason };
       if (!(await privacy.check())) return { ok: false, reason: 'Обработка данных остановлена.' };
       const fresh = context();
@@ -203,9 +205,10 @@ function createControllerCommands({
    * @param {import('./controller-commands.type').CommandRespond} respond
    */
   function receive(message, sender, respond) {
-    const m = /** @type {import('./controller-commands.type').CommandCandidate | null | undefined} */ (
-      message
-    );
+    const m =
+      /** @type {import('./controller-commands.type').CommandCandidate | null | undefined} */ (
+        message
+      );
     if (['LEASE_PING', 'PRIVACY_STOP'].includes(m?.type ?? ''))
       return handleCommand(m, sender, respond);
     if (

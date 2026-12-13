@@ -409,7 +409,7 @@ export type SmartStatusReader = (
 
 export type SmartContinuationOptions = {
   getState: () => {
-    pending: PendingTurn;
+    pending: PendingTurn | null;
     settings: AutomationSettings;
     smartState: SmartState;
     iterations: number;

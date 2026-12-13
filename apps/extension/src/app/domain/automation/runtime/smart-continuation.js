@@ -26,6 +26,10 @@ function createSmartContinuationService({
    */
   function inspect(ctx, response, now) {
     const { pending, settings, smartState, iterations } = getState();
+    if (!pending) {
+      stop('Smart Task: не удалось подтвердить ожидающий ход.', 'blocked');
+      return;
+    }
     const status = readStatus(/** @type {HTMLElement} */ (ctx.turn), response, settings);
     if (
       !pending.smartPlan ||

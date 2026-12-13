@@ -173,3 +173,10 @@ Vue, TypeScript, Vite и Pinia — целевые решения, а не уже
 - Сохранены проверки sender, consent, route, journal, таймаутов и владения lease. Приведения DOM и кандидатов не заменяют проверки. В ready явный Boolean сохраняет прежнюю truthiness; пустой discriminator при nullish type не меняет dispatch. Исправлен повторный Prettier diff в Manual Interaction через локальную ссылку и отдельный trusted guard.
 - Добавлены пять отрицательных compile-only проверок. Typecheck предыдущей ревизии успешен; локальный typecheck и тесты новой ревизии не проводились, требуется CI.
 - Далее — Controller Composition, privacy client и узкие внешние порты; только после проверки связей считать типизацию runtime завершённой.
+
+### Этап 3.43 — Controller Composition
+
+- Реальный controller.js включён в обязательный strict checkJs вместе с turn.js, policy.js и Privacy Client. Типизированы составные зависимости, shared timer/lease/transport ports, callbacks, status и singleton guard; ambient declaration описывает только используемые Chrome API. Не добавлены runtime imports или новые зависимости. Raw transport возвращает unknown; существующие consumer contracts получают явно обозначенные candidate shapes, не доказательство валидности ответа.
+- Уточнены nullable-границы: Smart Continuation останавливается без pending, контроллер останавливается без route. SameTurn нормализует прежнюю truthiness до boolean. Privacy Client явно проверяет object, ok и numeric revision до принятия согласия; расширен существующий регрессионный тест malformed replies. Прочие guards, идентичность объектов, порядок подписок и отправки сохранены. Добавлены четыре отрицательные compile-only проверки.
+- Исправлены пять точных hunks Prettier на 70e9180, где typecheck прошёл. Новый typecheck всей композиции и полный verify/visual ещё требуют подтверждения CI; локальные проверки не проводились.
+- После полного gate этап типизации Automation Runtime можно закрыть. Далее — проверка GitHub Integration, Session Manager и worker RPC, затем подготовка фактической TS/ESM сборки и миграции App UI по общему плану. Не считать JSDoc завершённой миграцией всего расширения.
