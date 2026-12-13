@@ -4,8 +4,8 @@ const vm = require('node:vm');
 const fs = require('node:fs');
 
 const sources = [
-  'src/core/settings/settings.js',
-  'src/core/sessions/model.js',
+  'src/app/domain/settings/settings.js',
+  'src/app/domain/sessions/model.js',
   'src/core/platform/tool/locking/tool.js',
   'src/core/platform/tool/locking/index.js',
   'src/core/platform/tool/storage/adapters/chrome-session.adapter.js',
@@ -406,7 +406,7 @@ test('Smart Task profile and preset preserve individual policy snapshots', async
 
 test('history statistics distinguish limits, uncertain stops and legacy outcomes', () => {
   const stats = vm.runInNewContext(
-    fs.readFileSync('src/core/sessions/model.js', 'utf8') +
+    fs.readFileSync('src/app/domain/sessions/model.js', 'utf8') +
       `\nhistoryStats([
       { stopCode: 'completed', iterations: 3, startedAt: 1000, endedAt: 4000 },
       { stopCode: 'time_limit', iterations: 2, startedAt: 5000, endedAt: 9000 },

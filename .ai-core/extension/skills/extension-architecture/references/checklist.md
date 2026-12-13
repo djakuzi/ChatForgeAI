@@ -3,8 +3,8 @@
 | Слой | Владелец ответственности |
 | --- | --- |
 | app | Popup, options, UI rendering, Chrome messaging из UI |
-| core/settings | Валидация, значения по умолчанию, совпадение стоп-слова |
-| core/automation | Состояние запуска, планирование, policy, идентичность хода |
+| app/domain/settings | Валидация, значения по умолчанию, совпадение стоп-слова |
+| app/domain/automation | Состояние запуска, планирование, policy, идентичность хода |
 | core/integrations/chatgpt | Селекторы, чтение DOM, composer, observer |
 | platform/chrome | Service worker, сериализация lease, Chrome Storage |
 

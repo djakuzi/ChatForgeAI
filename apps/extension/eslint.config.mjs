@@ -141,12 +141,12 @@ export default [
   },
   {
     files: [
-      'src/core/settings/settings.js',
-      'src/core/automation/turn.js',
-      'src/core/automation/policy.js',
-      'src/core/automation/smart/*.js',
-      'src/core/sessions/model.js',
-      'src/core/orchestrator/model.js',
+      'src/app/domain/settings/settings.js',
+      'src/app/domain/automation/turn.js',
+      'src/app/domain/automation/policy.js',
+      'src/app/domain/automation/smart/*.js',
+      'src/app/domain/sessions/model.js',
+      'src/app/domain/orchestrator/model.js',
       'src/core/platform/tool/locking/*.js',
       'src/core/platform/tool/storage/**/*.js',
       'src/core/platform/tool/messaging/**/*.js',

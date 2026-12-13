@@ -6,7 +6,7 @@ const { test } = require('node:test');
 const vm = require('node:vm');
 
 const source =
-  fs.readFileSync('src/core/orchestrator/model.js', 'utf8') +
+  fs.readFileSync('src/app/domain/orchestrator/model.js', 'utf8') +
   '\n' +
   fs.readFileSync('src/core/integrations/github/release.js', 'utf8');
 const verify = vm.runInNewContext(source + '\norchestratorVerifyGitHub', { AbortSignal });

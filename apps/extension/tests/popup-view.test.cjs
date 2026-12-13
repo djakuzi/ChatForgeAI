@@ -28,7 +28,7 @@ function setup() {
     createTextNode: (text) => ({ textContent: text }),
   };
   const context = vm.createContext({ document, Date });
-  vm.runInContext(fs.readFileSync('src/core/settings/settings.js', 'utf8'), context);
+  vm.runInContext(fs.readFileSync('src/app/domain/settings/settings.js', 'utf8'), context);
   vm.runInContext(fs.readFileSync('src/app/popup/view.js', 'utf8'), context);
   return { view: context.createPopupView(), get: (name) => elements.get(`#${name}`) };
 }

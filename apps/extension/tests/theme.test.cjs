@@ -5,7 +5,7 @@ const fs = require('node:fs');
 
 test('legacy settings default to system and reject unknown themes', () => {
   const c = vm.createContext({});
-  vm.runInContext(fs.readFileSync('src/core/settings/settings.js', 'utf8'), c);
+  vm.runInContext(fs.readFileSync('src/app/domain/settings/settings.js', 'utf8'), c);
   assert.equal(vm.runInContext('DEFAULTS.theme', c), 'system');
   assert.equal(vm.runInContext("validateSettings({message:'Дальше'})", c), null);
   for (const theme of ['light', 'dark', 'system']) {

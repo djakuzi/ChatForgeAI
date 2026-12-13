@@ -713,7 +713,7 @@ test('Smart Task checks durable uncertainty after controller recreation', async 
 test('continuation policy gives completion priority over the limit', () => {
   const c = vm.createContext({});
   vm.runInContext(shared, c);
-  vm.runInContext(fs.readFileSync('src/core/automation/policy.js', 'utf8'), c);
+  vm.runInContext(fs.readFileSync('src/app/domain/automation/policy.js', 'utf8'), c);
   assert.match(
     vm.runInContext("continuationStopReason('TASK_COMPLETED', DEFAULTS, 20)", c),
     /стоп-слово/,

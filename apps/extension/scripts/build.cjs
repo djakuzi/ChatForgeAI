@@ -50,15 +50,15 @@ write(
     'src/core/integrations/chatgpt/adapter.js',
     'src/core/integrations/chatgpt/composer.js',
     'src/core/integrations/chatgpt/observer.js',
-    'src/core/automation/turn.js',
-    'src/core/automation/policy.js',
-    'src/core/automation/smart/protocol.js',
-    'src/core/automation/smart/state-machine.js',
+    'src/app/domain/automation/turn.js',
+    'src/app/domain/automation/policy.js',
+    'src/app/domain/automation/smart/protocol.js',
+    'src/app/domain/automation/smart/state-machine.js',
     'src/core/platform/tool/messaging/adapters/chrome.adapter.js',
     'src/core/platform/tool/messaging/tool.js',
     'src/core/platform/tool/messaging/index.js',
     'src/platform/chrome/privacy-client.js',
-    'src/core/automation/controller.js',
+    'src/app/domain/automation/runtime/controller.js',
   ]
     .map(read)
     .join('\n'),
@@ -139,8 +139,8 @@ for (const view of ['popup', 'options', 'dashboard', 'orchestrator', 'privacy'])
   );
 }
 write('privacy.css', read('src/app/privacy/privacy.css'));
-write('session-model.js', read('src/core/sessions/model.js'));
-write('orchestrator-model.js', read('src/core/orchestrator/model.js'));
+write('session-model.js', read('src/app/domain/sessions/model.js'));
+write('orchestrator-model.js', read('src/app/domain/orchestrator/model.js'));
 write(
   'orchestrator-store.js',
   ['src/core/integrations/github/release.js', 'src/platform/chrome/orchestrator.js']
@@ -151,7 +151,7 @@ write('theme.js', read('src/app/theme.js'));
 write('view.js', read('src/app/popup/view.js'));
 write(
   'settings.js',
-  ['src/core/settings/settings.js', 'src/core/automation/smart/prompts.js'].map(read).join('\n'),
+  ['src/app/domain/settings/settings.js', 'src/app/domain/automation/smart/prompts.js'].map(read).join('\n'),
 );
 write(
   'ui.css',

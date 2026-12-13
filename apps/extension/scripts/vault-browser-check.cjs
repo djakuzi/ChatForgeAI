@@ -46,11 +46,11 @@ async function main() {
       .join('\n'),
   );
   fs.copyFileSync(
-    path.join(__dirname, '../src/core/settings/settings.js'),
+    path.join(__dirname, '../src/app/domain/settings/settings.js'),
     path.join(extension, 'settings.js'),
   );
   fs.copyFileSync(
-    path.join(__dirname, '../src/core/sessions/model.js'),
+    path.join(__dirname, '../src/app/domain/sessions/model.js'),
     path.join(extension, 'sessions-model.js'),
   );
   fs.writeFileSync(

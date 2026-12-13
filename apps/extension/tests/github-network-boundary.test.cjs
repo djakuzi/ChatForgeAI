@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 
 const github = vm.runInNewContext(
-  fs.readFileSync('src/core/orchestrator/model.js', 'utf8') +
+  fs.readFileSync('src/app/domain/orchestrator/model.js', 'utf8') +
     '\n' +
     fs.readFileSync('src/core/integrations/github/release.js', 'utf8') +
     '\n({ orchestratorVerifyBaseline, orchestratorVerifyPreflight, orchestratorVerifyGitHub })',

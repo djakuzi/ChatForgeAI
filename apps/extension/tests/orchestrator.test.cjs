@@ -4,7 +4,7 @@ const vm = require('node:vm');
 const fs = require('node:fs');
 
 const model = vm.runInNewContext(
-  fs.readFileSync('src/core/orchestrator/model.js', 'utf8') +
+  fs.readFileSync('src/app/domain/orchestrator/model.js', 'utf8') +
     '\n({' +
     'orchestratorDefaultWorkflow, orchestratorProject, orchestratorTask, orchestratorNext, ' +
     'orchestratorStart, orchestratorAccept, orchestratorReplaceSession, orchestratorPrompt, ' +
