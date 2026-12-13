@@ -1,10 +1,9 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
-const vm = require('node:vm');
+const { loadTestModule } = require('./helpers/load-test-module.cjs');
 
-const source = readRuntimeSource('src/core/platform/tool/clipboard/index.ts');
-const { create } = vm.runInNewContext(source + '\nToolClipboard');
+const { ToolClipboard } = loadTestModule('src/core/platform/tool/clipboard/index.ts');
+const { create } = ToolClipboard;
 
 test('clipboard write begins synchronously and preserves the exact text and receiver', async () => {
   const calls = [];

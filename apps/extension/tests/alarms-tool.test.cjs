@@ -1,10 +1,9 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
-const vm = require('node:vm');
+const { loadTestModule } = require('./helpers/load-test-module.cjs');
 
-const source = readRuntimeSource('src/core/platform/tool/alarms/index.ts');
-const { create } = vm.runInNewContext(source + '\nToolAlarms');
+const { ToolAlarms } = loadTestModule('src/core/platform/tool/alarms/index.ts');
+const { create } = ToolAlarms;
 
 test('alarm tool preserves the name and deadline and schedules only once', async () => {
   const calls = [];

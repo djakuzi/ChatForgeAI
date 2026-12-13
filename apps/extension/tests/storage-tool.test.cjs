@@ -1,9 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const vm = require('node:vm');
-const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
-
-const source = readRuntimeSource('src/core/platform/tool/storage/index.ts');
+const { loadTestModule } = require('./helpers/load-test-module.cjs');
 
 function fixture(session) {
   const storage = {
@@ -12,7 +9,8 @@ function fixture(session) {
       throw Error('Persistent storage must not be accessed');
     },
   };
-  return vm.runInNewContext(source + '\nToolStorage', { chrome: { storage } });
+  return loadTestModule('src/core/platform/tool/storage/index.ts', { chrome: { storage } })
+    .ToolStorage;
 }
 
 test('session records bind a single key and preserve missing values', async () => {

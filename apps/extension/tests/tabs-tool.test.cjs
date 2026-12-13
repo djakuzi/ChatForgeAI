@@ -1,10 +1,9 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
-const vm = require('node:vm');
+const { loadTestModule } = require('./helpers/load-test-module.cjs');
 
-const source = readRuntimeSource('src/core/platform/tool/tabs/index.ts');
-const { create } = vm.runInNewContext(source + '\nToolTabs');
+const { ToolTabs } = loadTestModule('src/core/platform/tool/tabs/index.ts');
+const { create } = ToolTabs;
 
 test('tab methods preserve arguments, receiver and result', async () => {
   const calls = [];

@@ -1,12 +1,11 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
-const vm = require('node:vm');
+const { loadTestModule } = require('./helpers/load-test-module.cjs');
 
-const source = ['src/app/domain/sessions/model.ts', 'src/app/domain/chat/runtime/service.ts']
-  .map(readRuntimeSource)
-  .join('\n');
-const create = vm.runInNewContext(source + '\ncreateChatRuntimeService', { URL });
+const { createChatRuntimeService: create } = loadTestModule(
+  'src/app/domain/chat/runtime/service.ts',
+  { URL },
+);
 
 test('chat runtime discovers only valid ChatGPT tabs and preserves the title limit', async () => {
   const calls = [];

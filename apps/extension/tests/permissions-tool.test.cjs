@@ -1,10 +1,9 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
-const vm = require('node:vm');
+const { loadTestModule } = require('./helpers/load-test-module.cjs');
 
-const source = readRuntimeSource('src/core/platform/tool/permissions/index.ts');
-const { create } = vm.runInNewContext(source + '\nToolPermissions');
+const { ToolPermissions } = loadTestModule('src/core/platform/tool/permissions/index.ts');
+const { create } = ToolPermissions;
 
 test('permission request starts synchronously and preserves scope and denial', async () => {
   const scope = { origins: ['https://chatgpt.com/*'] };

@@ -1,16 +1,10 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
-const vm = require('node:vm');
+const { loadTestModule } = require('./helpers/load-test-module.cjs');
 
-const source = [
-  'src/core/platform/tool/scripting/index.ts',
+const { ToolScripting: tool } = loadTestModule('src/core/platform/tool/scripting/index.ts');
+const { injectChatContent: inject } = loadTestModule(
   'src/app/domain/chat/runtime/content-script.ts',
-]
-  .map(readRuntimeSource)
-  .join('\n');
-const { tool, inject } = vm.runInNewContext(
-  source + '\n({ tool: ToolScripting, inject: injectChatContent })',
 );
 
 test('scripting tool forwards the exact injection details and result', async () => {
@@ -26,7 +20,7 @@ test('scripting tool forwards the exact injection details and result', async () 
   assert.equal(await tool.create({ scripting }).executeScript(details), result);
 });
 
-test('ChatGPT injection uses the existing file order and fresh arguments', async () => {
+test('ChatGPT injection uses the self-contained production entry and fresh arguments', async () => {
   const calls = [];
   const api = {
     scripting: {
@@ -39,8 +33,8 @@ test('ChatGPT injection uses the existing file order and fresh arguments', async
   await inject(api, 7);
   await inject(api, 8);
   assert.deepEqual(calls, [
-    { target: { tabId: 7 }, files: ['settings.js', 'content.js'] },
-    { target: { tabId: 8 }, files: ['settings.js', 'content.js'] },
+    { target: { tabId: 7 }, files: ['content.js'] },
+    { target: { tabId: 8 }, files: ['content.js'] },
   ]);
 });
 

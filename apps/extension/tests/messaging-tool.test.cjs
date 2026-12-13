@@ -1,10 +1,9 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
-const vm = require('node:vm');
+const { loadTestModule } = require('./helpers/load-test-module.cjs');
 
-const source = readRuntimeSource('src/core/platform/tool/messaging/index.ts');
-const { create } = vm.runInNewContext(source + '\nToolMessaging');
+const { ToolMessaging } = loadTestModule('src/core/platform/tool/messaging/index.ts');
+const { create } = ToolMessaging;
 
 test('runtime transport needs no tabs API and returns the original response', async () => {
   const request = { type: 'PRIVACY_ADMISSION', expectedRevision: 2 };
@@ -57,12 +56,10 @@ test('failed delivery is propagated without retry or fallback', async () => {
   assert.equal(calls, 1);
 });
 
-test('classic messaging bridge supports reinjection without leaking module globals', async () => {
-  const context = vm.createContext({});
-  vm.runInContext(source, context);
-  vm.runInContext(source, context);
-  assert.equal(vm.runInContext('typeof exports', context), 'undefined');
-  assert.equal(vm.runInContext('typeof require', context), 'undefined');
-  const tool = vm.runInContext('ToolMessaging', context);
-  assert.equal(await tool.create({ runtime: { sendMessage: async () => 7 } }).sendRuntime({}), 7);
+test('module messaging factories remain isolated and preserve the public API', async () => {
+  const other = loadTestModule('src/core/platform/tool/messaging/index.ts').ToolMessaging;
+  assert.notEqual(other, ToolMessaging);
+  assert.ok(Object.isFrozen(ToolMessaging));
+  assert.equal(await create({ runtime: { sendMessage: async () => 7 } }).sendRuntime({}), 7);
+  assert.equal(await other.create({ runtime: { sendMessage: async () => 8 } }).sendRuntime({}), 8);
 });
