@@ -14,6 +14,8 @@
     "src/core/platform/tool/**/*.js",
     "src/core/integrations/chatgpt/*.ts",
     "src/core/integrations/chatgpt/*.js",
+    "src/core/integrations/github/*.ts",
+    "src/core/integrations/github/*.js",
     "src/app/domain/automation/runtime/type.ts",
     "src/app/domain/automation/runtime/timers.js",
     "src/app/domain/automation/runtime/effect-admission.js",

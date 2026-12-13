@@ -1,6 +1,10 @@
 import type { JournalMessage, JournalReply } from './smart-journal.type';
 import type { SessionReportMessage } from './reporter.type';
-import type { ContentRuntimePort, ContentSender, OrchestratorPort } from './orchestrator-bridge.type';
+import type {
+  ContentRuntimePort,
+  ContentSender,
+  OrchestratorPort,
+} from './orchestrator-bridge.type';
 import type { CommandRespond } from './controller-commands.type';
 import type { RuntimePort } from '../../../../core/platform/tool/messaging/type';
 
@@ -19,7 +23,11 @@ export type ControllerRuntime = ContentRuntimePort &
     onConnect?: { addListener: (listener: (port: OrchestratorPort) => void) => void };
     onMessage: {
       addListener: (
-        listener: (message: unknown, sender: ContentSender, respond: CommandRespond) => true | undefined,
+        listener: (
+          message: unknown,
+          sender: ContentSender,
+          respond: CommandRespond,
+        ) => true | undefined,
       ) => void;
     };
   };

@@ -6,6 +6,8 @@
 
 ### Изменено
 
+- Архитектура: GitHub Core client включён в строгую проверку TypeScript; добавлены контракты read-only HTTP и непроверенного JSON.
+
 - Архитектура: реальная композиция Automation Controller, Privacy Client и общие функции policy/turn включены в строгую проверку TypeScript.
 
 - Архитектура: Orchestrator Bridge и Controller Commands включены в строгую проверку TypeScript; добавлены контракты команд, портов и lease.

@@ -21,11 +21,7 @@ export type ContentRuntimePort = {
   id: string;
   getURL: (path: string) => string;
   getManifest: () => unknown;
-  sendMessage: (message: {
-    type: 'LOCK_ACQUIRE';
-    key: string;
-    token: string;
-  }) => Promise<unknown>;
+  sendMessage: (message: { type: 'LOCK_ACQUIRE'; key: string; token: string }) => Promise<unknown>;
 };
 
 // Candidate payload: the bridge still checks prompt, route, consent and lease.

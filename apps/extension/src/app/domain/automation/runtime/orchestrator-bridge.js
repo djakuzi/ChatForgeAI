@@ -64,13 +64,14 @@ function createOrchestratorBridgeService({
     const own = createId();
     leaseState.token = own;
     try {
-      const lease = /** @type {import('./orchestrator-bridge.type').LeaseResult | null | undefined} */ (
-        await runtime.sendMessage({
-          type: 'LOCK_ACQUIRE',
-          key: keyFor(before.route),
-          token: own,
-        })
-      );
+      const lease =
+        /** @type {import('./orchestrator-bridge.type').LeaseResult | null | undefined} */ (
+          await runtime.sendMessage({
+            type: 'LOCK_ACQUIRE',
+            key: keyFor(before.route),
+            token: own,
+          })
+        );
       if (!lease?.ok) return reject(lease?.reason || 'Не удалось получить блокировку чата.');
       if (!(await privacy.check())) return reject('Обработка данных остановлена.');
       const current = context();
@@ -171,13 +172,14 @@ function createOrchestratorBridgeService({
           draft(before.editor)
         )
           throw Error('Чат не готов или содержит пользовательский черновик.');
-        const lease = /** @type {import('./orchestrator-bridge.type').LeaseResult | null | undefined} */ (
-          await runtime.sendMessage({
-            type: 'LOCK_ACQUIRE',
-            key: keyFor(before.route),
-            token: own,
-          })
-        );
+        const lease =
+          /** @type {import('./orchestrator-bridge.type').LeaseResult | null | undefined} */ (
+            await runtime.sendMessage({
+              type: 'LOCK_ACQUIRE',
+              key: keyFor(before.route),
+              token: own,
+            })
+          );
         if (!lease?.ok) throw Error(lease?.reason || 'Не удалось заблокировать чат.');
         acquired = true;
         if (!(await privacy.check())) throw Error('Обработка данных остановлена.');

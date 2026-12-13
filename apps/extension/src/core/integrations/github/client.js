@@ -1,6 +1,11 @@
 'use strict';
 
 // A read-only client for one public GitHub repository. No application models or task data.
+/**
+ * @param {string} repository
+ * @param {import('./type').GitHubRequest} [request]
+ * @returns {import('./type').GitHubRepositoryClient}
+ */
 function createGitHubRepositoryClient(repository, request = fetch) {
   if (
     typeof repository !== 'string' ||
@@ -12,6 +17,7 @@ function createGitHubRepositoryClient(repository, request = fetch) {
 
   const base = 'https://api.github.com/repos/' + repository;
   const signal = AbortSignal.timeout(15000);
+  /** @param {string} suffix */
   const get = (suffix) =>
     request(base + suffix, {
       method: 'GET',
@@ -21,6 +27,7 @@ function createGitHubRepositoryClient(repository, request = fetch) {
       signal,
     });
 
+  /** @param {string} value */
   function segment(value) {
     if (typeof value !== 'string' || !value || value === '.' || value === '..')
       throw Error('Invalid GitHub path segment');

@@ -48,13 +48,14 @@ function createControllerCommands({
     const own = createId();
     leaseState.token = own;
     try {
-      const lease = /** @type {import('./orchestrator-bridge.type').LeaseResult | null | undefined} */ (
-        await runtime.sendMessage({
-          type: 'LOCK_ACQUIRE',
-          key: keyFor(before.route),
-          token: own,
-        })
-      );
+      const lease =
+        /** @type {import('./orchestrator-bridge.type').LeaseResult | null | undefined} */ (
+          await runtime.sendMessage({
+            type: 'LOCK_ACQUIRE',
+            key: keyFor(before.route),
+            token: own,
+          })
+        );
       if (!lease?.ok) return { ok: false, reason: lease?.reason };
       if (!(await privacy.check())) return { ok: false, reason: 'Обработка данных остановлена.' };
       const fresh = context();

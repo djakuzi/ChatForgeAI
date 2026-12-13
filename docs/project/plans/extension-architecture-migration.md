@@ -180,3 +180,10 @@ Vue, TypeScript, Vite и Pinia — целевые решения, а не уже
 - Уточнены nullable-границы: Smart Continuation останавливается без pending, контроллер останавливается без route. SameTurn нормализует прежнюю truthiness до boolean. Privacy Client явно проверяет object, ok и numeric revision до принятия согласия; расширен существующий регрессионный тест malformed replies. Прочие guards, идентичность объектов, порядок подписок и отправки сохранены. Добавлены четыре отрицательные compile-only проверки.
 - Исправлены пять точных hunks Prettier на 70e9180, где typecheck прошёл. Новый typecheck всей композиции и полный verify/visual ещё требуют подтверждения CI; локальные проверки не проводились.
 - После полного gate этап типизации Automation Runtime можно закрыть. Далее — проверка GitHub Integration, Session Manager и worker RPC, затем подготовка фактической TS/ESM сборки и миграции App UI по общему плану. Не считать JSDoc завершённой миграцией всего расширения.
+
+### Этап 3.44 — GitHub Integration Core
+
+- Реальный controller.js и все 17 модулей Automation Runtime прошли обязательный typecheck на 61f3f8c. Extension / Verify остановился на Prettier; исправлены шесть точных hunks четырёх файлов. Полный gate ещё требуется.
+- GitHub Core получил type.ts с GitHubResponse, GitHubReadOptions, GitHubRequest и GitHubRepositoryClient. Реальная фабрика client.js включена в strict checkJs; восемь endpoint методов, фиксированный GET, отсутствие credentials и произвольного запроса отражены в контракте. JSON остаётся unknown, без зависимости Core от App. Изменения client.js только JSDoc; сетевое поведение не изменено.
+- Добавлены пять отрицательных compile-only проверок. App github-verification.js и orchestrator model пока не включены в checkJs: следующим шагом типизировать проверку release/CI evidence и модели Orchestrator без ослабления runtime validation. Локальный typecheck и сетевые проверки новой ревизии не проводились; требуется CI.
+- Далее — App verification и Session Manager / worker RPC, затем TS/ESM и App UI по общему плану.
