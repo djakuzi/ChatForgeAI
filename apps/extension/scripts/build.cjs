@@ -38,6 +38,9 @@ write(
     'src/core/automation/policy.js',
     'src/core/automation/smart/protocol.js',
     'src/core/automation/smart/state-machine.js',
+    'src/core/platform/tool/messaging/adapters/chrome.adapter.js',
+    'src/core/platform/tool/messaging/tool.js',
+    'src/core/platform/tool/messaging/index.js',
     'src/platform/chrome/privacy-client.js',
     'src/core/automation/controller.js',
   ]
@@ -72,13 +75,24 @@ write(
     read('src/core/platform/tool/storage/adapters/chrome-session.adapter.js'),
     read('src/core/platform/tool/storage/tool.js'),
     read('src/core/platform/tool/storage/index.js'),
+    read('src/core/platform/tool/messaging/adapters/chrome.adapter.js'),
+    read('src/core/platform/tool/messaging/tool.js'),
+    read('src/core/platform/tool/messaging/index.js'),
     read('src/platform/chrome/background.js'),
     read('src/platform/chrome/sessions.js'),
   ].join('\n'),
 );
 write(
   'privacy-page.js',
-  ['src/platform/chrome/privacy-client.js', 'src/app/privacy/page-gate.js'].map(read).join('\n'),
+  [
+    'src/core/platform/tool/messaging/adapters/chrome.adapter.js',
+    'src/core/platform/tool/messaging/tool.js',
+    'src/core/platform/tool/messaging/index.js',
+    'src/platform/chrome/privacy-client.js',
+    'src/app/privacy/page-gate.js',
+  ]
+    .map(read)
+    .join('\n'),
 );
 for (const view of ['popup', 'options', 'dashboard', 'orchestrator', 'privacy']) {
   let html = read(`src/app/${view}/${view}.html`).replace('shared.js', 'settings.js');

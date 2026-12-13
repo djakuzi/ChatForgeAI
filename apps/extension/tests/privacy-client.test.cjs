@@ -4,7 +4,14 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
-const source = fs.readFileSync('src/platform/chrome/privacy-client.js', 'utf8');
+const source = [
+  'src/core/platform/tool/messaging/adapters/chrome.adapter.js',
+  'src/core/platform/tool/messaging/tool.js',
+  'src/core/platform/tool/messaging/index.js',
+  'src/platform/chrome/privacy-client.js',
+]
+  .map((file) => fs.readFileSync(file, 'utf8'))
+  .join('\n');
 const create = vm.runInNewContext(source + '\ncreatePrivacyClient');
 
 test('client binds a document to a single revision and halts exactly once', async () => {

@@ -54,7 +54,7 @@ function createPrivacyPage(onHalt = () => {}) {
 
 async function requestGlobalSettings(page, action = 'get', extra = {}) {
   if (!(await page.check())) throw Error('Обработка данных недоступна.');
-  const result = await chrome.runtime.sendMessage({
+  const result = await ToolMessaging.create(chrome).sendRuntime({
     type: 'GLOBAL_SETTINGS',
     action,
     ...extra,
@@ -74,7 +74,7 @@ async function requestGlobalSettings(page, action = 'get', extra = {}) {
 
 async function requestManagerData(page) {
   if (!(await page.check())) throw Error('Обработка данных недоступна.');
-  const result = await chrome.runtime.sendMessage({
+  const result = await ToolMessaging.create(chrome).sendRuntime({
     type: 'MANAGER_DATA',
     action: 'get',
     privacyRevision: page.revision(),

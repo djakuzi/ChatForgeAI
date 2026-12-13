@@ -5,6 +5,7 @@
   const alarm = 'multi-chat-queue';
   const serial = ToolLocking.createSerialExecutor();
   const sessionStorage = ToolStorage.createSessionRecord('manager');
+  const messaging = ToolMessaging.create(chrome);
   let timer = null;
   let timerAt = null;
   let alarmKnown = false;
@@ -51,7 +52,7 @@
     return tab;
   }
   async function send(id, type, extra = {}) {
-    return chrome.tabs.sendMessage(id, { type, ...extra });
+    return messaging.sendTab(id, { type, ...extra });
   }
   async function connect(id) {
     await chrome.scripting.executeScript({

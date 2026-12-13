@@ -9,6 +9,9 @@ const toolSources = [
   'src/core/platform/tool/storage/adapters/chrome-session.adapter.js',
   'src/core/platform/tool/storage/tool.js',
   'src/core/platform/tool/storage/index.js',
+  'src/core/platform/tool/messaging/adapters/chrome.adapter.js',
+  'src/core/platform/tool/messaging/tool.js',
+  'src/core/platform/tool/messaging/index.js',
 ];
 const backgroundSource = [...toolSources, 'src/platform/chrome/background.js']
   .map((file) => fs.readFileSync(file, 'utf8'))

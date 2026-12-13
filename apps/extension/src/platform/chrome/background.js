@@ -2,6 +2,7 @@
 // Serialize leases even if the worker is suspended between requests.
 const serialized = ToolLocking.createSerialExecutor();
 const leaseStorage = ToolStorage.createSessionRecord('locks');
+const leaseMessaging = ToolMessaging.create(chrome);
 let privacyRuntimeStopping = false;
 let privacyStopConfirmed = false;
 async function locks() {
@@ -9,7 +10,7 @@ async function locks() {
 }
 async function isAlive(tabId, token) {
   try {
-    const r = await chrome.tabs.sendMessage(tabId, { type: 'LEASE_PING', token });
+    const r = await leaseMessaging.sendTab(tabId, { type: 'LEASE_PING', token });
     return r?.alive !== false;
   } catch (error) {
     // A missing receiver means the previous content script no longer exists.
@@ -361,7 +362,7 @@ globalThis.stopPrivacyRuntime = async () => {
   const results = await Promise.all(
     [...targets].map(async (id) => {
       try {
-        const response = await chrome.tabs.sendMessage(
+        const response = await leaseMessaging.sendTab(
           id,
           { type: 'PRIVACY_STOP' },
           { frameId: 0 },

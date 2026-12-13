@@ -33,7 +33,13 @@ function fixture() {
     storage: { onChanged: { addListener: (fn) => (listener = fn) } },
   };
   const context = vm.createContext({ document, chrome });
-  for (const path of ['src/platform/chrome/privacy-client.js', 'src/app/privacy/page-gate.js'])
+  for (const path of [
+    'src/core/platform/tool/messaging/adapters/chrome.adapter.js',
+    'src/core/platform/tool/messaging/tool.js',
+    'src/core/platform/tool/messaging/index.js',
+    'src/platform/chrome/privacy-client.js',
+    'src/app/privacy/page-gate.js',
+  ])
     vm.runInContext(fs.readFileSync(path, 'utf8'), context);
   const page = vm.runInContext('createPrivacyPage', context)(() => stops++);
   return {
