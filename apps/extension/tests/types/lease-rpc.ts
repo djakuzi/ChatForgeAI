@@ -1,3 +1,4 @@
+import { isAlive, locks } from '../../src/app/domain/sessions/runtime/lease-context';
 import type {
   Lease,
   LeaseCommand,

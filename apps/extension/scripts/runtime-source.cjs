@@ -96,6 +96,16 @@ const moduleBindings = Object.freeze({
   'src/app/domain/sessions/runtime/queue-execution.ts': 'createQueueExecutionService',
   'src/app/domain/sessions/runtime/lifecycle.ts': 'createManagerLifecycle',
   'src/app/domain/sessions/runtime/manager.ts': Object.freeze([]),
+  'src/app/domain/sessions/runtime/lease-context.ts': Object.freeze([
+    'leasePlatform',
+    'serialized',
+    'leaseStorage',
+    'leaseMessaging',
+    'leaseTabs',
+    'locks',
+    'isAlive',
+  ]),
+  'src/app/domain/sessions/runtime/lease-rpc.ts': Object.freeze([]),
   'src/app/domain/sessions/api/manager-commands.ts': 'createManagerCommands',
   'src/app/domain/sessions/repository/manager-storage.ts': Object.freeze([
     'createManagerStorage',
@@ -117,6 +127,23 @@ const moduleBindings = Object.freeze({
 // Bind explicit TS imports to the already-loaded classic shared module.
 // Getters preserve lazy access for consumers and avoid duplicate Settings instances.
 const classicImports = Object.freeze({
+  'src/app/domain/sessions/runtime/lease-context.ts': {
+    '../../../../core/platform/tool/locking': ['ToolLocking'],
+    '../../../../core/platform/tool/messaging': ['ToolMessaging'],
+    '../../../../core/platform/tool/storage': ['ToolStorage'],
+    '../../../../core/platform/tool/tabs': ['ToolTabs'],
+  },
+  'src/app/domain/sessions/runtime/lease-rpc.ts': {
+    '../model': ['managerConfig'],
+    './lease-context': [
+      'isAlive',
+      'leasePlatform',
+      'leaseStorage',
+      'leaseTabs',
+      'locks',
+      'serialized',
+    ],
+  },
   'src/app/domain/sessions/runtime/manager.ts': {
     '../../../../core/platform/tool/alarms': ['ToolAlarms'],
     '../../../../core/platform/tool/locking': ['ToolLocking'],

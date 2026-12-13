@@ -1,11 +1,16 @@
-'use strict';
+import { managerConfig } from '../model';
+import { isAlive, leasePlatform, leaseStorage, leaseTabs, locks, serialized } from './lease-context';
+import type { LeaseHost } from './lease.type';
 
-const leaseHost = /** @type {typeof globalThis & import('./lease.type').LeaseHost} */ (globalThis);
+// The classic privacy runtime owns this mutable stop barrier until its migration.
+declare const privacyRuntimeStopping: boolean;
+
+const leaseHost = globalThis as typeof globalThis & LeaseHost;
 
 leasePlatform.runtime.onMessage.addListener((raw, sender, respond) => {
   const message =
     raw && typeof raw === 'object' && !Array.isArray(raw)
-      ? /** @type {Record<string, unknown>} */ (raw)
+      ? (raw as Record<string, unknown>)
       : null;
   const tabId = sender.tab?.id;
   if (

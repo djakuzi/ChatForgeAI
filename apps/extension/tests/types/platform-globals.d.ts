@@ -122,3 +122,10 @@ declare const createManagerLifecycle: typeof import('../../src/app/domain/sessio
 declare const createManagerStorage: typeof import('../../src/app/domain/sessions/repository/manager-storage').createManagerStorage;
 declare const registerManagerStorageMessages: typeof import('../../src/app/domain/sessions/repository/manager-storage').registerManagerStorageMessages;
 declare const createManagerCommands: typeof import('../../src/app/domain/sessions/api/manager-commands').createManagerCommands;
+declare const leasePlatform: typeof import('../../src/app/domain/sessions/runtime/lease-context').leasePlatform;
+declare const serialized: typeof import('../../src/app/domain/sessions/runtime/lease-context').serialized;
+declare const leaseStorage: typeof import('../../src/app/domain/sessions/runtime/lease-context').leaseStorage;
+declare const leaseMessaging: typeof import('../../src/app/domain/sessions/runtime/lease-context').leaseMessaging;
+declare const leaseTabs: typeof import('../../src/app/domain/sessions/runtime/lease-context').leaseTabs;
+declare const locks: typeof import('../../src/app/domain/sessions/runtime/lease-context').locks;
+declare const isAlive: typeof import('../../src/app/domain/sessions/runtime/lease-context').isAlive;

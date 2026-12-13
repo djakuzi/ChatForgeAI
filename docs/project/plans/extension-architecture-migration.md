@@ -461,3 +461,9 @@ Vue, TypeScript, Vite и Pinia — целевые решения, а не уже
 - manager.ts заменяет classic JS с явными imports Core Tools, Session Model и domain services. Сохранены независимый serial executor, bootstrap host, sender checks, admission, drain/reset и порядок регистрации listener. Worker entry остаётся последним в background.js без нового classic global export.
 - Обновлены source graph, reader, integration fixture и tsconfig. Добавлена проверка worker-only side-effect entry. Миграция исходников Session Manager завершена; worker bootstrap и lease runtime ещё не переведены. Classic bridge остаётся временным до полноценной модульной сборки.
 - CI e337520 на момент проверки выполнялся. Локальные тесты и новый полный CI не подтверждены. Далее worker lease/privacy services и защищённые репозитории.
+
+### Этап 3.68a — Lease Context и Lease RPC
+
+- lease-context.ts и lease-rpc.ts заменяют classic JS. Явные imports Core Tools, Session Model и Lease Context; один serial executor, session key locks, liveness probe, capacity, sender/token/consent checks, owner cleanup и отсутствие replay сохранены.
+- Обновлены shared worker/Vault runtime list, reader, fixtures и compile-only imports. Добавлена проверка worker-only source graph. Classic privacy stop-state остаётся общим mutable binding до следующего этапа; временный bridge не заменяет модульную сборку.
+- Локальные тесты и новый полный CI не подтверждены. Далее Smart Journal RPC и Privacy Runtime.

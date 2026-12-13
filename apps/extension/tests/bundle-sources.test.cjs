@@ -99,3 +99,14 @@ test('session manager is a worker-only side-effect entry without a classic expor
     if (bundle !== 'background.js') assert.ok(!files.includes(entry));
   }
 });
+
+test('lease context and RPC are worker-only and share the same runtime source list', () => {
+  const context = 'src/app/domain/sessions/runtime/lease-context.ts';
+  const rpc = 'src/app/domain/sessions/runtime/lease-rpc.ts';
+  assert.deepEqual(moduleBindings[rpc], []);
+  assert.ok(leaseRuntimeSources.indexOf(context) < leaseRuntimeSources.indexOf(rpc));
+  for (const [bundle, files] of Object.entries(bundles)) {
+    assert.equal(files.includes(context), bundle === 'background.js');
+    assert.equal(files.includes(rpc), bundle === 'background.js');
+  }
+});

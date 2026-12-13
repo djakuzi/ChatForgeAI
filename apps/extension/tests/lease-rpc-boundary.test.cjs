@@ -2,15 +2,15 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
+const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
 const vm = require('node:vm');
 
 const source = [
-  'src/app/domain/sessions/runtime/lease-context.js',
+  'src/app/domain/sessions/runtime/lease-context.ts',
   'src/app/domain/privacy/runtime/stop-state.js',
-  'src/app/domain/sessions/runtime/lease-rpc.js',
+  'src/app/domain/sessions/runtime/lease-rpc.ts',
 ]
-  .map((file) => fs.readFileSync(file, 'utf8'))
+  .map(readRuntimeSource)
   .join('\n');
 
 function fixture() {

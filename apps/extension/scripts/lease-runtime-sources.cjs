@@ -6,9 +6,9 @@ module.exports = [
   'src/core/platform/tool/storage/index.ts',
   'src/core/platform/tool/messaging/index.ts',
   'src/core/platform/tool/tabs/index.ts',
-  'src/app/domain/sessions/runtime/lease-context.js',
+  'src/app/domain/sessions/runtime/lease-context.ts',
   'src/app/domain/privacy/runtime/stop-state.js',
   'src/app/domain/automation/smart/journal-rpc.js',
-  'src/app/domain/sessions/runtime/lease-rpc.js',
+  'src/app/domain/sessions/runtime/lease-rpc.ts',
   'src/app/domain/privacy/runtime/shutdown.js',
 ];
