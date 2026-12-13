@@ -3,28 +3,16 @@ import {
   createVaultCrypto,
   createVaultKeyRepository,
 } from '../../../core/platform/storage/vault';
-import {
-  createSmartJournalStorage,
-} from '../../domain/automation/smart/repository/smart-journal-storage';
+import { createSmartJournalStorage } from '../../domain/automation/smart/repository/smart-journal-storage';
 import {
   createOrchestratorAccess,
   registerOrchestratorMessages,
 } from '../../domain/orchestrator/api/orchestrator-access';
-import {
-  createOrchestratorLegacySource,
-} from '../../domain/orchestrator/migration/orchestrator-legacy-source';
-import {
-  createOrchestratorMigration,
-} from '../../domain/orchestrator/migration/orchestrator-migration';
-import {
-  createOrchestratorMigrationCheckpoint,
-} from '../../domain/orchestrator/migration/orchestrator-migration-checkpoint';
-import {
-  createOrchestratorMigrationCoordinator,
-} from '../../domain/orchestrator/migration/orchestrator-migration-coordinator';
-import {
-  createOrchestratorRecords,
-} from '../../domain/orchestrator/repository/orchestrator-records';
+import { createOrchestratorLegacySource } from '../../domain/orchestrator/migration/orchestrator-legacy-source';
+import { createOrchestratorMigration } from '../../domain/orchestrator/migration/orchestrator-migration';
+import { createOrchestratorMigrationCheckpoint } from '../../domain/orchestrator/migration/orchestrator-migration-checkpoint';
+import { createOrchestratorMigrationCoordinator } from '../../domain/orchestrator/migration/orchestrator-migration-coordinator';
+import { createOrchestratorRecords } from '../../domain/orchestrator/repository/orchestrator-records';
 import { registerPrivacyConsentMessages } from '../../domain/privacy/api/privacy-bridge';
 import { createPrivacyConsentRepository } from '../../domain/privacy/repository/privacy-consent';
 import {
@@ -40,9 +28,7 @@ import {
   createSettingsAccess,
   registerSettingsMessages,
 } from '../../domain/settings/api/settings-access';
-import {
-  createGlobalSettingsRepository,
-} from '../../domain/settings/repository/settings-migration';
+import { createGlobalSettingsRepository } from '../../domain/settings/repository/settings-migration';
 import { DEFAULTS, validateSettings } from '../../domain/settings/settings';
 import type { GitHubRequest } from '../../../core/integrations/github/type';
 import type {
@@ -110,7 +96,8 @@ declare function protectedOrchestratorStoreApi(
     vault: (authorize) => createSecureStorage(keys, authorize),
   });
   registerManagerStorageMessages(platform.runtime, host.managerStorage);
-  const orchestratorVault = (authorize: () => Promise<boolean>) => createSecureStorage(keys, authorize);
+  const orchestratorVault = (authorize: () => Promise<boolean>) =>
+    createSecureStorage(keys, authorize);
   function orchestratorContext(signal: AbortSignal) {
     const authorize = async (value: number) =>
       !signal.aborted && (await host.privacyAdmission.authorize(value)) && !signal.aborted;

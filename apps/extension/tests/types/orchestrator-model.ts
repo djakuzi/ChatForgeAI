@@ -1,3 +1,11 @@
+import {
+  orchestratorAccept,
+  orchestratorDefaultWorkflow,
+  orchestratorProject,
+  orchestratorReport,
+  orchestratorStart,
+  orchestratorTask,
+} from '../../src/app/domain/orchestrator/model';
 import type {
   AgentStatus,
   OrchestratorProject,

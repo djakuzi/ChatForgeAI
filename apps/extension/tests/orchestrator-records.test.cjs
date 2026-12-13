@@ -12,7 +12,7 @@ vm.runInContext(
 const create = vm.runInContext('createOrchestratorRecords', context);
 for (const file of [
   'src/app/domain/orchestrator/release-model.ts',
-  'src/app/domain/orchestrator/model.js',
+  'src/app/domain/orchestrator/model.ts',
   'src/app/domain/orchestrator/repository/business-api.js',
   'src/app/domain/orchestrator/repository/orchestrator.js',
 ])

@@ -533,3 +533,9 @@ Vue, TypeScript, Vite и Pinia — целевые решения, а не уже
 - privacy-bootstrap.ts заменяет classic JS. Явные imports Privacy, Vault public API, Settings, Manager Storage, Smart Journal и Orchestrator migration/access; native WorkerPlatform и WorkerHost остаются typed composition boundary. Сохранены strict policy, consent admission, порядок регистрации RPC и deferred shutdown/reset. Protected Orchestrator business repository пока подключён через узкий classic port.
 - Обновлены source graph, reader, release privacy guard, compile-only configuration и worker-only regression. Исправлен точный Prettier diff Access/Coordinator из CI 0936bb3. Локальные и полные CI проверки новой ревизии не подтверждены.
 - Исходники Worker Services перенесены. Далее Orchestrator business/model и оставшиеся UI/classic entrypoints; затем полноценная модульная сборка.
+
+### Этап 3.71 — Orchestrator Model
+
+- model.ts заменяет classic JS с явным import release-model, typed workflow, transitions, task envelope, context artifacts и generic task/tab selectors. Сохранены workflow validation, exact revision approval, SemVer checks, recovery, session rotation, limits и prompt/report protocol. Classic bindings пока сохраняют прежние имена для UI и business repository.
+- Обновлены source graph, reader, unit fixtures и compile-only imports; добавлена проверка порядка shared model bundle. Применён точный Prettier diff bootstrap из CI ec2c2fa. Локальные и полные CI проверки новой ревизии не подтверждены.
+- Далее GitHub Verification, Orchestrator Business API и Repository.

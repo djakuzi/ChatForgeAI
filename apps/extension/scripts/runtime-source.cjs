@@ -149,6 +149,34 @@ const moduleBindings = Object.freeze({
   'src/app/domain/chat/runtime/content-script.ts': 'injectChatContent',
   'src/app/domain/sessions/repository/session-state.ts': 'createSessionStateRepository',
   'src/app/domain/sessions/service.ts': 'createSessionService',
+  'src/app/domain/orchestrator/model.ts': Object.freeze([
+    'ORCHESTRATOR_LIMITS',
+    'orchestratorText',
+    'orchestratorDefaultWorkflow',
+    'orchestratorProjectRoute',
+    'orchestratorProjectKey',
+    'orchestratorChat',
+    'orchestratorFindTab',
+    'orchestratorRotationCandidates',
+    'orchestratorValidateFlow',
+    'orchestratorIsAgentKind',
+    'orchestratorIsAgentStatus',
+    'orchestratorModelRecord',
+    'orchestratorProject',
+    'orchestratorTask',
+    'orchestratorNext',
+    'orchestratorStart',
+    'orchestratorNode',
+    'orchestratorNeedsPreflight',
+    'orchestratorFail',
+    'orchestratorApply',
+    'orchestratorAccept',
+    'orchestratorRecover',
+    'orchestratorReplaceSession',
+    'orchestratorContextArtifacts',
+    'orchestratorPrompt',
+    'orchestratorReport',
+  ]),
   'src/app/domain/orchestrator/release-model.ts': Object.freeze([
     'orchestratorGitHubRepo',
     'orchestratorWorkflows',
@@ -160,6 +188,14 @@ const moduleBindings = Object.freeze({
 // Bind explicit TS imports to the already-loaded classic shared module.
 // Getters preserve lazy access for consumers and avoid duplicate Settings instances.
 const classicImports = Object.freeze({
+  'src/app/domain/orchestrator/model.ts': {
+    './release-model': [
+      'orchestratorGitHubRepo',
+      'orchestratorReleasePlan',
+      'orchestratorReleaseTag',
+      'orchestratorWorkflows',
+    ],
+  },
   'src/app/setup/worker/privacy-bootstrap.ts': {
     '../../../core/platform/storage/vault': [
       'createSecureStorage',

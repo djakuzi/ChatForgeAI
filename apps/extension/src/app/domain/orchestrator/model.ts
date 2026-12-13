@@ -1,20 +1,33 @@
-'use strict';
+import type {
+  AgentKind,
+  AgentStatus,
+  ContextArtifact,
+  OrchestratorLimits,
+  OrchestratorProject,
+  OrchestratorTab,
+  OrchestratorTask,
+  RecoveryAction,
+  RotationCandidate,
+  TaskArtifact,
+  WorkflowNode,
+  WorkflowTemplate,
+} from './model.type';
+import {
+  orchestratorGitHubRepo,
+  orchestratorReleasePlan,
+  orchestratorReleaseTag,
+  orchestratorWorkflows,
+} from './release-model';
 
-const ORCHESTRATOR_LIMITS = { retries: 3, reviews: 5, iterations: 50, rotations: 10, steps: 300 };
+export const ORCHESTRATOR_LIMITS = { retries: 3, reviews: 5, iterations: 50, rotations: 10, steps: 300 };
 
-/**
- * @param {unknown} value
- * @param {string} label
- * @param {number} max
- */
-function orchestratorText(value, label, max) {
+export function orchestratorText(value: unknown, label: string, max: number) {
   if (typeof value !== 'string' || !value.trim() || value.length > max)
     throw Error('Invalid ' + label);
   return value.trim();
 }
 
-/** @returns {import('./model.type').WorkflowTemplate[]} */
-function orchestratorDefaultWorkflow() {
+export function orchestratorDefaultWorkflow(): WorkflowTemplate[] {
   return [
     {
       id: 'manager',
@@ -78,8 +91,7 @@ function orchestratorDefaultWorkflow() {
   ];
 }
 
-/** @param {unknown} value */
-function orchestratorProjectRoute(value) {
+export function orchestratorProjectRoute(value: unknown) {
   const input = orchestratorText(value, 'project route', 2000);
   const match = input.match(
     /^(?:https:\/\/chatgpt\.com)?(\/g\/[a-zA-Z0-9_-]+)(?:\/project)?\/?(?:[?#][^\s]*)?$/,
@@ -89,18 +101,13 @@ function orchestratorProjectRoute(value) {
   return match[1];
 }
 
-/** @param {unknown} route */
-function orchestratorProjectKey(route) {
+export function orchestratorProjectKey(route: unknown) {
   const normalized = orchestratorProjectRoute(route);
   const match = normalized.match(/^(\/g\/g-p-[a-fA-F0-9]{32})(?:-[a-zA-Z0-9_-]+)?$/);
   return match ? match[1].toLowerCase() : normalized;
 }
 
-/**
- * @param {unknown} value
- * @param {unknown} projectRoute
- */
-function orchestratorChat(value, projectRoute) {
+export function orchestratorChat(value: unknown, projectRoute: unknown) {
   const match =
     typeof value === 'string' &&
     value
@@ -114,13 +121,10 @@ function orchestratorChat(value, projectRoute) {
   return { url: match[1], key: match[3] };
 }
 
-/**
- * @template {import('./model.type').OrchestratorTab} TTab
- * @param {import('./model.type').OrchestratorTask} task
- * @param {TTab[]} tabs
- * @returns {TTab | null}
- */
-function orchestratorFindTab(task, tabs) {
+export function orchestratorFindTab<TTab extends OrchestratorTab>(
+  task: OrchestratorTask,
+  tabs: TTab[],
+): TTab | null {
   const route = task.config.projectRoute;
   const target = orchestratorChat(orchestratorNode(task).chatUrl, route);
   const matches = tabs.filter((tab) => {
@@ -134,13 +138,11 @@ function orchestratorFindTab(task, tabs) {
   return matches.find((tab) => tab.active) || matches[0] || null;
 }
 
-/**
- * @param {import('./model.type').OrchestratorTask} task
- * @param {import('./model.type').OrchestratorProject[]} projects
- * @param {import('./model.type').OrchestratorTab[]} tabs
- * @returns {import('./model.type').RotationCandidate[]}
- */
-function orchestratorRotationCandidates(task, projects, tabs) {
+export function orchestratorRotationCandidates(
+  task: OrchestratorTask,
+  projects: OrchestratorProject[],
+  tabs: OrchestratorTab[],
+): RotationCandidate[] {
   if (task.state !== 'awaiting_session') return [];
   const route = task.config.projectRoute;
   const assigned = new Set(
@@ -166,22 +168,11 @@ function orchestratorRotationCandidates(task, projects, tabs) {
   return candidates;
 }
 
-/**
- * @param {import('./model.type').WorkflowNode[]} workflow
- * @param {string} start
- */
-function orchestratorValidateFlow(workflow, start) {
+export function orchestratorValidateFlow(workflow: WorkflowNode[], start: string) {
   const nodes = new Map(workflow.map((node) => [node.id, node]));
-  /** @type {Map<string, (string | null)[]>} */
-  const states = new Map();
-  /** @type {Set<string>} */
-  const reached = new Set();
-  /**
-   * @param {string} id
-   * @param {number} phase
-   * @returns {string}
-   */
-  function visit(id, phase) {
+  const states = new Map<string, (string | null)[]>();
+  const reached = new Set<string>();
+  function visit(id: string, phase: number): string {
     const node = nodes.get(id);
     if (!node) throw Error('Invalid transition target');
     if (node.kind === 'developer') phase = 0;
@@ -191,8 +182,7 @@ function orchestratorValidateFlow(workflow, start) {
     const key = id + ':' + phase;
     if (states.has(key)) return key;
     reached.add(id);
-    /** @type {(string | null)[]} */
-    const edges = [];
+    const edges: (string | null)[] = [];
     states.set(key, edges);
     for (const [status, target] of Object.entries(node.transitions)) {
       if (target === null) {
@@ -218,22 +208,14 @@ function orchestratorValidateFlow(workflow, start) {
   if (finish.size !== states.size) throw Error('Every reachable state needs a path to release');
 }
 
-/**
- * @param {unknown} value
- * @returns {value is import('./model.type').AgentKind}
- */
-function orchestratorIsAgentKind(value) {
+export function orchestratorIsAgentKind(value: unknown): value is AgentKind {
   return (
     typeof value === 'string' &&
     ['manager', 'planner', 'developer', 'reviewer', 'release', 'custom'].includes(value)
   );
 }
 
-/**
- * @param {unknown} value
- * @returns {value is import('./model.type').AgentStatus}
- */
-function orchestratorIsAgentStatus(value) {
+export function orchestratorIsAgentStatus(value: unknown): value is AgentStatus {
   return (
     typeof value === 'string' &&
     [
@@ -249,21 +231,13 @@ function orchestratorIsAgentStatus(value) {
   );
 }
 
-/**
- * @param {unknown} value
- * @returns {Record<string, unknown> | null}
- */
-function orchestratorModelRecord(value) {
+export function orchestratorModelRecord(value: unknown): Record<string, unknown> | null {
   return value && typeof value === 'object' && !Array.isArray(value)
-    ? /** @type {Record<string, unknown>} */ (value)
+    ? (value as Record<string, unknown>)
     : null;
 }
 
-/**
- * @param {unknown} value
- * @returns {import('./model.type').OrchestratorProject}
- */
-function orchestratorProject(value) {
+export function orchestratorProject(value: unknown): OrchestratorProject {
   const input = orchestratorModelRecord(value);
   if (!input) throw Error('Invalid project');
   const route = orchestratorProjectRoute(input.projectRoute);
@@ -279,14 +253,13 @@ function orchestratorProject(value) {
       throw Error('Invalid limit: ' + key);
   }
   // Every merged limit has passed the numeric and key checks above.
-  const limits = /** @type {import('./model.type').OrchestratorLimits} */ (candidateLimits);
+  const limits = candidateLimits as OrchestratorLimits;
   const supplied = input.workflow || orchestratorDefaultWorkflow();
   if (!Array.isArray(supplied) || !supplied.length || supplied.length > 30)
     throw Error('Invalid workflow');
   const ids = new Set();
   const chats = new Set();
-  /** @type {import('./model.type').WorkflowNode[]} */
-  const workflow = supplied.map((value) => {
+  const workflow: WorkflowNode[] = supplied.map((value) => {
     const item = orchestratorModelRecord(value);
     if (!item) throw Error('Invalid agent');
     const id = orchestratorText(item.id, 'agent id', 80);
@@ -311,9 +284,7 @@ function orchestratorProject(value) {
     for (const target of Object.values(candidateTransitions)) {
       if (target !== null && typeof target !== 'string') throw Error('Invalid transition target');
     }
-    const transitions = /** @type {import('./model.type').WorkflowNode['transitions']} */ (
-      candidateTransitions
-    );
+    const transitions = candidateTransitions as WorkflowNode['transitions'];
     return {
       id,
       kind: item.kind,
@@ -360,13 +331,7 @@ function orchestratorProject(value) {
   };
 }
 
-/**
- * @param {import('./model.type').OrchestratorProject} project
- * @param {unknown} id
- * @param {unknown} prompt
- * @returns {import('./model.type').OrchestratorTask}
- */
-function orchestratorTask(project, id, prompt) {
+export function orchestratorTask(project: OrchestratorProject, id: unknown, prompt: unknown): OrchestratorTask {
   return {
     id: orchestratorText(id, 'task id', 100),
     projectId: project.id,
@@ -389,37 +354,27 @@ function orchestratorTask(project, id, prompt) {
   };
 }
 
-/**
- * @template {Pick<import('./model.type').OrchestratorTask, 'projectId' | 'state'>} TTask
- * @param {TTask[]} tasks
- * @param {string} projectId
- * @returns {TTask | null}
- */
-function orchestratorNext(tasks, projectId) {
+export function orchestratorNext<TTask extends Pick<OrchestratorTask, 'projectId' | 'state'>>(
+  tasks: TTask[],
+  projectId: string,
+): TTask | null {
   const own = tasks.filter((task) => task.projectId === projectId);
   if (own.some((task) => !['queued', 'completed', 'cancelled'].includes(task.state))) return null;
   return own.find((task) => task.state === 'queued') || null;
 }
 
-/**
- * @template {import('./model.type').OrchestratorTask} TTask
- * @param {TTask} task
- * @returns {TTask}
- */
-function orchestratorStart(task) {
+export function orchestratorStart<TTask extends OrchestratorTask>(task: TTask): TTask {
   if (task.state !== 'queued') throw Error('Task is not queued');
   return { ...task, state: 'running', step: 1 };
 }
 
-/** @param {import('./model.type').OrchestratorTask} task */
-function orchestratorNode(task) {
+export function orchestratorNode(task: OrchestratorTask) {
   const node = task.config.workflow.find((node) => node.id === task.agentId);
   if (!node) throw Error('Unknown active agent');
   return node;
 }
 
-/** @param {import('./model.type').OrchestratorTask} task */
-function orchestratorNeedsPreflight(task) {
+export function orchestratorNeedsPreflight(task: OrchestratorTask) {
   if (
     task.state !== 'running' ||
     orchestratorNode(task).kind !== 'release' ||
@@ -440,30 +395,17 @@ function orchestratorNeedsPreflight(task) {
   );
 }
 
-/**
- * @template {import('./model.type').OrchestratorTask} TTask
- * @param {TTask} task
- * @param {string} reason
- * @returns {TTask}
- */
-function orchestratorFail(task, reason) {
+export function orchestratorFail<TTask extends OrchestratorTask>(task: TTask, reason: string): TTask {
   return { ...task, state: 'failed', reason };
 }
 
-/**
- * @template {import('./model.type').OrchestratorTask} TTask
- * @param {TTask} task
- * @param {unknown} raw
- * @returns {TTask}
- */
-function orchestratorApply(task, raw) {
+export function orchestratorApply<TTask extends OrchestratorTask>(task: TTask, raw: unknown): TTask {
   if (task.state !== 'running') throw Error('Task is not accepting results');
   if (typeof raw !== 'string') throw Error('Результат должен быть текстом JSON.');
   if (raw.length > 200000) throw Error(`JSON результата: ${raw.length} символов, максимум 200000.`);
   const text = raw.trim();
   const fenced = text.match(/^```(?:json)?[ \t]*\r?\n([\s\S]*?)\r?\n```$/i);
-  /** @type {Record<string, unknown> | null} */
-  let result;
+  let result: Record<string, unknown> | null;
   try {
     result = orchestratorModelRecord(JSON.parse(fenced ? fenced[1] : text));
   } catch {
@@ -486,8 +428,7 @@ function orchestratorApply(task, raw) {
       `Поле output: ${result.output.length} символов, максимум 32000. Сократите ответ агента.`,
     );
   const output = result.output.trim();
-  /** @type {import('./model.type').TaskArtifact} */
-  const artifact = { step: task.step, agentId: node.id, status, output, source: 'agent' };
+  const artifact: TaskArtifact = { step: task.step, agentId: node.id, status, output, source: 'agent' };
   const next = { ...task, step: task.step + 1, artifacts: [...task.artifacts, artifact] };
   const limits = task.config.limits;
   if (status === 'BLOCKED') return { ...next, state: 'blocked', reason: output };
@@ -562,27 +503,18 @@ function orchestratorApply(task, raw) {
   return { ...next, agentId: target, iterations: 0, retries: 0, reason: null };
 }
 
-/**
- * @template {import('./model.type').OrchestratorTask} TTask
- * @param {TTask} task
- * @param {unknown} raw
- * @returns {TTask}
- */
-function orchestratorAccept(task, raw) {
+export function orchestratorAccept<TTask extends OrchestratorTask>(task: TTask, raw: unknown): TTask {
   const next = orchestratorApply(task, raw);
   if (next.step > task.config.limits.steps && next.state !== 'completed')
     return orchestratorFail(next, 'Task step limit reached');
   return next;
 }
 
-/**
- * @template {import('./model.type').OrchestratorTask} TTask
- * @param {TTask} task
- * @param {import('./model.type').RecoveryAction} action
- * @param {unknown} reason
- * @returns {TTask}
- */
-function orchestratorRecover(task, action, reason) {
+export function orchestratorRecover<TTask extends OrchestratorTask>(
+  task: TTask,
+  action: RecoveryAction,
+  reason: unknown,
+): TTask {
   const output = orchestratorText(reason, 'recovery reason', 2000);
   const node = orchestratorNode(task);
   const allowed =
@@ -602,10 +534,10 @@ function orchestratorRecover(task, action, reason) {
         agentId: node.id,
         status,
         output,
-        source: /** @type {const} */ ('operator'),
+        source: 'operator' as const,
       },
     ],
-    reason: /** @type {string | null} */ (null),
+    reason: null as string | null,
   };
   const limits = task.config.limits;
   if (next.step > limits.steps) return orchestratorFail(next, 'Task step limit reached');
@@ -641,13 +573,7 @@ function orchestratorRecover(task, action, reason) {
   };
 }
 
-/**
- * @template {import('./model.type').OrchestratorTask} TTask
- * @param {TTask} task
- * @param {unknown} chatUrl
- * @returns {TTask}
- */
-function orchestratorReplaceSession(task, chatUrl) {
+export function orchestratorReplaceSession<TTask extends OrchestratorTask>(task: TTask, chatUrl: unknown): TTask {
   if (task.state !== 'awaiting_session') throw Error('Task is not awaiting a session');
   const chat = orchestratorChat(chatUrl, task.config.projectRoute);
   if (
@@ -669,16 +595,12 @@ function orchestratorReplaceSession(task, chatUrl) {
   };
 }
 
-/**
- * @param {import('./model.type').OrchestratorTask} task
- * @param {number} available
- * @returns {import('./model.type').ContextArtifact[]}
- */
-function orchestratorContextArtifacts(task, available) {
-  /** @type {Map<string, import('./model.type').TaskArtifact>} */
-  const latest = new Map();
-  /** @type {Map<string, import('./model.type').TaskArtifact>} */
-  const checkpoints = new Map();
+export function orchestratorContextArtifacts(
+  task: OrchestratorTask,
+  available: number,
+): ContextArtifact[] {
+  const latest = new Map<string, TaskArtifact>();
+  const checkpoints = new Map<string, TaskArtifact>();
   for (const artifact of task.artifacts) {
     if (['COMPLETE', 'APPROVED', 'CHANGES_REQUIRED', 'RELEASED'].includes(artifact.status)) {
       latest.set(artifact.agentId, artifact);
@@ -712,14 +634,8 @@ function orchestratorContextArtifacts(task, available) {
   const priority = [
     ...new Set([manager, task.artifacts.at(-1)].filter((item) => item !== undefined)),
   ];
-  /** @param {string} value */
-  const encoded = (value) => JSON.stringify(value).length - 2;
-  /**
-   * @param {import('./model.type').TaskArtifact} artifact
-   * @param {number} max
-   * @param {number} budget
-   */
-  function allocate(artifact, max, budget) {
+  const encoded = (value: string) => JSON.stringify(value).length - 2;
+  function allocate(artifact: TaskArtifact, max: number, budget: number) {
     let low = 0;
     let high = Math.min(max, artifact.output.length);
     // Find the longest prefix that fits the remaining serialized budget.
@@ -743,8 +659,7 @@ function orchestratorContextArtifacts(task, available) {
   return artifacts;
 }
 
-/** @param {import('./model.type').OrchestratorTask} task */
-function orchestratorPrompt(task) {
+export function orchestratorPrompt(task: OrchestratorTask) {
   if (task.state !== 'running') throw Error('Task is not running');
   if (orchestratorNeedsPreflight(task)) throw Error('CI preflight required');
   const node = orchestratorNode(task);
@@ -766,7 +681,7 @@ function orchestratorPrompt(task) {
       rotations: task.rotations,
       limits: task.config.limits,
     },
-    artifacts: /** @type {import('./model.type').ContextArtifact[]} */ ([]),
+    artifacts: [] as ContextArtifact[],
   };
   const envelope = {
     version: 1,
@@ -821,11 +736,7 @@ function orchestratorPrompt(task) {
   return prefix + '\n' + JSON.stringify(context);
 }
 
-/**
- * @param {import('./model.type').OrchestratorTask} task
- * @param {number} [exportedAt]
- */
-function orchestratorReport(task, exportedAt = Date.now()) {
+export function orchestratorReport(task: OrchestratorTask, exportedAt = Date.now()) {
   return JSON.stringify(
     {
       schema: 'auto-continue.task-report',

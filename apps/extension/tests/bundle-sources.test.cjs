@@ -140,3 +140,13 @@ test('privacy bootstrap is a worker-only composition entry without classic expor
     assert.equal(files.includes(entry), bundle === 'background.js');
   }
 });
+
+test('orchestrator model uses the shared release model before the classic consumers', () => {
+  const model = 'src/app/domain/orchestrator/model.ts';
+  const release = 'src/app/domain/orchestrator/release-model.ts';
+  assert.deepEqual(bundles['orchestrator-model.js'], [release, model]);
+  assert.ok(moduleBindings[model].includes('orchestratorAccept'));
+  for (const [bundle, files] of Object.entries(bundles)) {
+    assert.equal(files.includes(model), bundle === 'orchestrator-model.js');
+  }
+});

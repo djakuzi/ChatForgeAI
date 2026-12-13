@@ -1,13 +1,12 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
-const fs = require('node:fs');
 const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
 
 const model = vm.runInNewContext(
   readRuntimeSource('src/app/domain/orchestrator/release-model.ts') +
     '\n' +
-    fs.readFileSync('src/app/domain/orchestrator/model.js', 'utf8') +
+    readRuntimeSource('src/app/domain/orchestrator/model.ts') +
     '\n({' +
     'orchestratorDefaultWorkflow, orchestratorProject, orchestratorTask, orchestratorNext, ' +
     'orchestratorStart, orchestratorAccept, orchestratorReplaceSession, orchestratorPrompt, ' +

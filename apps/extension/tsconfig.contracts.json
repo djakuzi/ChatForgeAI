@@ -53,7 +53,7 @@
     "src/app/domain/automation/smart/state-machine.ts",
     "src/app/domain/automation/smart/prompts.ts",
     "src/app/domain/settings/settings.ts",
-    "src/app/domain/orchestrator/model.js",
+    "src/app/domain/orchestrator/model.ts",
     "src/app/domain/orchestrator/model.type.ts",
     "src/app/domain/orchestrator/release-model.ts",
     "src/app/domain/orchestrator/release-model.type.ts",

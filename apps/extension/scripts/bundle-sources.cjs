@@ -93,7 +93,7 @@ const bundles = {
   'session-model.js': ['src/app/domain/sessions/model.ts'],
   'orchestrator-model.js': [
     'src/app/domain/orchestrator/release-model.ts',
-    'src/app/domain/orchestrator/model.js',
+    'src/app/domain/orchestrator/model.ts',
   ],
   'orchestrator-store.js': [
     'src/core/integrations/github/client.ts',
