@@ -2,6 +2,12 @@
 
 // Only the dedicated top-level extension page may read or mutate consent.
 // The worker owns the policy and the lifecycle coordinator; never trust a UI-supplied policy.
+/**
+ * @param {import('../type').PrivacyConsentRuntime} runtime
+ * @param {import('../type').PrivacyConsentBridgeSource} repository
+ * @param {string} policyUrl
+ * @param {import('../type').PrivacyConsentBridgeSource['decide']} [decide]
+ */
 function registerPrivacyConsentMessages(
   runtime,
   repository,
@@ -9,7 +15,11 @@ function registerPrivacyConsentMessages(
   decide = repository.decide,
 ) {
   const page = runtime.getURL('privacy.html');
-  runtime.onMessage.addListener((message, sender, respond) => {
+  runtime.onMessage.addListener((raw, sender, respond) => {
+    const message =
+      raw && typeof raw === 'object' && !Array.isArray(raw)
+        ? /** @type {Record<string, unknown>} */ (raw)
+        : null;
     if (message?.type !== 'PRIVACY_CONSENT') return;
     if (
       sender.id !== runtime.id ||
@@ -27,6 +37,7 @@ function registerPrivacyConsentMessages(
           const { version, expectedRevision } = message;
           if (
             typeof version !== 'string' ||
+            typeof expectedRevision !== 'number' ||
             !Number.isSafeInteger(expectedRevision) ||
             expectedRevision < 0
           )
@@ -36,8 +47,9 @@ function registerPrivacyConsentMessages(
         if (message.action !== 'decide') throw Error('Unknown privacy action');
         const { decision, version, expectedRevision } = message;
         if (
-          !['accepted', 'declined', 'revoked'].includes(decision) ||
+          (decision !== 'accepted' && decision !== 'declined' && decision !== 'revoked') ||
           typeof version !== 'string' ||
+          typeof expectedRevision !== 'number' ||
           !Number.isSafeInteger(expectedRevision) ||
           expectedRevision < 0
         )

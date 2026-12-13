@@ -104,6 +104,8 @@ test('privacy bridge rejects malformed actions without mutating consent', async 
     { action: 'decide', decision: true, version: '1.0', expectedRevision: 0 },
     { action: 'decide', decision: 'accepted', expectedRevision: 0 },
     { action: 'decide', decision: 'accepted', version: '1.0', expectedRevision: -1 },
+    { action: 'decide', decision: 'accepted', version: '1.0', expectedRevision: '0' },
+    { action: 'recover', version: '1.0', expectedRevision: null },
   ]) {
     assert.equal((await f.send(message)).ok, false);
   }

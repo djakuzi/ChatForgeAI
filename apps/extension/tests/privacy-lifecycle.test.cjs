@@ -245,3 +245,16 @@ test('policy replacement drains the old runtime before any new consent', async (
   await decide(next, 'accepted', 1, '2.0');
   assert.equal(await next.authorize(2), true);
 });
+
+test('non-numeric pending revision preserves the stop barrier without mutating consent', async () => {
+  const f = fixture();
+  const gate = f.lifecycle();
+  await decide(gate, 'accepted');
+  const marker = { version: '1.0', decision: 'revoked', expectedRevision: '1' };
+  f.records.privacyStopPending = marker;
+  assert.equal(await gate.authorize(), false);
+  await assert.rejects(gate.recover(), /Invalid privacy stop marker/);
+  assert.deepEqual(f.records.privacyStopPending, marker);
+  assert.equal(f.records.privacyConsent.decision, 'accepted');
+  assert.equal(f.stops(), 0);
+});

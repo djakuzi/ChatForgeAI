@@ -3,6 +3,10 @@
 // The worker owns this coordinator. The stop callback must drain all admitted work,
 // clear queued starts and confirm cancellation without deleting uncertain-send records.
 // Lock order: lifecycle -> settings migration -> vault storage. Read-only gate never locks.
+/**
+ * @param {import('../type').PrivacyLifecycleOptions} options
+ * @returns {import('../type').PrivacyLifecycle}
+ */
 function createPrivacyLifecycle({
   repository,
   storage,
@@ -12,24 +16,37 @@ function createPrivacyLifecycle({
 }) {
   const key = 'privacyStopPending';
   let blocked = false;
+  /** @type {import('../type').PrivacyStopMarker | null} */
   let unsavedStop = null;
+  /**
+   * @template T
+   * @param {() => Promise<T>} action
+   */
   const exclusive = (action) => lockApi.request('auto-continue-privacy-lifecycle', action);
   const readPending = async () => (await storage.get(key))[key];
 
-  function validPending(value) {
+  /**
+   * @param {unknown} input
+   * @returns {input is import('../type').PrivacyStopMarker}
+   */
+  function validPending(input) {
+    if (!input || typeof input !== 'object' || Array.isArray(input)) return false;
+    const value = /** @type {Record<string, unknown>} */ (input);
     return (
-      value &&
       typeof value.version === 'string' &&
-      ['declined', 'revoked'].includes(value.decision) &&
+      (value.decision === 'declined' || value.decision === 'revoked') &&
+      typeof value.expectedRevision === 'number' &&
       Number.isSafeInteger(value.expectedRevision) &&
       value.expectedRevision >= 0
     );
   }
+  /** @returns {Promise<import('../type').PrivacyLifecycleState>} */
   async function get() {
     const state = await repository.get();
     const pending = await readPending();
     return { ...state, stopPending: blocked || pending !== undefined };
   }
+  /** @param {number} [revision] */
   async function authorize(revision) {
     try {
       if (blocked || (await readPending()) !== undefined) return false;
@@ -43,12 +60,15 @@ function createPrivacyLifecycle({
     if ((await quiesce()) !== true) throw Error('Privacy stop not confirmed');
   }
 
+  /** @param {import('../type').PrivacyStopMarker} pending */
   async function persist(pending) {
     await storage.set({ [key]: pending });
     const saved = await readPending();
     if (
       !validPending(saved) ||
-      Object.keys(pending).some((field) => saved[field] !== pending[field])
+      Object.entries(pending).some(
+        ([field, value]) => /** @type {Record<string, unknown>} */ (saved)[field] !== value,
+      )
     )
       throw Error('Privacy stop marker not persisted');
   }
@@ -57,6 +77,7 @@ function createPrivacyLifecycle({
     if ((await reset()) !== true) throw Error('Privacy runtime reset not confirmed');
   }
 
+  /** @param {unknown} pending */
   async function finish(pending) {
     blocked = true;
     if (!validPending(pending)) throw Error('Invalid privacy stop marker');
@@ -118,6 +139,7 @@ function createPrivacyLifecycle({
         }
         if (pending !== undefined) throw Error('Recover pending privacy stop first');
         blocked = true;
+        /** @type {import('../type').PrivacyStopMarker} */
         const marker = {
           version: request.version,
           expectedRevision: request.expectedRevision,
@@ -143,8 +165,9 @@ function createPrivacyLifecycle({
           throw Error('Outdated privacy recovery request');
         let pending = await readPending();
         if (pending === undefined && unsavedStop) {
-          pending = unsavedStop;
-          await persist(pending);
+          const marker = unsavedStop;
+          pending = marker;
+          await persist(marker);
         }
         if (pending === undefined) {
           if (blocked) throw Error('Privacy stop must be retried');

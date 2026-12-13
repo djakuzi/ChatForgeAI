@@ -19,8 +19,7 @@ export type PrivacyConsentState = {
   policyVersion: string;
   active: boolean;
 } & (
-  | { status: 'invalid'; revision: null }
-  | { status: PrivacyDecision | 'required'; revision: number }
+  { status: 'invalid'; revision: null } | { status: PrivacyDecision | 'required'; revision: number }
 );
 
 export type PrivacyConsentOptions = {
@@ -58,3 +57,44 @@ export type PrivacyAdmission = Readonly<{
 export type PrivacyAdmissionReply = { ok: true; revision: number } | { ok: false };
 
 export type PrivacyAdmissionRuntime = ManagerMessageRuntime<PrivacyAdmissionReply>;
+
+export type PrivacyRecoveryRequest = Pick<PrivacyDecisionRequest, 'version' | 'expectedRevision'>;
+
+export type PrivacyStopMarker = PrivacyRecoveryRequest & {
+  decision: Exclude<PrivacyDecision, 'accepted'>;
+};
+
+export type PrivacyLifecycleState = PrivacyConsentState & { stopPending: boolean };
+
+export type PrivacyLifecycleOptions = {
+  repository: PrivacyConsentRepository;
+  storage: PrivacyConsentOptions['storage'] & {
+    remove: (key: string) => Promise<unknown>;
+  };
+  quiesce: () => Promise<boolean>;
+  reset?: () => Promise<boolean>;
+  lockApi?: PrivacyConsentOptions['lockApi'];
+};
+
+export type PrivacyLifecycle = Readonly<{
+  get: () => Promise<PrivacyLifecycleState>;
+  authorize: (revision?: number) => Promise<boolean>;
+  decide: (request: PrivacyDecisionRequest) => Promise<PrivacyLifecycleState>;
+  recover: (request?: PrivacyRecoveryRequest) => Promise<PrivacyLifecycleState>;
+}>;
+
+// The existing bridge can receive a repository-shaped source with an injected
+// decision handler; production uses the lifecycle coordinator.
+export type PrivacyConsentBridgeState = PrivacyConsentState & { stopPending?: boolean };
+
+export type PrivacyConsentBridgeSource = {
+  get: () => Promise<PrivacyConsentBridgeState>;
+  decide: (request: PrivacyDecisionRequest) => Promise<PrivacyConsentBridgeState>;
+  recover: (request: PrivacyRecoveryRequest) => Promise<PrivacyConsentBridgeState>;
+};
+
+export type PrivacyConsentReply =
+  | { ok: true; state: PrivacyConsentBridgeState & { policyUrl: string } }
+  | { ok: false };
+
+export type PrivacyConsentRuntime = ManagerMessageRuntime<PrivacyConsentReply>;
