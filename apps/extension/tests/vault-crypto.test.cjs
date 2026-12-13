@@ -161,3 +161,9 @@ test('vault rejects non-object ciphertext and keyset envelopes', async () => {
     await assert.rejects(vault.restore(input), /Unsupported vault keyset/);
   }
 });
+
+test('classic Vault factory retains its globalThis compatibility binding', () => {
+  assert.equal(vm.runInContext('globalThis.createVaultCrypto', context), context.createVaultCrypto);
+  assert.equal(typeof context.createVaultCrypto, 'function');
+  assert.equal(vm.runInContext('typeof exports', context), 'undefined');
+});

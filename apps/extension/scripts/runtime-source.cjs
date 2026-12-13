@@ -24,6 +24,14 @@ const moduleBindings = Object.freeze({
   'src/core/integrations/chatgpt/adapter.ts': 'createChatGptAdapter',
   'src/core/integrations/chatgpt/composer.ts': 'createChatGptComposer',
   'src/core/integrations/chatgpt/observer.ts': 'observeChatGptPage',
+  'src/app/domain/automation/turn.ts': 'sameTurn',
+  'src/app/domain/orchestrator/release-model.ts': Object.freeze([
+    'orchestratorGitHubRepo',
+    'orchestratorWorkflows',
+    'orchestratorReleaseTag',
+    'orchestratorIsReleaseBump',
+    'orchestratorReleasePlan',
+  ]),
 });
 const compiled = new Map();
 
@@ -45,8 +53,10 @@ function compileModule(file, binding) {
       '--noEmitOnError',
       '--outDir',
       directory,
+      '--lib',
+      'ES2022,ES2023.Array,DOM,DOM.Iterable',
       '--rootDir',
-      path.dirname(input),
+      root,
       input,
     ];
     // npm supplies its CLI path when invoked through a package script.
@@ -55,21 +65,23 @@ function compileModule(file, binding) {
       cwd: root,
       stdio: 'inherit',
     });
-    const output = fs.readFileSync(
-      path.join(directory, path.basename(input, '.ts') + '.js'),
-      'utf8',
-    );
+    const output = fs.readFileSync(path.join(directory, file.replace(/\.ts$/, '.js')), 'utf8');
     // No browser module loader or ambient CommonJS globals. Reject value imports.
     if (/\brequire\s*\(/.test(output)) throw Error('Unsupported runtime import: ' + file);
-    // Content scripts may be injected again in the same realm. Preserve legacy
-    // var/function bindings for the content integration; other bindings stay const.
-    const reinjectable = binding === 'ToolMessaging' || file.includes('/integrations/chatgpt/');
-    const declaration = reinjectable ? 'var ' : 'const ';
+    // Preserve classic function globals (including globalThis access and reinjection).
+    // Only the original lexical Tool constants stay const.
+    const names = Array.isArray(binding) ? binding : [binding];
+    const declaration =
+      names.length === 1 && names[0].startsWith('Tool') && names[0] !== 'ToolMessaging'
+        ? 'const '
+        : 'var ';
+    const target = names.length === 1 ? names[0] : '{ ' + names.join(', ') + ' }';
+    const result = names.length === 1 ? 'exports.' + names[0] : 'exports';
     return [
-      declaration + binding + ' = (() => {',
+      declaration + target + ' = (() => {',
       'const exports = {};',
       output,
-      'return exports.' + binding + ';',
+      'return ' + result + ';',
       '})();',
     ].join('\n');
   } finally {

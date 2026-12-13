@@ -167,7 +167,6 @@ export default [
   {
     files: [
       'src/app/domain/settings/settings.js',
-      'src/app/domain/automation/turn.js',
       'src/app/domain/automation/runtime/log.js',
       'src/app/domain/automation/runtime/reporter.js',
       'src/app/domain/automation/runtime/timers.js',
@@ -197,7 +196,6 @@ export default [
       'src/app/domain/sessions/service.js',
       'src/app/domain/sessions/runtime/lease-context.js',
       'src/app/domain/privacy/runtime/stop-state.js',
-      'src/app/domain/orchestrator/release-model.js',
       'src/app/domain/orchestrator/model.js',
       'src/app/domain/chat/runtime/content-script.js',
       'src/app/domain/chat/runtime/service.js',

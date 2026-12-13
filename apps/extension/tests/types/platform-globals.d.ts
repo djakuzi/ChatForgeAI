@@ -29,3 +29,11 @@ declare const createGitHubRepositoryClient: typeof import('../../src/core/integr
 declare const createChatGptAdapter: typeof import('../../src/core/integrations/chatgpt/adapter').createChatGptAdapter;
 declare const createChatGptComposer: typeof import('../../src/core/integrations/chatgpt/composer').createChatGptComposer;
 declare const observeChatGptPage: typeof import('../../src/core/integrations/chatgpt/observer').observeChatGptPage;
+
+// Transitional App model bindings for classic consumers.
+declare const orchestratorGitHubRepo: typeof import('../../src/app/domain/orchestrator/release-model').orchestratorGitHubRepo;
+declare const orchestratorWorkflows: typeof import('../../src/app/domain/orchestrator/release-model').orchestratorWorkflows;
+declare const orchestratorReleaseTag: typeof import('../../src/app/domain/orchestrator/release-model').orchestratorReleaseTag;
+declare const orchestratorIsReleaseBump: typeof import('../../src/app/domain/orchestrator/release-model').orchestratorIsReleaseBump;
+declare const orchestratorReleasePlan: typeof import('../../src/app/domain/orchestrator/release-model').orchestratorReleasePlan;
+declare const sameTurn: typeof import('../../src/app/domain/automation/turn').sameTurn;

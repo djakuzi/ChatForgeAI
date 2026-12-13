@@ -2,9 +2,10 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
 const fs = require('node:fs');
+const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
 
 const model = vm.runInNewContext(
-  fs.readFileSync('src/app/domain/orchestrator/release-model.js', 'utf8') +
+  readRuntimeSource('src/app/domain/orchestrator/release-model.ts') +
     '\n' +
     fs.readFileSync('src/app/domain/orchestrator/model.js', 'utf8') +
     '\n({' +

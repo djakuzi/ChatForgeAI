@@ -27,7 +27,7 @@ const bundles = {
     'src/core/integrations/chatgpt/adapter.ts',
     'src/core/integrations/chatgpt/composer.ts',
     'src/core/integrations/chatgpt/observer.ts',
-    'src/app/domain/automation/turn.js',
+    'src/app/domain/automation/turn.ts',
     'src/app/domain/automation/policy.js',
     'src/app/domain/automation/smart/protocol.js',
     'src/app/domain/automation/smart/state-machine.js',
@@ -92,7 +92,7 @@ const bundles = {
   ],
   'session-model.js': ['src/app/domain/sessions/model.js'],
   'orchestrator-model.js': [
-    'src/app/domain/orchestrator/release-model.js',
+    'src/app/domain/orchestrator/release-model.ts',
     'src/app/domain/orchestrator/model.js',
   ],
   'orchestrator-store.js': [

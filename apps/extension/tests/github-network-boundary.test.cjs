@@ -7,7 +7,7 @@ const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
 const vm = require('node:vm');
 
 const github = vm.runInNewContext(
-  fs.readFileSync('src/app/domain/orchestrator/release-model.js', 'utf8') +
+  readRuntimeSource('src/app/domain/orchestrator/release-model.ts') +
     '\n' +
     readRuntimeSource('src/core/integrations/github/client.ts') +
     '\n' +

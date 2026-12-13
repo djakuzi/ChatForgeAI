@@ -1,3 +1,4 @@
+import { orchestratorReleasePlan } from '../../src/app/domain/orchestrator/release-model';
 import type { ReleasePlan } from '../../src/app/domain/orchestrator/release-model.type';
 import type {
   GitHubReleaseTask,

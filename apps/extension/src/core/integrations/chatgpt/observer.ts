@@ -67,11 +67,7 @@ export function observeChatGptPage({
     if (abort.signal.aborted) return;
     dirty = true;
     // State and identity changes must not wait behind streaming text mutations.
-    if (
-      records?.some((record) =>
-        immediateAttributes.has(record.attributeName as string),
-      )
-    ) {
+    if (records?.some((record) => immediateAttributes.has(record.attributeName as string))) {
       clearTimeout(timer ?? undefined);
       timer = null;
     }

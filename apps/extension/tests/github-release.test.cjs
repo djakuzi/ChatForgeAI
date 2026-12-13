@@ -7,7 +7,7 @@ const { test } = require('node:test');
 const vm = require('node:vm');
 
 const source =
-  fs.readFileSync('src/app/domain/orchestrator/release-model.js', 'utf8') +
+  readRuntimeSource('src/app/domain/orchestrator/release-model.ts') +
   '\n' +
   readRuntimeSource('src/core/integrations/github/client.ts') +
   '\n' +

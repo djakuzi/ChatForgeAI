@@ -1,11 +1,7 @@
-'use strict';
+import type { ChatContext } from '../../../core/integrations/chatgpt/type';
 
 // A turn belongs to a run only while its route, key and conversation identity match.
-/**
- * @param {import('../../../core/integrations/chatgpt/type').ChatContext} expected
- * @param {import('../../../core/integrations/chatgpt/type').ChatContext} current
- */
-function sameTurn(expected, current) {
+export function sameTurn(expected: ChatContext, current: ChatContext): boolean {
   return Boolean(
     expected.route.path === current.route.path &&
     expected.key === current.key &&

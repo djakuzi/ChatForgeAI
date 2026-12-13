@@ -1,7 +1,6 @@
-'use strict';
+import type { ReleaseBump, ReleasePlan } from './release-model.type';
 
-/** @param {unknown} value */
-function orchestratorGitHubRepo(value) {
+export function orchestratorGitHubRepo(value: unknown) {
   if (value === undefined || value === null || value === '') return null;
   if (typeof value !== 'string' || !/^[a-zA-Z0-9-]+\/[a-zA-Z0-9_.-]+$/.test(value))
     throw Error('Expected public GitHub repository owner/name');
@@ -10,12 +9,7 @@ function orchestratorGitHubRepo(value) {
   return value;
 }
 
-/**
- * @param {unknown} value
- * @param {unknown} repository
- * @returns {string[]}
- */
-function orchestratorWorkflows(value, repository) {
+export function orchestratorWorkflows(value: unknown, repository: unknown): string[] {
   const files = value ?? [];
   if (!Array.isArray(files) || files.length > 10) throw Error('Expected up to 10 CI workflows');
   if (files.length && !repository) throw Error('CI workflows require a GitHub repository');
@@ -33,8 +27,7 @@ function orchestratorWorkflows(value, repository) {
   return validated;
 }
 
-/** @param {unknown} value */
-function orchestratorReleaseTag(value) {
+export function orchestratorReleaseTag(value: unknown) {
   if (typeof value !== 'string' || !/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,99}$/.test(value))
     throw Error('Expected a simple GitHub release tag');
   if (value.includes('..') || value.endsWith('.') || value.endsWith('.lock'))
@@ -42,21 +35,13 @@ function orchestratorReleaseTag(value) {
   return value;
 }
 
-/**
- * @param {unknown} value
- * @returns {value is import('./release-model.type').ReleaseBump}
- */
-function orchestratorIsReleaseBump(value) {
+export function orchestratorIsReleaseBump(value: unknown): value is ReleaseBump {
   return value === 'major' || value === 'minor' || value === 'patch';
 }
 
-/**
- * @param {unknown} input
- * @returns {import('./release-model.type').ReleasePlan}
- */
-function orchestratorReleasePlan(input) {
+export function orchestratorReleasePlan(input: unknown): ReleasePlan {
   const candidate =
-    input && typeof input === 'object' ? /** @type {Record<string, unknown>} */ (input) : {};
+    input && typeof input === 'object' ? (input as Record<string, unknown>) : {};
   const { baseTag, initialTag, bump } = candidate;
   if (baseTag === null) {
     const initial =
