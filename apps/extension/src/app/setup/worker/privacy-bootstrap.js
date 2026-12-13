@@ -16,9 +16,9 @@
     reset: () => host.resetPrivacyRuntime(),
   });
   host.privacyAdmission = createPrivacyAdmission(lifecycle, { draftPreview: false });
-  registerPrivacyAdmissionMessages(platform.runtime, host.privacyAdmission);
+  registerPrivacyAdmissionMessages(chrome.runtime, host.privacyAdmission);
   registerPrivacyConsentMessages(
-    platform.runtime,
+    chrome.runtime,
     lifecycle,
     'https://djakuzi.github.io/ChatForgeAI/docs/legal/privacy-policy/',
   );
@@ -40,7 +40,7 @@
       return { repository, storage };
     },
   });
-  registerSettingsMessages(platform.runtime, host.globalSettingsAccess);
+  registerSettingsMessages(chrome.runtime, host.globalSettingsAccess);
   host.managerStorage = createManagerStorage({
     admission: host.privacyAdmission,
     lifecycle,
@@ -48,7 +48,7 @@
     lockApi: navigator.locks,
     vault: (authorize) => createSecureStorage(keys, authorize),
   });
-  registerManagerStorageMessages(platform.runtime, host.managerStorage);
+  registerManagerStorageMessages(chrome.runtime, host.managerStorage);
   /** @param {() => Promise<boolean>} authorize */
   const orchestratorVault = (authorize) => createSecureStorage(keys, authorize);
   /** @param {AbortSignal} signal */
@@ -103,7 +103,7 @@
       return protectedOrchestratorStoreApi(records, revision, authorize, request);
     },
   });
-  registerOrchestratorMessages(platform.runtime, host.orchestratorAccess);
+  registerOrchestratorMessages(chrome.runtime, host.orchestratorAccess);
   host.smartJournalStorage = createSmartJournalStorage({
     admission: host.privacyAdmission,
     lifecycle,

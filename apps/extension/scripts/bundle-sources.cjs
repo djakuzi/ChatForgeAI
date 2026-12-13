@@ -128,7 +128,9 @@ const bundles = {
 for (const view of views) {
   bundles[view + '.js'] = [
     ...(['dashboard', 'orchestrator'].includes(view) ? permissionSources : []),
-    ...(['popup', 'orchestrator'].includes(view) ? [...chatInjectionSources, ...clipboardSources] : []),
+    ...(['popup', 'orchestrator'].includes(view)
+      ? [...chatInjectionSources, ...clipboardSources]
+      : []),
     ...(view === 'orchestrator' ? ['src/app/orchestrator/migration-runner.js'] : []),
     `src/app/${view}/${view}.js`,
   ];
