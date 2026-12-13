@@ -383,3 +383,10 @@ Vue, TypeScript, Vite и Pinia — целевые решения, а не уже
 - protocol.ts, prompts.ts и state-machine.ts заменяют три runtime JS; index.ts экспортирует публичные функции и типы. Явные imports Settings используют существующий ограниченный classic bridge. Сохранены standalone marker/fence validation, DOM structure port, disabled safety statuses, prompt templates, terminal/human-input priority, waiting budgets, retry/clarification budgets и response-loop detection.
 - Обновлены Smart Task и status reader fixtures. Добавлены compile-only проверки статуса и nullable continuation prompt, тест reinjection и отсутствия CommonJS globals. Исправлены четыре Prettier diff из CI 25eda80. Предыдущий CI: Extension / Verify: failure; Extension / Visual: in_progress; Documentation / Verify: success. Новый CI и локальные тесты не подтверждены.
 - Далее независимые automation runtime services: timers, log, reporter, effect admission; затем остальные runtime/domain services. Classic compatibility bridge сохраняется до полноценной модульной сборки.
+
+### Этап 3.66a — Automation Runtime: Timers, Log, Reporter, Effect Admission
+
+- timers.ts, log.ts, reporter.ts, effect-admission.ts заменяют четыре classic JS. Сохранены независимые таймеры, абсолютный deadline, bounded log и incremental snapshot, дедупликация report и sequence guard, идентичность effect request, timeout и проверка актуальности permit.
+- Effect Admission имеет явные overloads для submit/retry, соответствующие существующему контракту; механизм допуска не изменён. Обновлены source graph, runtime reader, unit fixtures и compile-only imports. Classic bridge сохраняется до полноценной модульной сборки.
+- Исправлено форматирование parseSmartTaskStatus из CI b27a2bd. Предыдущий CI: Extension / Visual: in_progress; Extension / Verify: failure; Documentation / Verify: in_progress. Новый CI и локальные тесты не подтверждены.
+- Далее Submission, Navigation, Technical Recovery и Generation Lifecycle.

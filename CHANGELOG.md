@@ -6,6 +6,8 @@
 
 ### Изменено
 
+- Архитектура: Automation Timers, Log, Reporter и Effect Admission перенесены на TypeScript с явными экспортами и сохранением текущих runtime-контрактов.
+
 - Архитектура: Smart Task Protocol, Prompts и State Machine перенесены на TypeScript с публичным API и явными импортами Settings.
 
 - Архитектура: Settings, Automation Policy, Session Model и Session Summary перенесены на TypeScript; добавлены явные импорты общих моделей и ограниченный переходный адаптер.
