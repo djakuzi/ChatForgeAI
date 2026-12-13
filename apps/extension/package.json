@@ -10,6 +10,7 @@
     "build": "node scripts/build.cjs",
     "check": "node scripts/verify.cjs",
     "check:module-graph": "node scripts/module-graph-check.cjs",
+    "build:module-candidate": "node scripts/module-candidate.cjs",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

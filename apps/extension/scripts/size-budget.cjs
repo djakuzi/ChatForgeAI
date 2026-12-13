@@ -30,7 +30,7 @@ const allowed = new Set([
   'ui.css',
   ...[16, 32, 48, 128].map((size) => 'icons/icon-' + size + '.png'),
 ]);
-function verifySize(folder) {
+function verifySize(folder, expected = allowed) {
   let bytes = 0;
   let count = 0;
   function walk(directory) {
@@ -41,14 +41,14 @@ function verifySize(folder) {
         assert.equal(relative, 'icons', 'Unexpected directory: ' + relative);
         walk(file);
       } else {
-        assert.ok(entry.isFile() && allowed.has(relative), 'Unexpected package file: ' + relative);
+        assert.ok(entry.isFile() && expected.has(relative), 'Unexpected package file: ' + relative);
         bytes += fs.statSync(file).size;
         count++;
       }
     }
   }
   walk(folder);
-  assert.equal(count, allowed.size, 'Missing package files');
+  assert.equal(count, expected.size, 'Missing package files');
   assert.ok(bytes <= MAX_DIST, 'Unpacked size exceeds budget: ' + bytes);
   console.log('SIZE_BUDGET ' + JSON.stringify({ files: count, bytes, maxBytes: MAX_DIST }));
   return bytes;

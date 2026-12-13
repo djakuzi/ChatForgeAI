@@ -600,3 +600,10 @@ Vue, TypeScript, Vite и Pinia — целевые решения, а не уже
 - Добавлен check:module-graph: семь независимых browser IIFE bundles, esbuild@0.25.12 через pinned npm exec, без внешних imports/chunks, с проверкой покрытия runtime sources и синтаксиса. Временный output удаляется; production dist, manifest, HTML и инъекция пока прежние. Проверка добавлена в Extension / Verify.
 - Исправлены TS2352 в Orchestrator workerStore через типизированные методы всех 18 access operations и точный Prettier diff CI f56dcc6. Исправлен release privacy guard: typed bootstrap использует platform.runtime, не chrome.runtime; остальные требования политики не ослаблены.
 - Локальный npm registry недоступен (EAI_AGAIN); lockfile для новой зависимости не генерировался. CI должен подтвердить candidate graph. Далее закрепить bundler dependency, проверить runtime parity/size, переключить production build и убрать classic bridge.
+
+### Этап 3.81b — Isolated module package
+
+- CI ca8ce5e подтвердил TypeScript contracts и candidate module graph. Семь browser IIFE entrypoints собираются без external imports/chunks; все прежние runtime sources входят в граф.
+- build:module-candidate создаёт отдельный artifacts/module-candidate: семь JS bundles, пять HTML pages, CSS, icons и неизменный MV3 manifest. Shared script tags удаляются только при формировании кандидата, остальные HTML/CSS semantics сохранены. Compile-time flag переключает инъекцию на один self-contained content.js только в esbuild; classic production сохраняет settings.js → content.js.
+- Проверяются точный набор из 19 файлов, ресурсы HTML, исходная конфигурация privacy, minified policy и прежние budgets unpacked/ZIP. CI собирает candidate ZIP без публикации или замены production dist. Добавлены positive/negative tests для script rewriting и package boundary.
+- esbuild пока pinned npm exec, lockfile не обновлялся. Browser/runtime parity кандидата, ZIP audit и завершение полного CI ещё требуют подтверждения. Далее закрепить bundler dependency и адаптировать browser fixtures к модульному пакету перед production switch.

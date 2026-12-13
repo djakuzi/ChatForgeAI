@@ -24,10 +24,7 @@ function verifyModuleGraph(meta) {
   assert.deepEqual(missing, [], 'Runtime sources missing from module graph');
   for (const [file, input] of Object.entries(meta.inputs)) {
     assert.ok(file.startsWith('src/') && file.endsWith('.ts'), 'Unexpected input: ' + file);
-    assert.ok(
-      input.imports.every((item) => !item.external),
-      'External runtime dependency: ' + file,
-    );
+    assert.ok(input.imports.every((item) => !item.external), 'External runtime dependency: ' + file);
   }
   const outputs = Object.entries(meta.outputs);
   assert.equal(outputs.length, Object.keys(entries).length, 'Unexpected output count');
@@ -40,10 +37,10 @@ function verifyModuleGraph(meta) {
   }
 }
 
-function checkModuleGraph() {
-  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'chatforge-module-graph-'));
+function buildModuleGraph(directory) {
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'chatforge-module-meta-'));
   try {
-    const metafile = path.join(directory, 'meta.json');
+    const metafile = path.join(temp, 'meta.json');
     // Match the existing pinned TypeScript npm-exec workflow until the bundler is locked.
     const args = [
       'exec',
@@ -57,6 +54,7 @@ function checkModuleGraph() {
       '--format=iife',
       '--target=es2022',
       '--minify',
+      '--define:__CHATFORGE_MODULE_BUILD__=true',
       '--log-level=warning',
       '--outdir=' + directory,
       '--metafile=' + metafile,
@@ -82,10 +80,19 @@ function checkModuleGraph() {
         }),
     );
   } finally {
+    fs.rmSync(temp, { recursive: true, force: true });
+  }
+}
+
+function checkModuleGraph() {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'chatforge-module-graph-'));
+  try {
+    buildModuleGraph(directory);
+  } finally {
     fs.rmSync(directory, { recursive: true, force: true });
   }
 }
 
 if (require.main === module) checkModuleGraph();
 
-module.exports = { entries, verifyModuleGraph };
+module.exports = { entries, verifyModuleGraph, buildModuleGraph };
