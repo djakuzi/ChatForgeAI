@@ -1,6 +1,10 @@
 'use strict';
 
 // Own the active attempt and composer interaction. Run state and counters stay in the controller.
+/**
+ * @param {import('./submission.type').SubmissionOptions} options
+ * @returns {import('./submission.type').SubmissionService}
+ */
 function createSubmissionService({
   getSettings,
   takePending,
@@ -34,6 +38,7 @@ function createSubmissionService({
   stop,
   refresh,
 }) {
+  /** @type {import('./type').SubmissionAttempt | null} */
   let attempt = null;
 
   function releaseAttempt() {
@@ -42,6 +47,11 @@ function createSubmissionService({
     composer.release(owned, owned?.message);
   }
 
+  /**
+   * @param {import('../../../../core/integrations/chatgpt/type').ChatContext} ctx
+   * @param {string} [message]
+   * @param {import('./type').SubmissionAttempt['kind']} [kind]
+   */
   function send(ctx, message = getSettings().message, kind = 'continuation') {
     if (timeExpired()) return;
     const settings = getSettings();
@@ -56,6 +66,7 @@ function createSubmissionService({
     const waiting = takePending();
     attempt = {
       ...ctx,
+      editor: ctx.editor,
       waiting,
       message,
       kind,
@@ -90,7 +101,13 @@ function createSubmissionService({
     }
     defer(refresh);
   }
+  /**
+   * @param {import('../../../../core/integrations/chatgpt/type').ChatContext} ctx
+   * @param {number} now
+   * @param {import('./type').EffectRequest | null} [permit]
+   */
   function advance(ctx, now, permit) {
+    if (!attempt) return false;
     const settings = getSettings();
     if (attempt.phase === 'submitted') {
       if (
@@ -137,14 +154,18 @@ function createSubmissionService({
         attempt.userEdited ||
         text(ctx.editor) !== attempt.message ||
         (attempt.waiting?.smartPlan &&
-          (readFinalResponse(ctx.turn) !== attempt.waiting.text ||
-            readSmartTaskStatus(ctx.turn, attempt.waiting.text, settings) !==
+          (readFinalResponse(/** @type {HTMLElement} */ (ctx.turn)) !== attempt.waiting.text ||
+            readSmartTaskStatus(
+              /** @type {HTMLElement} */ (ctx.turn),
+              attempt.waiting.text,
+              settings,
+            ) !==
               attempt.waiting.smartPlan.status))
       ) {
         stop('Поле ввода или состояние диалога изменилось перед отправкой.');
         return true;
       }
-      const buttons = all(ctx.form, sendSelector).filter(
+      const buttons = all(/** @type {HTMLElement} */ (ctx.form), sendSelector).filter(
         (b) => b.matches(':enabled') && !b.closest('[aria-disabled="true"]'),
       );
       if (buttons.length === 1) {

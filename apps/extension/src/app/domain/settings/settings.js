@@ -161,9 +161,10 @@ function validateSmartTemplates(settings) {
       return 'Неизвестная или незакрытая переменная шаблона: ' + key;
   }
   const required = Object.keys(SMART_TASK_VARIABLES).filter(
-    (name) => !(settings.smartDisabledMarkers || []).includes(
-      SMART_TASK_VARIABLES[/** @type {keyof typeof SMART_TASK_VARIABLES} */ (name)],
-    ),
+    (name) =>
+      !(settings.smartDisabledMarkers || []).includes(
+        SMART_TASK_VARIABLES[/** @type {keyof typeof SMART_TASK_VARIABLES} */ (name)],
+      ),
   );
   for (const name of ['statusRule', ...required]) {
     if (!settings.smartStartTemplate.includes('{{' + name + '}}'))
@@ -176,7 +177,10 @@ function invalidSmartMarker(settings) {
   const ids = Object.keys(SMART_TASK_MARKER_FIELDS);
   const seen = new Set();
   return ids.find((id) => {
-    const value = smartMarker(/** @type {import('../automation/runtime/type').SmartMarker} */ (id), settings);
+    const value = smartMarker(
+      /** @type {import('../automation/runtime/type').SmartMarker} */ (id),
+      settings,
+    );
     if (
       typeof value !== 'string' ||
       !/^\p{L}[\p{L}\p{N}_-]{0,63}$/u.test(value) ||
@@ -192,7 +196,10 @@ function invalidSmartMarker(settings) {
 /** @param {unknown} input */
 function validateSettings(input) {
   // A candidate shape is not a validation result; all existing checks below still run.
-  const s = { ...DEFAULTS, .../** @type {import('../automation/runtime/type').SmartSettings} */ (input) };
+  const s = {
+    ...DEFAULTS,
+    .../** @type {import('../automation/runtime/type').SmartSettings} */ (input),
+  };
   if (!['classic', 'smart'].includes(s.automationMode)) return 'Некорректный режим автоматизации';
   if (typeof s.smartGuidance !== 'string' || s.smartGuidance.length > 4000)
     return 'Дополнительные инструкции Smart Task: не более 4000 символов';
@@ -259,7 +266,9 @@ function validateSettings(input) {
   if (
     !['contains', 'equals'].includes(s.matchMode) ||
     !['light', 'dark', 'system'].includes(s.theme) ||
-    ['debug', 'caseSensitive'].some((k) => typeof s[/** @type {keyof typeof s} */ (k)] !== 'boolean')
+    ['debug', 'caseSensitive'].some(
+      (k) => typeof s[/** @type {keyof typeof s} */ (k)] !== 'boolean',
+    )
   )
     return 'Некорректные настройки';
   return null;
@@ -298,8 +307,11 @@ var RUN_STATE_LABELS = Object.freeze({
 });
 /** @param {Partial<Pick<import('../automation/runtime/type').AutomationRunState, 'stateCode' | 'phase'>> | null | undefined} status */
 function runStateLabel(status) {
-  return RUN_STATE_LABELS[/** @type {keyof typeof RUN_STATE_LABELS} */ (status?.stateCode)] ||
-    status?.phase || '';
+  return (
+    RUN_STATE_LABELS[/** @type {keyof typeof RUN_STATE_LABELS} */ (status?.stateCode)] ||
+    status?.phase ||
+    ''
+  );
 }
 /**
  * @param {Partial<Pick<import('../automation/runtime/type').AutomationRunState, 'startedAt' | 'endedAt'>> | null | undefined} status
@@ -324,7 +336,10 @@ function runDuration(status, now = Date.now()) {
  */
 function validSmartCheckpoint(input) {
   // The legacy predicate owns runtime checks; the candidate cast alone grants no validity.
-  const value = /** @type {import('../automation/runtime/type').SmartCheckpoint & {settings: import('../automation/runtime/type').AutomationSettings}} */ (input);
+  const value =
+    /** @type {import('../automation/runtime/type').SmartCheckpoint & {settings: import('../automation/runtime/type').AutomationSettings}} */ (
+      input
+    );
   if (
     !value ||
     value.version !== 1 ||

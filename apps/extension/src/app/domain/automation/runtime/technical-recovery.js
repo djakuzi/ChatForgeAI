@@ -1,6 +1,10 @@
 'use strict';
 
 // Own recovery state and budget; the controller owns the run and its DOM context.
+/**
+ * @param {import('./technical-recovery.type').TechnicalRecoveryOptions} options
+ * @returns {import('./technical-recovery.type').TechnicalRecoveryService}
+ */
 function createTechnicalRecoveryService({
   getState,
   getToken,
@@ -20,9 +24,16 @@ function createTechnicalRecoveryService({
   refresh,
   add,
 }) {
+  /** @type {import('./type').RecoveryState | null} */
   let recovery = null;
   let recoveryChecks = 0;
 
+  /**
+   * @param {import('../../../../core/integrations/chatgpt/type').ChatContext} ctx
+   * @param {number} now
+   * @param {string | null} barrier
+   * @param {import('./type').EffectRequest | null} [permit]
+   */
   function inspect(ctx, now, barrier, permit) {
     const {
       settings,
@@ -59,8 +70,10 @@ function createTechnicalRecoveryService({
         ? retryControl(ctx)
         : null;
     // A visible confirmation, service limit or explicit cancellation always wins.
-    if ((barrier && !retry) || (interrupted.has(ctx.state) && !retry)) {
-      if (!(recovery?.retrying && !barrier && ['error', 'failed'].includes(ctx.state)))
+    if ((barrier && !retry) || (interrupted.has(/** @type {string} */ (ctx.state)) && !retry)) {
+      if (
+        !(recovery?.retrying && !barrier && ['error', 'failed'].includes(/** @type {string} */ (ctx.state)))
+      )
         return false;
     }
     if (recovery?.retrying) {
@@ -151,6 +164,10 @@ function createTechnicalRecoveryService({
     return true;
   }
 
+  /**
+   * @param {() => number} now
+   * @param {number} delay
+   */
   function resume(now, delay) {
     if (recovery && !recovery.retrying) recovery.dueAt = now() + delay * 1000;
   }
