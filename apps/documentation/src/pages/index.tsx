@@ -12,12 +12,13 @@ function focusSearch() {
 
 export default function HomePage() {
   const { siteConfig } = useDocusaurusContext();
+  const versions = siteConfig.customFields?.applicationVersions as Readonly<Record<string, string>> | undefined;
 
   return (
     <Layout title="Документация проекта" description="Руководство пользователя и документация разработчика ChatForge AI">
       <main className={styles.page}>
         <header className={styles.hero}>
-          <p className={styles.eyebrow}><span className={styles.brandPoint} /> CHATFORGE AI / DOCUMENTATION</p>
+          <p className={styles.eyebrow}><span className={styles.brandPoint} /> CHATFORGE AI{versions?.extension ? ` · v${versions.extension}` : ''}</p>
           <h1>Документация проекта</h1>
           <p className={styles.intro}>Выберите руководство пользователя или техническую документацию проекта.</p>
           <button type="button" className={styles.search} onClick={focusSearch}>
@@ -41,7 +42,7 @@ export default function HomePage() {
         <footer className={styles.footer}>
           <span>ChatForge AI</span>
           <span aria-hidden="true">·</span>
-          <a href="https://github.com/djakuzi/autoChatGpt">GitHub</a>
+          <a href="https://github.com/djakuzi/ChatForgeAI">GitHub</a>
         </footer>
       </main>
     </Layout>

@@ -51,7 +51,16 @@ jobs:
               fi
             fi
           done
-          test -f site/docs/index.html || test -f site/docs/development/index.html
+          if [ -f site/docs/index.html ]; then
+            target=docs/
+          elif [ -f site/docs/development/index.html ]; then
+            target=docs/development/
+          else
+            echo 'No documentation entry point' >&2
+            exit 1
+          fi
+          printf '%s\n' '<!doctype html>' '<html lang="ru"><head><meta charset="utf-8">' "<meta http-equiv=\"refresh\" content=\"0; url=./$target\">" '<title>ChatForge AI — документация</title></head>' "<body><a href=\"./$target\">Открыть документацию</a></body></html>" > site/index.html
+          test -s site/index.html
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site

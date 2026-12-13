@@ -31,6 +31,10 @@ export default function documentInformation({ repositoryRoot, repositoryUrl, sou
   return (tree: Node, file: { path: string }) => {
     const path = relative(repositoryRoot, file.path).split(sep).join('/');
     if (!tree.children || path.startsWith('../')) return;
+    // End-user guides do not need source branch, commit and Markdown tooling.
+    if (/^docs\/(?:users|project\/legal|apps\/extension\/settings)\//.test(path) ||
+        /^docs\/apps\/extension\/multiChat\/(?:index\.md|sections\/(?:dashboard|profiles|lifecycle)\.md)$/.test(path) ||
+        path === 'CHANGELOG.md') return;
     if (!dates.has(path)) {
       let date = '';
       try {
@@ -45,7 +49,7 @@ export default function documentInformation({ repositoryRoot, repositoryUrl, sou
 
     const encoded = path.split('/').map(encodeURIComponent).join('/');
     const source = `${repositoryUrl}/blob/${revision}/${encoded}`;
-    const raw = `https://raw.githubusercontent.com/djakuzi/auto-continue/${revision}/${encoded}`;
+    const raw = `https://raw.githubusercontent.com/djakuzi/ChatForgeAI/${revision}/${encoded}`;
     const date = dates.get(path);
     tree.children.push({
       type: 'paragraph',

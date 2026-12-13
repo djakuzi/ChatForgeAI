@@ -4,21 +4,21 @@ sidebar_label: Начало работы
 
 # Пользователям
 
-ChatForge AI — независимое расширение Chrome для управления рабочими процессами в ChatGPT. Это не официальный продукт OpenAI.
+ChatForge AI — бесплатное расширение Chrome для управления диалогами ChatGPT. Не является официальным продуктом OpenAI.
 
-## Руководства
+## С чего начать
 
-- [Установка и обновление](./installation.md) — как установить готовое расширение.
-- [Auto Continue и Smart Task](./automation.md) — продолжение диалогов и управление автоматизацией.
-- [Настройки](../apps/extension/settings/index.md) — общие и индивидуальные параметры.
-- [Multi-Chat Manager](../apps/extension/multiChat/index.md) — управление несколькими чатами.
-- [AI Orchestrator (Beta)](./orchestrator.md) — организация проектов и этапов работы.
+1. [Установите расширение](./installation.md).
+2. Откройте чат ChatGPT и нажмите на значок расширения.
+3. Выберите нужный режим, проверьте настройки и запустите задачу.
 
-## Данные и поддержка
+## Какую функцию выбрать
 
-- [Правовая информация](../project/legal/index.md), включая политику конфиденциальности и условия использования.
-- [Поддержка](./support.md) — диагностика и контакт.
-- [Сообщить о технической проблеме](https://github.com/djakuzi/ChatForgeAI/issues/new?template=user-problem.md&title=%5B%D0%9F%D0%BE%D0%BB%D1%8C%D0%B7%D0%BE%D0%B2%D0%B0%D1%82%D0%B5%D0%BB%D1%8C%D1%81%D0%BA%D0%B0%D1%8F%20%D0%BF%D1%80%D0%BE%D0%B1%D0%BB%D0%B5%D0%BC%D0%B0%5D%20) — создать публичное обращение по пользовательскому шаблону.
-- [История изменений](../../CHANGELOG.md).
+| Нужно | Функция |
+| --- | --- |
+| Продолжать один диалог сообщением «Дальше» | [Auto Continue](./automation.md#auto-continue) |
+| Продолжать задачу с учётом статусов ответа | [Smart Task](./automation.md#smart-task) |
+| Управлять несколькими чатами | [Multi-Chat Manager](../apps/extension/multiChat/index.md) |
+| Связать несколько этапов проекта | [AI Orchestrator (Beta)](./orchestrator.md) |
 
-Для работы с исходным кодом перейдите в раздел «Разработчикам» в верхнем меню.
+[Настройки](../apps/extension/settings/index.md) · [Поддержка](./support.md) · [Правовая информация](../project/legal/index.md) · [История изменений](../../CHANGELOG.md)

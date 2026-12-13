@@ -116,18 +116,6 @@
   box-shadow: none;
 }
 
-.markdown .auto-continue-app-version {
-  display: table;
-  margin-block: 0 1.25rem;
-  padding: 0.15rem 0.55rem;
-  border: 1px solid var(--auto-continue-border);
-  border-radius: 4px;
-  color: var(--auto-continue-muted);
-  font-family: var(--ifm-font-family-monospace);
-  font-size: 0.75rem;
-  line-height: 1.5;
-}
-
 .theme-doc-markdown table {
   max-width: 100%;
   overflow-x: auto;
