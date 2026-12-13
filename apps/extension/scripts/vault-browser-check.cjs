@@ -31,7 +31,7 @@ async function main() {
     ['orchestrator-migration', 'src/app/domain/orchestrator/migration/orchestrator-migration.ts'],
     [
       'orchestrator-migration-checkpoint',
-      'src/app/domain/orchestrator/migration/orchestrator-migration-checkpoint.js',
+      'src/app/domain/orchestrator/migration/orchestrator-migration-checkpoint.ts',
     ],
     [
       'orchestrator-migration-coordinator',

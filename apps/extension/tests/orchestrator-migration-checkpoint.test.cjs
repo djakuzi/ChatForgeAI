@@ -2,16 +2,14 @@
 
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
 const vm = require('node:vm');
 const { test } = require('node:test');
 const { webcrypto, createHash } = require('node:crypto');
 const { TextEncoder } = require('node:util');
 const context = vm.createContext({ crypto: webcrypto, TextEncoder });
 vm.runInContext(
-  fs.readFileSync(
-    'src/app/domain/orchestrator/migration/orchestrator-migration-checkpoint.js',
-    'utf8',
-  ),
+  readRuntimeSource('src/app/domain/orchestrator/migration/orchestrator-migration-checkpoint.ts'),
   context,
 );
 const create = vm.runInContext('createOrchestratorMigrationCheckpoint', context);

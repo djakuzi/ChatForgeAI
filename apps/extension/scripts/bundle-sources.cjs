@@ -66,7 +66,7 @@ const bundles = {
     'src/app/domain/orchestrator/repository/orchestrator-records.ts',
     'src/app/domain/orchestrator/migration/orchestrator-legacy-source.ts',
     'src/app/domain/orchestrator/migration/orchestrator-migration.ts',
-    'src/app/domain/orchestrator/migration/orchestrator-migration-checkpoint.js',
+    'src/app/domain/orchestrator/migration/orchestrator-migration-checkpoint.ts',
     'src/app/domain/orchestrator/migration/orchestrator-migration-coordinator.js',
     'src/app/domain/orchestrator/api/orchestrator-access.js',
     'src/app/setup/worker/privacy-bootstrap.js',

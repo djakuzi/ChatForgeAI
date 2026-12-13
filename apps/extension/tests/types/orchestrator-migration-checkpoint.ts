@@ -1,3 +1,5 @@
+import { createOrchestratorLegacySource } from '../../src/app/domain/orchestrator/migration/orchestrator-legacy-source';
+import { createOrchestratorMigrationCheckpoint } from '../../src/app/domain/orchestrator/migration/orchestrator-migration-checkpoint';
 import type {
   LegacySourceOptions,
   MigrationCheckpointOptions,

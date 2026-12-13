@@ -1,59 +1,56 @@
-'use strict';
+import type { OrchestratorRoot, RecordChange } from '../repository/orchestrator-records.type';
+import type {
+  MigrationBucket,
+  MigrationCheck,
+  MigrationCheckpoint,
+  MigrationCheckpointOptions,
+  MigrationCompletion,
+  MigrationKind,
+  MigrationPosition,
+  MigrationRow,
+  MigrationVault,
+  PageProof,
+  PositionedMigrationPage,
+  RowHash,
+  VerificationCheckpoint,
+} from './migration.type';
 
 // Staged internal API for a fresh v3 migration. The coordinator must initialize the vault,
 // fence legacy writers and select the protocol before calling begin. Not a runtime RPC.
-/**
- * @param {import('./migration.type').MigrationCheckpointOptions} options
- * @returns {import('./migration.type').MigrationCheckpoint}
- */
-function createOrchestratorMigrationCheckpoint({ admission, lifecycle, vault, lockApi, source }) {
+export function createOrchestratorMigrationCheckpoint({
+  admission,
+  lifecycle,
+  vault,
+  lockApi,
+  source,
+}: MigrationCheckpointOptions): MigrationCheckpoint {
   const namespace = 'orchestrator-migration-v3';
-  /** @type {import('./migration.type').MigrationKind[]} */
-  const kinds = ['projects', 'tasks', 'summaries'];
+  const kinds: MigrationKind[] = ['projects', 'tasks', 'summaries'];
   const recordNamespaces = [
     'orchestrator-project',
     'orchestrator-task',
     'orchestrator-migration-summary',
   ];
   const limits = [50, 50000, 50000];
-  /** @returns {import('./migration.type').MigrationPosition} */
-  const initial = () => ({
+  const initial = (): MigrationPosition => ({
     version: 3,
     generation: 0,
     phase: 0,
     after: null,
     counts: [0, 0, 0],
   });
-  /**
-   * @param {unknown} left
-   * @param {unknown} right
-   */
-  const same = (left, right) => JSON.stringify(left) === JSON.stringify(right);
-  /**
-   * @param {unknown} value
-   * @returns {value is string}
-   */
-  const id = (value) => typeof value === 'string' && value.length > 0 && value.length <= 100;
-  /**
-   * @param {unknown} value
-   * @returns {Record<string, unknown> | null}
-   */
-  const record = (value) =>
+  const same = (left: unknown, right: unknown) => JSON.stringify(left) === JSON.stringify(right);
+  const id = (value: unknown): value is string =>
+    typeof value === 'string' && value.length > 0 && value.length <= 100;
+  const record = (value: unknown): Record<string, unknown> | null =>
     value && typeof value === 'object' && !Array.isArray(value)
-      ? /** @type {Record<string, unknown>} */ (value)
+      ? (value as Record<string, unknown>)
       : null;
   const encoder = new TextEncoder();
-  /**
-   * @param {unknown} input
-   * @returns {import('./migration.type').MigrationPosition}
-   */
-  function validate(input) {
+  function validate(input: unknown): MigrationPosition {
     // Candidate only; retain the exact stored object for proof equality and CAS.
-    const value = /** @type {import('./migration.type').MigrationPosition | null | undefined} */ (
-      input
-    );
-    /** @type {number[] | undefined} */
-    const counts = value?.counts;
+    const value = input as MigrationPosition | null | undefined;
+    const counts: number[] | undefined = value?.counts;
     if (
       !value ||
       typeof value !== 'object' ||
@@ -84,13 +81,10 @@ function createOrchestratorMigrationCheckpoint({ admission, lifecycle, vault, lo
       throw Error('Invalid Orchestrator migration checkpoint');
     return value;
   }
-  /**
-   * @template T
-   * @param {number} revision
-   * @param {(storage: import('./migration.type').MigrationVault, check: import('./migration.type').MigrationCheck) => Promise<T>} action
-   * @returns {Promise<T>}
-   */
-  async function run(revision, action) {
+  async function run<T>(
+    revision: number,
+    action: (storage: MigrationVault, check: MigrationCheck) => Promise<T>,
+  ): Promise<T> {
     const check = async () => {
       if (
         !Number.isSafeInteger(revision) ||
@@ -107,19 +101,17 @@ function createOrchestratorMigrationCheckpoint({ admission, lifecycle, vault, lo
       return result;
     });
   }
-  /** @param {BufferSource} bytes */
-  async function hash(bytes) {
+  async function hash(bytes: BufferSource) {
     const digest = await crypto.subtle.digest('SHA-256', bytes);
     return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join(
       '',
     );
   }
-  /**
-   * @param {import('./migration.type').MigrationPosition} previous
-   * @param {import('./migration.type').PositionedMigrationPage} page
-   * @param {import('./migration.type').MigrationCheck} check
-   */
-  async function describe(previous, page, check) {
+  async function describe(
+    previous: MigrationPosition,
+    page: PositionedMigrationPage,
+    check: MigrationCheck,
+  ) {
     if (
       previous.phase === 3 ||
       page?.kind !== kinds[previous.phase] ||
@@ -130,7 +122,7 @@ function createOrchestratorMigrationCheckpoint({ admission, lifecycle, vault, lo
     )
       throw Error('Invalid Orchestrator migration page');
 
-    const hashes = [];
+    const hashes: RowHash[] = [];
     let last = previous.after;
     let size = 0;
     for (const row of page.rows) {
@@ -153,8 +145,7 @@ function createOrchestratorMigrationCheckpoint({ admission, lifecycle, vault, lo
       after: page.next,
       counts,
     });
-    /** @type {import('./migration.type').PageProof} */
-    const proof = {
+    const proof: PageProof = {
       version: 3,
       generation: next.generation,
       kind: page.kind,
@@ -165,16 +156,14 @@ function createOrchestratorMigrationCheckpoint({ admission, lifecycle, vault, lo
     return { next, proof };
   }
 
-  /** @param {import('./migration.type').MigrationVault} storage */
-  async function verification(storage) {
+  async function verification(storage: MigrationVault) {
     const copy = validate(await storage.get(namespace, 'checkpoint'));
     if (copy.phase !== 3) throw Error('Orchestrator migration copy incomplete');
     const saved = await storage.get(namespace, 'verification');
-    /** @type {import('./migration.type').VerificationCheckpoint | null} */
-    const value =
+    const value: VerificationCheckpoint | null =
       saved === undefined
         ? { version: 3, copyGeneration: copy.generation, position: initial(), projects: [] }
-        : /** @type {import('./migration.type').VerificationCheckpoint | null} */ (saved);
+        : (saved as VerificationCheckpoint | null);
     if (!value || typeof value !== 'object' || Array.isArray(value))
       throw Error('Invalid Orchestrator verification checkpoint');
     const position = validate(value.position);
@@ -207,8 +196,7 @@ function createOrchestratorMigrationCheckpoint({ admission, lifecycle, vault, lo
     return { copy, saved, value };
   }
 
-  /** @param {Record<string, unknown>} row */
-  const summary = (row) => ({
+  const summary = (row: Record<string, unknown>) => ({
     id: row.id,
     projectId: row.projectId,
     order: row.order,
@@ -221,11 +209,9 @@ function createOrchestratorMigrationCheckpoint({ admission, lifecycle, vault, lo
 
   const bucketNamespace = 'orchestrator-summaries';
   const rootNamespace = 'orchestrator-control';
-  /** @param {unknown} value */
-  const digest = (value) => hash(encoder.encode(JSON.stringify(value)));
+  const digest = (value: unknown) => hash(encoder.encode(JSON.stringify(value)));
 
-  /** @param {Record<string, unknown>} row */
-  function validSummary(row) {
+  function validSummary(row: Record<string, unknown>) {
     return (
       Object.keys(row).every((key) => Object.hasOwn(summary(row), key)) &&
       typeof row.title === 'string' &&
@@ -237,8 +223,7 @@ function createOrchestratorMigrationCheckpoint({ admission, lifecycle, vault, lo
     );
   }
 
-  /** @param {import('./migration.type').MigrationVault} storage */
-  async function cleanup(storage) {
+  async function cleanup(storage: MigrationVault) {
     const { copy, value: verified } = await verification(storage);
     if (verified.position.phase !== 3) throw Error('Orchestrator verification incomplete');
     const saved = await storage.get(namespace, 'cleanup');
@@ -252,7 +237,7 @@ function createOrchestratorMigrationCheckpoint({ admission, lifecycle, vault, lo
     return { copy, verified, saved, position };
   }
 
-  return Object.freeze({
+  return Object.freeze<MigrationCheckpoint>({
     load(revision) {
       return run(revision, async (storage) => validate(await storage.get(namespace, 'checkpoint')));
     },
@@ -294,8 +279,7 @@ function createOrchestratorMigrationCheckpoint({ admission, lifecycle, vault, lo
         )
           throw Error('Orchestrator verification exceeds copy');
         const projects = value.projects.map((row) => ({ ...row }));
-        /** @type {Map<string, import('./migration.type').MigrationBucket>} */
-        const buckets = new Map();
+        const buckets = new Map<string, MigrationBucket>();
         for (const row of page.rows) {
           await check();
           const protectedRow = await storage.get(recordNamespaces[previous.phase], row.id);
@@ -346,8 +330,7 @@ function createOrchestratorMigrationCheckpoint({ admission, lifecycle, vault, lo
           (!same(next, copy) || projects.some((row) => row.tasks !== row.summaries))
         )
           throw Error('Orchestrator migration verification incomplete');
-        /** @type {import('../repository/orchestrator-records.type').RecordChange[]} */
-        const changes = [];
+        const changes: RecordChange[] = [];
         for (const [id, bucket] of buckets) {
           await check();
           const project = projects.find((row) => row.id === id);
@@ -377,9 +360,7 @@ function createOrchestratorMigrationCheckpoint({ admission, lifecycle, vault, lo
         if (position.phase === 3) throw Error('Orchestrator cleanup already complete');
         const proofId = 'page:' + (position.generation + 1);
         // Proof is still checked against the rebuilt digest before source deletion.
-        const proof = /** @type {import('./migration.type').PageProof | null | undefined} */ (
-          await storage.get(namespace, proofId)
-        );
+        const proof = (await storage.get(namespace, proofId)) as PageProof | null | undefined;
         if (
           proof?.version !== 3 ||
           proof.generation !== position.generation + 1 ||
@@ -390,19 +371,16 @@ function createOrchestratorMigrationCheckpoint({ admission, lifecycle, vault, lo
           proof.hashes.some((entry) => !id(entry?.id))
         )
           throw Error('Invalid Orchestrator cleanup proof');
-        /** @type {import('./migration.type').MigrationRow[]} */
-        const rows = [];
-        /** @type {Map<string, import('./migration.type').MigrationRow[]>} */
-        const buckets = new Map();
-        /** @type {import('../repository/orchestrator-records.type').RecordChange[]} */
-        const changes = [];
+        const rows: MigrationRow[] = [];
+        const buckets = new Map<string, MigrationRow[]>();
+        const changes: RecordChange[] = [];
         for (const entry of proof.hashes) {
           await check();
           const recordNamespace = recordNamespaces[position.phase];
           const candidate = record(await storage.get(recordNamespace, entry.id));
           if (candidate?.id !== entry.id)
             throw Error('Orchestrator cleanup protected record missing');
-          const row = /** @type {import('./migration.type').MigrationRow} */ (candidate);
+          const row = candidate as MigrationRow;
           rows.push(row);
           const projectId = position.phase === 0 ? row.id : row.projectId;
           if (typeof projectId !== 'string') throw Error('Orchestrator cleanup project missing');
@@ -421,7 +399,7 @@ function createOrchestratorMigrationCheckpoint({ admission, lifecycle, vault, lo
           if (position.phase !== 0) {
             if (position.phase === 1 && typeof row.prompt !== 'string')
               throw Error('Orchestrator cleanup summary mismatch');
-            const prompt = /** @type {string} */ (row.prompt);
+            const prompt = row.prompt as string;
             const expectedSummary =
               position.phase === 1 ? summary({ ...row, title: prompt.slice(0, 160) }) : row;
             const bucket = buckets.get(projectId);
@@ -464,14 +442,14 @@ function createOrchestratorMigrationCheckpoint({ admission, lifecycle, vault, lo
     },
     finalize(revision) {
       return run(revision, async (storage, check) => {
-        const completed =
-          /** @type {import('./migration.type').MigrationCompletion | null | undefined} */ (
-            await storage.get(namespace, 'completed')
-          );
-        const root =
-          /** @type {import('../repository/orchestrator-records.type').OrchestratorRoot | null | undefined} */ (
-            await storage.get(rootNamespace, 'root')
-          );
+        const completed = (await storage.get(namespace, 'completed')) as
+          | MigrationCompletion
+          | null
+          | undefined;
+        const root = (await storage.get(rootNamespace, 'root')) as
+          | OrchestratorRoot
+          | null
+          | undefined;
         const reader = source(revision);
         if (completed !== undefined) {
           if (
@@ -514,13 +492,12 @@ function createOrchestratorMigrationCheckpoint({ admission, lifecycle, vault, lo
           )
             throw Error('Orchestrator final catalog mismatch');
         }
-        /** @type {import('../repository/orchestrator-records.type').OrchestratorRoot} */
-        const next = {
+        const next: OrchestratorRoot = {
           version: 1,
           generation: 0,
           projectIds: verified.projects.map((project) => project.id),
         };
-        const completion = {
+        const completion: MigrationCompletion = {
           version: 3,
           generation: copy.generation,
           rootDigest: await digest(next),
@@ -549,8 +526,7 @@ function createOrchestratorMigrationCheckpoint({ admission, lifecycle, vault, lo
         const previous = validate(await storage.get(namespace, 'checkpoint'));
         if (!same(previous, expected)) throw Error('Orchestrator migration checkpoint conflict');
         const { next, proof } = await describe(previous, page, check);
-        /** @type {import('../repository/orchestrator-records.type').RecordChange[]} */
-        const changes = page.rows.map((row) => ({
+        const changes: RecordChange[] = page.rows.map((row) => ({
           namespace: recordNamespaces[previous.phase],
           id: row.id,
           expected: undefined,
