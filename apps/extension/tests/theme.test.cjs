@@ -1,27 +1,22 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const vm = require('node:vm');
-const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
+const { loadTestModule } = require('./helpers/load-test-module.cjs');
 
 test('legacy settings default to system and reject unknown themes', () => {
-  const c = vm.createContext({});
-  vm.runInContext(readRuntimeSource('src/app/domain/settings/settings.ts'), c);
-  assert.equal(vm.runInContext('DEFAULTS.theme', c), 'system');
-  assert.equal(vm.runInContext("validateSettings({message:'Дальше'})", c), null);
+  const { DEFAULTS, validateSettings } = loadTestModule('src/app/domain/settings/settings.ts');
+  assert.equal(DEFAULTS.theme, 'system');
+  assert.equal(validateSettings({ message: 'Дальше' }), null);
   for (const theme of ['light', 'dark', 'system']) {
-    c.theme = theme;
-    assert.equal(vm.runInContext('validateSettings({ theme })', c), null);
+    assert.equal(validateSettings({ theme }), null);
   }
-  assert.notEqual(vm.runInContext("validateSettings({theme:'invalid'})", c), null);
+  assert.notEqual(validateSettings({ theme: 'invalid' }), null);
 });
 
 test('theme changes only the document attribute and defaults safely', () => {
   const document = { documentElement: { dataset: {} } };
-  const c = vm.createContext({ document });
-  vm.runInContext(readRuntimeSource('src/app/theme.ts'), c);
+  const { applyTheme } = loadTestModule('src/app/theme.ts', { document });
   for (const theme of ['light', 'dark', 'system', undefined, 'invalid']) {
-    c.theme = theme;
-    vm.runInContext('applyTheme(theme)', c);
+    applyTheme(theme);
     assert.equal(
       document.documentElement.dataset.theme,
       theme === 'light' || theme === 'dark' ? theme : 'system',

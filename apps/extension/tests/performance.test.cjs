@@ -1,14 +1,13 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const vm = require('node:vm');
-const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
+const { loadTestModule } = require('./helpers/load-test-module.cjs');
 
 test('mutation bursts are coalesced and stop cancels pending work', () => {
   let deliver;
   let queued;
   let calls = 0;
   let disconnected = false;
-  const context = vm.createContext({
+  const { observeChatGptPage } = loadTestModule('src/core/integrations/chatgpt/observer.ts', {
     AbortController,
     document: { documentElement: {}, addEventListener() {} },
     window: { addEventListener() {} },
@@ -28,10 +27,8 @@ test('mutation bursts are coalesced and stop cancels pending work', () => {
     clearTimeout: () => {
       queued = null;
     },
-    refresh: () => calls++,
   });
-  vm.runInContext(readRuntimeSource('src/core/integrations/chatgpt/observer.ts'), context);
-  const stop = vm.runInContext('observeChatGptPage({ refresh })', context);
+  const stop = observeChatGptPage({ refresh: () => calls++ });
   for (let i = 0; i < 1000; i++) deliver([]);
   assert.equal(calls, 1);
   queued();
@@ -61,7 +58,7 @@ test('long chats check visibility only until the last visible turn', () => {
   const last = { ...node, getAttribute: () => 'last' };
   const turns = [...Array(9999).fill(node), last];
   const thread = { ...node, querySelectorAll: () => turns };
-  const context = vm.createContext({
+  const { createChatGptAdapter } = loadTestModule('src/core/integrations/chatgpt/adapter.ts', {
     location: { pathname: '/c/abc' },
     document: {
       querySelector: () => null,
@@ -69,11 +66,7 @@ test('long chats check visibility only until the last visible turn', () => {
     },
     getComputedStyle: () => ({ visibility: 'visible' }),
   });
-  vm.runInContext(readRuntimeSource('src/core/integrations/chatgpt/adapter.ts'), context);
-  assert.equal(
-    vm.runInContext('createChatGptAdapter({ localThreads: new Map() }).context().key', context),
-    'last',
-  );
+  assert.equal(createChatGptAdapter({ localThreads: new Map() }).context().key, 'last');
   assert.equal(visibilityChecks, 2);
   console.log('Long chat: 10000 turns / 2 visibility checks including thread');
 });

@@ -1,7 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const vm = require('node:vm');
-const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
+const { loadTestModule } = require('./helpers/load-test-module.cjs');
 
 function setup() {
   let value = '';
@@ -15,9 +14,11 @@ function setup() {
       if (command === 'delete') value = '';
     },
   };
-  const context = vm.createContext({ document, window: { getSelection: () => selection } });
-  vm.runInContext(readRuntimeSource('src/core/integrations/chatgpt/composer.ts'), context);
-  const composer = context.createChatGptComposer({ visible: () => true, text: () => value });
+  const { createChatGptComposer } = loadTestModule('src/core/integrations/chatgpt/composer.ts', {
+    document,
+    window: { getSelection: () => selection },
+  });
+  const composer = createChatGptComposer({ visible: () => true, text: () => value });
   return {
     editor,
     composer,

@@ -2,18 +2,11 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
-const vm = require('node:vm');
+const { loadTestModule } = require('./helpers/load-test-module.cjs');
 
-const github = vm.runInNewContext(
-  readRuntimeSource('src/app/domain/orchestrator/release-model.ts') +
-    '\n' +
-    readRuntimeSource('src/core/integrations/github/client.ts') +
-    '\n' +
-    readRuntimeSource('src/app/domain/orchestrator/api/github-verification.ts') +
-    '\n({ orchestratorVerifyBaseline, orchestratorVerifyPreflight, orchestratorVerifyGitHub })',
-  { AbortSignal },
-);
+const github = loadTestModule('src/app/domain/orchestrator/api/github-verification.ts', {
+  AbortSignal,
+});
 
 const base = 'https://api.github.com/repos/fixture/public-repo';
 const revision = 'a'.repeat(40);

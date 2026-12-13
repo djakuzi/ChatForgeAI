@@ -1,21 +1,14 @@
 'use strict';
 
 const assert = require('node:assert/strict');
-const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
+const { loadTestModule } = require('./helpers/load-test-module.cjs');
 const { test } = require('node:test');
-const vm = require('node:vm');
 
-const source =
-  readRuntimeSource('src/app/domain/orchestrator/release-model.ts') +
-  '\n' +
-  readRuntimeSource('src/core/integrations/github/client.ts') +
-  '\n' +
-  readRuntimeSource('src/app/domain/orchestrator/api/github-verification.ts');
-const verify = vm.runInNewContext(source + '\norchestratorVerifyGitHub', { AbortSignal });
-const preflight = vm.runInNewContext(source + '\norchestratorVerifyPreflight', { AbortSignal });
-const verifyBaseline = vm.runInNewContext(source + '\norchestratorVerifyBaseline', {
-  AbortSignal,
-});
+const {
+  orchestratorVerifyGitHub: verify,
+  orchestratorVerifyPreflight: preflight,
+  orchestratorVerifyBaseline: verifyBaseline,
+} = loadTestModule('src/app/domain/orchestrator/api/github-verification.ts', { AbortSignal });
 const sha = 'a'.repeat(40);
 const tagSha = 'b'.repeat(40);
 const tag = 'v1.0.0';
