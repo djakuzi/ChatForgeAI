@@ -50,6 +50,11 @@ jobs:
         working-directory: apps/extension
         run: |
           NODE_PATH="$RUNNER_TEMP/popup-smoke/node_modules" xvfb-run -a node scripts/privacy-cutover-check.cjs
+      - name: Verify module candidate privacy cutover
+        working-directory: apps/extension
+        run: |
+          npm run build:module-candidate
+          NODE_PATH="$RUNNER_TEMP/popup-smoke/node_modules" xvfb-run -a node scripts/privacy-cutover-check.cjs --module-candidate
       - name: Verify vault persistence across Chrome restart
         working-directory: apps/extension
         run: |

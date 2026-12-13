@@ -16,7 +16,8 @@ function replaceUnique(source, pattern, replacement) {
 }
 
 async function main() {
-  const dist = path.resolve(__dirname, '../dist');
+  const candidate = process.argv[2] === '--module-candidate';
+  const dist = path.resolve(__dirname, candidate ? '../artifacts/module-candidate' : '../dist');
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'chatforge-privacy-cutover-'));
   const extension = path.join(temp, 'extension');
   let browser;
@@ -25,6 +26,7 @@ async function main() {
     const background = path.join(extension, 'background.js');
     const original = fs.readFileSync(background, 'utf8');
     const draft = /version:["']0\.1["'],active:(?:!1|false)/.test(original);
+    if (candidate) assert.equal(draft, false, 'Candidate must use the active release policy');
     const policyUrl = draft ? fixturePolicyUrl : releasePolicyUrl;
     const expectedVersion = draft ? 'fixture-cutover-1' : '1.0';
     if (draft) {
@@ -159,7 +161,9 @@ async function main() {
     assert.equal((await getSettings(4)).ok, false);
     assert.equal((await getSettings(0)).ok, false);
     assert.equal(fs.readFileSync(path.join(dist, 'background.js'), 'utf8'), original);
-    console.log('PRIVACY_CUTOVER_SOURCE ' + (draft ? 'isolated-fixture' : 'unmodified-build'));
+    console.log(
+      'PRIVACY_CUTOVER_SOURCE ' + (candidate ? 'module-candidate' : draft ? 'isolated-fixture' : 'unmodified-build'),
+    );
     console.log(
       'PRIVACY_CUTOVER_UI decline=true accept=true migrated=true revoke=true reaccept=true fallback=blocked',
     );

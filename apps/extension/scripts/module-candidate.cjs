@@ -33,7 +33,7 @@ function rewritePageScripts(html, view) {
   assert.ok(pages.includes(view), 'Unknown extension page');
   const scripts = [...html.matchAll(/<script\b[^>]*>[\s\S]*?<\/script>/gi)];
   const names = scripts.map((match) => {
-    const parsed = /^<script src="([^"]+)"><\/script>$/.exec(match[0]);
+    const parsed = /^<script src="([^"]+)"(?: defer)?><\/script>$/.exec(match[0]);
     assert.ok(parsed, 'Unexpected script markup in ' + view);
     return parsed[1];
   });
@@ -41,22 +41,28 @@ function rewritePageScripts(html, view) {
   assert.equal(new Set(names).size, names.length, 'Duplicate page scripts');
   for (const name of names)
     assert.ok(name === view + '.js' || sharedScripts.has(name), 'Unexpected script: ' + name);
-  return html.replace(/<script src="([^"]+)"><\/script>/g, (tag, name) =>
+  return html.replace(/<script src="([^"]+)"(?: defer)?><\/script>/g, (tag, name) =>
     name === view + '.js' ? tag : '',
   );
 }
 
 function verifyCandidate(directory) {
   const manifest = fs.readFileSync(path.join(directory, 'manifest.json'), 'utf8');
-  assert.deepEqual(JSON.parse(manifest), JSON.parse(fs.readFileSync(path.join(root, 'manifest.json'))));
+  assert.deepEqual(
+    JSON.parse(manifest),
+    JSON.parse(fs.readFileSync(path.join(root, 'manifest.json'))),
+  );
   for (const view of pages) {
     const html = fs.readFileSync(path.join(directory, view + '.html'), 'utf8');
     assert.deepEqual(
-      [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map((match) => match[1]),
+      [...html.matchAll(/<script src="([^"]+)"(?: defer)?><\/script>/g)].map((match) => match[1]),
       [view + '.js'],
     );
     for (const match of html.matchAll(/(?:src|href)="([^"#]+)"/g))
-      assert.ok(fs.existsSync(path.join(directory, match[1])), 'Missing page resource: ' + match[1]);
+      assert.ok(
+        fs.existsSync(path.join(directory, match[1])),
+        'Missing page resource: ' + match[1],
+      );
   }
   for (const name of ['background', 'popup', 'orchestrator']) {
     const js = fs.readFileSync(path.join(directory, name + '.js'), 'utf8');
@@ -80,7 +86,10 @@ function buildCandidate() {
     buildModuleGraph(directory);
     write('manifest.json', read('manifest.json'));
     for (const view of pages) {
-      write(view + '.html', rewritePageScripts(read('src/app/' + view + '/' + view + '.html'), view));
+      write(
+        view + '.html',
+        rewritePageScripts(read('src/app/' + view + '/' + view + '.html'), view),
+      );
     }
     write('privacy.css', read('src/app/privacy/privacy.css'));
     write(

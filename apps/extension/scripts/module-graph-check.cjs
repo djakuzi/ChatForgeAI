@@ -24,7 +24,10 @@ function verifyModuleGraph(meta) {
   assert.deepEqual(missing, [], 'Runtime sources missing from module graph');
   for (const [file, input] of Object.entries(meta.inputs)) {
     assert.ok(file.startsWith('src/') && file.endsWith('.ts'), 'Unexpected input: ' + file);
-    assert.ok(input.imports.every((item) => !item.external), 'External runtime dependency: ' + file);
+    assert.ok(
+      input.imports.every((item) => !item.external),
+      'External runtime dependency: ' + file,
+    );
   }
   const outputs = Object.entries(meta.outputs);
   assert.equal(outputs.length, Object.keys(entries).length, 'Unexpected output count');

@@ -14,11 +14,12 @@ test('candidate keeps original page markup except obsolete shared script tags', 
     );
     const result = rewritePageScripts(source, page);
     assert.deepEqual(
-      [...result.matchAll(/<script src="([^"]+)"><\/script>/g)].map((match) => match[1]),
+      [...result.matchAll(/<script src="([^"]+)"(?: defer)?><\/script>/g)].map((match) => match[1]),
       [page + '.js'],
     );
-    const removeScripts = (html) => html.replace(/<script src="[^"]+"><\/script>/g, '');
+    const removeScripts = (html) => html.replace(/<script src="[^"]+"(?: defer)?><\/script>/g, '');
     assert.equal(removeScripts(source), removeScripts(result));
+    if (page === 'privacy') assert.ok(result.includes('<script src="privacy.js" defer></script>'));
   }
 });
 
@@ -29,6 +30,7 @@ test('candidate rejects unknown, duplicate, inline or missing script entries', (
     entry + entry,
     entry + '<script src="https://example.invalid/a.js"></script>',
     entry + '<script>unexpected()</script>',
+    '<script src="popup.js" async></script>',
   ])
     assert.throws(() => rewritePageScripts(html, 'popup'));
 });

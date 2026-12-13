@@ -607,3 +607,10 @@ Vue, TypeScript, Vite и Pinia — целевые решения, а не уже
 - build:module-candidate создаёт отдельный artifacts/module-candidate: семь JS bundles, пять HTML pages, CSS, icons и неизменный MV3 manifest. Shared script tags удаляются только при формировании кандидата, остальные HTML/CSS semantics сохранены. Compile-time flag переключает инъекцию на один self-contained content.js только в esbuild; classic production сохраняет settings.js → content.js.
 - Проверяются точный набор из 19 файлов, ресурсы HTML, исходная конфигурация privacy, minified policy и прежние budgets unpacked/ZIP. CI собирает candidate ZIP без публикации или замены production dist. Добавлены positive/negative tests для script rewriting и package boundary.
 - esbuild пока pinned npm exec, lockfile не обновлялся. Browser/runtime parity кандидата, ZIP audit и завершение полного CI ещё требуют подтверждения. Далее закрепить bundler dependency и адаптировать browser fixtures к модульному пакету перед production switch.
+
+### Этап 3.81c — Module candidate browser gates
+
+- CI 1689937 подтвердил TypeScript contracts и сборку семи entrypoints (91 input, 501137 bytes JS), но остановился на Privacy HTML script defer. Обработчик теперь принимает только известные локальные scripts с optional defer, сохраняет entry attributes и не ослабляет проверку inline/remote scripts. Применён точный Prettier diff.
+- Visual CI ca8ce5e упал на вызове private popup update(). Fixture теперь ожидает реальный polling и DOM transition; production test hook не добавлен. Disposable draft privacy fixture использует точный policy URL вместо minifier-dependent identifiers; добавлен regression test.
+- В Visual CI добавлен strict privacy cutover для отдельного module-candidate: новый Chrome profile, действующая политика без подмены, decline/accept, migration, revoke/reaccept, stale revision и plaintext fallback rejection. Production dist не заменяется.
+- Full candidate package и browser checks ещё не подтверждены; часть legacy browser fixtures по-прежнему зависит от classic globals. Lockfile не обновлялся. Далее проверить CI и перенести оставшиеся fixtures, затем переключить production build.

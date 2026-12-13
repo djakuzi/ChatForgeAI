@@ -505,9 +505,16 @@ async function capture(client, folder, prefix, page, state, theme, width, height
     );
     await evaluate(
       client,
-      "smartPopup.status={...smartPopup.status,route:'/c/another',mode:'stopped',smartWaiting:null,settings:DEFAULTS};update()",
+      "smartPopup.status={...smartPopup.status,route:'/c/another',mode:'stopped',smartWaiting:null,settings:DEFAULTS}",
     );
-    assert.equal(await evaluate(client, "document.querySelector('#run-mode').value"), 'classic');
+    await until(
+      () =>
+        evaluate(
+          client,
+          "document.querySelector('#run-mode').value==='classic' && !document.querySelector('#run-mode').disabled && document.querySelector('#settings-source').textContent==='Общие'",
+        ),
+      'popup polling observes the changed route',
+    );
     assert.equal(
       await evaluate(
         client,
