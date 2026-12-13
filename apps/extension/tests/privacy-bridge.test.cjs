@@ -1,12 +1,12 @@
 'use strict';
 
 const assert = require('node:assert/strict');
-const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
-const vm = require('node:vm');
+const { loadTestModule } = require('./helpers/load-test-module.cjs');
 const test = require('node:test');
-const context = vm.createContext({});
-vm.runInContext(readRuntimeSource('src/app/domain/privacy/api/privacy-bridge.ts'), context);
-const register = vm.runInContext('registerPrivacyConsentMessages', context);
+
+const { registerPrivacyConsentMessages: register } = loadTestModule(
+  'src/app/domain/privacy/api/privacy-bridge.ts',
+);
 
 function fixture() {
   let listener;

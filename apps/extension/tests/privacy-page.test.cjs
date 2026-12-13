@@ -2,8 +2,7 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
-const vm = require('node:vm');
+const { loadTestModule } = require('./helpers/load-test-module.cjs');
 
 function fixture() {
   let reply = { ok: true, revision: 1 };
@@ -32,14 +31,11 @@ function fixture() {
     },
     storage: { onChanged: { addListener: (fn) => (listener = fn) } },
   };
-  const context = vm.createContext({ document, chrome });
-  for (const path of [
-    'src/core/platform/tool/messaging/index.ts',
-    'src/app/domain/privacy/api/privacy-client.ts',
-    'src/app/privacy/page-gate.ts',
-  ])
-    vm.runInContext(readRuntimeSource(path), context);
-  const page = vm.runInContext('createPrivacyPage', context)(() => stops++);
+  const { createPrivacyPage } = loadTestModule('src/app/privacy/page-gate.ts', {
+    document,
+    chrome,
+  });
+  const page = createPrivacyPage(() => stops++);
   return {
     page,
     document,

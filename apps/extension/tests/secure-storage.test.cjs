@@ -1,18 +1,22 @@
 'use strict';
 
 const assert = require('node:assert/strict');
-const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
-const vm = require('node:vm');
+const { loadTestModule } = require('./helpers/load-test-module.cjs');
 const test = require('node:test');
 const { webcrypto } = require('node:crypto');
 const { TextEncoder, TextDecoder } = require('node:util');
-const context = vm.createContext({ crypto: webcrypto, TextEncoder, TextDecoder, btoa, atob });
-for (const name of ['vault-crypto', 'vault-keys', 'secure-storage']) {
-  vm.runInContext(readRuntimeSource('src/core/platform/storage/vault/' + name + '.ts'), context);
-}
-const crypto = vm.runInContext('createVaultCrypto()', context);
-const createKeys = vm.runInContext('createVaultKeyRepository', context);
-const createStorage = vm.runInContext('createSecureStorage', context);
+const {
+  createVaultCrypto,
+  createVaultKeyRepository: createKeys,
+  createSecureStorage: createStorage,
+} = loadTestModule('src/core/platform/storage/vault/index.ts', {
+  crypto: webcrypto,
+  TextEncoder,
+  TextDecoder,
+  btoa,
+  atob,
+});
+const crypto = createVaultCrypto();
 
 // Model of durable commits and one origin-wide Web Lock. Not a real browser implementation.
 function fixture() {

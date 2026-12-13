@@ -1,14 +1,18 @@
 'use strict';
 
 const assert = require('node:assert/strict');
-const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
-const vm = require('node:vm');
+const { loadTestModule } = require('./helpers/load-test-module.cjs');
 const test = require('node:test');
 const { webcrypto } = require('node:crypto');
 const { TextEncoder, TextDecoder } = require('node:util');
-const context = vm.createContext({ crypto: webcrypto, TextEncoder, TextDecoder, btoa, atob });
-vm.runInContext(readRuntimeSource('src/core/platform/storage/vault/vault-crypto.ts'), context);
-const vault = vm.runInContext('createVaultCrypto()', context);
+const { createVaultCrypto } = loadTestModule('src/core/platform/storage/vault/index.ts', {
+  crypto: webcrypto,
+  TextEncoder,
+  TextDecoder,
+  btoa,
+  atob,
+});
+const vault = createVaultCrypto();
 const fixture = vault.create();
 
 test('vault restores Unicode records from structured-cloned keys without a password', async () => {
@@ -162,8 +166,18 @@ test('vault rejects non-object ciphertext and keyset envelopes', async () => {
   }
 });
 
-test('classic Vault factory retains its globalThis compatibility binding', () => {
-  assert.equal(vm.runInContext('globalThis.createVaultCrypto', context), context.createVaultCrypto);
-  assert.equal(typeof context.createVaultCrypto, 'function');
-  assert.equal(vm.runInContext('typeof exports', context), 'undefined');
+test('Vault public module exposes only trusted factories', () => {
+  const api = loadTestModule('src/core/platform/storage/vault/index.ts', {
+    crypto: webcrypto,
+    TextEncoder,
+    TextDecoder,
+    btoa,
+    atob,
+  });
+  assert.deepEqual(Object.keys(api).sort(), [
+    'createSecureStorage',
+    'createVaultCrypto',
+    'createVaultKeyRepository',
+  ]);
+  assert.notEqual(api.createVaultCrypto, createVaultCrypto);
 });

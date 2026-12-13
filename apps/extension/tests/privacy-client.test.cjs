@@ -2,15 +2,11 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
-const vm = require('node:vm');
-const source = [
-  'src/core/platform/tool/messaging/index.ts',
+const { loadTestModule } = require('./helpers/load-test-module.cjs');
+
+const { createPrivacyClient: create } = loadTestModule(
   'src/app/domain/privacy/api/privacy-client.ts',
-]
-  .map(readRuntimeSource)
-  .join('\n');
-const create = vm.runInNewContext(source + '\ncreatePrivacyClient');
+);
 
 test('client binds a document to a single revision and halts exactly once', async () => {
   const messages = [];

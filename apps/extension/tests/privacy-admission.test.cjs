@@ -2,10 +2,11 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
-const vm = require('node:vm');
-const source = readRuntimeSource('src/app/domain/privacy/runtime/privacy-admission.ts');
-const create = vm.runInNewContext(source + '\ncreatePrivacyAdmission');
+const { loadTestModule } = require('./helpers/load-test-module.cjs');
+
+const { createPrivacyAdmission: create } = loadTestModule(
+  'src/app/domain/privacy/runtime/privacy-admission.ts',
+);
 
 function fixture() {
   let state = { active: true, status: 'required', revision: 0, stopPending: false };
@@ -87,7 +88,10 @@ test('missing or malformed state and storage errors fail closed', async () => {
 test('admission messages accept only own top-level active pages or ChatGPT content scripts', async () => {
   const f = fixture();
   f.set({ status: 'accepted', revision: 3 });
-  const register = vm.runInNewContext(source + '\nregisterPrivacyAdmissionMessages', { URL });
+  const { registerPrivacyAdmissionMessages: register } = loadTestModule(
+    'src/app/domain/privacy/runtime/privacy-admission.ts',
+    { URL },
+  );
   let listener;
   const runtime = {
     id: 'test',

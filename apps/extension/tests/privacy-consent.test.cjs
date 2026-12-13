@@ -1,12 +1,12 @@
 'use strict';
 
 const assert = require('node:assert/strict');
-const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
-const vm = require('node:vm');
+const { loadTestModule } = require('./helpers/load-test-module.cjs');
 const test = require('node:test');
-const context = vm.createContext({});
-vm.runInContext(readRuntimeSource('src/app/domain/privacy/repository/privacy-consent.ts'), context);
-const create = vm.runInContext('createPrivacyConsentRepository', context);
+
+const { createPrivacyConsentRepository: create } = loadTestModule(
+  'src/app/domain/privacy/repository/privacy-consent.ts',
+);
 
 function fixture() {
   const records = {};
