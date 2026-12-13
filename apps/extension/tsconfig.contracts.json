@@ -42,7 +42,7 @@
     "src/app/domain/automation/runtime/orchestrator-bridge.type.ts",
     "src/app/domain/automation/runtime/controller-commands.ts",
     "src/app/domain/automation/runtime/controller-commands.type.ts",
-    "src/app/domain/automation/runtime/controller.js",
+    "src/app/domain/automation/runtime/controller.ts",
     "src/app/domain/automation/runtime/controller.type.ts",
     "src/app/domain/automation/turn.ts",
     "src/app/domain/automation/policy.ts",

@@ -49,7 +49,7 @@ const bundles = {
     'src/app/domain/automation/runtime/orchestrator-bridge.ts',
     'src/app/domain/automation/runtime/controller-commands.ts',
     'src/app/domain/automation/runtime/controller-status.ts',
-    'src/app/domain/automation/runtime/controller.js',
+    'src/app/domain/automation/runtime/controller.ts',
   ],
   'background.js': [
     'src/app/domain/privacy/repository/privacy-consent.js',

@@ -52,7 +52,7 @@ test('worker retains shared scripts, bootstrap and the contiguous lease runtime'
 });
 
 test('content and page controllers execute after their shared dependencies', () => {
-  assert.equal(bundles['content.js'].at(-1), 'src/app/domain/automation/runtime/controller.js');
+  assert.equal(bundles['content.js'].at(-1), 'src/app/domain/automation/runtime/controller.ts');
   for (const view of views) {
     assert.equal(bundles[view + '.js'].at(-1), `src/app/${view}/${view}.js`);
   }
@@ -79,5 +79,14 @@ test('ChatGPT DOM implementations are bundled only in content', () => {
       files.filter((file) => sources.includes(file)),
       bundle === 'content.js' ? sources : [],
     );
+  }
+});
+
+test('content controller is a side-effect entry without a classic export', () => {
+  const entry = 'src/app/domain/automation/runtime/controller.ts';
+  assert.deepEqual(moduleBindings[entry], []);
+  assert.equal(bundles['content.js'].at(-1), entry);
+  for (const [bundle, files] of Object.entries(bundles)) {
+    if (bundle !== 'content.js') assert.ok(!files.includes(entry));
   }
 });

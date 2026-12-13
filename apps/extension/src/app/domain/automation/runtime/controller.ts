@@ -1,9 +1,76 @@
-'use strict';
+import {
+  createChatGptAdapter,
+  createChatGptComposer,
+  observeChatGptPage,
+} from '../../../../core/integrations/chatgpt';
+import { createPrivacyClient } from '../../privacy/api/privacy-client';
+import {
+  DEFAULTS,
+  matchesStop,
+  smartMarker,
+  validateSettings,
+  validSmartCheckpoint,
+} from '../../settings/settings';
+import { continuationStopReason } from '../policy';
+import {
+  createSmartStatusReader,
+  smartTaskContinuationPrompt,
+  smartTaskDecision,
+  smartTaskInitialState,
+  smartTaskStartPrompt,
+} from '../smart';
+import { sameTurn } from '../turn';
+import { createControllerCommands } from './controller-commands';
+import { createControllerStatus } from './controller-status';
+import { createEffectAdmission } from './effect-admission';
+import { createGenerationLifecycleService } from './generation-lifecycle';
+import { createAutomationLog } from './log';
+import { createManualInteractionService } from './manual-interaction';
+import { createNavigationService } from './navigation';
+import { createOrchestratorBridgeService } from './orchestrator-bridge';
+import { createSessionReporter } from './reporter';
+import { createAutomationRunState, createRunLifecycleService } from './run-lifecycle';
+import { createSmartAttemptService } from './smart-attempt';
+import { createSmartContinuationService } from './smart-continuation';
+import { createSmartJournalService } from './smart-journal';
+import { createSubmissionService } from './submission';
+import { createTechnicalRecoveryService } from './technical-recovery';
+import { createAutomationTimers } from './timers';
+import type { ChatRoute } from '../../../../core/integrations/chatgpt/type';
+import type {
+  ControllerMessage,
+  ControllerReply,
+  ControllerRuntime,
+  ContentStorageEvents,
+} from './controller.type';
+import type {
+  ControllerStatus,
+  ControllerStatusResult,
+  SessionSnapshot,
+} from './controller-status.type';
+import type { LogReadOptions } from './log.type';
+import type { NavigationService } from './navigation.type';
+import type { DraftLeaseState } from './orchestrator-bridge.type';
+import type { SessionReporter } from './reporter.type';
+import type { SubmissionService } from './submission.type';
+import type { TechnicalRecoveryService } from './technical-recovery.type';
+import type {
+  EffectRequest,
+  GenerationLifecycle,
+  RunLifecycle,
+  RunStateCode,
+  StopCode,
+  TimerPorts,
+} from './type';
+
+// The entry uses only the narrow platform ports required by the content controller.
+declare const chrome: { runtime: ControllerRuntime; storage?: ContentStorageEvents };
+
 (() => {
   const INSTANCE = '__chatgptAutoContinueController_v1__';
-  const host = /** @type {typeof globalThis & {__chatgptAutoContinueController_v1__?: boolean}} */ (
-    globalThis
-  );
+  const host = globalThis as typeof globalThis & {
+    __chatgptAutoContinueController_v1__?: boolean;
+  };
   if (host[INSTANCE]) return;
   const run = createAutomationRunState(DEFAULTS, smartTaskInitialState);
   let runningRefresh = false,
@@ -15,23 +82,14 @@
   const isPrivacyHalted = () => privacyHalted;
   const now = () => Date.now();
   const createId = () => crypto.randomUUID();
-  /**
-   * @param {import('./controller.type').ControllerMessage} message
-   * @returns {Promise<import('./controller.type').ControllerReply>}
-   */
-  const sendRuntime = (message) =>
-    /** @type {Promise<import('./controller.type').ControllerReply>} */ (
-      chrome.runtime.sendMessage(message)
-    );
-  /** @type {import('./type').TimerPorts['setTimer']} */
-  const setTimer = (callback, delay) => setTimeout(callback, delay);
-  /** @type {import('./type').TimerPorts['clearTimer']} */
-  const clearTimer = (handle) => clearTimeout(handle ?? undefined);
+  const sendRuntime = (message: ControllerMessage): Promise<ControllerReply> =>
+    chrome.runtime.sendMessage(message) as Promise<ControllerReply>;
+  const setTimer: TimerPorts['setTimer'] = (callback, delay) => setTimeout(callback, delay);
+  const clearTimer: TimerPorts['clearTimer'] = (handle) => clearTimeout(handle ?? undefined);
   const instanceId = createId();
   const log = createAutomationLog({ instanceId, getSettings });
   const { add } = log;
-  /** @type {import('./reporter.type').SessionReporter} */
-  const reporter = createSessionReporter({
+  const reporter: SessionReporter = createSessionReporter({
     instanceId,
     canReport: () => !navigationService.isMoving() && !privacyHalted,
     snapshot,
@@ -39,8 +97,7 @@
     send: sendRuntime,
   });
   const { report } = reporter;
-  /** @type {Map<string, string>} */
-  const localThreads = new Map();
+  const localThreads = new Map<string, string>();
   const {
     S,
     interrupted,
@@ -59,15 +116,10 @@
     rememberLocal,
   } = createChatGptAdapter({ localThreads, getCreation: () => run.creation });
   const readSmartTaskStatus = createSmartStatusReader(hasStandaloneFinalParagraph);
-  /** @param {import('../../../../core/integrations/chatgpt/type').ChatRoute} r */
-  function keyFor(r) {
+  function keyFor(r: ChatRoute) {
     return r.id ? `chat:${r.id}` : `new:${run.token}`;
   }
-  /**
-   * @param {string} value
-   * @param {import('./type').RunStateCode} code
-   */
-  function setPhase(value, code) {
+  function setPhase(value: string, code: RunStateCode) {
     run.phase = value;
     run.stateCode = code;
   }
@@ -82,8 +134,7 @@
   });
   const { timeExpired, armDeadline, clock, schedule } = timers;
   const composer = createChatGptComposer({ visible, text });
-  /** @type {import('./orchestrator-bridge.type').DraftLeaseState} */
-  const leaseState = { token: null };
+  const leaseState: DraftLeaseState = { token: null };
   let privacyHalted = false;
   const privacy = createPrivacyClient(chrome.runtime, () => {
     privacyHalted = true;
@@ -162,8 +213,7 @@
     stop,
     refresh,
   });
-  /** @type {import('./technical-recovery.type').TechnicalRecoveryService} */
-  const recoveryService = createTechnicalRecoveryService({
+  const recoveryService: TechnicalRecoveryService = createTechnicalRecoveryService({
     getState: () => ({
       settings: run.settings,
       attempt: submissionService.current(),
@@ -191,8 +241,7 @@
     refresh,
     add,
   });
-  /** @type {import('./submission.type').SubmissionService} */
-  const submissionService = createSubmissionService({
+  const submissionService: SubmissionService = createSubmissionService({
     getSettings,
     takePending: () => generationService.takePending(),
     isRunning,
@@ -251,8 +300,7 @@
     schedule,
     send,
   });
-  /** @type {import('./navigation.type').NavigationService} */
-  const navigationService = createNavigationService({
+  const navigationService: NavigationService = createNavigationService({
     getState: () => ({
       token: run.token,
       route: run.route,
@@ -315,8 +363,7 @@
     clock,
     stop,
   });
-  /** @type {import('./type').GenerationLifecycle} */
-  const generationService = createGenerationLifecycleService({
+  const generationService: GenerationLifecycle = createGenerationLifecycleService({
     getRun: () => ({
       mode: run.mode,
       settings: run.settings,
@@ -337,8 +384,7 @@
     stop,
     add,
   });
-  /** @type {import('./type').RunLifecycle<import('./controller-status.type').ControllerStatusResult>} */
-  const runLifecycle = createRunLifecycleService({
+  const runLifecycle: RunLifecycle<ControllerStatusResult> = createRunLifecycleService({
     run,
     defaults: DEFAULTS,
     smartTaskInitialState,
@@ -391,8 +437,7 @@
     status,
   });
   const { begin, pause, resume } = runLifecycle;
-  /** @type {import('./controller-status.type').ControllerStatus} */
-  const controllerStatus = createControllerStatus({
+  const controllerStatus: ControllerStatus = createControllerStatus({
     run,
     generationService,
     recoveryService,
@@ -410,32 +455,21 @@
     checks,
     smartTaskContinuationPrompt,
   });
-  /** @param {string} old */
-  function releaseLease(old) {
+  function releaseLease(old: string) {
     try {
       sendRuntime({ type: 'LOCK_RELEASE', token: old }).catch(() => {});
     } catch {}
   }
-  /**
-   * @param {string} [why]
-   * @param {import('./type').StopCode} [code]
-   */
-  function stop(why, code) {
+  function stop(why?: string, code?: StopCode) {
     return runLifecycle.stop(why, code);
   }
-  /** @returns {import('./controller-status.type').SessionSnapshot} */
-  function snapshot() {
+  function snapshot(): SessionSnapshot {
     return controllerStatus.snapshot();
   }
-  /**
-   * @param {import('./log.type').LogReadOptions} [options]
-   * @returns {import('./controller-status.type').ControllerStatusResult}
-   */
-  function status(options) {
+  function status(options?: LogReadOptions): ControllerStatusResult {
     return controllerStatus.status(options);
   }
-  /** @param {import('./type').EffectRequest | null | undefined} permit */
-  function inspect(permit) {
+  function inspect(permit: EffectRequest | null | undefined) {
     if (!['running', 'paused'].includes(run.mode) || navigationService.isMoving() || timeExpired())
       return;
     try {
@@ -474,19 +508,17 @@
       stop(barrier, 'blocked');
       return;
     }
-    if (interrupted.has(/** @type {string} */ (ctx.state))) {
+    if (interrupted.has(ctx.state as string)) {
       stop(`Генерация прервана: ${ctx.state}. Проверьте чат.`, 'blocked');
       return;
     }
     if (submissionService.current() && advance(ctx, observedAt, permit)) return;
     generationService.inspect(ctx, observedAt);
   }
-  /** @param {string} why */
-  function holdSmart(why) {
+  function holdSmart(why: string) {
     return runLifecycle.holdSmart(why);
   }
-  /** @param {import('./type').EffectRequest | null} [permit] */
-  function refresh(permit) {
+  function refresh(permit?: EffectRequest | null) {
     if (privacyHalted) return;
     if (runningRefresh) {
       again = true;

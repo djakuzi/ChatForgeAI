@@ -40,6 +40,8 @@ const moduleBindings = Object.freeze({
   'src/app/domain/automation/runtime/manual-interaction.ts': 'createManualInteractionService',
   'src/app/domain/automation/runtime/controller-status.ts': 'createControllerStatus',
   'src/app/domain/automation/runtime/controller-commands.ts': 'createControllerCommands',
+  // Side-effect entry: no classic global is exported.
+  'src/app/domain/automation/runtime/controller.ts': Object.freeze([]),
   'src/app/domain/automation/runtime/orchestrator-bridge.ts': 'createOrchestratorBridgeService',
   'src/app/domain/privacy/api/privacy-client.ts': 'createPrivacyClient',
   'src/app/domain/automation/runtime/smart-journal.ts': 'createSmartJournalService',
@@ -101,6 +103,46 @@ const moduleBindings = Object.freeze({
 // Bind explicit TS imports to the already-loaded classic shared module.
 // Getters preserve lazy access for consumers and avoid duplicate Settings instances.
 const classicImports = Object.freeze({
+  'src/app/domain/automation/runtime/controller.ts': {
+    '../../../../core/integrations/chatgpt': [
+      'createChatGptAdapter',
+      'createChatGptComposer',
+      'observeChatGptPage',
+    ],
+    '../../privacy/api/privacy-client': ['createPrivacyClient'],
+    '../../settings/settings': [
+      'DEFAULTS',
+      'matchesStop',
+      'smartMarker',
+      'validateSettings',
+      'validSmartCheckpoint',
+    ],
+    '../policy': ['continuationStopReason'],
+    '../smart': [
+      'createSmartStatusReader',
+      'smartTaskContinuationPrompt',
+      'smartTaskDecision',
+      'smartTaskInitialState',
+      'smartTaskStartPrompt',
+    ],
+    '../turn': ['sameTurn'],
+    './controller-commands': ['createControllerCommands'],
+    './controller-status': ['createControllerStatus'],
+    './effect-admission': ['createEffectAdmission'],
+    './generation-lifecycle': ['createGenerationLifecycleService'],
+    './log': ['createAutomationLog'],
+    './manual-interaction': ['createManualInteractionService'],
+    './navigation': ['createNavigationService'],
+    './orchestrator-bridge': ['createOrchestratorBridgeService'],
+    './reporter': ['createSessionReporter'],
+    './run-lifecycle': ['createAutomationRunState', 'createRunLifecycleService'],
+    './smart-attempt': ['createSmartAttemptService'],
+    './smart-continuation': ['createSmartContinuationService'],
+    './smart-journal': ['createSmartJournalService'],
+    './submission': ['createSubmissionService'],
+    './technical-recovery': ['createTechnicalRecoveryService'],
+    './timers': ['createAutomationTimers'],
+  },
   'src/app/domain/privacy/api/privacy-client.ts': {
     '../../../../core/platform/tool/messaging': ['ToolMessaging'],
   },
@@ -164,6 +206,9 @@ function compileModule(file, binding) {
     // Preserve classic function globals (including globalThis access and reinjection).
     // Only the original lexical Tool constants stay const.
     const names = Array.isArray(binding) ? binding : [binding];
+    if (names.length === 0) {
+      return ['(() => {', 'const exports = {};', output, '})();'].join('\n');
+    }
     const declaration =
       names.length === 1 && names[0].startsWith('Tool') && names[0] !== 'ToolMessaging'
         ? 'const '
