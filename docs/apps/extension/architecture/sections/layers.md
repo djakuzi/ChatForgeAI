@@ -27,6 +27,7 @@
 | `app/domain/privacy/runtime` | остановка, подтверждение и сброс runtime при отзыве согласия |
 | `core/platform/storage/vault` | криптография, ключи и защищённое хранилище с обязательной авторизацией |
 | `app/domain/settings/repository`, `api` | миграция и доступ к настройкам |
+| `app/domain/profile/service.js` | индивидуальные настройки, пресеты, перенос временных профилей, разрешение настроек запуска |
 | `app/domain/sessions/repository` | защищённые коллекции менеджера |
 | `app/domain/automation/smart/repository` | защищённый журнал попыток |
 | `app/domain/orchestrator/api`, `repository`, `migration` | доступ, хранение и миграции Orchestrator |
