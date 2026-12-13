@@ -6,6 +6,8 @@
 
 ### Изменено
 
+- Архитектура: Vault Crypto, Key Repository и Secure Storage перенесены на TypeScript; добавлен публичный module API и проверка доверенного worker bundle.
+
 - Архитектура: Alarms и Clipboard перенесены на TypeScript; все восемь Core Tools имеют явные exports.
 
 - Архитектура: Tabs, Scripting и Permissions перенесены на TypeScript; исправлен reader Smart Task restart fixture.
