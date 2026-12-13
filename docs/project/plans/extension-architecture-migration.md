@@ -351,3 +351,9 @@ Vue, TypeScript, Vite и Pinia — целевые решения, а не уже
 - Сохранены версия ciphertext, Base64, AAD, алгоритмы, non-extractable keys, IndexedDB identity, consent barrier, lock order, CAS, encryption budget и migration hook. Изменён язык реализации, не схема хранения.
 - Общий runtime reader используется в unit и browser fixtures. Проверка source graph ограничивает Vault доверенным worker. Classic bridge ещё нужен для существующего bootstrap; публичный barrel предназначен для будущих module consumers, не является отдельным runtime bundle.
 - Предыдущий CI: Extension / Visual: in_progress; Extension / Verify: success; Documentation / Verify: success. Локальная сборка, реальные Web Crypto/IndexedDB browser checks и итоговый CI новой ревизии не выполнены. Далее Core GitHub и ChatGPT integrations.
+
+### Этап 3.64a — Core GitHub Integration
+
+- Реальная реализация client.ts и публичный index.ts экспортируют read-only GitHub client и типы. Старый client.js удалён. Сохранены фиксированный origin, closed endpoint set, кодирование сегментов, GET, отсутствие credentials/body/headers, запрет redirect, общий timeout и отсутствие retry.
+- Orchestrator verification остаётся в App Domain; Core не знает о задачах и release policy. Compile-only tests используют явный импорт, runtime tests клиента и network/release evidence используют общий reader. Classic bridge сохраняется до перевода потребителей на явные runtime imports.
+- Исправлены четыре замечания Prettier Vault из CI c37b559 (typecheck прошёл). Локальные проверки нового коммита не проводились; требуется итоговый CI. Далее ChatGPT Adapter, Composer и Observer.

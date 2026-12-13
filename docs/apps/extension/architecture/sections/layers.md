@@ -27,7 +27,7 @@
 | `app/domain/sessions` | модели сессий, маршрутов и очереди |
 | `app/domain/orchestrator` | модели проектов, задач и графов |
 | `core/integrations/chatgpt` | селекторы, чтение DOM, контекст чата, подписки и предварительная диагностика; `type.ts` описывает Adapter, Composer и Observer |
-| `core/integrations/github/client.js` | GET-клиент публичного GitHub API, фиксированный origin и закрытый набор endpoints |
+| `core/integrations/github/client.ts`, `index.ts` | GET-клиент публичного GitHub API, фиксированный origin и закрытый набор endpoints |
 | `app/domain/orchestrator/api/github-verification.js` | проверка SemVer, релизного плана, утверждённой ревизии и CI evidence |
 | `core/platform/tool/locking/index.ts` | независимые последовательные исполнители, явные TS exports; временный classic binding |
 | `core/platform/tool/storage/index.ts` | типизированный доступ к одной записи сессионного хранилища через адаптер; без доступа к Vault |
