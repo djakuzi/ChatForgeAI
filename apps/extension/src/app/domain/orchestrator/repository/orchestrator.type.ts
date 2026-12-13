@@ -1,8 +1,5 @@
-import type {
-  OrchestratorProject,
-  RecoveryAction,
-  StoredOrchestratorTask,
-} from '../model.type';
+import type { OrchestratorProject, RecoveryAction, StoredOrchestratorTask } from '../model.type';
+import type { GitHubRequest } from '../../../../core/integrations/github/type';
 
 export type StoredOrchestratorProject = OrchestratorProject & { version?: number };
 
@@ -68,4 +65,9 @@ export type OrchestratorRepository = {
   cancel: (id: string, step: number, expectedState: string) => Promise<StoredOrchestratorTask>;
   removeTask: (id: string) => Promise<void>;
   removeProject: (id: string, expectedVersion: number) => Promise<void>;
+};
+
+export type OrchestratorBusinessOptions = OrchestratorTransactions & {
+  checkExternal?: () => Promise<void>;
+  request?: GitHubRequest;
 };

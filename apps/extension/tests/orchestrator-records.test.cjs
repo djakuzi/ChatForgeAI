@@ -13,6 +13,7 @@ const create = vm.runInContext('createOrchestratorRecords', context);
 for (const file of [
   'src/app/domain/orchestrator/release-model.js',
   'src/app/domain/orchestrator/model.js',
+  'src/app/domain/orchestrator/repository/business-api.js',
   'src/app/domain/orchestrator/repository/orchestrator.js',
 ])
   vm.runInContext(fs.readFileSync(file, 'utf8'), context);

@@ -19,8 +19,7 @@ function createOrchestratorAccess({ admission, openStore, advanceMigration }) {
   const step = (value) =>
     typeof value === 'number' && Number.isSafeInteger(value) && value >= 1 && value <= 1001;
   /** @type {Validator} */
-  const version = (value) =>
-    typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
+  const version = (value) => typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
   /** @type {Validator} */
   const token = (value) => text(value, 100);
   /** @type {Validator} */
@@ -55,7 +54,8 @@ function createOrchestratorAccess({ admission, openStore, advanceMigration }) {
     recover: [
       id,
       step,
-      (value) => typeof value === 'string' && ['resume', 'rotate', 'reject_release'].includes(value),
+      (value) =>
+        typeof value === 'string' && ['resume', 'rotate', 'reject_release'].includes(value),
       (value) => text(value, 2000),
     ],
     replaceSession: [id, step, (value) => text(value, 2000), (value) => value === true],

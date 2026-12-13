@@ -9,8 +9,7 @@ export type AccessOperation = RepositoryOperation | 'migrationAdvance';
 export type OrchestratorAccessCall = RepositoryCall | [operation: 'migrationAdvance'];
 
 export type MigrationStatus =
-  | { phase: 'copying' | 'verifying' | 'cleaning'; ready: false }
-  | { phase: 'ready'; ready: true };
+  { phase: 'copying' | 'verifying' | 'cleaning'; ready: false } | { phase: 'ready'; ready: true };
 
 export type OrchestratorAccessOptions = {
   admission: { authorize: (revision: number) => Promise<boolean> };

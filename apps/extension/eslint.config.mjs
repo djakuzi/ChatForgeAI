@@ -168,6 +168,8 @@ export default [
         registerPrivacyAdmissionMessages: 'readonly',
         registerPrivacyConsentMessages: 'readonly',
         orchestratorTerminal: 'readonly',
+        orchestratorSummary: 'readonly',
+        orchestratorBusinessApi: 'readonly',
       },
     },
     rules: {
@@ -220,6 +222,7 @@ export default [
       'src/core/platform/tool/clipboard/**/*.js',
       'src/app/domain/chat/runtime/content-script.js',
       'src/app/domain/chat/runtime/service.js',
+      'src/app/domain/orchestrator/repository/business-api.js',
       'src/app/domain/orchestrator/repository/orchestrator.js',
       'src/app/domain/privacy/repository/privacy-consent.js',
       'src/app/domain/privacy/runtime/privacy-lifecycle.js',
