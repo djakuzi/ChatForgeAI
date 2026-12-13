@@ -5,15 +5,25 @@
   const run = createAutomationRunState(DEFAULTS, smartTaskInitialState);
   let runningRefresh = false,
     again = false;
-  const instanceId = crypto.randomUUID();
-  const log = createAutomationLog({ instanceId, getSettings: () => run.settings });
+  // Common narrow ports are shared by the factories, not resolved through a service locator.
+  const getSettings = () => run.settings;
+  const getToken = () => run.token;
+  const isRunning = () => run.mode === 'running';
+  const isPrivacyHalted = () => privacyHalted;
+  const now = () => Date.now();
+  const createId = () => crypto.randomUUID();
+  const sendRuntime = (message) => chrome.runtime.sendMessage(message);
+  const setTimer = (callback, delay) => setTimeout(callback, delay);
+  const clearTimer = (handle) => clearTimeout(handle);
+  const instanceId = createId();
+  const log = createAutomationLog({ instanceId, getSettings });
   const { add } = log;
   const reporter = createSessionReporter({
     instanceId,
     canReport: () => !navigationService.isMoving() && !privacyHalted,
     snapshot,
     getPrivacyRevision: () => privacy.revision(),
-    send: (message) => chrome.runtime.sendMessage(message),
+    send: sendRuntime,
   });
   const { report } = reporter;
   const localThreads = new Map();
@@ -42,9 +52,9 @@
     run.stateCode = code;
   }
   const timers = createAutomationTimers({
-    now: () => Date.now(),
-    setTimer: (callback, delay) => setTimeout(callback, delay),
-    clearTimer: (handle) => clearTimeout(handle),
+    now,
+    setTimer,
+    clearTimer,
     getDeadline: () => run.deadlineAt,
     isStopped: () => run.mode === 'stopped',
     onExpire: () => stop('Достигнут лимит времени запуска.', 'time_limit'),
@@ -60,10 +70,10 @@
   });
 
   const effects = createEffectAdmission({
-    getToken: () => run.token,
+    getToken,
     getTimeout: () => run.settings.uiTimeout,
-    setTimer: (callback, delay) => setTimeout(callback, delay),
-    clearTimer: (handle) => clearTimeout(handle),
+    setTimer,
+    clearTimer,
     check: privacy.check,
     halt: privacy.halt,
     isCurrent: (request) =>
@@ -80,12 +90,12 @@
   const { prepareDraft, connectOrchestrator } = createOrchestratorBridgeService({
     run,
     leaseState,
-    isPrivacyHalted: () => privacyHalted,
+    isPrivacyHalted,
     privacy,
     runtime: chrome.runtime,
     getHostname: () => location.hostname,
-    createId: () => crypto.randomUUID(),
-    now: () => Date.now(),
+    createId,
+    now,
     sleep: () => new Promise((resolve) => setTimeout(resolve, 300)),
     createAbort: () => new AbortController(),
     pageDocument: document,
@@ -104,9 +114,9 @@
   });
 
   const journalService = createSmartJournalService({
-    send: (message) => chrome.runtime.sendMessage(message),
+    send: sendRuntime,
     keyFor,
-    getToken: () => run.token,
+    getToken,
     getRoute: () => run.route,
   });
   const {
@@ -116,9 +126,9 @@
   } = journalService;
   const { reserve: reserveSmart, confirm: confirmSmart } = createSmartAttemptService({
     journal: journalService,
-    getToken: () => run.token,
+    getToken,
     isCurrent: (own, owned) => run.token === own && submissionService.current() === owned,
-    isRunning: () => run.mode === 'running',
+    isRunning,
     checkpointState: () => ({
       settings: run.settings,
       startedAt: run.startedAt,
@@ -142,7 +152,7 @@
       mode: run.mode,
       iterations: run.iterations,
     }),
-    getToken: () => run.token,
+    getToken,
     setGeneration: (value) => generationService.setGeneration(value),
     isOffline: () => window.navigator?.onLine === false,
     journal: journalService,
@@ -160,11 +170,11 @@
     add,
   });
   const submissionService = createSubmissionService({
-    getSettings: () => run.settings,
+    getSettings,
     takePending: () => generationService.takePending(),
-    isRunning: () => run.mode === 'running',
-    createId: () => crypto.randomUUID(),
-    now: () => Date.now(),
+    isRunning,
+    createId,
+    now,
     defer: (callback) => queueMicrotask(callback),
     context,
     sameTurn,
@@ -225,7 +235,7 @@
       manual: generationService.manual(),
       creation: run.creation,
     }),
-    getTime: () => Date.now(),
+    getTime: now,
     getArea: () => document.querySelector('[data-app-shell-active-page="true"]') || document,
     getAttempt: submissionService.current,
     isCurrent: (own) => run.token === own && run.mode !== 'stopped',
@@ -245,7 +255,7 @@
       run.boundPath = value;
     },
     keyFor,
-    send: (message) => chrome.runtime.sendMessage(message),
+    send: sendRuntime,
     releaseLease,
     setPhase,
     schedule,
@@ -266,7 +276,7 @@
     getRecovery: recoveryService.current,
     getTimeout: () => run.settings.uiTimeout,
     getDocument: () => document,
-    now: () => Date.now(),
+    now,
     isCurrent: (own) => run.token === own && run.mode !== 'stopped',
     all,
     selectors: S,
@@ -288,7 +298,7 @@
       iterations: run.iterations,
       smartStartupPending: run.smartStartupPending,
     }),
-    getSettings: () => run.settings,
+    getSettings,
     sameTurn,
     readFinalResponse,
     continuationStopReason,
@@ -308,11 +318,11 @@
     smartTaskInitialState,
     validateSettings,
     validSmartCheckpoint,
-    isPrivacyHalted: () => privacyHalted,
+    isPrivacyHalted,
     getDraftLease: () => leaseState.token,
     getHostname: () => location.hostname,
-    createId: () => crypto.randomUUID(),
-    now: () => Date.now(),
+    createId,
+    now,
     context,
     allowed,
     draft,
@@ -334,7 +344,7 @@
     timeExpired,
     clock,
     keyFor,
-    sendMessage: (message) => chrome.runtime.sendMessage(message),
+    sendMessage: sendRuntime,
     releaseLease,
     observe: (pageHide) =>
       observeChatGptPage({
@@ -362,7 +372,7 @@
     submissionService,
     timers,
     path,
-    isPrivacyHalted: () => privacyHalted,
+    isPrivacyHalted,
     timeExpired,
     report,
     context,
@@ -375,7 +385,7 @@
   });
   function releaseLease(old) {
     try {
-      chrome.runtime.sendMessage({ type: 'LOCK_RELEASE', token: old }).catch(() => {});
+      sendRuntime({ type: 'LOCK_RELEASE', token: old }).catch(() => {});
     } catch {}
   }
   function stop(why, code) {
@@ -402,7 +412,7 @@
       return;
     }
     const ctx = context(),
-      now = Date.now();
+      observedAt = now();
     const barrier = blocked(ctx);
     if (run.restoredTurn) {
       if (
@@ -417,7 +427,7 @@
       }
       return;
     }
-    if (recoveryService.inspect(ctx, now, barrier, permit)) return;
+    if (recoveryService.inspect(ctx, observedAt, barrier, permit)) return;
     if (barrier) {
       stop(barrier, 'blocked');
       return;
@@ -426,8 +436,8 @@
       stop(`Генерация прервана: ${ctx.state}. Проверьте чат.`, 'blocked');
       return;
     }
-    if (submissionService.current() && advance(ctx, now, permit)) return;
-    generationService.inspect(ctx, now);
+    if (submissionService.current() && advance(ctx, observedAt, permit)) return;
+    generationService.inspect(ctx, observedAt);
   }
   function holdSmart(why) {
     return runLifecycle.holdSmart(why);
@@ -458,8 +468,8 @@
     leaseState,
     runtime: chrome.runtime,
     privacy,
-    isPrivacyHalted: () => privacyHalted,
-    createId: () => crypto.randomUUID(),
+    isPrivacyHalted,
+    createId,
     context,
     durableSmartRoute,
     sameTurn,
