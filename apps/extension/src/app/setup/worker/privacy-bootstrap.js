@@ -4,9 +4,7 @@
 // Public distribution is separately gated by release-privacy-check and the approved policy.
 (() => {
   const host = /** @type {typeof globalThis & import('./type').WorkerHost} */ (globalThis);
-  const platform = /** @type {import('./type').WorkerPlatform} */ (
-    /** @type {unknown} */ (chrome)
-  );
+  const platform = /** @type {import('./type').WorkerPlatform} */ (/** @type {unknown} */ (chrome));
   const repository = createPrivacyConsentRepository({
     storage: platform.storage.local,
     policy: { version: '1.0', active: true },

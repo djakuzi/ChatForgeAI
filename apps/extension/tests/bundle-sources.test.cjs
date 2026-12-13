@@ -1,0 +1,55 @@
+'use strict';
+
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { bundles, views, workerImports } = require('../scripts/bundle-sources.cjs');
+const leaseRuntimeSources = require('../scripts/lease-runtime-sources.cjs');
+
+const root = path.resolve(__dirname, '..');
+function scripts(directory) {
+  return fs.readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
+    const file = path.join(directory, entry.name);
+    if (entry.isDirectory()) return scripts(file);
+    return entry.isFile() && file.endsWith('.js')
+      ? [path.relative(root, file).split(path.sep).join('/')]
+      : [];
+  });
+}
+
+test('every classic runtime source belongs to a bundle without local duplicates', () => {
+  const sources = new Set();
+  for (const [bundle, files] of Object.entries(bundles)) {
+    assert.ok(files.length, bundle);
+    assert.equal(new Set(files).size, files.length, bundle);
+    for (const file of files) {
+      assert.ok(fs.existsSync(path.join(root, file)), file);
+      sources.add(file);
+    }
+  }
+  assert.deepEqual([...sources].sort(), scripts(path.join(root, 'src')).sort());
+});
+
+test('worker retains shared scripts, bootstrap and the contiguous lease runtime', () => {
+  assert.deepEqual(workerImports, [
+    'settings.js',
+    'session-model.js',
+    'orchestrator-model.js',
+    'orchestrator-store.js',
+  ]);
+  assert.ok(workerImports.every((file) => bundles[file]));
+  const worker = bundles['background.js'];
+  const start = worker.indexOf(leaseRuntimeSources[0]);
+  assert.ok(start > 0);
+  assert.deepEqual(worker.slice(start, start + leaseRuntimeSources.length), leaseRuntimeSources);
+  assert.equal(worker[start - 1], 'src/app/setup/worker/privacy-bootstrap.js');
+  assert.equal(worker.at(-1), 'src/app/domain/sessions/runtime/manager.js');
+});
+
+test('content and page controllers execute after their shared dependencies', () => {
+  assert.equal(bundles['content.js'].at(-1), 'src/app/domain/automation/runtime/controller.js');
+  for (const view of views) {
+    assert.equal(bundles[view + '.js'].at(-1), `src/app/${view}/${view}.js`);
+  }
+});
