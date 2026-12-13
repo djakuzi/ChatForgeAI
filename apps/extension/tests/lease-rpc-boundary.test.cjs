@@ -2,47 +2,39 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
-const vm = require('node:vm');
-
-const source = [
-  'src/app/domain/sessions/runtime/lease-context.ts',
-  'src/app/domain/privacy/runtime/stop-state.ts',
-  'src/app/domain/sessions/runtime/lease-rpc.ts',
-]
-  .map(readRuntimeSource)
-  .join('\n');
+const { loadTestModule } = require('./helpers/load-test-module.cjs');
 
 function fixture() {
   const events = [];
   let stored = {};
   let revision = 2;
   let listener;
-  const context = vm.createContext({
-    chrome: { runtime: { onMessage: { addListener: (fn) => (listener = fn) } } },
-    ToolLocking: { createSerialExecutor: () => (action) => Promise.resolve().then(action) },
-    ToolStorage: {
-      createSessionRecord: () => ({
-        async read() {
-          events.push('read');
-          return structuredClone(stored);
+  loadTestModule('src/app/domain/sessions/runtime/lease-rpc.ts', {
+    chrome: {
+      runtime: { onMessage: { addListener: (fn) => (listener = fn) } },
+      storage: {
+        session: {
+          async get() {
+            events.push('read');
+            return { locks: structuredClone(stored) };
+          },
+          async set(value) {
+            events.push('write');
+            stored = structuredClone(value.locks);
+          },
         },
-        async write(value) {
-          events.push('write');
-          stored = structuredClone(value);
-        },
-      }),
+      },
+      tabs: {
+        sendMessage: async () => undefined,
+        onRemoved: { addListener() {} },
+      },
     },
-    ToolMessaging: { create: () => ({ sendTab: async () => undefined }) },
-    ToolTabs: { create: () => ({ onRemoved() {} }) },
-    managerConfig: () => ({ limit: 3 }),
     managerStorage: { get: async () => ({ managerConfig: {} }) },
     privacyAdmission: {
       capture: async () => revision,
       authorize: async (expected) => revision !== null && expected === revision,
     },
   });
-  vm.runInContext(source, context);
   return {
     events,
     stored: () => stored,

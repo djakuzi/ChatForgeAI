@@ -1,22 +1,8 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const vm = require('node:vm');
-const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
+const { loadTestRealm } = require('./helpers/load-test-module.cjs');
 
-const toolSources = [
-  'src/core/platform/tool/locking/index.ts',
-  'src/core/platform/tool/storage/index.ts',
-  'src/core/platform/tool/messaging/index.ts',
-  'src/core/platform/tool/tabs/index.ts',
-];
-const runtimeSources = [
-  'src/app/domain/sessions/runtime/lease-context.ts',
-  'src/app/domain/privacy/runtime/stop-state.ts',
-  'src/app/domain/automation/smart/journal-rpc.ts',
-  'src/app/domain/sessions/runtime/lease-rpc.ts',
-  'src/app/domain/privacy/runtime/shutdown.ts',
-];
-const backgroundSource = [...toolSources, ...runtimeSources].map(readRuntimeSource).join('\n');
+const workerEntry = 'tests/fixtures/lease-worker.ts';
 
 test('serializes competing tabs, moves and releases leases', async () => {
   let listener,
@@ -53,10 +39,9 @@ test('serializes competing tabs, moves and releases leases', async () => {
       },
     },
   };
-  vm.runInNewContext(backgroundSource, {
+  loadTestRealm(workerEntry, {
     chrome,
     privacyAdmission: { capture: async () => 0, authorize: async () => true },
-    managerConfig: (input) => input,
     managerStorage: { get: async () => ({ managerConfig: { limit } }) },
     Promise,
     Object,
@@ -116,15 +101,7 @@ test('Smart Task durable journal survives worker restart and forbids replay of a
         get: async (id) => ({ id, active: id === 1, url: 'https://chatgpt.com/c/abc' }),
       },
     };
-    const source = [
-      'src/app/domain/settings/settings.ts',
-      'src/app/domain/sessions/model.ts',
-      ...toolSources,
-      ...runtimeSources,
-    ]
-      .map(readRuntimeSource)
-      .join('\n');
-    defaults = vm.runInNewContext(source + '\nDEFAULTS', {
+    const realm = loadTestRealm(workerEntry, {
       chrome,
       URL,
       managerStorage: { get: async () => structuredClone(local) },
@@ -146,6 +123,7 @@ test('Smart Task durable journal survives worker restart and forbids replay of a
         authorize: async (expected) => revision !== null && expected === revision,
       },
     });
+    defaults = realm.exports.DEFAULTS;
   }
   const sender = { tab: { id: 1, url: 'https://chatgpt.com/c/abc' }, frameId: 0 };
   const call = (type, extra = {}, from = sender) =>
@@ -305,7 +283,7 @@ test('privacy stop requires owner acknowledgement, lease release and idle Orches
   let workerIdle = false;
   let listener;
   const calls = [];
-  const context = {
+  const globals = {
     managerStorage: { get: async () => ({ managerConfig: {} }) },
     privacyAdmission: { capture: async () => 0, authorize: async () => true },
     resetPrivacyManager: async () => true,
@@ -337,12 +315,14 @@ test('privacy stop requires owner acknowledgement, lease release and idle Orches
       },
     },
   };
-  vm.runInNewContext(backgroundSource, context);
-  assert.equal(context.privacyStopState.isStopping(), false);
-  assert.equal(context.privacyStopState.isConfirmed(), false);
+  const realm = loadTestRealm(workerEntry, globals);
+  const { context } = realm;
+  const { privacyStopState } = realm.exports;
+  assert.equal(privacyStopState.isStopping(), false);
+  assert.equal(privacyStopState.isConfirmed(), false);
   assert.equal(await context.stopPrivacyRuntime(), false);
-  assert.equal(context.privacyStopState.isStopping(), true);
-  assert.equal(context.privacyStopState.isConfirmed(), false);
+  assert.equal(privacyStopState.isStopping(), true);
+  assert.equal(privacyStopState.isConfirmed(), false);
   assert.equal(await context.resetPrivacyRuntime(), false);
   assert.equal(session.locks['chat:x'].token, 'lease');
   assert.equal(local.smartAttempts['chat:x'].state, 'reserved');
@@ -372,10 +352,10 @@ test('privacy stop requires owner acknowledgement, lease release and idle Orches
   assert.equal(await context.resetPrivacyRuntime(), false);
   malformedAcknowledgement = false;
   assert.equal(await context.stopPrivacyRuntime(), true);
-  assert.equal(context.privacyStopState.isStopping(), true);
-  assert.equal(context.privacyStopState.isConfirmed(), true);
+  assert.equal(privacyStopState.isStopping(), true);
+  assert.equal(privacyStopState.isConfirmed(), true);
   assert.equal(await context.resetPrivacyRuntime(), true);
-  assert.equal(context.privacyStopState.isStopping(), false);
-  assert.equal(context.privacyStopState.isConfirmed(), false);
+  assert.equal(privacyStopState.isStopping(), false);
+  assert.equal(privacyStopState.isConfirmed(), false);
   assert.equal(local.smartAttempts['chat:x'].state, 'reserved');
 });

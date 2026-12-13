@@ -10,7 +10,7 @@ const compiled = new Map();
 
 // Execute real TypeScript imports in an isolated test realm with explicit platform ports.
 // The CommonJS envelope is test-only; no browser-side loader or globals are generated.
-function loadTestModule(file, globals = {}) {
+function loadTestRealm(file, globals = {}) {
   if (!compiled.has(file)) {
     const result = buildSync({
       absWorkingDir: root,
@@ -31,7 +31,11 @@ function loadTestModule(file, globals = {}) {
   const module = { exports: {} };
   const context = vm.createContext({ ...globals, module, exports: module.exports });
   vm.runInContext(compiled.get(file), context, { filename: file });
-  return module.exports;
+  return { exports: module.exports, context };
 }
 
-module.exports = { loadTestModule };
+function loadTestModule(file, globals = {}) {
+  return loadTestRealm(file, globals).exports;
+}
+
+module.exports = { loadTestModule, loadTestRealm };

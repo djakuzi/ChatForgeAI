@@ -1,32 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const vm = require('node:vm');
-const { readRuntimeSource } = require('../scripts/runtime-source.cjs');
-
-const sources = [
-  'src/app/domain/settings/settings.ts',
-  'src/app/domain/sessions/model.ts',
-  'src/core/platform/tool/locking/index.ts',
-  'src/core/platform/tool/storage/index.ts',
-  'src/core/platform/tool/messaging/index.ts',
-  'src/core/platform/tool/tabs/index.ts',
-  'src/core/platform/tool/scripting/index.ts',
-  'src/app/domain/chat/runtime/content-script.ts',
-  'src/core/platform/tool/permissions/index.ts',
-  'src/core/platform/tool/alarms/index.ts',
-  'src/app/domain/sessions/summary.ts',
-  'src/app/domain/sessions/runtime/queue-scheduler.ts',
-  'src/app/domain/profile/service.ts',
-  'src/app/domain/sessions/repository/session-state.ts',
-  'src/app/domain/sessions/service.ts',
-  'src/app/domain/chat/runtime/service.ts',
-  'src/app/domain/sessions/runtime/queue-execution.ts',
-  'src/app/domain/sessions/api/manager-commands.ts',
-  'src/app/domain/sessions/runtime/lifecycle.ts',
-  'src/app/domain/sessions/runtime/manager.ts',
-]
-  .map(readRuntimeSource)
-  .join('\n');
+const { loadTestModule, loadTestRealm } = require('./helpers/load-test-module.cjs');
 
 function fixture(size, limit = 3) {
   let listener;
@@ -122,7 +96,7 @@ function fixture(size, limit = 3) {
       },
     },
   };
-  const context = {
+  const globals = {
     chrome,
     globalSettingsAccess: { get: async () => ({ settings: clone(local.settings || {}) }) },
     managerStorage: {
@@ -144,7 +118,7 @@ function fixture(size, limit = 3) {
       nextTimer = null;
     },
   };
-  vm.runInNewContext(sources, context);
+  const { context } = loadTestRealm('src/app/domain/sessions/runtime/manager.ts', globals);
   const call = (action, extra = {}) =>
     new Promise((resolve) =>
       listener(
@@ -401,17 +375,15 @@ test('Smart Task profile and preset preserve individual policy snapshots', async
 });
 
 test('history statistics distinguish limits, uncertain stops and legacy outcomes', () => {
-  const stats = vm.runInNewContext(
-    readRuntimeSource('src/app/domain/sessions/model.ts') +
-      `\nhistoryStats([
-      { stopCode: 'completed', iterations: 3, startedAt: 1000, endedAt: 4000 },
-      { stopCode: 'time_limit', iterations: 2, startedAt: 5000, endedAt: 9000 },
-      { stateCode: 'completed', attemptUncertain: true, iterations: 1, recoveryChecks: 2 },
-      { stopCode: 'user_stop' },
-      { reason: 'Найдено стоп-слово', iterations: 4 },
-      { stateCode: 'error', recoveryChecks: 1 }
-    ])`,
-  );
+  const { historyStats } = loadTestModule('src/app/domain/sessions/model.ts');
+  const stats = historyStats([
+    { stopCode: 'completed', iterations: 3, startedAt: 1000, endedAt: 4000 },
+    { stopCode: 'time_limit', iterations: 2, startedAt: 5000, endedAt: 9000 },
+    { stateCode: 'completed', attemptUncertain: true, iterations: 1, recoveryChecks: 2 },
+    { stopCode: 'user_stop' },
+    { reason: 'Найдено стоп-слово', iterations: 4 },
+    { stateCode: 'error', recoveryChecks: 1 },
+  ]);
   assert.deepEqual(JSON.parse(JSON.stringify(stats)), {
     total: 6,
     completed: 2,
