@@ -16,7 +16,7 @@ function setup() {
     },
   };
   const context = vm.createContext({ document, window: { getSelection: () => selection } });
-  vm.runInContext(fs.readFileSync('src/integrations/chatgpt/composer.js', 'utf8'), context);
+  vm.runInContext(fs.readFileSync('src/core/integrations/chatgpt/composer.js', 'utf8'), context);
   const composer = context.createChatGptComposer({ visible: () => true, text: () => value });
   return {
     editor,

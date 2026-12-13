@@ -5,7 +5,7 @@
 | app | Popup, options, UI rendering, Chrome messaging из UI |
 | core/settings | Валидация, значения по умолчанию, совпадение стоп-слова |
 | core/automation | Состояние запуска, планирование, policy, идентичность хода |
-| integrations/chatgpt | Селекторы, чтение DOM, composer, observer |
+| core/integrations/chatgpt | Селекторы, чтение DOM, composer, observer |
 | platform/chrome | Service worker, сериализация lease, Chrome Storage |
 
 Не переносить правила автоматизации в popup и не добавлять второй механизм отправки. Проверить порядок сборки content.js и регистрацию глобальных функций в ESLint. Переиспользовать модуль только при реальной отдельной ответственности; не вводить TypeScript или фреймворк без необходимости. Сборка не использует удалённый код. Перед изменениями контракта сообщений проверить обе стороны, тесты и документы.

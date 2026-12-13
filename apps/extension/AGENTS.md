@@ -6,7 +6,8 @@
 
 - `src/app` — popup, Dashboard, настройки и общие стили.
 - `src/core` — настройки, цикл автоматизации и модель сессий.
-- `src/integrations/chatgpt` — DOM, composer, события и диагностика.
+- `src/core/integrations/chatgpt` — DOM, composer, события и диагностика.
+- `src/core/integrations/github` — техническая интеграция с GitHub.
 - `src/platform/chrome` — Chrome API, межвкладочные блокировки и менеджер сессий.
 - `assets` — иконки и исходные ресурсы.
 - `scripts`, `tests` — сборка, проверки и тестирование.

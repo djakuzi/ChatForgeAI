@@ -6,8 +6,8 @@ const assert = require('node:assert/strict');
 
 async function measurePerformance(client, evaluate, source, name) {
   await client.send('Page.navigate', { url: 'about:blank' });
-  const adapter = fs.readFileSync(path.join(source, 'integrations/chatgpt/adapter.js'), 'utf8');
-  const observer = fs.readFileSync(path.join(source, 'integrations/chatgpt/observer.js'), 'utf8');
+  const adapter = fs.readFileSync(path.join(source, 'core/integrations/chatgpt/adapter.js'), 'utf8');
+  const observer = fs.readFileSync(path.join(source, 'core/integrations/chatgpt/observer.js'), 'utf8');
   const setup = [
     'document.body.replaceChildren();',
     "const thread = document.createElement('main');",

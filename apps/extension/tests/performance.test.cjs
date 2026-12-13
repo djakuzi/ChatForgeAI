@@ -30,7 +30,7 @@ test('mutation bursts are coalesced and stop cancels pending work', () => {
     },
     refresh: () => calls++,
   });
-  vm.runInContext(fs.readFileSync('src/integrations/chatgpt/observer.js', 'utf8'), context);
+  vm.runInContext(fs.readFileSync('src/core/integrations/chatgpt/observer.js', 'utf8'), context);
   const stop = vm.runInContext('observeChatGptPage({ refresh })', context);
   for (let i = 0; i < 1000; i++) deliver([]);
   assert.equal(calls, 1);
@@ -69,7 +69,7 @@ test('long chats check visibility only until the last visible turn', () => {
     },
     getComputedStyle: () => ({ visibility: 'visible' }),
   });
-  vm.runInContext(fs.readFileSync('src/integrations/chatgpt/adapter.js', 'utf8'), context);
+  vm.runInContext(fs.readFileSync('src/core/integrations/chatgpt/adapter.js', 'utf8'), context);
   assert.equal(
     vm.runInContext('createChatGptAdapter({ localThreads: new Map() }).context().key', context),
     'last',

@@ -31,9 +31,9 @@ write('manifest.json', read('manifest.json'));
 write(
   'content.js',
   [
-    'src/integrations/chatgpt/adapter.js',
-    'src/integrations/chatgpt/composer.js',
-    'src/integrations/chatgpt/observer.js',
+    'src/core/integrations/chatgpt/adapter.js',
+    'src/core/integrations/chatgpt/composer.js',
+    'src/core/integrations/chatgpt/observer.js',
     'src/core/automation/turn.js',
     'src/core/automation/policy.js',
     'src/core/automation/smart/protocol.js',
@@ -94,7 +94,7 @@ write('session-model.js', read('src/core/sessions/model.js'));
 write('orchestrator-model.js', read('src/core/orchestrator/model.js'));
 write(
   'orchestrator-store.js',
-  ['src/integrations/github/release.js', 'src/platform/chrome/orchestrator.js']
+  ['src/core/integrations/github/release.js', 'src/platform/chrome/orchestrator.js']
     .map(read)
     .join('\n'),
 );
