@@ -163,7 +163,9 @@ test('Smart Task templates expand configured markers and validate variables', ()
 });
 
 test('marker-free policy never treats malformed status as ordinary continuation', () => {
-  const hasMarker = loadTestModule('src/app/domain/automation/smart/protocol.ts').smartTaskHasMarker;
+  const hasMarker = loadTestModule(
+    'src/app/domain/automation/smart/protocol.ts',
+  ).smartTaskHasMarker;
   assert.equal(hasMarker('Работа продолжается.'), false);
   assert.equal(hasMarker('**task_completed**'), true);
   assert.equal(hasMarker('TASK_COMPLETED', { smartCompletedMarker: 'DONE' }), true);
