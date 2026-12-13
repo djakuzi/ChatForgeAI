@@ -214,3 +214,18 @@ test('migration errors disclose only fixed resource codes, never raw storage det
     });
   }
 });
+
+test('non-string operations and malformed arguments are rejected before opening a store', async () => {
+  const f = fixture();
+  for (const request of [
+    { operation: ['projects'], args: [] },
+    { operation: 'projects', args: {} },
+    { operation: 'task', args: [42] },
+    { operation: 'verifyGitHub', args: ['task', '1'] },
+    { operation: 'saveProject', args: [{ confirmedMembership: false }] },
+    { operation: 'replaceSession', args: ['task', 1, 'chat', false] },
+  ]) {
+    assert.equal((await f.ask(request)).ok, false);
+  }
+  assert.equal(f.opened(), 0);
+});

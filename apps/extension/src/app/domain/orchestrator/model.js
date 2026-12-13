@@ -292,8 +292,7 @@ function orchestratorProject(value) {
     const id = orchestratorText(item.id, 'agent id', 80);
     if (!/^[a-zA-Z0-9_-]+$/.test(id) || ids.has(id)) throw Error('Duplicate or invalid agent id');
     ids.add(id);
-    if (!orchestratorIsAgentKind(item.kind))
-      throw Error('Invalid agent kind');
+    if (!orchestratorIsAgentKind(item.kind)) throw Error('Invalid agent kind');
     const chat = orchestratorChat(item.chatUrl, route);
     if (chats.has(chat.key)) throw Error('One conversation cannot represent two agents');
     chats.add(chat.key);
@@ -391,7 +390,7 @@ function orchestratorTask(project, id, prompt) {
 }
 
 /**
- * @template {import('./model.type').OrchestratorTask} TTask
+ * @template {Pick<import('./model.type').OrchestratorTask, 'projectId' | 'state'>} TTask
  * @param {TTask[]} tasks
  * @param {string} projectId
  * @returns {TTask | null}
@@ -509,8 +508,7 @@ function orchestratorApply(task, raw) {
       ? orchestratorFail(next, 'Iteration limit reached')
       : next;
   }
-  if (!Object.hasOwn(node.transitions, status))
-    throw Error('Transition not allowed');
+  if (!Object.hasOwn(node.transitions, status)) throw Error('Transition not allowed');
   if (task.config.semver && !task.releasePlan && node.kind === 'manager' && status === 'COMPLETE') {
     next.releasePlan = orchestratorReleasePlan(result.releasePlan);
     artifact.releasePlan = next.releasePlan;
@@ -599,9 +597,15 @@ function orchestratorRecover(task, action, reason) {
     step: task.step + 1,
     artifacts: [
       ...task.artifacts,
-      { step: task.step, agentId: node.id, status, output, source: /** @type {const} */ ('operator') },
+      {
+        step: task.step,
+        agentId: node.id,
+        status,
+        output,
+        source: /** @type {const} */ ('operator'),
+      },
     ],
-    reason: null,
+    reason: /** @type {string | null} */ (null),
   };
   const limits = task.config.limits;
   if (next.step > limits.steps) return orchestratorFail(next, 'Task step limit reached');
@@ -705,7 +709,9 @@ function orchestratorContextArtifacts(task, available) {
       artifact.status === 'COMPLETE' &&
       task.config.workflow.some((node) => node.id === artifact.agentId && node.kind === 'manager'),
   );
-  const priority = [...new Set([manager, task.artifacts.at(-1)].filter((item) => item !== undefined))];
+  const priority = [
+    ...new Set([manager, task.artifacts.at(-1)].filter((item) => item !== undefined)),
+  ];
   /** @param {string} value */
   const encoded = (value) => JSON.stringify(value).length - 2;
   /**

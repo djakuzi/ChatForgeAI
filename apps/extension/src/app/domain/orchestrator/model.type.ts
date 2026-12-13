@@ -99,6 +99,8 @@ export type StoredOrchestratorTask = OrchestratorTask & {
   updatedAt?: number;
   autoTurn?: { step: number; token: string; active: boolean; startedAt: number };
   verification?: ReleaseVerification | { method: 'manual'; evidence: string; at: number };
+  verificationClaim?: { id: string; expiresAt: number } | null;
+  verificationAttempts?: VerificationAttempt[];
 };
 
 // Only stable tab identity is used by the pure domain selectors.
@@ -111,3 +113,12 @@ export type OrchestratorTab = {
 };
 
 export type RotationCandidate = { url: string; title: string };
+
+export type VerificationAttempt = {
+  id: string;
+  step: number;
+  status: 'checking' | 'interrupted' | 'failed' | 'verified';
+  startedAt: number;
+  finishedAt?: number;
+  message?: string | null;
+};

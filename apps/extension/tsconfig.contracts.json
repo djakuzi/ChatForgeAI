@@ -60,6 +60,9 @@
     "src/app/domain/orchestrator/release-model.type.ts",
     "src/app/domain/orchestrator/api/github-verification.js",
     "src/app/domain/orchestrator/api/github-verification.type.ts",
+    "src/app/domain/orchestrator/repository/orchestrator.type.ts",
+    "src/app/domain/orchestrator/api/orchestrator-access.type.ts",
+    "src/app/domain/orchestrator/api/orchestrator-access.js",
     "tests/types/*.ts"
   ]
 }
