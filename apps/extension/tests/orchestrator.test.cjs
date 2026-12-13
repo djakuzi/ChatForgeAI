@@ -527,3 +527,18 @@ test('accepts escaped JSON over the previous envelope limit and bounds the seria
   assert.ok(output.startsWith(context.artifacts[0].output));
   assert.equal(JSON.parse(model.orchestratorReport(task)).task.artifacts[0].output, output);
 });
+
+test('malformed project inputs and agent envelopes fail closed', () => {
+  for (const input of [null, [], { ...project(), limits: { retries: '2' } }]) {
+    assert.throws(() => model.orchestratorProject(input));
+  }
+  const p = project();
+  const workflow = p.workflow.map((node) =>
+    node.id === 'manager' ? { ...node, transitions: { COMPLETE: 1 } } : node,
+  );
+  assert.throws(() => model.orchestratorProject({ ...p, workflow }), /transition target/);
+  const task = start();
+  assert.throws(() => model.orchestratorAccept(task, 'null'), /Stale/);
+  assert.throws(() => advance(task, 'RECOVERY'), /not allowed/);
+  assert.throws(() => advance({ ...task, agentId: 'missing' }, 'COMPLETE'), /active agent/);
+});

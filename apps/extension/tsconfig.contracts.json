@@ -7,7 +7,7 @@
     "target": "ES2022",
     "module": "ESNext",
     "moduleResolution": "Bundler",
-    "lib": ["ES2022", "DOM", "DOM.Iterable"]
+    "lib": ["ES2022", "ES2023.Array", "DOM", "DOM.Iterable"]
   },
   "include": [
     "src/core/platform/tool/**/*.ts",
@@ -54,6 +54,8 @@
     "src/app/domain/automation/smart/state-machine.js",
     "src/app/domain/automation/smart/prompts.js",
     "src/app/domain/settings/settings.js",
+    "src/app/domain/orchestrator/model.js",
+    "src/app/domain/orchestrator/model.type.ts",
     "src/app/domain/orchestrator/release-model.js",
     "src/app/domain/orchestrator/release-model.type.ts",
     "src/app/domain/orchestrator/api/github-verification.js",

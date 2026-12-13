@@ -56,9 +56,7 @@ function orchestratorIsReleaseBump(value) {
  */
 function orchestratorReleasePlan(input) {
   const candidate =
-    input && typeof input === 'object'
-      ? /** @type {Record<string, unknown>} */ (input)
-      : {};
+    input && typeof input === 'object' ? /** @type {Record<string, unknown>} */ (input) : {};
   const { baseTag, initialTag, bump } = candidate;
   if (baseTag === null) {
     const initial =
