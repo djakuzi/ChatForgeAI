@@ -21,6 +21,11 @@ const moduleBindings = Object.freeze({
   'src/core/platform/storage/vault/vault-keys.ts': 'createVaultKeyRepository',
   'src/core/platform/storage/vault/secure-storage.ts': 'createSecureStorage',
   'src/core/integrations/github/client.ts': 'createGitHubRepositoryClient',
+  'src/app/domain/orchestrator/repository/business-api.ts': Object.freeze([
+    'orchestratorTerminal',
+    'orchestratorSummary',
+    'orchestratorBusinessApi',
+  ]),
   'src/app/domain/orchestrator/api/github-verification.ts': Object.freeze([
     'orchestratorVerifyBaseline',
     'orchestratorVerifyPreflight',
@@ -193,6 +198,27 @@ const moduleBindings = Object.freeze({
 // Bind explicit TS imports to the already-loaded classic shared module.
 // Getters preserve lazy access for consumers and avoid duplicate Settings instances.
 const classicImports = Object.freeze({
+  'src/app/domain/orchestrator/repository/business-api.ts': {
+    '../api/github-verification': [
+      'orchestratorVerifyBaseline',
+      'orchestratorVerifyGitHub',
+      'orchestratorVerifyPreflight',
+    ],
+    '../model': [
+      'orchestratorAccept',
+      'orchestratorChat',
+      'orchestratorNeedsPreflight',
+      'orchestratorNext',
+      'orchestratorNode',
+      'orchestratorProject',
+      'orchestratorProjectKey',
+      'orchestratorRecover',
+      'orchestratorReplaceSession',
+      'orchestratorStart',
+      'orchestratorTask',
+      'orchestratorText',
+    ],
+  },
   'src/app/domain/orchestrator/api/github-verification.ts': {
     '../../../../core/integrations/github': ['createGitHubRepositoryClient'],
     '../release-model': [

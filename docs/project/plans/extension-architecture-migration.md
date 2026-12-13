@@ -545,3 +545,9 @@ Vue, TypeScript, Vite и Pinia — целевые решения, а не уже
 - github-verification.ts заменяет classic JS с явными imports публичного Core GitHub API и Release Model. Экспортируются только baseline, preflight и release verification; вспомогательные функции остаются внутренними. Сохранены read-only transport, runtime validation untrusted JSON, exact approved SHA, tag proof, publication timestamp и CI evidence.
 - Обновлены source graph, reader, network-boundary/release fixtures и compile-only imports. Добавлена проверка порядка shared client и verification. Применён точный Prettier diff Orchestrator Model из CI 3f8fe27. Локальные и полные CI проверки новой ревизии не подтверждены.
 - Далее Orchestrator Business API и Repository.
+
+### Этап 3.73 — Orchestrator Business API
+
+- business-api.ts заменяет classic JS с явными imports Model и GitHub Verification, typed read/write transactions, task summaries и verification attempts. Сохранены CAS project version, queue pause/resume, auto-turn claims, external verification rechecks, recovery, cancellation и task/project removal. Storage adapters пока остаются отдельным classic слоем.
+- Обновлены source graph, reader, protected repository fixtures и compile-only imports. Добавлена проверка порядка verification/business/storage в bundle. Локальные и полные CI проверки новой ревизии не подтверждены.
+- Далее Orchestrator Repository и устранение последней classic зависимости Worker Bootstrap.

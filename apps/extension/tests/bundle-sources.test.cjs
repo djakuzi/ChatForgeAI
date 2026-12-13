@@ -166,3 +166,17 @@ test('GitHub verification consumes the shared client in the orchestrator store b
     assert.equal(files.includes(verification), bundle === 'orchestrator-store.js');
   }
 });
+
+test('orchestrator business API precedes storage adapters and follows verification', () => {
+  const business = 'src/app/domain/orchestrator/repository/business-api.ts';
+  const verification = 'src/app/domain/orchestrator/api/github-verification.ts';
+  const repository = 'src/app/domain/orchestrator/repository/orchestrator.js';
+  const store = bundles['orchestrator-store.js'];
+  assert.ok(store.indexOf(verification) < store.indexOf(business));
+  assert.ok(store.indexOf(business) < store.indexOf(repository));
+  assert.deepEqual(moduleBindings[business], [
+    'orchestratorTerminal',
+    'orchestratorSummary',
+    'orchestratorBusinessApi',
+  ]);
+});

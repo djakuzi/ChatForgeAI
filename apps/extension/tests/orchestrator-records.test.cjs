@@ -13,7 +13,9 @@ const create = vm.runInContext('createOrchestratorRecords', context);
 for (const file of [
   'src/app/domain/orchestrator/release-model.ts',
   'src/app/domain/orchestrator/model.ts',
-  'src/app/domain/orchestrator/repository/business-api.js',
+  'src/core/integrations/github/client.ts',
+  'src/app/domain/orchestrator/api/github-verification.ts',
+  'src/app/domain/orchestrator/repository/business-api.ts',
   'src/app/domain/orchestrator/repository/orchestrator.js',
 ])
   vm.runInContext(readRuntimeSource(file), context);

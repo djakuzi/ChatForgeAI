@@ -1,15 +1,41 @@
-'use strict';
+import {
+  orchestratorVerifyBaseline,
+  orchestratorVerifyGitHub,
+  orchestratorVerifyPreflight,
+} from '../api/github-verification';
+import type { ReleaseVerification } from '../api/github-verification.type';
+import {
+  orchestratorAccept,
+  orchestratorChat,
+  orchestratorNeedsPreflight,
+  orchestratorNext,
+  orchestratorNode,
+  orchestratorProject,
+  orchestratorProjectKey,
+  orchestratorRecover,
+  orchestratorReplaceSession,
+  orchestratorStart,
+  orchestratorTask,
+  orchestratorText,
+} from '../model';
+import type {
+  OrchestratorProject,
+  StoredOrchestratorTask,
+  VerificationAttempt,
+} from '../model.type';
+import type {
+  OrchestratorBusinessOptions,
+  OrchestratorReadTransaction,
+  OrchestratorRepository,
+  OrchestratorWriteTransaction,
+  TaskSummary,
+} from './orchestrator.type';
 
-/** @param {string} state */
-function orchestratorTerminal(state) {
+export function orchestratorTerminal(state: string) {
   return ['completed', 'cancelled'].includes(state);
 }
 
-/**
- * @param {import('../model.type').StoredOrchestratorTask} task
- * @returns {import('./orchestrator.type').TaskSummary}
- */
-function orchestratorSummary(task) {
+export function orchestratorSummary(task: StoredOrchestratorTask): TaskSummary {
   return {
     id: task.id,
     projectId: task.projectId,
@@ -22,62 +48,37 @@ function orchestratorSummary(task) {
   };
 }
 
-/**
- * @param {import('./orchestrator.type').OrchestratorBusinessOptions} options
- * @returns {import('./orchestrator.type').OrchestratorRepository}
- */
-function orchestratorBusinessApi({
+export function orchestratorBusinessApi({
   read,
   write,
   close,
   checkExternal = async () => {},
   request = (...args) => fetch(...args),
-}) {
-  /**
-   * @param {import('./orchestrator.type').OrchestratorReadTransaction} tx
-   * @param {string} projectId
-   */
-  async function listTasks(tx, projectId) {
+}: OrchestratorBusinessOptions): OrchestratorRepository {
+  async function listTasks(tx: OrchestratorReadTransaction, projectId: string) {
     const rows = await tx.summaries(projectId);
     return rows.sort((a, b) => a.order - b.order);
   }
 
-  /**
-   * @param {import('./orchestrator.type').OrchestratorReadTransaction} tx
-   * @param {string} id
-   */
-  async function getProject(tx, id) {
+  async function getProject(tx: OrchestratorReadTransaction, id: string) {
     const project = await tx.project(id);
     if (!project) throw Error('Project not found');
     return project;
   }
 
-  /**
-   * @param {import('./orchestrator.type').OrchestratorReadTransaction} tx
-   * @param {string} id
-   */
-  async function getTask(tx, id) {
+  async function getTask(tx: OrchestratorReadTransaction, id: string) {
     const task = await tx.task(id);
     if (!task) throw Error('Task not found');
     return task;
   }
 
-  /**
-   * @param {import('./orchestrator.type').OrchestratorWriteTransaction} tx
-   * @param {import('../model.type').StoredOrchestratorTask} task
-   */
-  async function saveTask(tx, task) {
+  async function saveTask(tx: OrchestratorWriteTransaction, task: StoredOrchestratorTask) {
     const updated = { ...task, updatedAt: Date.now() };
     await tx.putTask(updated);
     return updated;
   }
 
-  /**
-   * @param {import('./orchestrator.type').OrchestratorWriteTransaction} tx
-   * @param {string} projectId
-   * @param {boolean} [resume]
-   */
-  async function startNext(tx, projectId, resume = false) {
+  async function startNext(tx: OrchestratorWriteTransaction, projectId: string, resume = false) {
     const project = await getProject(tx, projectId);
     if (project.queuePaused && !resume) return null;
     const candidate = orchestratorNext(await listTasks(tx, projectId), projectId);
@@ -88,11 +89,7 @@ function orchestratorBusinessApi({
     return saveTask(tx, orchestratorStart(await getTask(tx, candidate.id)));
   }
 
-  /**
-   * @param {import('./orchestrator.type').OrchestratorReadTransaction} tx
-   * @param {import('../model.type').OrchestratorProject} project
-   */
-  async function ensureUniqueProject(tx, project) {
+  async function ensureUniqueProject(tx: OrchestratorReadTransaction, project: OrchestratorProject) {
     const existing = await tx.projects();
     const chatKeys = new Set(
       project.workflow.map((node) => orchestratorChat(node.chatUrl, project.projectRoute).key),
@@ -114,12 +111,11 @@ function orchestratorBusinessApi({
       throw Error('Project limit reached');
   }
 
-  /**
-   * @param {import('../model.type').StoredOrchestratorTask} task
-   * @param {Exclude<import('../model.type').VerificationAttempt['status'], 'checking'>} status
-   * @param {string | null} message
-   */
-  function finishAttempt(task, status, message) {
+  function finishAttempt(
+    task: StoredOrchestratorTask,
+    status: Exclude<VerificationAttempt['status'], 'checking'>,
+    message: string | null,
+  ) {
     return {
       ...task,
       verificationAttempts: (task.verificationAttempts || []).map((attempt) =>
@@ -227,8 +223,7 @@ function orchestratorBusinessApi({
     },
 
     async accept(id, raw, autoToken = null) {
-      /** @param {import('../model.type').StoredOrchestratorTask} task */
-      function checkClaim(task) {
+      function checkClaim(task: StoredOrchestratorTask) {
         const claim = task.autoTurn;
         if (autoToken !== null) {
           if (!claim?.active || claim.token !== autoToken || claim.step !== task.step)
@@ -309,8 +304,7 @@ function orchestratorBusinessApi({
         if (task.state !== 'awaiting_verification' || task.step !== expectedStep)
           throw Error('Release verification is no longer applicable');
         if (task.config.githubRepo) throw Error('GitHub verification cannot be bypassed');
-        /** @type {NonNullable<import('../model.type').StoredOrchestratorTask['verification']>} */
-        const verification = {
+        const verification: NonNullable<StoredOrchestratorTask['verification']> = {
           evidence: orchestratorText(evidence, 'verification evidence', 2000),
           method: 'manual',
           at: Date.now(),
@@ -365,10 +359,8 @@ function orchestratorBusinessApi({
       if (!claimed) throw Error('Release verification attempt limit reached');
       const claim = claimed.verificationClaim;
       if (!claim) throw Error('Release verification claim missing');
-      /** @type {import('../api/github-verification.type').ReleaseVerification | undefined} */
-      let verification;
-      /** @type {unknown} */
-      let error;
+      let verification: ReleaseVerification | undefined;
+      let error: unknown;
       try {
         await checkExternal();
         verification = await orchestratorVerifyGitHub(claimed, request);
