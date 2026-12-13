@@ -1,4 +1,5 @@
 import type { ManagerCommandsOptions } from '../../src/app/domain/sessions/api/manager-commands.type';
+import { createManagerLifecycle } from '../../src/app/domain/sessions/runtime/lifecycle';
 import type { ManagerLifecycleOptions } from '../../src/app/domain/sessions/runtime/lifecycle.type';
 
 declare const commandsOptions: ManagerCommandsOptions;

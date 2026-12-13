@@ -1,18 +1,17 @@
-'use strict';
+import type { PermissionScope } from '../../../../core/platform/tool/permissions/type';
+import { activeMode, chatRoute, requireManagerStatusReply, sessionKey } from '../model';
+import { summarizeManagerSession } from '../summary';
+import type { ManagerLifecycle, ManagerLifecycleOptions, ManagerTabChange } from './lifecycle.type';
 
 // Own the stop barrier and lifecycle reactions; share the manager's serial executor.
-/**
- * @param {import('./lifecycle.type').ManagerLifecycleOptions} options
- * @returns {import('./lifecycle.type').ManagerLifecycle}
- */
-function createManagerLifecycle({
+export function createManagerLifecycle({
   repository,
   serial,
   admission,
   sessions,
   scheduler,
   chatRuntime,
-}) {
+}: ManagerLifecycleOptions): ManagerLifecycle {
   let privacyStopping = false;
 
   // Drain the manager's own serialization before stopping controllers. Never hold the
@@ -56,8 +55,7 @@ function createManagerLifecycle({
     });
   }
 
-  /** @param {number} id */
-  function remove(id) {
+  function remove(id: number) {
     serial(async () => {
       if (privacyStopping || !(await admission.authorize())) return;
       const state = await repository.load();
@@ -85,11 +83,7 @@ function createManagerLifecycle({
       await scheduler.arm(state);
     }).catch(() => {});
   }
-  /**
-   * @param {number} id
-   * @param {import('./lifecycle.type').ManagerTabChange} change
-   */
-  function onUpdated(id, change) {
+  function onUpdated(id: number, change: ManagerTabChange) {
     if (change.status === 'loading' || change.discarded === true) remove(id);
     else if (change.url) {
       serial(async () => {
@@ -112,8 +106,7 @@ function createManagerLifecycle({
       }).catch(() => {});
     }
   }
-  /** @param {import('../../../../core/platform/tool/permissions/type').PermissionScope} permissions */
-  function onPermissionRemoved(permissions) {
+  function onPermissionRemoved(permissions: PermissionScope) {
     if (!permissions.origins?.includes('https://chatgpt.com/*')) return;
     serial(async () => {
       if (privacyStopping) return;

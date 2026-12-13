@@ -82,7 +82,7 @@ const bundles = {
     'src/app/domain/chat/runtime/service.ts',
     'src/app/domain/sessions/runtime/queue-execution.ts',
     'src/app/domain/sessions/api/manager-commands.js',
-    'src/app/domain/sessions/runtime/lifecycle.js',
+    'src/app/domain/sessions/runtime/lifecycle.ts',
     'src/app/domain/sessions/runtime/manager.js',
   ],
   'privacy-page.js': [

@@ -88,7 +88,7 @@
     "src/app/domain/sessions/api/manager-commands.type.ts",
     "src/app/domain/sessions/api/manager-commands.js",
     "src/app/domain/sessions/runtime/lifecycle.type.ts",
-    "src/app/domain/sessions/runtime/lifecycle.js",
+    "src/app/domain/sessions/runtime/lifecycle.ts",
     "src/app/domain/sessions/repository/manager-storage.type.ts",
     "src/app/domain/sessions/repository/manager-storage.js",
     "src/app/domain/sessions/runtime/manager.type.ts",

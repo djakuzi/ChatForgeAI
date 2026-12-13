@@ -118,3 +118,4 @@ declare const createSessionService: typeof import('../../src/app/domain/sessions
 // Transitional queue bindings for classic consumers.
 declare const createManagerQueueScheduler: typeof import('../../src/app/domain/sessions/runtime/queue-scheduler').createManagerQueueScheduler;
 declare const createQueueExecutionService: typeof import('../../src/app/domain/sessions/runtime/queue-execution').createQueueExecutionService;
+declare const createManagerLifecycle: typeof import('../../src/app/domain/sessions/runtime/lifecycle').createManagerLifecycle;

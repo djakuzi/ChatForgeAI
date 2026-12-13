@@ -8,7 +8,7 @@ const source = [
   'src/app/domain/sessions/model.ts',
   'src/app/domain/sessions/summary.ts',
   'src/core/platform/tool/locking/index.ts',
-  'src/app/domain/sessions/runtime/lifecycle.js',
+  'src/app/domain/sessions/runtime/lifecycle.ts',
 ]
   .map(readRuntimeSource)
   .join('\n');
