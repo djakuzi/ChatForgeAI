@@ -1,7 +1,4 @@
-import type {
-  ManualInteractionOptions,
-  ManualInteractionService,
-} from './manual-interaction.type';
+import type { ManualInteractionOptions, ManualInteractionService } from './manual-interaction.type';
 
 // Translate trusted page interactions into run transitions without owning subscriptions.
 export function createManualInteractionService({

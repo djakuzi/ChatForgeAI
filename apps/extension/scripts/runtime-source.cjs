@@ -38,6 +38,8 @@ const moduleBindings = Object.freeze({
     'createRunLifecycleService',
   ]),
   'src/app/domain/automation/runtime/manual-interaction.ts': 'createManualInteractionService',
+  'src/app/domain/automation/runtime/controller-status.ts': 'createControllerStatus',
+  'src/app/domain/automation/runtime/controller-commands.ts': 'createControllerCommands',
   'src/app/domain/automation/runtime/smart-continuation.ts': 'createSmartContinuationService',
   'src/app/domain/settings/settings.ts': Object.freeze([
     'SMART_TASK_MARKER_FIELDS',

@@ -47,8 +47,8 @@ const bundles = {
     'src/app/domain/automation/runtime/generation-lifecycle.ts',
     'src/app/domain/automation/runtime/run-lifecycle.ts',
     'src/app/domain/automation/runtime/orchestrator-bridge.js',
-    'src/app/domain/automation/runtime/controller-commands.js',
-    'src/app/domain/automation/runtime/controller-status.js',
+    'src/app/domain/automation/runtime/controller-commands.ts',
+    'src/app/domain/automation/runtime/controller-status.ts',
     'src/app/domain/automation/runtime/controller.js',
   ],
   'background.js': [

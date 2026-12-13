@@ -96,3 +96,7 @@ declare const createAutomationRunState: typeof import('../../src/app/domain/auto
 declare const createRunLifecycleService: typeof import('../../src/app/domain/automation/runtime/run-lifecycle').createRunLifecycleService;
 declare const createManualInteractionService: typeof import('../../src/app/domain/automation/runtime/manual-interaction').createManualInteractionService;
 declare const createSmartContinuationService: typeof import('../../src/app/domain/automation/runtime/smart-continuation').createSmartContinuationService;
+
+// Transitional controller bindings for classic consumers.
+declare const createControllerStatus: typeof import('../../src/app/domain/automation/runtime/controller-status').createControllerStatus;
+declare const createControllerCommands: typeof import('../../src/app/domain/automation/runtime/controller-commands').createControllerCommands;

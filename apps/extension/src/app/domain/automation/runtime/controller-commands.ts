@@ -1,11 +1,13 @@
-'use strict';
+import type {
+  CommandCandidate,
+  CommandRespond,
+  ControllerCommands,
+  ControllerCommandsOptions,
+} from './controller-commands.type';
+import type { ContentSender, LeaseResult } from './orchestrator-bridge.type';
 
 // Preserve the content-script RPC boundary and the shared manual-review lease.
-/**
- * @param {import('./controller-commands.type').ControllerCommandsOptions} options
- * @returns {import('./controller-commands.type').ControllerCommands}
- */
-function createControllerCommands({
+export function createControllerCommands({
   run,
   leaseState,
   runtime,
@@ -32,9 +34,8 @@ function createControllerCommands({
   getReportSequence,
   report,
   log,
-}) {
-  /** @param {import('./controller-commands.type').CommandCandidate} message */
-  async function reviewSmartAttempt(message) {
+}: ControllerCommandsOptions): ControllerCommands {
+  async function reviewSmartAttempt(message: CommandCandidate) {
     if (
       isPrivacyHalted() ||
       run.mode !== 'stopped' ||
@@ -48,14 +49,11 @@ function createControllerCommands({
     const own = createId();
     leaseState.token = own;
     try {
-      const lease =
-        /** @type {import('./orchestrator-bridge.type').LeaseResult | null | undefined} */ (
-          await runtime.sendMessage({
-            type: 'LOCK_ACQUIRE',
-            key: keyFor(before.route),
-            token: own,
-          })
-        );
+      const lease = (await runtime.sendMessage({
+        type: 'LOCK_ACQUIRE',
+        key: keyFor(before.route),
+        token: own,
+      })) as LeaseResult | null | undefined;
       if (!lease?.ok) return { ok: false, reason: lease?.reason };
       if (!(await privacy.check())) return { ok: false, reason: 'Обработка данных остановлена.' };
       const fresh = context();
@@ -69,7 +67,7 @@ function createControllerCommands({
         return { ok: false, reason: 'Smart Task: чат изменился или требует внимания.' };
       const result = await smartJournal('SMART_ATTEMPT_REVIEW', own, fresh, null, {
         acknowledged: true,
-        expectedAttemptId: /** @type {string | null} */ (message.expectedAttemptId),
+        expectedAttemptId: message.expectedAttemptId as string | null,
       });
       if (!isPrivacyHalted() && result?.ok && sameTurn(fresh, context())) {
         run.attemptUncertain = false;
@@ -85,12 +83,11 @@ function createControllerCommands({
     }
   }
 
-  /**
-   * @param {import('./controller-commands.type').CommandCandidate | null | undefined} m
-   * @param {import('./orchestrator-bridge.type').ContentSender} sender
-   * @param {import('./controller-commands.type').CommandRespond} respond
-   */
-  function handleCommand(m, sender, respond) {
+  function handleCommand(
+    m: CommandCandidate | null | undefined,
+    sender: ContentSender,
+    respond: CommandRespond,
+  ): true | undefined {
     if (m?.type === 'LEASE_PING') {
       respond({
         alive:
@@ -200,16 +197,12 @@ function createControllerCommands({
     }
   }
 
-  /**
-   * @param {unknown} message
-   * @param {import('./orchestrator-bridge.type').ContentSender} sender
-   * @param {import('./controller-commands.type').CommandRespond} respond
-   */
-  function receive(message, sender, respond) {
-    const m =
-      /** @type {import('./controller-commands.type').CommandCandidate | null | undefined} */ (
-        message
-      );
+  function receive(
+    message: unknown,
+    sender: ContentSender,
+    respond: CommandRespond,
+  ): true | undefined {
+    const m = message as CommandCandidate | null | undefined;
     if (['LEASE_PING', 'PRIVACY_STOP'].includes(m?.type ?? ''))
       return handleCommand(m, sender, respond);
     if (

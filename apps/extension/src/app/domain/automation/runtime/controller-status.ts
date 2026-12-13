@@ -1,11 +1,14 @@
-'use strict';
+import type { ChatContext } from '../../../../core/integrations/chatgpt/type';
+import type {
+  ControllerStatus,
+  ControllerStatusOptions,
+  ControllerStatusResult,
+  SessionSnapshot,
+} from './controller-status.type';
+import type { LogReadOptions } from './log.type';
 
 // Keep the worker snapshot and public diagnostic status on their existing contracts.
-/**
- * @param {import('./controller-status.type').ControllerStatusOptions} options
- * @returns {import('./controller-status.type').ControllerStatus}
- */
-function createControllerStatus({
+export function createControllerStatus({
   run,
   generationService,
   recoveryService,
@@ -22,7 +25,7 @@ function createControllerStatus({
   getPathname,
   checks,
   smartTaskContinuationPrompt,
-}) {
+}: ControllerStatusOptions): ControllerStatus {
   function smartWaiting() {
     const plan = generationService.pending()?.smartPlan;
     if (run.mode !== 'running' || run.phase !== 'Smart Task: ожидание события' || !plan) return {};
@@ -47,8 +50,7 @@ function createControllerStatus({
         }
       : {};
   }
-  /** @returns {import('./controller-status.type').SessionSnapshot} */
-  function snapshot() {
+  function snapshot(): SessionSnapshot {
     return {
       mode: run.mode,
       phase: run.phase,
@@ -77,16 +79,12 @@ function createControllerStatus({
       ...(run.restoredTurn ? { restored: true } : {}),
     };
   }
-  /**
-   * @param {import('./log.type').LogReadOptions} [options]
-   * @returns {import('./controller-status.type').ControllerStatusResult}
-   */
-  function status(options = {}) {
+  function status(options: LogReadOptions = {}): ControllerStatusResult {
     if (isPrivacyHalted())
       return { mode: 'stopped', rejected: true, reason: 'Обработка данных остановлена.' };
     if (run.mode !== 'stopped') timeExpired();
     report();
-    let ctx;
+    let ctx: ChatContext | undefined;
     try {
       ctx = context();
     } catch {}
