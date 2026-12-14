@@ -1,5 +1,5 @@
 import { mountFixture } from './fixture';
-import type { CardAction, CardRow } from './fixture';
+import type { CardAction, CardRow } from '../../../src/app/dashboard/ui/card.type';
 
 // Frozen card markup from dashboard.ts; only the transport is replaced by event recording.
 function element<K extends keyof HTMLElementTagNameMap>(

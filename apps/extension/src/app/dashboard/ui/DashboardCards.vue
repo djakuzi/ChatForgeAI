@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useDashboardCardStore } from './card-store';
-import type { CardAction } from './fixture';
+import type { CardAction } from './card.type';
 
 const store = useDashboardCardStore();
 const emit = defineEmits<{

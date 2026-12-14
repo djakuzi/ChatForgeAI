@@ -2,15 +2,7 @@ import { dashboardCard } from '../../../src/app/dashboard/dashboard-presenter';
 import { DEFAULTS } from '../../../src/app/domain/settings/settings';
 import type { CardMode } from '../../../src/app/dashboard/dashboard-presenter';
 import type { ManagerSession } from '../../../src/app/domain/sessions/type';
-
-export type CardRow = ReturnType<typeof dashboardCard> & {
-  id: number;
-  name: string;
-  mode: CardMode;
-  selected: boolean;
-};
-
-export type CardAction = 'START' | 'PAUSE' | 'RESUME' | 'STOP' | 'EDIT' | 'LOG' | 'OPEN';
+import type { CardRow, DashboardCardView } from '../../../src/app/dashboard/ui/card.type';
 
 export function fixtureRows(busy = false, permission = true): CardRow[] {
   const modes: CardMode[] = [
@@ -42,11 +34,7 @@ export function fixtureRows(busy = false, permission = true): CardRow[] {
   });
 }
 
-export type FixtureView = {
-  render: (rows: CardRow[]) => void;
-};
-
-export function mountFixture(createView: (record: (event: string) => void) => FixtureView) {
+export function mountFixture(createView: (record: (event: string) => void) => DashboardCardView) {
   const events: string[] = [];
   const view = createView((event) => events.push(event));
   Object.assign(globalThis, {

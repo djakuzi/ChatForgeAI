@@ -1020,3 +1020,8 @@ ad0763d: TypeScript contracts и module candidate прошли, Verify оста�
 
 - 7f2335b: all five CI workflows passed, including legacy native Orchestrator restart (previous timeout did not recur; root cause remains unknown).
 - Added Vue/Pinia card fixture under prototypes/vue/dashboard, sharing the production presenter and comparing frozen Vanilla card markup. Browser probe covers seven card modes, busy/permission transitions, native selection and command events, two widths and two themes. Strict semantics and geometry tolerance of 1 CSS px. No worker RPC or production cutover. CI pending.
+
+### Этап 4.6h — Dashboard card UI sources
+
+- c15966b: all five workflows passed. Dashboard card parity 12/12, maximum geometry delta 0 px; SFC templates passed (49343388044).
+- Moved SFC and Pinia store to src/app/dashboard/ui, extracted type contract and mount/unmount adapter. Fixture imports the actual App UI, retains synthetic state and Vanilla reference only. Temporary explicit preview inventory excludes exactly three UI runtime files from the production graph, rejects accidental inclusion and requires the probe to emit every listed source. Production entry unchanged. New CI pending.

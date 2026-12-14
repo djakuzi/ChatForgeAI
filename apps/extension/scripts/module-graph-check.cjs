@@ -117,8 +117,18 @@ function applicationSources(directory = path.join(root, 'src')) {
     .sort();
 }
 
+// Temporary explicit inventory until Dashboard Vue becomes a production entrypoint.
+const dashboardPreviewSources = Object.freeze([
+  'src/app/dashboard/ui/DashboardCards.vue',
+  'src/app/dashboard/ui/card-store.ts',
+  'src/app/dashboard/ui/mount-cards.ts',
+]);
+
 function runtimeSources() {
-  return applicationSources();
+  const sources = applicationSources();
+  for (const file of dashboardPreviewSources)
+    assert.ok(sources.includes(file), 'Missing Dashboard preview source: ' + file);
+  return sources.filter((file) => !dashboardPreviewSources.includes(file));
 }
 
 function verifyPrivacyUiInputs(inputs) {
@@ -200,6 +210,8 @@ const isolatedSources = Object.freeze({
 
 function verifyModuleGraph(meta) {
   const inputs = new Set(Object.keys(meta.inputs));
+  for (const file of dashboardPreviewSources)
+    assert.ok(!inputs.has(file), 'Dashboard preview must stay out of production: ' + file);
   const missing = runtimeSources().filter((file) => !inputs.has(file));
   assert.deepEqual(missing, [], 'Runtime sources missing from module graph');
   for (const [file, input] of Object.entries(meta.inputs)) {
@@ -368,6 +380,7 @@ if (require.main === module)
 module.exports = {
   entries,
   runtimeSources,
+  dashboardPreviewSources,
   verifyModuleGraph,
   verifyPrivacyUiInputs,
   verifyOptionsUiInputs,

@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia';
 import { shallowRef } from 'vue';
-import type { CardRow } from './fixture';
+import type { CardRow } from './card.type';
 
 export const useDashboardCardStore = defineStore('dashboard-cards', () => {
   const rows = shallowRef<CardRow[]>([]);
