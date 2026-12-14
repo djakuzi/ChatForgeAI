@@ -834,3 +834,8 @@ ad0763d: TypeScript contracts и module candidate прошли, Verify оста�
 
 - Применён точный formatter diff к recovery section и browser harness. В probe перенесены стратегия, политика отсутствующего статуса, стартовый toggle, пять шаблонов и локальный reset. OptionsPreview теперь дочерний компонент редактора, а не отдельный mount. Literal template variables защищены v-pre. Native fields и общий presenter остаются источником валидации и сохранения.
 - Browser gate дополнен проверками constraints, буквальных переменных, отключения стартового preview, scoped reset без сброса маркеров и сохранения стратегии. Production Options не переключён; полный CI и visual parity ещё не подтверждены.
+
+#### Gate c11817c — recovery and markers
+
+- Visual и Documentation success; Verify остановился на Prettier, diff включён в dfd1308. Vue probe 49291545175: сборка, ZIP audit, navigation и preview success, но timeout waitTheme('dark') после теста дублирования маркера. Возможная причина — расширенный fixed footer с сообщением валидации при узком viewport; теперь тест закрывает уведомление штатной кнопкой после подтверждения ошибки и добавляет диагностику hit-test, checked, theme и privacy access. Критерии сохранения и timeout не ослаблены. Причина конкретного timeout ещё не доказана.
+- Vite Probe 49291545221: timeout RPC consent после перезапуска Worker (`orchestrator-protected-check.cjs:426`), UI mounted, reply null. Запущен повтор failed jobs; этот сценарий не использует Vue Options probe. Production Worker и runtime не менялись.

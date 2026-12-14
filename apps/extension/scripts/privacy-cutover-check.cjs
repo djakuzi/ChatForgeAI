@@ -313,6 +313,12 @@ async function main() {
         document.querySelector('#notice')?.textContent.includes('Маркеры Smart Task:'),
       );
       assert.equal((await getSettings(2)).revision, migrated.revision);
+      // The validation notice expands the fixed footer at the narrow viewport.
+      // Dismiss it via the actual UI before interacting with another section.
+      await options.click('.settings-footer .ui-notice-close');
+      await options.waitForFunction(
+        () => document.querySelector('.settings-footer .ui-notice')?.hidden === true,
+      );
       await options.$eval('#smartContinueMarker', (node) => {
         node.value = 'REFACTOR_CONTINUE';
         node.dispatchEvent(new Event('input', { bubbles: true }));
@@ -380,15 +386,38 @@ async function main() {
         await options.$eval('.theme-picker', (node) => node.hasAttribute('data-v-app')),
         true,
       );
-      const waitTheme = (theme) =>
-        options.waitForFunction(
-          (value) =>
-            document.documentElement.dataset.theme === value &&
-            document.querySelector('input[name="theme"]:checked')?.value === value &&
-            document.querySelectorAll('input[name="theme"]:checked').length === 1,
-          {},
-          theme,
-        );
+      const waitTheme = async (theme) => {
+        try {
+          await options.waitForFunction(
+            (value) =>
+              document.documentElement.dataset.theme === value &&
+              document.querySelector('input[name="theme"]:checked')?.value === value &&
+              document.querySelectorAll('input[name="theme"]:checked').length === 1,
+            {},
+            theme,
+          );
+        } catch (error) {
+          const observed = await options.evaluate((value) => {
+            const radio = document.querySelector('input[name="theme"][value="' + value + '"]');
+            const rect = radio?.getBoundingClientRect();
+            const hit = rect
+              ? document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2)
+              : null;
+            return {
+              theme: document.documentElement.dataset.theme,
+              checked: document.querySelector('input[name="theme"]:checked')?.value,
+              access: document.documentElement.dataset.privacyAccess,
+              radioVisible: Boolean(rect?.width && rect?.height),
+              hit: hit?.tagName,
+              hitTheme: hit === radio,
+              hitFooter: Boolean(hit?.closest('.settings-footer')),
+              noticeHidden: document.querySelector('.settings-footer .ui-notice')?.hidden,
+            };
+          }, theme);
+          console.error('VUE_OPTIONS_THEME_FAILURE ' + JSON.stringify({ theme, observed }));
+          throw error;
+        }
+      };
       await waitTheme(migrated.settings.theme);
       await options.click('input[name="theme"][value="dark"]');
       await waitTheme('dark');
