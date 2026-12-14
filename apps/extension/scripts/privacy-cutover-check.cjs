@@ -155,13 +155,20 @@ async function main() {
     assert.equal(migrated.ok, true);
     assert.equal(migrated.settings.message, 'Cutover legacy fixture');
     if (optionsProbe) {
+      assert.deepEqual(
+        await options.$$eval('[data-v-app]', (nodes) => nodes.map((node) => node.id)),
+        ['settings'],
+      );
+      assert.equal(await options.$$eval('.settings-nav a', (nodes) => nodes.length), 9);
+      assert.equal(await options.$$eval('#settings', (nodes) => nodes.length), 1);
+      console.log('VUE_OPTIONS_APP singleMount=true navigation=true form=true');
       await options.waitForFunction(
         () => document.querySelector('#smart-start-preview')?.value.length > 0,
       );
       await options.click('a[href="#smart-title"]');
       assert.equal(
         await options.$eval('#smartGuidance', (node) =>
-          node.closest('.section-fields').hasAttribute('data-v-app'),
+          node.closest('#settings').hasAttribute('data-v-app'),
         ),
         true,
       );
@@ -186,13 +193,13 @@ async function main() {
       assert.equal(await options.$eval('#smart-start-preview', (node) => node.readOnly), true);
       assert.equal(
         await options.$eval('#smart-start-preview', (node) =>
-          node.closest('.section-fields').hasAttribute('data-v-app'),
+          node.closest('#settings').hasAttribute('data-v-app'),
         ),
         true,
       );
       assert.equal(
         await options.$eval('.settings-nav', (node) => node.hasAttribute('data-v-app')),
-        true,
+        false,
       );
       const waitSection = (hash, heading) =>
         options.waitForFunction(
@@ -250,7 +257,7 @@ async function main() {
       await waitSection('#recovery-title', '#recovery-title');
       assert.equal(
         await options.$eval('[aria-labelledby="recovery-title"] .section-fields', (node) =>
-          node.hasAttribute('data-v-app'),
+          node.closest('#settings').hasAttribute('data-v-app'),
         ),
         true,
       );
@@ -280,7 +287,7 @@ async function main() {
       await waitSection('#markers-title', '#markers-title');
       assert.equal(
         await options.$eval('[aria-labelledby="markers-title"] .section-fields', (node) =>
-          node.hasAttribute('data-v-app'),
+          node.closest('#settings').hasAttribute('data-v-app'),
         ),
         true,
       );
@@ -393,7 +400,7 @@ async function main() {
           const section = document.querySelector(heading).closest('.settings-section, .advanced');
           const fields = section.querySelector('.section-fields, .advanced-content');
           return {
-            mounted: fields.hasAttribute('data-v-app'),
+            mounted: fields.closest('#settings').hasAttribute('data-v-app'),
             names: [...fields.querySelectorAll('[name]')].map((node) => node.name),
           };
         }, hash);
@@ -429,7 +436,9 @@ async function main() {
       await options.click('a[href="#appearance-title"]');
       await waitSection('#appearance-title', '#appearance-title');
       assert.equal(
-        await options.$eval('.theme-picker', (node) => node.hasAttribute('data-v-app')),
+        await options.$eval('.theme-picker', (node) =>
+          node.closest('#settings').hasAttribute('data-v-app'),
+        ),
         true,
       );
       const waitTheme = async (theme) => {
