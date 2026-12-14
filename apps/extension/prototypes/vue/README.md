@@ -13,3 +13,5 @@
 Lockfile восстановлен из CI install (93 dependency entries); workflow использует npm ci. Первый build и ZIP audit прошли, но браузер не дождался начального статуса. Production mode задан явно; cutover harness теперь выводит состояние монтирования и ошибки страницы при timeout. Причина timeout ещё не доказана.
 
 Повторный Vue Probe 49188900216 прошёл browser cutover и native regressions. Размер после explicit production NODE_ENV — 742105 байт, прирост к baseline 60701 байт. Добавлен отдельный `parity.cjs`: сравнивает четыре состояния Privacy при двух размерах окна и двух системных темах, сохраняет 32 снимка и проверяет семантику, computed styles и геометрию (допуск 1 CSS px). Результат parity ещё требует CI.
+
+Сборка SFC вынесена в общий `scripts/vue-page-bundler.cjs` для последующего подключения production страниц. Probe передаёт установленный Vite/Vue plugin, сохраняет проверки изоляции presenter и отчёт фактических входных модулей. Production пока использует прежний esbuild.

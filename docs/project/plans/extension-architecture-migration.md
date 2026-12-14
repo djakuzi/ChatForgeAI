@@ -724,3 +724,8 @@ Production использует TypeScript + esbuild, а не Vite: 91 runtime-�
 - Vue Privacy Probe 49188900216 успешно прошёл locked install, build, ZIP audit, strict privacy cutover и native browser suite. Explicit production NODE_ENV снизил размер probe до 742105 байт (+60701 к baseline 681404); предыдущий probe занимал 852645 байт. Production Verify и Vite Probe также success.
 - Подготовлен независимый parity harness для Vanilla/Vue Privacy: четыре состояния согласия, два viewport и две системные темы, 16 сравнений DOM, семантики, computed styles и геометрии с допуском 1 CSS px. Screenshots и JSON report сохраняются только в artifacts. Новый parity CI ещё не выполнен.
 - Production UI, права и версия неизменны. Проверка реального авторизованного ChatGPT не проводилась.
+
+### Этап 4.2e — Общий сборщик Vue UI entrypoints
+
+- Выделен scripts/vue-page-bundler.cjs: общий IIFE build contract для Vue страниц, explicit production mode, проверка entrypoint, отсутствия внешних chunks, runtime compilation и необработанного NODE_ENV. Toolchain передаётся явно из установленного lockfile; production сборщик пока не переключён.
+- Vue probe использует этот же сборщик; отчёт содержит фактические UI module IDs. Добавлены три unit regression tests. Production package, dependencies, permissions и версия неизменны. Visual parity и новый CI должны подтвердить интеграцию.
