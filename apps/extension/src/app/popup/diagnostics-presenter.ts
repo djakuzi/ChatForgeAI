@@ -13,7 +13,8 @@ export function popupChecks(checks: DiagnosticCheck[]) {
         check.state +
         ' icon-' +
         (check.state === 'ok' ? 'check' : check.state === 'bad' ? 'alert' : 'clock'),
-      labelState: check.state === 'ok' ? 'Готово' : check.state === 'bad' ? 'Проверьте' : 'Ожидание',
+      labelState:
+        check.state === 'ok' ? 'Готово' : check.state === 'bad' ? 'Проверьте' : 'Ожидание',
     })),
   };
 }

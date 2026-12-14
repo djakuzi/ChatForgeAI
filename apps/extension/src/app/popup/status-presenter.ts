@@ -66,9 +66,7 @@ export function popupRunStatus(
     tone = 'warning';
   } else if (completed) {
     heading = 'Задача завершена';
-    description = smartCompleted
-      ? status.reason
-      : 'В последней строке ответа найдено стоп-слово.';
+    description = smartCompleted ? status.reason : 'В последней строке ответа найдено стоп-слово.';
     tone = 'success';
   } else if (settingsError) {
     heading = 'Проверьте параметры';

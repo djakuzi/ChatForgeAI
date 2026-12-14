@@ -19,10 +19,7 @@ async function prepare() {
   fs.rmSync(output, { recursive: true, force: true });
   fs.mkdirSync(evidence, { recursive: true });
   const original = new Map(
-    ['popup.html', 'popup.js', 'ui.css'].map((file) => [
-      file,
-      fs.readFileSync(path.join(dist, file)),
-    ]),
+    ['popup.html', 'popup.js', 'ui.css'].map((file) => [file, fs.readFileSync(path.join(dist, file))]),
   );
   for (const kind of ['vanilla', 'vue']) {
     const folder = path.join(output, kind);
@@ -88,7 +85,11 @@ async function capture(browser, kind) {
                   .filter((attribute) => attribute.name !== 'data-v-app')
                   .map((attribute) => [attribute.name, attribute.value])
                   .sort((a, b) => a[0].localeCompare(b[0])),
-                text: node.textContent.replace(/\s+/g, ' ').trim(),
+                text: [...node.childNodes]
+                  .filter((child) => child.nodeType === 3)
+                  .map((child) => child.textContent.replace(/\s+/g, ' ').trim())
+                  .filter(Boolean)
+                  .join(' '),
                 style: [style.display, style.color, style.fontSize],
                 rect: [rect.x, rect.y, rect.width, rect.height],
               };

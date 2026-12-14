@@ -908,3 +908,7 @@ ad0763d: TypeScript contracts и module candidate прошли, Verify оста�
 - 808fd37: все пять workflows success; 3248ec4 включён в refactor branch.
 - Первый Vue Popup fragment: PopupParameters.vue и Pinia parameters-store используют существующую pure projection. createPopupView принимает опциональный projection renderer; default Vanilla path остаётся прежним. Fixture использует тот же view adapter, исходный popup.html, ui.css и synthetic Classic/Smart snapshots, не подключает controller, RPC или ChatGPT.
 - Browser gate сравнивает сводку параметров в 16 уникальных сценариях (4 states, 2 themes, 2 heights), дополнительно проверяет возврат к Classic после последовательных смен состояния. Geometry threshold 1px, DOM attributes/text/styles, screenshot evidence, exact unchanged dist. Typecheck SFC расширен на Popup prototype. Результаты CI ещё не подтверждены. Production Popup остаётся Vanilla, интеграция Vue с реальным controller — отдельный этап.
+
+#### Gate 3248ec4
+
+- Vite Probe и Vue Probe success; Verify остановился на Prettier в diagnostics-presenter.ts и status-presenter.ts. Точный formatter diff применён. Popup fixture сравнивает текст непосредственных text nodes, исключая незначимые различия форматирования между HTML и SFC. Проверка нового fixture и полный CI ещё предстоят.
