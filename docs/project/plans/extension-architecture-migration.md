@@ -1052,3 +1052,5 @@ ad0763d: TypeScript contracts и module candidate прошли, Verify оста�
 
 - 8cec3e7: Verify, Vite Probe, Vue Probe and Documentation passed. Installed production copy 889126 bytes, Vanilla reference 838260 bytes; card parity 12/12, 0 px; both installed lifecycle suites passed with zero sends (49349494304).
 - Visual workflow 49349494553 failed before browser capture in both actual and candidate jobs: the old visual fixture bundled the now-Vue Dashboard entry through plain esbuild. Build only that fixture through the existing locked Vue page bundler and await preparation; preserve shared notice state and all assertions. No release runtime change. Repeat CI before removing Vanilla fallback.
+
+- bccb389: Vue, Vite and Documentation passed. Verify failed because fixture path rejection became asynchronous; Visual reached Dashboard capture but the legacy button locator compared untrimmed Vue template text. Keep the Dashboard fixture in the test-only entry inventory, await both rejection assertions and normalize button-label whitespace in both existing locators. No runtime or behavioral assertion change. Repeat CI pending.

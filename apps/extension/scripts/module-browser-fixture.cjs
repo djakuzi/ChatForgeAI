@@ -15,6 +15,7 @@ const entries = Object.freeze({
 const visualEntries = Object.freeze({
   'fixture-visual-data': 'tests/browser/visual-data.ts',
   'fixture-visual-popup': 'tests/browser/visual-popup.ts',
+  'fixture-visual-dashboard': 'tests/browser/visual-dashboard.ts',
 });
 
 // The caller supplies the disposable copy created by prepareDraftRegression.
@@ -31,7 +32,8 @@ async function prepareModuleVisualFixture(source, target, temp) {
   assert.notEqual(path.resolve(source), path.resolve(target));
   assert.equal(path.resolve(target), path.resolve(temp, 'after'));
   assert.ok(!fs.existsSync(path.join(target, 'settings.js')), 'Expected a module package');
-  buildFixtureEntries(visualEntries, target);
+  const { 'fixture-visual-dashboard': dashboardEntry, ...plainVisualEntries } = visualEntries;
+  buildFixtureEntries(plainVisualEntries, target);
   // Dashboard and the test notice helper must share the same Vue/controller bundle.
   process.env.NODE_ENV = 'production';
   const { build } = await import('vite');
@@ -40,7 +42,7 @@ async function prepareModuleVisualFixture(source, target, temp) {
     build,
     vue,
     root: path.resolve(__dirname, '..'),
-    entry: 'tests/browser/visual-dashboard.ts',
+    entry: dashboardEntry,
     name: 'fixture-visual-dashboard',
   });
   fs.writeFileSync(path.join(target, 'fixture-visual-dashboard.js'), page.code);

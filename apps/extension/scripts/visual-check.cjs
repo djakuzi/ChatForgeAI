@@ -837,7 +837,7 @@ async function capture(client, folder, prefix, page, state, theme, width, height
     );
     await evaluate(
       client,
-      "[...document.querySelector('.chat-card').querySelectorAll('button')].find(b=>b.textContent==='Параметры').click()",
+      "[...document.querySelector('.chat-card').querySelectorAll('button')].find(b=>b.textContent.trim()==='Параметры').click()",
     );
     assert.equal(await evaluate(client, "document.querySelector('#profile-dialog').open"), true);
     if (prefix === 'after') {
@@ -872,7 +872,7 @@ async function capture(client, folder, prefix, page, state, theme, width, height
       );
       await evaluate(
         client,
-        "document.querySelector('#close-profile').click(); [...document.querySelector('.chat-card').querySelectorAll('button')].find(b=>b.textContent==='Параметры').click()",
+        "document.querySelector('#close-profile').click(); [...document.querySelector('.chat-card').querySelectorAll('button')].find(b=>b.textContent.trim()==='Параметры').click()",
       );
       assert.equal(
         await evaluate(

@@ -25,7 +25,7 @@ test('test-only entrypoints remain outside the production source graph', () => {
   for (const name of Object.keys(visualEntries)) assert.ok(!expectedFiles.has(name + '.js'));
 });
 
-test('native fixtures select the content injection layout of the installed copy', () => {
+test('native fixtures select the content injection layout of the installed copy', async () => {
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'module-fixture-test-'));
   try {
     assert.deepEqual(contentScripts(temp), ['content.js']);
@@ -33,8 +33,8 @@ test('native fixtures select the content injection layout of the installed copy'
     assert.deepEqual(contentScripts(temp), ['settings.js', 'content.js']);
     assert.throws(() => prepareModuleBrowserFixture(temp, temp, temp));
     assert.throws(() => prepareModuleBrowserFixture(temp, path.join(temp, 'dist'), temp));
-    assert.throws(() => prepareModuleVisualFixture(temp, temp, temp));
-    assert.throws(() => prepareModuleVisualFixture(temp, path.join(temp, 'dist'), temp));
+    await assert.rejects(() => prepareModuleVisualFixture(temp, temp, temp));
+    await assert.rejects(() => prepareModuleVisualFixture(temp, path.join(temp, 'dist'), temp));
   } finally {
     fs.rmSync(temp, { recursive: true, force: true });
   }
