@@ -979,3 +979,9 @@ ad0763d: TypeScript contracts и module candidate прошли, Verify оста�
 - 15 UI sources relocated from prototype to src/app/popup/ui, production popup.ts composes Vue/Pinia and existing controller. Build graph now has four esbuild runtime entries and three Vite UI entries; explicit Popup source/vendor allowlist, isolated UI ownership, unchanged privileged boundaries, Vite byte equality and negative regression tests.
 - Frozen Vanilla HTML and entry under tests/browser; installed editor parity compares actual production copy vs Vanilla reference. Production-copy report verifies every package byte; only popup.js/popup.html may differ in reference. Existing HTML remains unchanged until separate cleanup step to preserve static visual fixture compatibility.
 - Candidate prepared without changing active PR until the prior installed editor gate is confirmed. No new dependencies, permissions, version or release changes. Candidate requires its own CI after attachment.
+
+#### Gate 6ff184e — cutover prerequisite confirmed
+
+- Verify, Vite, Visual, Documentation success. Vue job 49315114243: synthetic Popup parity 28/28, installed Vanilla/Vue profile lifecycle and consent revocation success, editor parity 6/6 maxGeometryDeltaPx=0, zero sends, SFC and ZIP audit success. Production Options parity 54/54 maxGeometryDeltaPx=0.
+- The separate Options/Privacy boundary test timed out waiting for initial consent text while its diagnostic observed exactly the expected text, mounted=true, readyState=complete, pageErrors=[]; likely RAF polling starvation on background Privacy page. Changed only waitStatus to numeric polling 100ms, not timeout or expected state. Cause requires CI confirmation.
+- Prior installed Popup gate satisfied; attaching production cutover candidate to refactor PR, not merging or releasing. New production CI must confirm graph, size budget, installed editor parity and existing regressions before legacy HTML removal.

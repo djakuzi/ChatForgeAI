@@ -27,7 +27,10 @@ async function prepare() {
   for (const kind of ['vanilla', 'vue']) {
     const folder = path.join(output, kind);
     fs.mkdirSync(folder, { recursive: true });
-    fs.copyFileSync(path.join(root, 'tests/browser/popup-vanilla.html'), path.join(folder, 'popup.html'));
+    fs.copyFileSync(
+      path.join(root, 'tests/browser/popup-vanilla.html'),
+      path.join(folder, 'popup.html'),
+    );
     fs.copyFileSync(path.join(dist, 'ui.css'), path.join(folder, 'ui.css'));
     fs.cpSync(path.join(dist, 'icons'), path.join(folder, 'icons'), { recursive: true });
   }

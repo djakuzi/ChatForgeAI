@@ -85,7 +85,7 @@ async function main() {
       try {
         await privacy.waitForFunction(
           (text) => document.querySelector('#privacy-status')?.textContent === text,
-          {},
+          { polling: 100 },
           expected,
         );
       } catch (error) {
