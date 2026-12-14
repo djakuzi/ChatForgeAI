@@ -127,6 +127,7 @@
     "src/app/popup/status-presenter.ts",
     "src/app/popup/diagnostics-presenter.ts",
     "src/app/popup/journal-presenter.ts",
+    "src/app/popup/editor-model.ts",
     "src/app/popup/popup.ts",
     "src/app/options/ui/*.ts",
     "src/app/dashboard/dashboard.ts",

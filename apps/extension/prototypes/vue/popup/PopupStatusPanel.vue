@@ -10,13 +10,20 @@ const store = usePopupStatusStore();
     <span class="context-count" id="count">{{ store.state.count ?? '' }}</span>
   </div>
   <div class="status-row">
-    <span id="status-icon" class="status-icon" aria-hidden="true" :data-tone="store.state.tone"></span>
+    <span
+      id="status-icon"
+      class="status-icon"
+      aria-hidden="true"
+      :data-tone="store.state.tone"
+    ></span>
     <h2 id="phase" class="status-heading" role="status">
       {{ store.state.heading ?? 'Подключение…' }}
     </h2>
   </div>
   <p id="reason" class="status-copy">
-    {{ store.state.description === undefined ? 'Проверка текущей вкладки.' : store.state.description }}
+    {{
+      store.state.description === undefined ? 'Проверка текущей вкладки.' : store.state.description
+    }}
   </p>
   <p id="run-time" class="status-copy" :hidden="store.state.timeHidden ?? true">
     {{ store.state.time ?? '' }}
@@ -30,7 +37,9 @@ const store = usePopupStatusStore();
     :hidden="store.state.progressHidden ?? true"
   ></progress>
   <div class="field popup-mode" id="run-mode-field">
-    <label for="run-mode" id="run-mode-label">{{ store.state.runModeLabel ?? 'Режим запуска' }}</label>
+    <label for="run-mode" id="run-mode-label">{{
+      store.state.runModeLabel ?? 'Режим запуска'
+    }}</label>
     <select
       id="run-mode"
       :value="store.state.runMode ?? 'classic'"

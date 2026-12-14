@@ -9,7 +9,6 @@ import {
   DEFAULTS,
   SMART_TASK_MARKER_FIELDS,
   SMART_TASK_TEMPLATE_FIELDS,
-  invalidSmartMarker,
   smartMissingPolicy,
   validSmartCheckpoint,
   validateSettings,
@@ -32,7 +31,8 @@ import type { ManagerStoredData } from '../domain/sessions/repository/manager-st
 import type { RuntimePort } from '../../core/platform/tool/messaging/type';
 import type { PopupStatus } from './view';
 
-type PromptKey = (typeof SMART_TASK_TEMPLATE_FIELDS)[number];
+import { popupEditorError, readPopupEditor } from './editor-model';
+import type { PromptKey } from './editor-model';
 type PopupReply = Omit<PopupStatus, 'rejected'> & { rejected?: boolean; ok?: boolean };
 type PopupJournalEntry = Omit<JournalViewRecord, 'checkpoint'> & {
   checkpoint?:
@@ -608,33 +608,32 @@ $('#quick-reset').addEventListener('click', () => {
 function readEditorSettings(): AutomationSettings {
   const smart = editorBase!.automationMode === 'smart';
   rememberPrompt();
-  return {
-    ...editorBase!,
+  return readPopupEditor(editorBase!, {
     message: $('#quick-message').value,
     stopWord: $('#quick-stop').value,
-    delay: Math.round($('#quick-delay').valueAsNumber * 1000),
+    delaySeconds: $('#quick-delay').valueAsNumber,
     maxIterations: $('#quick-limit').valueAsNumber,
     maxRunMinutes: $('#quick-time').valueAsNumber,
-    ...(smart
+    smart: smart
       ? {
-          ...Object.fromEntries(
-            Object.entries(SMART_TASK_MARKER_FIELDS).map(([id, key]) => [
-              key,
-              $(`#quick-marker-${id}`).value,
+          markers: Object.fromEntries(
+            Object.keys(SMART_TASK_MARKER_FIELDS).map((id) => [
+              id,
+              {
+                value: $(`#quick-marker-${id}`).value,
+                enabled: $(`#quick-enabled-${id}`).checked,
+              },
             ]),
           ),
-          smartDisabledMarkers: Object.keys(SMART_TASK_MARKER_FIELDS).filter(
-            (id) => !$(`#quick-enabled-${id}`).checked,
-          ) as SmartMarker[],
-          ...promptDraft,
-          smartStrategy: $('#quick-strategy').value as AutomationSettings['smartStrategy'],
-          smartMissingStatus: $('#quick-missing').value as AutomationSettings['smartMissingStatus'],
-          smartGuidance: $('#quick-guidance').value,
-          smartRecoveryEnabled: $('#quick-recovery').checked,
-          smartStartEnabled: $('#quick-startup').checked,
+          prompts: promptDraft,
+          strategy: $('#quick-strategy').value as AutomationSettings['smartStrategy'],
+          missing: $('#quick-missing').value as AutomationSettings['smartMissingStatus'],
+          guidance: $('#quick-guidance').value,
+          recovery: $('#quick-recovery').checked,
+          startup: $('#quick-startup').checked,
         }
-      : {}),
-  };
+      : undefined,
+  });
 }
 $('#quick-mode').addEventListener('change', () => {
   const draft = readEditorSettings();
@@ -792,34 +791,11 @@ function showEditorError(section: string, selector: string | null, message: stri
 }
 function validateEditor(next: AutomationSettings) {
   resetUiFieldErrors($('#quick-settings'));
-  const error = validateSettings(next);
+  const failure = popupEditorError(next);
   $('#quick-error').textContent = '';
-  if (!error) return true;
-  let section = 'main';
-  let selector: string | null = '#quick-message';
-  if (/^Маркеры/.test(error)) {
-    section = 'markers';
-    selector = '#quick-marker-' + invalidSmartMarker(next);
-  } else if (/шаблон|переменн/i.test(error)) {
-    section = 'prompts';
-    if (promptKey)
-      loadPrompt(
-        SMART_TASK_TEMPLATE_FIELDS.find((key) => error.endsWith(key)) || 'smartStartTemplate',
-      );
-    selector = '#quick-prompt-text';
-  } else if (/^Дополнительные инструкции/.test(error)) {
-    section = 'prompts';
-    if (promptKey) loadPrompt('smartStartTemplate');
-    selector = '#quick-guidance';
-  } else if (/^(Задержка|Лимит отправок|Лимит времени)/.test(error)) {
-    section = 'limits';
-    selector = /^Задержка/.test(error)
-      ? '#quick-delay'
-      : /^Лимит отправок/.test(error)
-        ? '#quick-limit'
-        : '#quick-time';
-  } else if (/^Стоп-слово/.test(error)) selector = '#quick-stop';
-  else if (!/^Сообщение/.test(error)) selector = null;
+  if (!failure) return true;
+  const { error, section, selector, prompt } = failure;
+  if (promptKey && prompt) loadPrompt(prompt);
   if ($('#quick-tab-' + section).hidden) {
     showEditorError('main', null, error);
     return false;

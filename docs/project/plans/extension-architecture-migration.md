@@ -928,3 +928,8 @@ ad0763d: TypeScript contracts и module candidate прошли, Verify оста�
 - 25fe8ca: Popup parity 16/16, maxGeometryDeltaPx=0.423095703125; list bound/filter/copy/empty confirmed. Vite Probe success. Strict SFC gate failed on data-state, Verify on formatting; applied exact formatter layout and explicit dataAttributes for data-state/data-tone without disabling strictTemplates.
 - PopupStatusPanel.vue + status-store render run status, controls, progress and review panel from typed projection; native review checkbox/result and confirmation disabled remain owned by existing adapter. Failure patch preserves the old fail behavior and updates Vue-owned state. No command handler or RPC changed.
 - Isolated parity now includes 28 cases (7 states x 2 themes x 2 heights), live form properties, review acknowledgement, busy restriction, held pause, restore and connection failure/recovery. Requires new CI. Production Popup remains Vanilla.
+
+### Этап 4.5f — Popup editor draft model
+
+- Вынесен editor-model.ts: typed field input, преобразование секунд, active/inactive Smart fields, marker enablement, template draft и routing domain validation. DOM adapter остаётся владельцем native inputs, focus, selected prompt и section visibility. Сохранены once/chat scopes, RPC и discard flow.
+- Добавлены четыре regression tests. Применён точный formatter diff 251966a для PopupStatusPanel.vue. Новый CI и полный перенос editor в Vue ещё предстоят.
