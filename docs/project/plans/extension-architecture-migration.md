@@ -734,3 +734,9 @@ Production использует TypeScript + esbuild, а не Vite: 91 runtime-�
 
 - Первый parity run 49189254519 прошёл сборку, ZIP, privacy cutover и native regressions, но сравнение остановилось на required-400-dark: фон кнопки отличался одним RGB-каналом. Controls CSS анимирует background-color; вероятная причина — захват промежуточного кадра после переключения темы.
 - В обеих страницах parity harness использует штатный prefers-reduced-motion: reduce (base.css отключает transition-duration), сохраняя точное сравнение computed styles и допуск геометрии 1 CSS px. Production CSS не изменён. Требуется повторный CI; причина расхождения пока не подтверждена.
+
+### Этап 4.2g — Независимые browser gates и диагностика перезапуска
+
+- Vue probe 49189593483: shared builder, locked install, ZIP audit и strict privacy cutover успешны. Native suite остановился в orchestrator-protected-check.cjs:420 после перезапуска worker, ожидая статус отозванного согласия. Visual parity ещё не достигнут. Причина timeout неизвестна.
+- Исправлен точный Prettier diff unit tests. Cutover, parity и native regressions выделены в независимые CI steps: все обязательны, без continue-on-error. Сбой одного сценария не скрывает результаты остальных. Добавлена ограниченная read-only диагностика статуса UI, RPC и ошибок после restart, без повторного решения и изменения worker.
+- Production UI, сборщик, зависимости, данные, manifest, permissions и версия неизменны. Повторный CI требуется; переключение Privacy на Vue остаётся заблокированным до подтверждения всех gates.

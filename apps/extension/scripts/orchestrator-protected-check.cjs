@@ -415,11 +415,48 @@ module.exports = async function checkProtectedOrchestrator(dist) {
     assert.equal(await launch(), origin);
     console.log('ORCHESTRATOR_PROTECTED_RESTART worker=true');
     const restartedPrivacy = await browser.newPage();
+    const restartErrors = [];
+    restartedPrivacy.on('pageerror', (error) => restartErrors.push(String(error)));
+    restartedPrivacy.on('console', (message) => {
+      if (message.type() === 'error') restartErrors.push(message.text());
+    });
     await restartedPrivacy.goto(origin + '/privacy.html');
     // Wait for the restarted worker to confirm persisted consent before issuing a decision.
-    await restartedPrivacy.waitForFunction(
-      () => document.querySelector('#privacy-status').textContent === 'Согласие отозвано',
-    );
+    try {
+      await restartedPrivacy.waitForFunction(
+        () => document.querySelector('#privacy-status')?.textContent === 'Согласие отозвано',
+      );
+    } catch (error) {
+      const observed = await restartedPrivacy.evaluate(async () => {
+        let timer;
+        try {
+          const reply = await Promise.race([
+            chrome.runtime.sendMessage({ type: 'PRIVACY_CONSENT', action: 'get' }),
+            new Promise((resolve) => {
+              timer = setTimeout(() => resolve(null), 3000);
+            }),
+          ]);
+          return {
+            status: document.querySelector('#privacy-status')?.textContent ?? null,
+            mounted: Boolean(document.querySelector('.privacy-page')),
+            reply: reply?.ok
+              ? {
+                  status: reply.state.status,
+                  revision: reply.state.revision,
+                  stopPending: reply.state.stopPending,
+                }
+              : null,
+          };
+        } finally {
+          clearTimeout(timer);
+        }
+      });
+      console.error(
+        'ORCHESTRATOR_RESTART_PRIVACY_FAILURE ' +
+          JSON.stringify({ observed, pageErrors: restartErrors }),
+      );
+      throw error;
+    }
     console.log('ORCHESTRATOR_PROTECTED_RESTART revoked=true');
     const reaccepted = await restartedPrivacy.evaluate(async () => {
       let timer;

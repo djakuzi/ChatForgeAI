@@ -40,15 +40,21 @@ jobs:
         run: |
           (cd artifacts/vue-probe/package && zip -9 -X -D -q -r "$RUNNER_TEMP/vue-probe.zip" .)
           python3 prototypes/vite/audit.py "$RUNNER_TEMP/vue-probe.zip" --revision "$GITHUB_SHA" --probe vue
-      - name: Test installed Vue privacy page
+      - name: Prepare isolated browser harness
+        id: browser
         run: |
           test ! -e artifacts/module-candidate
           cp -a artifacts/vue-probe/package artifacts/module-candidate
           npm install --prefix "$RUNNER_TEMP/popup-smoke" --no-save puppeteer@24.31.0
-          NODE_PATH="$RUNNER_TEMP/popup-smoke/node_modules" xvfb-run -a node scripts/privacy-cutover-check.cjs --module-candidate
-          NODE_PATH="$RUNNER_TEMP/popup-smoke/node_modules" xvfb-run -a node scripts/native-popup-check.cjs --module-candidate
+      - name: Test installed Vue privacy cutover
+        if: ${{ !cancelled() && steps.browser.conclusion == 'success' }}
+        run: NODE_PATH="$RUNNER_TEMP/popup-smoke/node_modules" xvfb-run -a node scripts/privacy-cutover-check.cjs --module-candidate
       - name: Compare Privacy DOM and visual geometry
+        if: ${{ !cancelled() && steps.browser.conclusion == 'success' }}
         run: NODE_PATH="$RUNNER_TEMP/popup-smoke/node_modules" xvfb-run -a node prototypes/vue/parity.cjs
+      - name: Verify native and protected runtime regressions
+        if: ${{ !cancelled() && steps.browser.conclusion == 'success' }}
+        run: NODE_PATH="$RUNNER_TEMP/popup-smoke/node_modules" xvfb-run -a node scripts/native-popup-check.cjs --module-candidate
       - name: Upload evidence only
         if: always()
         uses: actions/upload-artifact@v4
