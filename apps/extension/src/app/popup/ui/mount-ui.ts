@@ -1,6 +1,6 @@
 import { createPinia } from 'pinia';
 import { createApp } from 'vue';
-import { createPopupView } from '../../../src/app/popup/view';
+import { createPopupView } from '../view';
 import PopupApp from './PopupApp.vue';
 import { usePopupListsStore } from './lists-store';
 import { usePopupParametersStore } from './parameters-store';

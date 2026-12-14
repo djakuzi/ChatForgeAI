@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia';
 import { shallowRef } from 'vue';
-import type { popupChecks } from '../../../src/app/popup/diagnostics-presenter';
-import type { popupLogRow } from '../../../src/app/popup/journal-presenter';
+import type { popupChecks } from '../diagnostics-presenter';
+import type { popupLogRow } from '../journal-presenter';
 
 type Checks = ReturnType<typeof popupChecks>['rows'];
 type Logs = ReturnType<typeof popupLogRow>[];

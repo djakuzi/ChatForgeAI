@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia';
 import { shallowRef } from 'vue';
-import type { popupRunStatus } from '../../../src/app/popup/status-presenter';
+import type { popupRunStatus } from '../status-presenter';
 
 type RunStatus = Partial<ReturnType<typeof popupRunStatus>>;
 

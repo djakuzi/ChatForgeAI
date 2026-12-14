@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia';
 import { shallowRef } from 'vue';
-import type { popupParameters } from '../../../src/app/popup/parameters-presenter';
+import type { popupParameters } from '../parameters-presenter';
 
 type Parameters = ReturnType<typeof popupParameters>;
 

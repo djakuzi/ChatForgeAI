@@ -129,6 +129,7 @@
     "src/app/popup/journal-presenter.ts",
     "src/app/popup/editor-model.ts",
     "src/app/popup/popup.ts",
+    "src/app/popup/ui/*.ts",
     "src/app/options/ui/*.ts",
     "src/app/dashboard/dashboard.ts",
     "src/app/orchestrator/orchestrator.ts",
