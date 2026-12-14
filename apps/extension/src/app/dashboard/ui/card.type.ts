@@ -12,3 +12,9 @@ export type CardAction = 'START' | 'PAUSE' | 'RESUME' | 'STOP' | 'EDIT' | 'LOG' 
 export type DashboardCardView = {
   render: (rows: CardRow[]) => void;
 };
+
+export type DashboardCardMount = (
+  root: Element,
+  onAction: (id: number, action: CardAction) => void,
+  onSelect: (id: number, checked: boolean) => void,
+) => DashboardCardView & { unmount: () => void };

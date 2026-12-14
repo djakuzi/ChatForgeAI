@@ -1025,3 +1025,9 @@ ad0763d: TypeScript contracts и module candidate прошли, Verify оста�
 
 - c15966b: all five workflows passed. Dashboard card parity 12/12, maximum geometry delta 0 px; SFC templates passed (49343388044).
 - Moved SFC and Pinia store to src/app/dashboard/ui, extracted type contract and mount/unmount adapter. Fixture imports the actual App UI, retains synthetic state and Vanilla reference only. Temporary explicit preview inventory excludes exactly three UI runtime files from the production graph, rejects accidental inclusion and requires the probe to emit every listed source. Production entry unchanged. New CI pending.
+
+### Этап 4.6i — Dashboard controller adapter
+
+- a1d4f06: all five workflows passed, Dashboard parity 12/12, 0 px.
+- Extracted mountDashboard into dashboard-controller.ts; production composition root remains Vanilla. Optional Vue card mount receives current presenter projections, controller-owned selection and action handlers, stable tab order and unmount on privacy halt. Revalidates current tab/action state before dispatching Vue events. Existing native editor, legacy card cache and worker RPC remain in controller.
+- Added isolated candidate build replacing only dashboard.js, explicit source checks and ZIP audit; not a production cutover. Installed controller behavior and focus/selection parity require a separate browser gate. New CI pending.

@@ -200,6 +200,7 @@ const isolatedSources = Object.freeze({
   'src/app/domain/privacy/runtime/stop-state.ts': 'background',
   'src/app/domain/privacy/runtime/shutdown.ts': 'background',
   'src/app/popup/view.ts': 'popup',
+  'src/app/dashboard/dashboard-controller.ts': 'dashboard',
   'src/app/privacy/consent-presenter.ts': 'privacy',
   ...Object.fromEntries(privacySources.map((file) => [file, 'privacy'])),
   ...Object.fromEntries(optionsSources.map((file) => [file, 'options'])),
