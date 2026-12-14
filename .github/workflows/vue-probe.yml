@@ -31,14 +31,9 @@ jobs:
         run: |
           npm ci
           npm run build
-      - name: Install isolated Vue dependencies
+      - name: Install locked Vue dependencies
         working-directory: apps/extension/prototypes/vue
-        run: |
-          if test ! -f package-lock.json; then
-            npm install --package-lock-only --ignore-scripts --no-audit --no-fund
-            node -e 'const fs = require("node:fs"); for (const [i, line] of fs.readFileSync("package-lock.json", "utf8").trimEnd().split("\n").entries()) console.log("VUE_PROBE_LOCK " + i + " " + line)'
-          fi
-          npm ci --ignore-scripts --no-audit --no-fund
+        run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Build isolated Vue page
         run: npm --prefix prototypes/vue run build
       - name: Audit exact probe ZIP

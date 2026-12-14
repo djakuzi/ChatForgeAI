@@ -712,3 +712,9 @@ Production использует TypeScript + esbuild, а не Vite: 91 runtime-�
 
 - Исправлен точный Prettier diff Consent Presenter. Подготовлен независимый Vue/Pinia SFC prototype: исходный presenter остаётся владельцем RPC и состояния, Pinia проецирует view, HTML/CSS/IDs сохраняются в тестовой копии. Версии Vue/Pinia/plugin-vue взяты из Blind, Vite 7.3.8 из подтверждённого probe.
 - Отдельный workflow проверяет изоляцию, CSP/static ZIP и прежние Privacy Cutover/Native Popup regressions. Production dependencies, manifest, permissions и версия не меняются. Lockfile и новый CI ещё не подтверждены.
+
+### Этап 4.2c — Vue probe lock и диагностика монтирования
+
+- Vite/Vue build 49188634466 сформировал 19 файлов, 852645 байт (+171241 к baseline), ZIP audit успешен. Browser cutover остановился на первом статусе Privacy (timeout 30s); причина пока не подтверждена. Native suite не достигнут.
+- Восстановлен полный lockfile из job 151318258806 (1436 строк, 93 dependency entries); проверены pins, registry origin и integrity. npm ci вместо повторного resolution. Добавлен явный production NODE_ENV для library build и проверка отсутствия оставшихся обращений; это проверяемая гипотеза исправления, а не доказанная причина сбоя.
+- Применён точный formatter diff Vue SFC/build; cutover harness диагностирует ожидаемый/фактический статус, mount и page errors на синтетическом профиле. Production UI, сборщик, права и версия неизменны. Новый CI требуется.

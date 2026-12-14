@@ -29,6 +29,7 @@ async function main() {
     logLevel: 'warn',
     plugins: [vue()],
     define: {
+      'process.env.NODE_ENV': JSON.stringify('production'),
       __VUE_OPTIONS_API__: false,
       __VUE_PROD_DEVTOOLS__: false,
       __VUE_PROD_HYDRATION_MISMATCH_DETAILS__: false,
@@ -56,6 +57,7 @@ async function main() {
   assert.equal(chunk.fileName, 'privacy.js');
   assert.deepEqual(chunk.imports, []);
   assert.deepEqual(chunk.dynamicImports, []);
+  assert.doesNotMatch(chunk.code, /\bprocess\.env\.NODE_ENV\b/);
   const source = path.join(root, 'src') + path.sep;
   const presenter = path.join(source, 'app/privacy/consent-presenter.ts');
   const productionInputs = Object.keys(chunk.modules).filter((file) => file.startsWith(source));

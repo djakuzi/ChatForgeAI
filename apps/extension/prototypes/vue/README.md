@@ -9,3 +9,5 @@
 - CI проверяет ZIP и сценарии установленного браузерного стенда. До зелёного CI и фиксации lockfile это не кандидат к production.
 
 Результат находится в `artifacts/vue-probe/package`. Не публиковать.
+
+Lockfile восстановлен из CI install (93 dependency entries); workflow использует npm ci. Первый build и ZIP audit прошли, но браузер не дождался начального статуса. Production mode задан явно; cutover harness теперь выводит состояние монтирования и ошибки страницы при timeout. Причина timeout ещё не доказана.

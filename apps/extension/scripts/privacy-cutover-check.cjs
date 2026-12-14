@@ -67,13 +67,29 @@ async function main() {
     );
     const origin = worker.url().replace(/\/background\.js$/, '');
     const privacy = await browser.newPage();
+    const pageErrors = [];
+    privacy.on('pageerror', (error) => pageErrors.push(String(error)));
+    privacy.on('console', (message) => {
+      if (message.type() === 'error') pageErrors.push(message.text());
+    });
     await privacy.goto(origin + '/privacy.html');
-    const waitStatus = (expected) =>
-      privacy.waitForFunction(
-        (text) => document.querySelector('#privacy-status').textContent === text,
-        {},
-        expected,
-      );
+    const waitStatus = async (expected) => {
+      try {
+        await privacy.waitForFunction(
+          (text) => document.querySelector('#privacy-status')?.textContent === text,
+          {},
+          expected,
+        );
+      } catch (error) {
+        const observed = await privacy.evaluate(() => ({
+          status: document.querySelector('#privacy-status')?.textContent ?? null,
+          mounted: Boolean(document.querySelector('.privacy-page')),
+          readyState: document.readyState,
+        }));
+        console.error('PRIVACY_UI_FAILURE ' + JSON.stringify({ expected, observed, pageErrors }));
+        throw error;
+      }
+    };
     const options = await browser.newPage();
     await options.goto(origin + '/options.html');
     const waitBlocked = () => options.waitForSelector('.privacy-block', { visible: true });
