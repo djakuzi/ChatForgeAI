@@ -918,3 +918,7 @@ ad0763d: TypeScript contracts и module candidate прошли, Verify оста�
 - 3248ec4: четыре workflows success, Verify только formatter failure; 357f889 и 02831a9 включены в PR.
 - PopupChecks.vue и PopupJournal.vue используют projected rows в Pinia lists-store. Общий view сохраняет summary, toolbar, кеши, logRevision, 40-record bound, filter и copyText; Vue owns only list children. Controller и production entry не изменены.
 - Parity расширен на diagnostics и journal DOM, два viewport и обе темы, с проверкой mixed checks, 60 total/40 visible logs, warning filter, no matches, copy и empty state. 16-case gate и SFC check требуют нового CI. Status panel переносится отдельно из-за native acknowledgement/control contract.
+
+#### Gate 02831a9 — formatter
+
+- Verify 49310200545 остановился на форматировании popup-parity.cjs; исправлен точный diff. Новый fixture ещё проверяется.

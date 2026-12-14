@@ -19,7 +19,10 @@ async function prepare() {
   fs.rmSync(output, { recursive: true, force: true });
   fs.mkdirSync(evidence, { recursive: true });
   const original = new Map(
-    ['popup.html', 'popup.js', 'ui.css'].map((file) => [file, fs.readFileSync(path.join(dist, file))]),
+    ['popup.html', 'popup.js', 'ui.css'].map((file) => [
+      file,
+      fs.readFileSync(path.join(dist, file)),
+    ]),
   );
   for (const kind of ['vanilla', 'vue']) {
     const folder = path.join(output, kind);
@@ -142,7 +145,10 @@ async function capture(browser, kind) {
     assert.doesNotMatch(await page.evaluate(() => window.copyPopupFixture()), /Fixture event 0/);
     await page.select('#log-filter', 'success');
     await page.waitForFunction(() => document.querySelector('#log .log-empty'));
-    assert.equal(await page.$eval('#log .log-empty strong', (node) => node.textContent), 'Нет совпадений');
+    assert.equal(
+      await page.$eval('#log .log-empty strong', (node) => node.textContent),
+      'Нет совпадений',
+    );
     assert.equal(await page.$eval('#copy-log', (node) => node.disabled), true);
     assert.equal(await page.evaluate(() => window.copyPopupFixture()), '');
     await page.evaluate(() => window.renderPopupFixture('classic'));

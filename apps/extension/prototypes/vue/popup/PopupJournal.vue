@@ -12,6 +12,8 @@ const store = usePopupListsStore();
   </li>
   <li v-if="!store.journal.rows.length" class="log-empty">
     <strong>{{ store.journal.count ? 'Нет совпадений' : 'Журнал пуст' }}</strong>
-    <span>{{ store.journal.count ? 'Выберите другой фильтр.' : 'События появятся после запуска.' }}</span>
+    <span>
+      {{ store.journal.count ? 'Выберите другой фильтр.' : 'События появятся после запуска.' }}
+    </span>
   </li>
 </template>

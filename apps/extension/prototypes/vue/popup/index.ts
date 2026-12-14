@@ -14,6 +14,4 @@ createApp(PopupChecks).use(pinia).mount('#checks');
 createApp(PopupJournal).use(pinia).mount('#log');
 const store = usePopupParametersStore(pinia);
 const lists = usePopupListsStore(pinia);
-mountFixture(
-  createPopupView(store.render, { checks: lists.renderChecks, logs: lists.renderLogs }),
-);
+mountFixture(createPopupView(store.render, { checks: lists.renderChecks, logs: lists.renderLogs }));
