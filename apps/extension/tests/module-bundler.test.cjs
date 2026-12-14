@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { test } = require('node:test');
+const { createRequire } = require('node:module');
 const { version } = require('esbuild');
 const pkg = require('../package.json');
 const lock = require('../package-lock.json');
@@ -46,5 +47,7 @@ test('Vue toolchain pins preserve the independent runtime esbuild', () => {
     assert.equal(lock.packages['node_modules/' + name].version, expected);
   }
   assert.equal(lock.packages['node_modules/vite/node_modules/esbuild'].version, '0.28.2');
+  const viteRequire = createRequire(require.resolve('vite/package.json'));
+  assert.equal(viteRequire('esbuild').version, '0.28.2');
   assert.equal(version, '0.25.12');
 });
