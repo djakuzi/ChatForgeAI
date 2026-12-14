@@ -190,6 +190,9 @@ function verifyModuleGraph(meta) {
 const { privacy: privacyEntry, options: optionsEntry, ...runtimeEntries } = entries;
 
 async function buildUiGraph(directory, name, entry, verifyInputs) {
+  // Vue's compiler can select its development implementation at module import time.
+  // Set the build environment before importing either Vite or its Vue plugin.
+  process.env.NODE_ENV = 'production';
   const { build } = await import('vite');
   const { default: vue } = await import('@vitejs/plugin-vue');
   const relative = (file) =>

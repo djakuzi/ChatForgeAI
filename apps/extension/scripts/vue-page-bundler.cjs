@@ -9,6 +9,7 @@ async function buildVuePage({ build, vue, root, entry, name, plugins = [] }) {
   const relative = (file) => path.relative(root, file).split(path.sep).join('/');
   const result = await build({
     root,
+    mode: 'production',
     configFile: false,
     publicDir: false,
     logLevel: 'warn',

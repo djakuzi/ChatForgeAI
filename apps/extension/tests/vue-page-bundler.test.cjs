@@ -26,6 +26,7 @@ function fixture(overrides = {}) {
     name: 'privacy',
     vue: () => ({ name: 'fixture' }),
     build: async (config) => {
+      assert.equal(config.mode, 'production');
       assert.equal(config.configFile, false);
       assert.equal(config.publicDir, false);
       assert.equal(config.define['process.env.NODE_ENV'], '"production"');

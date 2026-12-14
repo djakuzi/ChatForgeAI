@@ -880,3 +880,8 @@ ad0763d: TypeScript contracts и module candidate прошли, Verify оста�
 - Vue Options UI перенесён из prototypes в src/app/options/ui. Production module graph собирает Privacy и Options через общий Vite SFC builder, остальные пять entries через esbuild. Options получает отдельный точный allowlist application sources, vendor modules и Vue export helper. Worker/Vault/ChatGPT DOM ownership не ослаблены. Vite probe переиспользует оба UI build graph.
 - Vanilla HTML и entry сохранены как test-only options-vanilla fixtures; options-build теперь копирует production Vue и строит отдельный Vanilla reference. Parity сравнивает независимые пакеты. Production HTML пока сохраняет исходную разметку как mount target; её удаление — отдельный этап после CI. Нет изменений manifest, runtime dependencies, version или release.
 - Новый cutover candidate требует полного CI; результаты предыдущей ревизии не считаются результатом новой production сборки.
+
+#### Gate a94ce04 — production Options validation
+
+- Vue Probe 49296996793, Visual 49296996499 и Documentation 49296996671 success. Production Options single mount, consent, functional scenarios и strict SFC typecheck подтверждены. Independent Vanilla parity 54/54, maxGeometryDeltaPx=0; production 810693 bytes, Vanilla 742768 bytes, delta 67925.
+- Verify остановился на Prettier; применён точный formatter diff. Vite Probe 49296996837 остановился на byte equality: 106642 vs 106646 bytes, различие в строке v-if. Предполагаемая причина — момент загрузки Vue compiler относительно установки NODE_ENV в Vite. Production mode теперь задаётся до import Vite/plugin-vue и явно в buildVuePage. Byte equality и allowlists сохранены; повторный CI должен подтвердить причину и исправление.

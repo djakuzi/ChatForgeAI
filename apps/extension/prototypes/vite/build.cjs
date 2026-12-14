@@ -19,6 +19,7 @@ const output = path.join(root, 'artifacts/vite-probe');
 const extension = path.join(output, 'package');
 
 async function main() {
+  process.env.NODE_ENV = 'production';
   const { build, version } = await import('vite');
   const baselineBytes = verifyCandidate(baseline);
   const original = new Map(
@@ -99,7 +100,10 @@ async function main() {
     const ui = await buildUi(extension);
     Object.assign(graph.inputs, ui.inputs);
     Object.assign(graph.outputs, ui.outputs);
-    assert.deepEqual(fs.readFileSync(path.join(extension, name + '.js')), original.get(name + '.js'));
+    assert.deepEqual(
+      fs.readFileSync(path.join(extension, name + '.js')),
+      original.get(name + '.js'),
+    );
   }
   assert.equal(Object.keys(graph.outputs).length, Object.keys(entries).length);
   verifyModuleGraph(graph);
