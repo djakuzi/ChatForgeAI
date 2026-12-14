@@ -27,8 +27,8 @@ async function prepare() {
   for (const kind of ['vanilla', 'vue']) {
     const folder = path.join(output, kind);
     fs.mkdirSync(folder, { recursive: true });
-    for (const file of ['popup.html', 'ui.css'])
-      fs.copyFileSync(path.join(dist, file), path.join(folder, file));
+    fs.copyFileSync(path.join(root, 'tests/browser/popup-vanilla.html'), path.join(folder, 'popup.html'));
+    fs.copyFileSync(path.join(dist, 'ui.css'), path.join(folder, 'ui.css'));
     fs.cpSync(path.join(dist, 'icons'), path.join(folder, 'icons'), { recursive: true });
   }
   buildBrowserEntries(
@@ -57,7 +57,7 @@ async function prepare() {
     'PopupEditorPrompts',
     'PopupEditorProfiles',
   ])
-    assert.ok(page.inputs.some((file) => file.endsWith('/popup/' + component + '.vue')));
+    assert.ok(page.inputs.some((file) => file.endsWith('/popup/ui/' + component + '.vue')));
   for (const file of page.inputs)
     assert.doesNotMatch(
       file.split(path.sep).join('/'),

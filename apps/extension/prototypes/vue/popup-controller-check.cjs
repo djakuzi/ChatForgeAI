@@ -8,7 +8,7 @@ const path = require('node:path');
 const puppeteer = require('puppeteer');
 
 const sources = {
-  vanilla: path.resolve(__dirname, '../../dist'),
+  vanilla: path.resolve(__dirname, '../../artifacts/vue-popup-probe/vanilla-package'),
   vue: path.resolve(__dirname, '../../artifacts/vue-popup-probe/package'),
 };
 const evidence = path.resolve(__dirname, '../../artifacts/vue-popup-probe/controller');

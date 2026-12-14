@@ -59,6 +59,45 @@ const optionsSharedSources = Object.freeze([
   'src/core/platform/tool/messaging/index.ts',
 ]);
 
+const popupSources = Object.freeze([
+  'src/app/popup/ui/PopupApp.vue',
+  'src/app/popup/ui/PopupChecks.vue',
+  'src/app/popup/ui/PopupEditorLimits.vue',
+  'src/app/popup/ui/PopupEditorMain.vue',
+  'src/app/popup/ui/PopupEditorMarkers.vue',
+  'src/app/popup/ui/PopupEditorProfiles.vue',
+  'src/app/popup/ui/PopupEditorPrompts.vue',
+  'src/app/popup/ui/PopupEditorProtection.vue',
+  'src/app/popup/ui/PopupJournal.vue',
+  'src/app/popup/ui/PopupParameters.vue',
+  'src/app/popup/ui/PopupStatusPanel.vue',
+  'src/app/popup/ui/lists-store.ts',
+  'src/app/popup/ui/mount-ui.ts',
+  'src/app/popup/ui/parameters-store.ts',
+  'src/app/popup/ui/status-store.ts',
+]);
+
+const popupSharedSources = Object.freeze([
+  'src/app/domain/automation/smart/prompts.ts',
+  'src/app/domain/chat/runtime/content-script.ts',
+  'src/app/domain/privacy/api/privacy-client.ts',
+  'src/app/domain/sessions/model.ts',
+  'src/app/domain/settings/settings.ts',
+  'src/app/popup/diagnostics-presenter.ts',
+  'src/app/popup/editor-model.ts',
+  'src/app/popup/journal-presenter.ts',
+  'src/app/popup/parameters-presenter.ts',
+  'src/app/popup/popup-controller.ts',
+  'src/app/popup/popup.ts',
+  'src/app/popup/status-presenter.ts',
+  'src/app/popup/view.ts',
+  'src/app/privacy/page-gate.ts',
+  'src/app/theme.ts',
+  'src/core/platform/tool/clipboard/index.ts',
+  'src/core/platform/tool/messaging/index.ts',
+  'src/core/platform/tool/scripting/index.ts',
+]);
+
 function applicationSources(directory = path.join(root, 'src')) {
   return fs
     .readdirSync(directory, { withFileTypes: true })
@@ -122,6 +161,25 @@ function verifyOptionsUiInputs(inputs) {
   }
 }
 
+function verifyPopupUiInputs(inputs) {
+  const sources = [
+    ...new Set(inputs.filter((file) => file.startsWith('src/')).map((file) => file.split('?')[0])),
+  ].sort();
+  assert.deepEqual(
+    sources,
+    [...popupSources, ...popupSharedSources].sort(),
+    'Unexpected Popup UI application sources',
+  );
+  for (const file of inputs) {
+    if (file.startsWith('src/') || file === '\0plugin-vue:export-helper') continue;
+    assert.match(
+      file,
+      /^node_modules\/(?:@vue\/(?:reactivity|runtime-core|runtime-dom|shared)\/|pinia\/)/,
+      'Unexpected Popup UI dependency: ' + file,
+    );
+  }
+}
+
 const isolatedSources = Object.freeze({
   'src/app/domain/automation/runtime/controller.ts': 'content',
   'src/app/setup/worker/privacy-bootstrap.ts': 'background',
@@ -135,6 +193,7 @@ const isolatedSources = Object.freeze({
   'src/app/privacy/consent-presenter.ts': 'privacy',
   ...Object.fromEntries(privacySources.map((file) => [file, 'privacy'])),
   ...Object.fromEntries(optionsSources.map((file) => [file, 'options'])),
+  ...Object.fromEntries(popupSources.map((file) => [file, 'popup'])),
   'src/app/orchestrator/migration-runner.ts': 'orchestrator',
   ...Object.fromEntries(Object.entries(entries).map(([name, file]) => [file, name])),
 });
@@ -172,22 +231,28 @@ function verifyModuleGraph(meta) {
       );
     }
     if (name === 'privacy') verifyPrivacyUiInputs(Object.keys(output.inputs));
-    if (name === 'options') verifyOptionsUiInputs(Object.keys(output.inputs));
     for (const file of Object.keys(output.inputs)) {
       if (file.startsWith('node_modules/'))
         assert.ok(
-          name === 'privacy' || name === 'options',
-          'UI dependency outside Privacy and Options: ' + file,
+          name === 'privacy' || name === 'options' || name === 'popup',
+          'UI dependency outside Privacy, Options and Popup: ' + file,
         );
       if (file.startsWith('src/core/platform/storage/vault/'))
         assert.equal(name, 'background', 'Vault must remain worker-only: ' + file);
       if (file.startsWith('src/core/integrations/chatgpt/'))
         assert.equal(name, 'content', 'ChatGPT DOM must remain content-only: ' + file);
     }
+    if (name === 'options') verifyOptionsUiInputs(Object.keys(output.inputs));
+    if (name === 'popup') verifyPopupUiInputs(Object.keys(output.inputs));
   }
 }
 
-const { privacy: privacyEntry, options: optionsEntry, ...runtimeEntries } = entries;
+const {
+  privacy: privacyEntry,
+  options: optionsEntry,
+  popup: popupEntry,
+  ...runtimeEntries
+} = entries;
 
 async function buildUiGraph(directory, name, entry, verifyInputs) {
   // Vue's compiler can select its development implementation at module import time.
@@ -257,9 +322,13 @@ function buildOptionsGraph(directory) {
   return buildUiGraph(directory, 'options', optionsEntry, verifyOptionsUiInputs);
 }
 
+function buildPopupGraph(directory) {
+  return buildUiGraph(directory, 'popup', popupEntry, verifyPopupUiInputs);
+}
+
 async function buildModuleGraph(directory) {
   const meta = buildBrowserEntries(runtimeEntries, directory);
-  for (const build of [buildPrivacyGraph, buildOptionsGraph]) {
+  for (const build of [buildPrivacyGraph, buildOptionsGraph, buildPopupGraph]) {
     const ui = await build(directory);
     Object.assign(meta.inputs, ui.inputs);
     Object.assign(meta.outputs, ui.outputs);
@@ -302,8 +371,10 @@ module.exports = {
   verifyModuleGraph,
   verifyPrivacyUiInputs,
   verifyOptionsUiInputs,
+  verifyPopupUiInputs,
   runtimeEntries,
   buildPrivacyGraph,
   buildOptionsGraph,
+  buildPopupGraph,
   buildModuleGraph,
 };

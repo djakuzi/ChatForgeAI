@@ -5,52 +5,44 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { expectedFiles, verifyCandidate } = require('../../scripts/module-candidate.cjs');
 const { verifySize } = require('../../scripts/size-budget.cjs');
-const { buildVuePage } = require('../../scripts/vue-page-bundler.cjs');
+const { buildBrowserEntries } = require('../../scripts/module-bundler.cjs');
 
 const root = path.resolve(__dirname, '../..');
 const baseline = path.join(root, 'dist');
 const output = path.join(root, 'artifacts/vue-popup-probe');
 const extension = path.join(output, 'package');
+const vanilla = path.join(output, 'vanilla-package');
 
-async function main() {
-  process.env.NODE_ENV = 'production';
+function main() {
   const baselineBytes = verifyCandidate(baseline);
   const original = new Map(
     [...expectedFiles].map((file) => [file, fs.readFileSync(path.join(baseline, file))]),
   );
-  const { build } = await import('vite');
-  const { default: vue } = await import('@vitejs/plugin-vue');
-  const page = await buildVuePage({
-    build,
-    vue,
-    root,
-    entry: 'prototypes/vue/popup/controller-entry.ts',
-    name: 'popup',
-  });
-  const inputs = page.inputs.map((file) => file.split(path.sep).join('/'));
-  for (const name of ['src/app/popup/popup-controller.ts', 'prototypes/vue/popup/PopupApp.vue'])
-    assert.ok(
-      inputs.some((file) => file.endsWith('/' + name)),
-      name,
-    );
-  for (const file of inputs)
-    assert.doesNotMatch(
-      file,
-      /\/src\/(?:app\/setup\/worker\/|core\/platform\/storage\/vault\/|core\/integrations\/chatgpt\/)/,
-    );
-  assert.ok(!inputs.some((file) => file.endsWith('/popup/fixture.ts')));
-  fs.rmSync(extension, { recursive: true, force: true });
-  fs.mkdirSync(output, { recursive: true });
-  fs.cpSync(baseline, extension, { recursive: true });
-  fs.writeFileSync(path.join(extension, 'popup.js'), page.code);
+  for (const target of [extension, vanilla]) {
+    fs.rmSync(target, { recursive: true, force: true });
+    fs.cpSync(baseline, target, { recursive: true });
+  }
+  buildBrowserEntries({ popup: 'tests/browser/popup-vanilla.ts' }, vanilla);
+  fs.copyFileSync(
+    path.join(root, 'tests/browser/popup-vanilla.html'),
+    path.join(vanilla, 'popup.html'),
+  );
   const bytes = verifySize(extension, expectedFiles);
+  const vanillaBytes = verifySize(vanilla, expectedFiles);
   for (const [file, content] of original) {
     assert.deepEqual(fs.readFileSync(path.join(baseline, file)), content, file);
-    if (file !== 'popup.js')
-      assert.deepEqual(fs.readFileSync(path.join(extension, file)), content, file);
+    assert.deepEqual(fs.readFileSync(path.join(extension, file)), content, file);
+    if (!['popup.js', 'popup.html'].includes(file))
+      assert.deepEqual(fs.readFileSync(path.join(vanilla, file)), content, file);
   }
-  assert.notDeepEqual(original.get('popup.js'), fs.readFileSync(path.join(extension, 'popup.js')));
-  const report = { baselineBytes, probeBytes: bytes, deltaBytes: bytes - baselineBytes, inputs };
+  assert.notDeepEqual(original.get('popup.js'), fs.readFileSync(path.join(vanilla, 'popup.js')));
+  const report = {
+    baselineBytes,
+    probeBytes: bytes,
+    vanillaBytes,
+    deltaBytes: bytes - vanillaBytes,
+    productionCopy: true,
+  };
   fs.writeFileSync(
     path.join(output, 'controller-build.json'),
     JSON.stringify(report, null, 2) + '\n',
@@ -58,7 +50,4 @@ async function main() {
   console.log('VUE_POPUP_CONTROLLER_BUILD ' + JSON.stringify(report));
 }
 
-main().catch((error) => {
-  console.error(error);
-  process.exitCode = 1;
-});
+main();

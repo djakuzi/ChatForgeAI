@@ -973,3 +973,9 @@ ad0763d: TypeScript contracts и module candidate прошли, Verify оста�
 
 - 91d969d Verify and Vite success; Visual and Vue runs cancelled by newer 526fbcd. 526fbcd independently adds lifecycle tests and unauthorized Privacy sender regression; Verify success. Preserved these changes rather than overwriting the concurrent branch update.
 - Controller gate now runs identical native Popup interactions and real RPC against two independent disposable browser profiles: Vanilla dist and isolated Vue package. Captures six editor sections after reset, compares semantic DOM, live form properties, computed styles and geometry (1px tolerance); screenshots and snapshots retained. Reduced motion and animation settling enabled. Lifecycle assertions retained for both packages. No actual chat sends, no Worker/manifest changes, no production cutover. New gate pending.
+
+### Этап 4.5l — Popup production build cutover candidate
+
+- 15 UI sources relocated from prototype to src/app/popup/ui, production popup.ts composes Vue/Pinia and existing controller. Build graph now has four esbuild runtime entries and three Vite UI entries; explicit Popup source/vendor allowlist, isolated UI ownership, unchanged privileged boundaries, Vite byte equality and negative regression tests.
+- Frozen Vanilla HTML and entry under tests/browser; installed editor parity compares actual production copy vs Vanilla reference. Production-copy report verifies every package byte; only popup.js/popup.html may differ in reference. Existing HTML remains unchanged until separate cleanup step to preserve static visual fixture compatibility.
+- Candidate prepared without changing active PR until the prior installed editor gate is confirmed. No new dependencies, permissions, version or release changes. Candidate requires its own CI after attachment.

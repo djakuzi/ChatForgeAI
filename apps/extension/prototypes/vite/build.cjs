@@ -9,6 +9,7 @@ const {
   runtimeEntries,
   buildPrivacyGraph,
   buildOptionsGraph,
+  buildPopupGraph,
   verifyModuleGraph,
 } = require('../../scripts/module-graph-check.cjs');
 const { expectedFiles, verifyCandidate } = require('../../scripts/module-candidate.cjs');
@@ -96,6 +97,7 @@ async function main() {
   for (const [name, buildUi] of [
     ['privacy', buildPrivacyGraph],
     ['options', buildOptionsGraph],
+    ['popup', buildPopupGraph],
   ]) {
     const ui = await buildUi(extension);
     Object.assign(graph.inputs, ui.inputs);
