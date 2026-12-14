@@ -9,6 +9,8 @@ function fixture(admitted = true) {
   const runtimeRequests = [];
   let interval;
   let resolvePoll;
+  let markPollStarted;
+  const pollStarted = new Promise((resolve) => (markPollStarted = resolve));
   let polls = 0;
   let reads = 0;
   let injections = 0;
@@ -72,7 +74,10 @@ function fixture(admitted = true) {
         assert.equal(message.type, 'STATUS');
         polls++;
         if (polls === 1) return status('stopped');
-        return new Promise((resolve) => (resolvePoll = resolve));
+        return new Promise((resolve) => {
+          resolvePoll = resolve;
+          markPollStarted();
+        });
       },
     },
     scripting: {
@@ -108,6 +113,7 @@ function fixture(admitted = true) {
     injections: () => injections,
     viewReads: () => viewReads,
     poll: () => interval(),
+    pollStarted,
     start: () => handlers.get('#start')(),
     resolveStale: () => resolvePoll(status('stopped')),
     async changed(changes, area) {
@@ -124,6 +130,7 @@ test('an old STATUS reply cannot overwrite a command or start a second poll', as
   assert.equal(f.get('#start').disabled, false);
   assert.equal(f.injections(), 1);
   const stale = f.poll();
+  await f.pollStarted;
   await f.poll();
   assert.equal(f.polls(), 2);
   await f.start();
