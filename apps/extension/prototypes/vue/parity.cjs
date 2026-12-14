@@ -45,7 +45,11 @@ async function capture(source, label, temp) {
       for (const viewport of viewports) {
         await page.setViewport(viewport);
         for (const theme of ['light', 'dark']) {
-          await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: theme }]);
+          // Compare settled theme styles, not intermediate CSS transition frames.
+          await page.emulateMediaFeatures([
+            { name: 'prefers-color-scheme', value: theme },
+            { name: 'prefers-reduced-motion', value: 'reduce' },
+          ]);
           await page.mouse.move(0, 0);
           const key = state + '-' + viewport.width + '-' + theme;
           result[key] = await page.evaluate(async () => {

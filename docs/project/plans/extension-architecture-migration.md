@@ -729,3 +729,8 @@ Production использует TypeScript + esbuild, а не Vite: 91 runtime-�
 
 - Выделен scripts/vue-page-bundler.cjs: общий IIFE build contract для Vue страниц, explicit production mode, проверка entrypoint, отсутствия внешних chunks, runtime compilation и необработанного NODE_ENV. Toolchain передаётся явно из установленного lockfile; production сборщик пока не переключён.
 - Vue probe использует этот же сборщик; отчёт содержит фактические UI module IDs. Добавлены три unit regression tests. Production package, dependencies, permissions и версия неизменны. Visual parity и новый CI должны подтвердить интеграцию.
+
+### Этап 4.2f — Стабилизация visual parity
+
+- Первый parity run 49189254519 прошёл сборку, ZIP, privacy cutover и native regressions, но сравнение остановилось на required-400-dark: фон кнопки отличался одним RGB-каналом. Controls CSS анимирует background-color; вероятная причина — захват промежуточного кадра после переключения темы.
+- В обеих страницах parity harness использует штатный prefers-reduced-motion: reduce (base.css отключает transition-duration), сохраняя точное сравнение computed styles и допуск геометрии 1 CSS px. Production CSS не изменён. Требуется повторный CI; причина расхождения пока не подтверждена.
