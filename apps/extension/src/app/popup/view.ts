@@ -92,7 +92,6 @@ export function createPopupView(
       $('#review-ack').checked = false;
       setText('#review-result', '');
     }
-
   }
 
   function renderParameters(status: PopupStatus, settings: AutomationSettings) {

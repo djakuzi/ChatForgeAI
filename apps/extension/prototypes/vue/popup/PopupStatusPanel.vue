@@ -15,7 +15,9 @@ const store = usePopupStatusStore();
       {{ store.state.heading ?? 'Подключение…' }}
     </h2>
   </div>
-  <p id="reason" class="status-copy">{{ store.state.description ?? '' }}</p>
+  <p id="reason" class="status-copy">
+    {{ store.state.description === undefined ? 'Проверка текущей вкладки.' : store.state.description }}
+  </p>
   <p id="run-time" class="status-copy" :hidden="store.state.timeHidden ?? true">
     {{ store.state.time ?? '' }}
   </p>

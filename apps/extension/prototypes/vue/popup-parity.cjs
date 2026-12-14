@@ -112,7 +112,11 @@ async function capture(browser, kind) {
                 return {
                   tag: node.tagName,
                   attributes: [...node.attributes]
-                    .filter((attribute) => attribute.name !== 'data-v-app')
+                    .filter(
+                      (attribute) =>
+                        attribute.name !== 'data-v-app' &&
+                        !(node.tagName === 'SELECT' && attribute.name === 'value'),
+                    )
                     .map((attribute) => [attribute.name, attribute.value])
                     .sort((a, b) => a[0].localeCompare(b[0])),
                   text: [...node.childNodes]
@@ -123,6 +127,7 @@ async function capture(browser, kind) {
                   value: node.value ?? null,
                   checked: node.checked ?? null,
                   disabled: node.disabled ?? null,
+                  hidden: node.hidden,
                   style: [style.display, style.color, style.fontSize],
                   rect: [rect.x, rect.y, rect.width, rect.height],
                 };
