@@ -829,3 +829,8 @@ ad0763d: TypeScript contracts и module candidate прошли, Verify оста�
 - fdd4806: Vue probe 49291004949 success, Smart Task constraints/save/reset/restore и privacy gates подтверждены; размер 795936 байт (+53254 к production). Vite Probe success. Verify остановился на Prettier в двух файлах; применён formatter diff.
 - В изолированном probe перенесены четыре поля восстановления и семь маркеров. OptionsNumberField расширен notice-only режимом для сохранения прежнего DOM и маршрута ошибки восстановления. Маркеры сохраняют required, maxlength=64, порядок и имена; domain validation, hidden disabled markers, privacy gate и CAS не меняются.
 - Browser gate проверяет native constraints, toggles, отклонение дубликата маркера с переходом в секцию, сохранение, reset и restore. Production Options остаётся Vanilla. Новый CI и полная визуальная parity ещё не подтверждены.
+
+### Этап 4.4h — Vue prompt editor
+
+- Применён точный formatter diff к recovery section и browser harness. В probe перенесены стратегия, политика отсутствующего статуса, стартовый toggle, пять шаблонов и локальный reset. OptionsPreview теперь дочерний компонент редактора, а не отдельный mount. Literal template variables защищены v-pre. Native fields и общий presenter остаются источником валидации и сохранения.
+- Browser gate дополнен проверками constraints, буквальных переменных, отключения стартового preview, scoped reset без сброса маркеров и сохранения стратегии. Production Options не переключён; полный CI и visual parity ещё не подтверждены.

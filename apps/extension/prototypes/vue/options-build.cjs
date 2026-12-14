@@ -33,6 +33,7 @@ async function main() {
     'prototypes/vue/options/OptionsNavigation.vue',
     'prototypes/vue/options/navigation-store.ts',
     'prototypes/vue/options/OptionsPreview.vue',
+    'prototypes/vue/options/OptionsPrompts.vue',
     'prototypes/vue/options/draft-store.ts',
     'prototypes/vue/options/OptionsSmartTask.vue',
     'prototypes/vue/options/OptionsNumberField.vue',

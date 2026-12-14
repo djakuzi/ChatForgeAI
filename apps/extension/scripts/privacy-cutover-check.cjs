@@ -186,7 +186,7 @@ async function main() {
       assert.equal(await options.$eval('#smart-start-preview', (node) => node.readOnly), true);
       assert.equal(
         await options.$eval('#smart-start-preview', (node) =>
-          node.parentElement.hasAttribute('data-v-app'),
+          node.closest('.section-fields').hasAttribute('data-v-app'),
         ),
         true,
       );
@@ -249,9 +249,8 @@ async function main() {
       await options.click('a[href="#recovery-title"]');
       await waitSection('#recovery-title', '#recovery-title');
       assert.equal(
-        await options.$eval(
-          '[aria-labelledby="recovery-title"] .section-fields',
-          (node) => node.hasAttribute('data-v-app'),
+        await options.$eval('[aria-labelledby="recovery-title"] .section-fields', (node) =>
+          node.hasAttribute('data-v-app'),
         ),
         true,
       );
@@ -280,9 +279,8 @@ async function main() {
       await options.click('a[href="#markers-title"]');
       await waitSection('#markers-title', '#markers-title');
       assert.equal(
-        await options.$eval(
-          '[aria-labelledby="markers-title"] .section-fields',
-          (node) => node.hasAttribute('data-v-app'),
+        await options.$eval('[aria-labelledby="markers-title"] .section-fields', (node) =>
+          node.hasAttribute('data-v-app'),
         ),
         true,
       );
@@ -320,6 +318,62 @@ async function main() {
         node.dispatchEvent(new Event('input', { bubbles: true }));
       });
 
+      await options.click('a[href="#prompts-title"]');
+      await waitSection('#prompts-title', '#prompts-title');
+      assert.deepEqual(
+        await options.$$eval('[aria-labelledby="prompts-title"] textarea[name]', (nodes) =>
+          nodes.map((node) => [node.name, node.rows, node.maxLength, node.required]),
+        ),
+        [
+          ['smartStartTemplate', 8, 8000, true],
+          ['smartContinuePrompt', 2, 2000, true],
+          ['smartWaitPrompt', 2, 2000, true],
+          ['smartErrorPrompt', 2, 2000, true],
+          ['smartClarifyPrompt', 2, 2000, true],
+        ],
+      );
+      const variables = await options.$$eval(
+        '[aria-labelledby="prompts-title"] .field-help',
+        (nodes) => nodes.map((node) => node.textContent).join(' '),
+      );
+      const variableNames = [
+        'statusRule',
+        'continue',
+        'completed',
+        'waiting',
+        'confirmation',
+        'input',
+        'error',
+        'blocked',
+      ];
+      for (const key of variableNames) assert.ok(variables.includes('{{' + key + '}}'), key);
+      await options.select('#smartStrategy', 'contextual');
+      await options.select('#smartMissingStatus', 'pause');
+      await options.click('#smartStartEnabled');
+      await options.waitForFunction(() =>
+        document.querySelector('#smart-start-preview')?.value.includes('не будут отправлены'),
+      );
+      await options.$eval('#smartStartTemplate', (node) => {
+        node.value = 'Invalid template fixture';
+        node.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+      await options.click('#reset-smart-prompts');
+      assert.equal(
+        await options.$eval('#smartStartTemplate', (node) => node.value),
+        migrated.settings.smartStartTemplate,
+      );
+      assert.equal(await options.$eval('#smartStrategy', (node) => node.value), 'minimal');
+      assert.equal(await options.$eval('#smartMissingStatus', (node) => node.value), 'auto');
+      assert.equal(await options.$eval('#smartStartEnabled', (node) => node.checked), true);
+      assert.equal(
+        await options.$eval('#smartContinueMarker', (node) => node.value),
+        'REFACTOR_CONTINUE',
+      );
+      assert.equal((await getSettings(2)).revision, migrated.revision);
+      await options.select('#smartStrategy', 'contextual');
+      await options.select('#smartMissingStatus', 'pause');
+      console.log('VUE_OPTIONS_PROMPTS constraints=true variables=true reset=true');
+
       await options.click('a[href="#appearance-title"]');
       await waitSection('#appearance-title', '#appearance-title');
       assert.equal(
@@ -345,6 +399,8 @@ async function main() {
       );
       const savedTheme = await getSettings(2);
       assert.equal(savedTheme.settings.theme, 'dark');
+      assert.equal(savedTheme.settings.smartStrategy, 'contextual');
+      assert.equal(savedTheme.settings.smartMissingStatus, 'pause');
       assert.equal(savedTheme.settings.smartGuidance, 'Vue preview fixture');
       assert.equal(savedTheme.settings.smartWaitInitial, Number(initial));
       assert.equal(savedTheme.settings.smartRecoveryEnabled, recoveryEnabled);
@@ -401,11 +457,10 @@ async function main() {
       );
       const restored = await getSettings(4);
       assert.equal(restored.settings.theme, 'dark');
+      assert.equal(restored.settings.smartStrategy, 'contextual');
+      assert.equal(restored.settings.smartMissingStatus, 'pause');
       assert.equal(restored.settings.smartGuidance, 'Vue preview fixture');
-      assert.equal(
-        restored.settings.smartRecoveryEnabled,
-        !migrated.settings.smartRecoveryEnabled,
-      );
+      assert.equal(restored.settings.smartRecoveryEnabled, !migrated.settings.smartRecoveryEnabled);
       assert.equal(restored.settings.smartRecoveryChecks, 4);
       assert.equal(restored.settings.smartContinueMarker, 'REFACTOR_CONTINUE');
       console.log('VUE_OPTIONS_RECOVERY_MARKERS constraints=true validation=true save=true');
