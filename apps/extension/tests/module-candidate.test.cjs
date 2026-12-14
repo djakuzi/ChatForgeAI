@@ -69,10 +69,7 @@ test('Options production HTML contains only Vue mount targets, not legacy fields
 
 test('Popup production HTML delegates its UI fragments to Vue', () => {
   const html = fs.readFileSync(path.resolve(__dirname, '../src/app/popup/popup.html'), 'utf8');
-  const reference = fs.readFileSync(
-    path.resolve(__dirname, 'browser/popup-vanilla.html'),
-    'utf8',
-  );
+  const reference = fs.readFileSync(path.resolve(__dirname, 'browser/popup-vanilla.html'), 'utf8');
   assert.match(html, /<section class="run-panel" aria-labelledby="phase"><\/section>/);
   assert.match(html, /<dl class="parameter-list" id="parameter-summary"><\/dl>/);
   for (const section of ['main', 'markers', 'prompts', 'limits', 'protection', 'profiles']) {

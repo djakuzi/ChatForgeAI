@@ -6,7 +6,6 @@ import {
   historyStats,
   managerConfig,
   runOutcome,
-  sessionKey,
 } from '../domain/sessions/model';
 import {
   DEFAULTS,
@@ -21,7 +20,7 @@ import { applyTheme, resetUiFieldErrors, showUiNotice } from '../theme';
 import type { PermissionsPlatform } from '../../core/platform/tool/permissions/type';
 import type { RuntimePort } from '../../core/platform/tool/messaging/type';
 import type { LogEntry } from '../domain/automation/runtime/log.type';
-import type { AutomationSettings, RunMode } from '../domain/automation/runtime/type';
+import type { AutomationSettings } from '../domain/automation/runtime/type';
 import type { ManagedChatTab } from '../domain/chat/runtime/type';
 import type {
   ManagerCommand,
@@ -31,8 +30,15 @@ import type { ManagerSession, SessionState } from '../domain/sessions/type';
 import type { ManagerTabChange } from '../domain/sessions/runtime/lifecycle.type';
 import type { ManagerStoredData } from '../domain/sessions/repository/manager-storage.type';
 
-type DashboardState = Omit<ManagerListResult, 'nextAt'> & { nextAt?: number };
-type CardMode = RunMode | 'ready' | 'queued' | 'complete';
+import {
+  dashboardControls,
+  dashboardMetrics,
+  dashboardMode,
+  dashboardName,
+  dashboardProfile,
+  dashboardSettings,
+} from './dashboard-presenter';
+import type { CardMode, DashboardState } from './dashboard-presenter';
 type CardRecord = { card: HTMLElement; check: HTMLInputElement; signature: string };
 type DashboardReply<A extends ManagerCommand['action']> = A extends 'LIST'
   ? ManagerListResult
@@ -183,51 +189,27 @@ type DashboardControls = Record<
     return result;
   }
   function profileFor(tab: ManagedChatTab) {
-    const key = sessionKey(tab.route, tab.id);
-    const profile = key.startsWith('tab:') ? data.tempProfiles?.[key] : data.profiles[key];
-    return key.startsWith('tab:') && profile?.route !== tab.route ? undefined : profile;
+    return dashboardProfile(data, tab);
   }
   function effective(tab: ManagedChatTab) {
-    return automationSettings(data.settings, profileFor(tab)?.settings);
+    return dashboardSettings(data, tab);
   }
-  function mode(tab: ManagedChatTab): CardMode {
-    if (data.queue.some((item) => item.id === tab.id)) return 'queued';
-    const session = data.sessions[tab.id];
-    if (!session) return 'ready';
-    if (session.route !== tab.route && !activeMode(session.mode)) return 'ready';
-    if (
-      session.mode === 'stopped' &&
-      (session.stateCode === 'completed' ||
-        (!session.stateCode &&
-          /стоп-слово|Smart Task: задача завершена/i.test(session.reason || '')))
-    )
-      return 'complete';
-    return session.mode;
+  function mode(tab: ManagedChatTab) {
+    return dashboardMode(data, tab);
   }
   function name(tab: ManagedChatTab) {
-    return profileFor(tab)?.name || tab.title || 'ChatGPT';
+    return dashboardName(data, tab);
   }
   function controls() {
-    const ids = data.tabs.filter((tab) => selected.has(tab.id));
-    $('#select-all').disabled = !data.tabs.length;
-    $('#select-all').checked = Boolean(data.tabs.length && ids.length === data.tabs.length);
-    $('#select-all').indeterminate = Boolean(ids.length && ids.length < data.tabs.length);
-    $('#start-selected').disabled =
-      busy ||
-      !permission ||
-      !ids.some((tab) => ['ready', 'stopped', 'complete'].includes(mode(tab)));
-    $('#pause-selected').disabled = busy || !ids.some((tab) => mode(tab) === 'running');
-    $('#resume-selected').disabled =
-      busy ||
-      !ids.some(
-        (tab) =>
-          mode(tab) === 'paused' &&
-          (!data.sessions[tab.id]?.smartHold || data.sessions[tab.id]?.canResume),
-      );
-    $('#stop-selected').disabled =
-      busy || !ids.some((tab) => activeMode(mode(tab)) || mode(tab) === 'queued');
-    $('#stop-all').disabled =
-      busy || !data.tabs.some((tab) => activeMode(mode(tab)) || mode(tab) === 'queued');
+    const state = dashboardControls(data, selected, busy, permission);
+    $('#select-all').disabled = state.selectDisabled;
+    $('#select-all').checked = state.selectChecked;
+    $('#select-all').indeterminate = state.selectIndeterminate;
+    $('#start-selected').disabled = state.startDisabled;
+    $('#pause-selected').disabled = state.pauseDisabled;
+    $('#resume-selected').disabled = state.resumeDisabled;
+    $('#stop-selected').disabled = state.stopDisabled;
+    $('#stop-all').disabled = state.stopAllDisabled;
   }
   async function action(type: 'START' | 'PAUSE' | 'RESUME' | 'STOP' | 'STOP_ALL', ids: number[]) {
     if (busy) return;
@@ -369,11 +351,9 @@ type DashboardControls = Record<
         selected.delete(id);
       }
     }
-    const counts = { running: 0, paused: 0, queued: 0 };
+    const metrics = dashboardMetrics(data);
     for (const tab of data.tabs) {
       const state = mode(tab);
-      if (state === 'starting') counts.running++;
-      if (Object.hasOwn(counts, state)) counts[state as keyof typeof counts]++;
       const settings = effective(tab);
       const session = data.sessions[tab.id];
       const signature = JSON.stringify([
@@ -402,13 +382,12 @@ type DashboardControls = Record<
           .querySelectorAll<HTMLElement>('button,input')
           [focusIndex]?.focus({ preventScroll: true });
     }
-    $('#metric-total').textContent = String(data.tabs.length);
-    $('#metric-running').textContent = String(counts.running);
-    $('#metric-paused').textContent = String(counts.paused);
-    $('#metric-queued').textContent = String(counts.queued);
-    $('#capacity').textContent =
-      'Занято ' + (counts.running + counts.paused) + ' из ' + data.config.limit + ' слотов';
-    $('#empty').hidden = Boolean(data.tabs.length);
+    $('#metric-total').textContent = String(metrics.total);
+    $('#metric-running').textContent = String(metrics.running);
+    $('#metric-paused').textContent = String(metrics.paused);
+    $('#metric-queued').textContent = String(metrics.queued);
+    $('#capacity').textContent = metrics.capacity;
+    $('#empty').hidden = metrics.emptyHidden;
     controls();
   }
   function renderHistory() {

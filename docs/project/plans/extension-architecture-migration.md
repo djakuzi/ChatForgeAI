@@ -990,3 +990,8 @@ ad0763d: TypeScript contracts и module candidate прошли, Verify оста�
 
 - 1e9bb70: production Vue job success (productionCopy=true, 846680 bytes, Vanilla 788354 bytes), status/list parity 28/28, installed editor parity 6/6, both maxGeometryDeltaPx=0; lifecycle/RPC, revoke, zero sends, SFC and ZIP audit success. Vite Probe success, including byte equality. Privacy numeric polling passed. Verify's two failures were unit fixtures importing production Vue entry via esbuild without SFC loader.
 - Controller unit fixture imports and explicitly mounts popup-controller.ts with same mock platform/DOM; stale STATUS and privacy assertions unchanged. Removed duplicate status, parameter summary and six editor section children from production HTML (18389 -> 7883 characters); kept form, shell, disclosure targets and footer. Render-only visual fixture uses frozen Vanilla HTML; smart-controls fixture still mounts actual production shell with real Vue entry. Mount adapter retains replaceChildren for fixture compatibility. Static shell regression added. New CI must verify cleanup; no release or manifest changes.
+
+### Этап 4.6a — Dashboard presentation model
+
+- Extracted pure Dashboard state/profile/name/settings resolution, card mode, grouped controls and capacity metrics to dashboard-presenter.ts. Existing DOM adapter keeps card cache, focus restoration, refresh, RPC, permissions and selection ownership. Queue priority, stale inactive route handling, legacy completion and Smart hold restrictions unchanged.
+- Added four tests for mode, temporary profiles, group controls and counts. Applied exact Popup shell regression formatter diff from 49316717265. No Vue Dashboard cutover or behavior change; new CI pending.
