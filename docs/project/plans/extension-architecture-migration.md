@@ -812,3 +812,8 @@ ad0763d: TypeScript contracts и module candidate прошли, Verify оста�
 
 - Подготовлен изолированный `OptionsAppearance.vue` с Pinia projection темы. Native radio group остаётся частью формы; общий controller синхронизирует theme при load, change и reset. Preview, validation и revision-bound RPC не дублируются.
 - Browser probe расширен проверкой загрузки темы, немедленного preview, отсутствия записи до submit, сохранения с новой ревизией, локального reset без записи и восстановления сохранённой темы после reaccept. Новый CI и полная parity ещё не выполнены. Production Options остаётся Vanilla.
+
+#### Gate 91cf0e6 — browser synchronization
+
+- Vue probe 49289566463 success: navigation mount, hashchange, fallback, error focus и сохранение черновика подтверждены; Vite Probe и Documentation success. Verify остановился на Prettier; точный diff подготовлен в 1c4cb2b.
+- Visual 49289566507 failed в Module candidate / native, job 151653140609: timeout `orchestrator-transport-check.cjs:463` при ожидании выбранного проекта. Запрошен повтор failed jobs без ослабления критериев. Обнаружен возможный race: refresh публикует options до завершения загрузки tasks, а run отвергает change при busy. Browser harness теперь ждёт завершения refresh (aria-busy=false, доступный select и наличие option), сохраняя исходную проверку выбранной задачи. Добавлена read-only диагностика на timeout. Причина конкретного сбоя ещё не доказана; новый CI обязателен. Production Orchestrator не изменён.
