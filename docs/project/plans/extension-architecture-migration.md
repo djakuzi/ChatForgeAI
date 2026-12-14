@@ -964,3 +964,7 @@ ad0763d: TypeScript contracts и module candidate прошли, Verify оста�
 - Vite Probe success, Vue synthetic parity 28/28 and maxGeometryDeltaPx=0; all editor section checks, status/list scenarios and strict SFC typecheck passed. Isolated controller build 846680 bytes (+58326), ZIP audit success.
 - Installed controller test reached confirmed preset save, then attempted MANAGER_DATA from privacy.html. registerManagerStorageMessages intentionally admits only top-level active popup.html/dashboard.html; privacy sender receives no reply. Corrected readback to use installed native Popup and post-revoke blocked Popup with old consent revision. Worker admission and sender allowlist unchanged. Full integration gate still requires rerun.
 - Applied exact Verify formatter diff to popup-build.cjs, popup-controller-check.cjs and popup-controller.ts.
+
+#### Extended editor lifecycle gate
+
+- Installed controller fixture additionally tests dirty-draft confirmation before loading a saved preset and resetting to the current chat profile. Rename/delete use real manager RPC; first delete click must not remove data, second confirms removal. Checks named preset removal does not mutate per-chat profile. Explicitly verifies Privacy sender receives no manager reply. Zero actual chat submissions remains mandatory. Added assertions are pending CI; no production behavior changes.

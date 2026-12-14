@@ -108,6 +108,7 @@ async function main() {
     assert.deepEqual(await popup.$$eval('[data-v-app]', (nodes) => nodes.map((node) => node.id)), [
       'popup-vue-root',
     ]);
+    assert.equal(await manager(privacy), undefined, 'Privacy must not read manager data');
     const click = async (selector) => {
       await popup.$eval(selector, (node) => node.scrollIntoView({ block: 'center' }));
       await popup.click(selector);
@@ -175,7 +176,56 @@ async function main() {
     await click('#quick-tab-limits');
     assert.equal(await popup.$eval('#quick-delay', (n) => n.value), '2.125');
     await popup.screenshot({ path: path.join(evidence, 'editor.png') });
+    await fill('#quick-delay', '99');
+    await click('#quick-tab-profiles');
+    await popup.select('#quick-preset', 'Vue fixture');
+    await click('#quick-preset-load');
+    await popup.waitForFunction(() => !document.querySelector('#quick-discard').hidden);
+    await click('#quick-discard-yes');
+    await popup.waitForFunction(
+      () => document.querySelector('#quick-source').textContent === 'Черновик: Vue fixture',
+    );
+    await click('#quick-tab-limits');
+    assert.equal(await popup.$eval('#quick-delay', (n) => n.value), '2.125');
+    await fill('#quick-delay', '99');
+    await click('#quick-reset');
+    await popup.waitForFunction(() => !document.querySelector('#quick-discard').hidden);
+    await click('#quick-discard-yes');
+    await popup.waitForFunction(
+      () => document.querySelector('#quick-source').textContent === 'Черновик исходных параметров',
+    );
+    await click('#quick-tab-limits');
+    assert.equal(await popup.$eval('#quick-delay', (n) => n.value), '2.125');
+    await click('#quick-tab-profiles');
+    await popup.select('#quick-preset', 'Vue fixture');
+    await click('#quick-preset-manage summary');
+    await fill('#quick-rename', 'Vue renamed fixture');
+    await click('#quick-preset-rename');
+    await popup.waitForFunction(
+      () => document.querySelector('#quick-preset').value === 'Vue renamed fixture',
+    );
+    const renamed = await manager(popup);
+    assert.equal(renamed?.ok, true);
+    assert.equal(Object.hasOwn(renamed.data.savedProfiles, 'Vue fixture'), false);
+    assert.equal(renamed.data.savedProfiles['Vue renamed fixture'].delay, 2125);
+    await click('#quick-preset-delete');
+    assert.equal(
+      await popup.$eval('#quick-preset-delete', (n) => n.textContent),
+      'Подтвердить удаление',
+    );
+    const beforeDelete = await manager(popup);
+    assert.equal(beforeDelete?.ok, true);
+    assert.equal(Object.hasOwn(beforeDelete.data.savedProfiles, 'Vue renamed fixture'), true);
+    await click('#quick-preset-delete');
+    await popup.waitForFunction(
+      () => document.querySelector('#quick-profile-notice').textContent === 'Профиль удалён.',
+    );
+    const deleted = await manager(popup);
+    assert.equal(deleted?.ok, true);
+    assert.equal(Object.hasOwn(deleted.data.savedProfiles, 'Vue renamed fixture'), false);
+    assert.equal(deleted.data.chatProfiles['chat:vue-popup-fixture'].settings.delay, 2125);
     assert.equal(await chat.evaluate(() => document.body.dataset.submits), '0');
+    console.log('VUE_POPUP_PRESET_LIFECYCLE load=true reset=true rename=true delete=true');
     assert.deepEqual(errors, []);
     await popup.close();
     await privacy.bringToFront();
