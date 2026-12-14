@@ -10,12 +10,12 @@ export function popupParameters(status: PopupStatus, settings: AutomationSetting
   const smart = shown.automationMode === 'smart';
   const message =
     smart && shown.smartStrategy === 'contextual'
-    ? shown.smartContinuation || smartTaskContinuationPrompt('TASK_CONTINUE', shown)
-    : shown.message;
+      ? shown.smartContinuation || smartTaskContinuationPrompt('TASK_CONTINUE', shown)
+      : shown.message;
   const stop = smart
     ? shown.smartDisabledMarkers?.includes('TASK_COMPLETED')
-    ? 'Отключён'
-    : shown.smartCompletedMarker
+      ? 'Отключён'
+      : shown.smartCompletedMarker
     : shown.stopWord;
   return {
     message,
