@@ -1,4 +1,4 @@
-/* global chrome, document, innerWidth, innerHeight, openOrchestratorStore */
+/* global chrome, document, innerWidth, innerHeight, navigator, openOrchestratorStore */
 'use strict';
 
 const assert = require('node:assert/strict');
@@ -124,8 +124,26 @@ async function main() {
     const restartedOrigin = restartedUrl.protocol + '//' + restartedUrl.host;
     assert.equal(restartedOrigin, origin, 'Extension identity changed after restart');
     const page = await browser.newPage();
+    const restartErrors = [];
+    page.on('pageerror', (error) => restartErrors.push(String(error)));
     await page.goto(restartedOrigin + '/orchestrator.html');
-    await page.waitForFunction(() => !document.querySelector('#new-project').disabled);
+    try {
+      await page.waitForFunction(() => document.querySelector('#new-project')?.disabled === false);
+    } catch (error) {
+      const observed = await page.evaluate(() => ({
+        readyState: document.readyState,
+        privacyAccess: document.documentElement.dataset.privacyAccess ?? null,
+        inert: document.body.inert,
+        newProjectDisabled: document.querySelector('#new-project')?.disabled ?? null,
+        privacyBlocked: Boolean(document.querySelector('.privacy-block')),
+        workerController: Boolean(navigator.serviceWorker?.controller),
+      }));
+      console.error(
+        'ORCHESTRATOR_LEGACY_RESTART_FAILURE ' +
+          JSON.stringify({ observed, pageErrors: restartErrors }),
+      );
+      throw error;
+    }
     const persisted = await page.evaluate(async () => {
       const store = await openOrchestratorStore();
       try {

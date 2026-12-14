@@ -1,9 +1,5 @@
 import type { AutomationSettings } from '../domain/automation/runtime/type';
-import {
-  DEFAULTS,
-  SMART_TASK_TEMPLATE_FIELDS,
-  validateSettings,
-} from '../domain/settings/settings';
+import { DEFAULTS, SMART_TASK_TEMPLATE_FIELDS, validateSettings } from '../domain/settings/settings';
 import { createPrivacyPage, requestGlobalSettings } from '../privacy/page-gate';
 import { applyTheme, showUiNotice } from '../theme';
 import { optionsFieldValues, optionsSmartPreview, readOptionsSettings } from './settings-form';

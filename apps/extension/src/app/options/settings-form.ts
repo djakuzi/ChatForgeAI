@@ -13,12 +13,11 @@ export type OptionsFields = Record<OptionsFieldName, OptionsField>;
 
 // Keep raw field values until domain validation; never silently replace invalid input.
 export function optionsFieldValues(settings: Readonly<AutomationSettings>) {
-  return Object.entries(settings).flatMap(([key, value]) => {
+  return Object.entries(settings).flatMap<[string, string | boolean]>(([key, value]) => {
     if (key === 'smartDisabledMarkers') return [];
     if (key === 'theme') {
-      return [
-        [key, ['light', 'dark', 'system'].includes(value as string) ? value : DEFAULTS.theme],
-      ] as [string, string][];
+      const theme = ['light', 'dark', 'system'].includes(value as string) ? value : DEFAULTS.theme;
+      return [[key, theme]];
     }
     return [
       [
@@ -27,7 +26,7 @@ export function optionsFieldValues(settings: Readonly<AutomationSettings>) {
           ? value
           : String(['delay', 'uiTimeout'].includes(key) ? (value as number) / 1000 : value),
       ],
-    ] as [string, string | boolean][];
+    ];
   });
 }
 
@@ -41,10 +40,9 @@ export function readOptionsSettings(
     smartGuidance: fields.smartGuidance.value,
     smartStartEnabled: fields.smartStartEnabled.checked,
     ...Object.fromEntries(
-      [...SMART_TASK_TEMPLATE_FIELDS, 'smartStrategy', 'smartMissingStatus'].map((key) => [
-        key,
-        fields[key].value,
-      ]),
+      ([...SMART_TASK_TEMPLATE_FIELDS, 'smartStrategy', 'smartMissingStatus'] as const).map(
+        (key) => [key, fields[key].value],
+      ),
     ),
     ...Object.fromEntries(
       Object.values(SMART_TASK_MARKER_FIELDS).map((key) => [key, fields[key].value]),
