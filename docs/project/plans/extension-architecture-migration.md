@@ -1047,3 +1047,8 @@ ad0763d: TypeScript contracts и module candidate прошли, Verify оста�
 
 - 4532f6a: all five workflows passed. Installed Vanilla and Vue Dashboard both passed selection, focus, profiles, presets, Classic lifecycle, journal, revoke and zero submits (49348416064); visual parity 12/12, 0 px; ZIP and SFC audit passed. Vite restart timeout did not recur; root cause remains unproven.
 - Production dashboard.ts now mounts the verified Vue card view. Dashboard is the fourth Vite UI entry; explicit dependency and ownership allowlists restored full runtime coverage, no preview exclusions. Vite probe uses the same production graph. Installed comparison builds a test-only Vanilla controller reference and verifies the Vue package is a byte-for-byte production copy. Native editor, HTML, CSS, permissions and worker remain unchanged. Legacy renderer temporarily remains in shared controller for Vanilla reference, removal is a separate cleanup after cutover verification. New CI pending.
+
+### Этап 4.6m — visual harness cutover correction
+
+- 8cec3e7: Verify, Vite Probe, Vue Probe and Documentation passed. Installed production copy 889126 bytes, Vanilla reference 838260 bytes; card parity 12/12, 0 px; both installed lifecycle suites passed with zero sends (49349494304).
+- Visual workflow 49349494553 failed before browser capture in both actual and candidate jobs: the old visual fixture bundled the now-Vue Dashboard entry through plain esbuild. Build only that fixture through the existing locked Vue page bundler and await preparation; preserve shared notice state and all assertions. No release runtime change. Repeat CI before removing Vanilla fallback.

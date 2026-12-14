@@ -76,11 +76,11 @@ const dashboardFixture = [
   "window.addEventListener('load', async()=>{while(empty ? document.querySelector('#parallel-limit').value !== '3' : !document.querySelector('.chat-card')) await new Promise(r=>setTimeout(r,10));document.documentElement.dataset.previewReady='true';});",
 ].join('\n');
 
-function prepare(source, name) {
+async function prepare(source, name) {
   const target = path.join(temp, name);
   fs.cpSync(source, target, { recursive: true });
   const moduleBuild = name === 'after';
-  if (moduleBuild) prepareModuleVisualFixture(source, target, temp);
+  if (moduleBuild) await prepareModuleVisualFixture(source, target, temp);
   const dataScript = moduleBuild ? '<script src="fixture-visual-data.js"></script>' : '';
   const popup = path.join(target, 'popup.html');
   const options = path.join(target, 'options.html');
@@ -1017,11 +1017,11 @@ function popupWidth(folder) {
 
 async function main() {
   fs.rmSync(output, { recursive: true, force: true });
-  const builds = [{ name: 'after', folder: prepare(dist, 'after'), width: popupWidth(dist) }];
+  const builds = [{ name: 'after', folder: await prepare(dist, 'after'), width: popupWidth(dist) }];
   if (process.env.BASELINE_DIST) {
     builds.unshift({
       name: 'before',
-      folder: prepare(process.env.BASELINE_DIST, 'before'),
+      folder: await prepare(process.env.BASELINE_DIST, 'before'),
       width: popupWidth(process.env.BASELINE_DIST),
     });
   }
