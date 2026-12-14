@@ -6,6 +6,9 @@ on:
       - 'apps/extension/prototypes/vue/**'
       - 'apps/extension/prototypes/vite/audit.py'
       - 'apps/extension/src/app/privacy/**'
+      - 'apps/extension/tests/browser/privacy-vanilla.*'
+      - 'apps/extension/scripts/module-graph-check.cjs'
+      - 'apps/extension/scripts/vue-page-bundler.cjs'
       - '.github/workflows/vue-probe.yml'
   workflow_dispatch:
 
@@ -27,11 +30,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Build unchanged production baseline
+      - name: Build production Vue Privacy
         run: |
           npm ci
           npm run build
-      - name: Build isolated Vue page
+      - name: Prepare isolated production and Vanilla reference
         run: node prototypes/vue/build.cjs
       - name: Audit exact probe ZIP
         run: |

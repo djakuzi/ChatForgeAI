@@ -6,6 +6,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const { buildBrowserEntries } = require('./module-bundler.cjs');
+const { buildVuePage } = require('./vue-page-bundler.cjs');
 
 const entries = Object.freeze({
   background: 'src/app/setup/worker/index.ts',
@@ -14,14 +15,12 @@ const entries = Object.freeze({
   options: 'src/app/options/options.ts',
   dashboard: 'src/app/dashboard/dashboard.ts',
   orchestrator: 'src/app/orchestrator/orchestrator.ts',
-  privacy: 'src/app/privacy/privacy.ts',
+  privacy: 'src/app/privacy/ui/index.ts',
 });
 
 const root = path.resolve(__dirname, '..');
 
-// During the staged UI migration these sources are covered by the separate
-// installed Vue probe. They must not be included in the old runtime graph.
-const previewSources = Object.freeze([
+const privacySources = Object.freeze([
   'src/app/privacy/ui/PrivacyPage.vue',
   'src/app/privacy/ui/consent-store.ts',
   'src/app/privacy/ui/index.ts',
@@ -47,26 +46,26 @@ function applicationSources(directory = path.join(root, 'src')) {
 }
 
 function runtimeSources() {
-  return applicationSources().filter((file) => !previewSources.includes(file));
+  return applicationSources();
 }
 
-function verifyPrivacyPreviewInputs(inputs) {
+function verifyPrivacyUiInputs(inputs) {
   const sources = [
     ...new Set(inputs.filter((file) => file.startsWith('src/')).map((file) => file.split('?')[0])),
   ].sort();
   assert.deepEqual(
     sources,
-    [...previewSources, 'src/app/privacy/consent-presenter.ts'].sort(),
-    'Unexpected Privacy preview application sources',
+    [...privacySources, 'src/app/privacy/consent-presenter.ts'].sort(),
+    'Unexpected Privacy UI application sources',
   );
-  for (const file of previewSources)
-    assert.ok(applicationSources().includes(file), 'Missing preview source: ' + file);
+  for (const file of privacySources)
+    assert.ok(applicationSources().includes(file), 'Missing UI source: ' + file);
   for (const file of inputs) {
     if (file.startsWith('src/')) continue;
     assert.match(
       file,
       /^node_modules\/(?:@vue\/(?:reactivity|runtime-core|runtime-dom|shared)\/|pinia\/)/,
-      'Unexpected Privacy preview dependency: ' + file,
+      'Unexpected Privacy UI dependency: ' + file,
     );
   }
 }
@@ -81,18 +80,18 @@ const isolatedSources = Object.freeze({
   'src/app/domain/privacy/runtime/stop-state.ts': 'background',
   'src/app/domain/privacy/runtime/shutdown.ts': 'background',
   'src/app/popup/view.ts': 'popup',
+  'src/app/privacy/consent-presenter.ts': 'privacy',
+  ...Object.fromEntries(privacySources.map((file) => [file, 'privacy'])),
   'src/app/orchestrator/migration-runner.ts': 'orchestrator',
   ...Object.fromEntries(Object.entries(entries).map(([name, file]) => [file, name])),
 });
 
 function verifyModuleGraph(meta) {
   const inputs = new Set(Object.keys(meta.inputs));
-  for (const file of previewSources)
-    assert.ok(!inputs.has(file), 'Preview module in production graph: ' + file);
   const missing = runtimeSources().filter((file) => !inputs.has(file));
   assert.deepEqual(missing, [], 'Runtime sources missing from module graph');
   for (const [file, input] of Object.entries(meta.inputs)) {
-    assert.ok(file.startsWith('src/') && file.endsWith('.ts'), 'Unexpected input: ' + file);
+    assert.ok(file.startsWith('src/') && /\.(?:ts|vue)$/.test(file), 'Unexpected input: ' + file);
     assert.ok(
       input.imports.every((item) => !item.external),
       'External runtime dependency: ' + file,
@@ -119,7 +118,10 @@ function verifyModuleGraph(meta) {
         'Unexpected runtime ownership: ' + file + ' in ' + name,
       );
     }
+    if (name === 'privacy') verifyPrivacyUiInputs(Object.keys(output.inputs));
     for (const file of Object.keys(output.inputs)) {
+      if (file.startsWith('node_modules/'))
+        assert.equal(name, 'privacy', 'UI dependency outside Privacy: ' + file);
       if (file.startsWith('src/core/platform/storage/vault/'))
         assert.equal(name, 'background', 'Vault must remain worker-only: ' + file);
       if (file.startsWith('src/core/integrations/chatgpt/'))
@@ -128,8 +130,69 @@ function verifyModuleGraph(meta) {
   }
 }
 
-function buildModuleGraph(directory) {
-  const meta = buildBrowserEntries(entries, directory);
+const { privacy: privacyEntry, ...runtimeEntries } = entries;
+
+async function buildPrivacyGraph(directory) {
+  const { build } = await import('vite');
+  const { default: vue } = await import('@vitejs/plugin-vue');
+  const relative = (file) => path.relative(root, file).split(path.sep).join('/');
+  const normalize = (file) => relative(file).split('?')[0];
+  const inputs = {};
+  const page = await buildVuePage({
+    build,
+    vue,
+    root,
+    entry: privacyEntry,
+    name: 'privacy',
+    plugins: [
+      {
+        name: 'chatforge-privacy-graph',
+        generateBundle() {
+          for (const id of this.getModuleIds()) {
+            const info = this.getModuleInfo(id);
+            assert.ok(info && !info.isExternal, 'External UI module: ' + id);
+            const file = normalize(id);
+            if (!file.startsWith('src/')) continue;
+            const imports = [...info.importedIds, ...info.dynamicallyImportedIds].map(
+              (dependency) => ({
+                path: normalize(dependency),
+                external: this.getModuleInfo(dependency)?.isExternal === true,
+              }),
+            );
+            inputs[file] ??= { imports: [] };
+            inputs[file].imports.push(...imports);
+          }
+        },
+      },
+    ],
+  });
+  const emitted = page.inputs.map(relative);
+  verifyPrivacyUiInputs(emitted);
+  const outputInputs = Object.fromEntries(page.inputs.map((file) => [normalize(file), {}]));
+  for (const file of Object.keys(outputInputs)) {
+    if (file.startsWith('src/')) assert.ok(inputs[file], 'Missing UI graph input: ' + file);
+  }
+  fs.mkdirSync(directory, { recursive: true });
+  const output = path.join(directory, 'privacy.js');
+  fs.writeFileSync(output, page.code);
+  return {
+    inputs,
+    outputs: {
+      [relative(output)]: {
+        entryPoint: privacyEntry,
+        imports: [],
+        inputs: outputInputs,
+        bytes: Buffer.byteLength(page.code),
+      },
+    },
+  };
+}
+
+async function buildModuleGraph(directory) {
+  const meta = buildBrowserEntries(runtimeEntries, directory);
+  const ui = await buildPrivacyGraph(directory);
+  Object.assign(meta.inputs, ui.inputs);
+  Object.assign(meta.outputs, ui.outputs);
   verifyModuleGraph(meta);
   for (const name of Object.keys(entries)) {
     execFileSync(process.execPath, ['--check', path.join(directory, name + '.js')], {
@@ -144,23 +207,30 @@ function buildModuleGraph(directory) {
         bytes: Object.values(meta.outputs).reduce((sum, output) => sum + output.bytes, 0),
       }),
   );
+  return meta;
 }
 
-function checkModuleGraph() {
+async function checkModuleGraph() {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'chatforge-module-graph-'));
   try {
-    buildModuleGraph(directory);
+    await buildModuleGraph(directory);
   } finally {
     fs.rmSync(directory, { recursive: true, force: true });
   }
 }
 
-if (require.main === module) checkModuleGraph();
+if (require.main === module)
+  checkModuleGraph().catch((error) => {
+    console.error(error);
+    process.exitCode = 1;
+  });
 
 module.exports = {
   entries,
   runtimeSources,
   verifyModuleGraph,
-  verifyPrivacyPreviewInputs,
+  verifyPrivacyUiInputs,
+  runtimeEntries,
+  buildPrivacyGraph,
   buildModuleGraph,
 };

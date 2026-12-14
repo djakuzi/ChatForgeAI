@@ -7,19 +7,15 @@ const path = require('node:path');
 const puppeteer = require('puppeteer');
 const { buildSync } = require('esbuild');
 const { buildBrowserEntries } = require('./module-bundler.cjs');
+const { buildPrivacyGraph } = require('./module-graph-check.cjs');
 
 // Standalone MV3 fixture: no production changes, real IndexedDB and a persistent Chrome profile.
 async function main() {
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'auto-continue-vault-'));
   const extension = path.join(temp, 'extension');
   fs.mkdirSync(extension);
-  buildBrowserEntries(
-    {
-      privacy: 'src/app/privacy/privacy.ts',
-      'vault-page': 'tests/browser/vault-page.ts',
-    },
-    extension,
-  );
+  buildBrowserEntries({ 'vault-page': 'tests/browser/vault-page.ts' }, extension);
+  await buildPrivacyGraph(extension);
   for (const name of ['privacy.html', 'privacy.css']) {
     fs.copyFileSync(path.join(__dirname, '../src/app/privacy', name), path.join(extension, name));
   }

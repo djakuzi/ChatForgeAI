@@ -124,7 +124,7 @@ async function main() {
   fs.mkdirSync(output, { recursive: true });
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'chatforge-vue-parity-'));
   try {
-    const before = await capture(path.join(root, 'dist'), 'vanilla', temp);
+    const before = await capture(path.join(root, 'artifacts/vue-probe/vanilla'), 'vanilla', temp);
     const after = await capture(path.join(root, 'artifacts/vue-probe/package'), 'vue', temp);
     fs.writeFileSync(
       path.join(output, 'snapshots.json'),

@@ -4,22 +4,24 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { test } = require('node:test');
-const { buildBrowserEntries } = require('../scripts/module-bundler.cjs');
+const { test, before } = require('node:test');
 const {
   entries,
   runtimeSources,
   verifyModuleGraph,
-  verifyPrivacyPreviewInputs,
+  verifyPrivacyUiInputs,
+  buildModuleGraph,
 } = require('../scripts/module-graph-check.cjs');
 
-const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'chatforge-graph-test-'));
 let graph;
-try {
-  graph = buildBrowserEntries(entries, directory);
-} finally {
-  fs.rmSync(directory, { recursive: true, force: true });
-}
+before(async () => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'chatforge-graph-test-'));
+  try {
+    graph = await buildModuleGraph(directory);
+  } finally {
+    fs.rmSync(directory, { recursive: true, force: true });
+  }
+});
 
 function metadata() {
   return structuredClone(graph);
@@ -122,7 +124,7 @@ test('orchestrator business and repository boundaries use explicit dependency ed
   }
 });
 
-test('Privacy preview covers its SFC, store and entry without privileged modules', () => {
+test('Privacy UI covers its SFC, store and entry without privileged modules', () => {
   const inputs = [
     'src/app/privacy/ui/PrivacyPage.vue',
     'src/app/privacy/ui/PrivacyPage.vue?vue&type=script&setup=true&lang.ts',
@@ -132,20 +134,24 @@ test('Privacy preview covers its SFC, store and entry without privileged modules
     'node_modules/@vue/runtime-core/dist/runtime-core.esm-bundler.js',
     'node_modules/pinia/dist/pinia.js',
   ];
-  assert.doesNotThrow(() => verifyPrivacyPreviewInputs(inputs));
-  assert.throws(() => verifyPrivacyPreviewInputs(inputs.slice(2)), /Unexpected Privacy preview/);
+  assert.doesNotThrow(() => verifyPrivacyUiInputs(inputs));
+  assert.throws(() => verifyPrivacyUiInputs(inputs.slice(2)), /Unexpected Privacy UI/);
   assert.throws(
-    () => verifyPrivacyPreviewInputs([...inputs, 'src/core/platform/storage/vault/index.ts']),
-    /Unexpected Privacy preview/,
+    () => verifyPrivacyUiInputs([...inputs, 'src/core/platform/storage/vault/index.ts']),
+    /Unexpected Privacy UI/,
   );
   assert.throws(
-    () => verifyPrivacyPreviewInputs([...inputs, 'node_modules/other/index.js']),
-    /Unexpected Privacy preview dependency/,
+    () => verifyPrivacyUiInputs([...inputs, 'node_modules/other/index.js']),
+    /Unexpected Privacy UI dependency/,
   );
 });
 
-test('preview sources cannot enter the production module graph before cutover', () => {
-  const graph = metadata();
-  graph.inputs['src/app/privacy/ui/index.ts'] = { imports: [] };
-  assert.throws(() => verifyModuleGraph(graph), /Preview module in production graph/);
+test('Vue UI and its vendor dependencies cannot enter privileged entries', () => {
+  const exposed = metadata();
+  output(exposed, 'background').inputs['src/app/privacy/ui/index.ts'] = {};
+  assert.throws(() => verifyModuleGraph(exposed), /Unexpected runtime ownership/);
+
+  const vendor = metadata();
+  output(vendor, 'content').inputs['node_modules/pinia/dist/pinia.js'] = {};
+  assert.throws(() => verifyModuleGraph(vendor), /UI dependency outside Privacy/);
 });

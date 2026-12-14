@@ -3,16 +3,16 @@
 const assert = require('node:assert/strict');
 const path = require('node:path');
 
-// Shared by the isolated probe and the future production UI build. The caller
+// Shared by production UI builds and browser fixtures. The caller
 // supplies the locked toolchain; this module does not resolve or install packages.
-async function buildVuePage({ build, vue, root, entry, name }) {
+async function buildVuePage({ build, vue, root, entry, name, plugins = [] }) {
   const relative = (file) => path.relative(root, file).split(path.sep).join('/');
   const result = await build({
     root,
     configFile: false,
     publicDir: false,
     logLevel: 'warn',
-    plugins: [vue()],
+    plugins: [vue(), ...plugins],
     define: {
       'process.env.NODE_ENV': JSON.stringify('production'),
       __VUE_OPTIONS_API__: false,

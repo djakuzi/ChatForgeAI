@@ -761,3 +761,13 @@ Vue Privacy Probe полностью success, VUE_PRIVACY_PARITY cases=16, maxGe
 - Root toolchain npm ci/Verify, Vue Probe и Vite Probe ревизии e9a71aa пройдены, включая обе версии esbuild и браузерные сценарии. Visual/Documentation на момент подготовки ещё выполняются.
 - Перенесены без изменения поведения `PrivacyPage.vue`, Pinia store и Vue entry в `src/app/privacy/ui/`. Probe использует эти исходники; дублирующие prototype source files удалены. Временно явный preview inventory покрывается фактическими Rollup module IDs и отдельно запрещён в прежнем production graph; добавлены негативные tests отсутствующего UI, привилегированного импорта и неожиданного vendor.
 - Production entrypoint/HTML, CSS, Worker/Core, permissions, manifest и версия пока неизменны. Следующий атомарный cutover объединит графы, уберёт preview inventory и сохранит исходный Vanilla только в test fixture для parity. Новый CI и полноценная SFC typechecking ещё не подтверждены.
+
+### Этап 4.3c — Production Privacy cutover
+
+- Privacy HTML содержит только mount root, production privacy.js компилируется из `src/app/privacy/ui/index.ts` через общий Vue builder. Остальные шесть entrypoints остаются на esbuild 0.25.12; build graph объединяет фактические ESBuild и Rollup module IDs/edges, проверяет полное покрытие TS/SFC, разрешённые Vue vendor modules и ownership. Preview inventory исключения удалены.
+- Vanilla controller/HTML перемещены исключительно в тестовую reference; Vue parity сравнивает фактический production package с этой reference. Vite-only probe пересобирает шесть runtime entries и проверяет идентичность Vue Privacy; Vault fixture использует production Vue builder. Состав dist, manifest, permissions, policy и версия неизменны. Добавлены TS checks для store и composition root (не полная SFC template typechecking).
+- Новый CI обязателен, включая npm ci, graph, strict ZIP, native/Vault и 16 parity cases. Реальный авторизованный ChatGPT не проверялся. Production cutover в draft branch не означает выпуск релиза.
+
+#### Gate предыдущего этапа
+
+054a4b2: Verify, Vue Privacy Probe, Vite Probe и Documentation success; Visual failed в native-popup-check.cjs:128 (ожидание доступности new-project после restart legacy Orchestrator fixture, job 151325614022). Остальные три Visual jobs success. Запрошен повтор только failed jobs workflow 49190921927 без изменения критериев. Причина timeout неизвестна; cutover подготовлен отдельным commit, включение после полного gate.

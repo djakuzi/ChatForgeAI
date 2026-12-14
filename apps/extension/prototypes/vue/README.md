@@ -23,3 +23,7 @@ Lockfile восстановлен из CI install (93 dependency entries); workf
 После успешного visual parity зависимости Vue/Pinia/Vite/plugin-vue перенесены в основной package.json/lockfile. Probe использует корневой npm ci и `node prototypes/vue/build.cjs`; отдельный lockfile удалён. Esbuild 0.25.12 остаётся для runtime, Vite использует вложенный esbuild 0.28.2. Новый npm ci и все CI должны подтвердить корректность объединённого lockfile. Production UI пока остаётся Vanilla.
 
 SFC, Pinia store и Vue composition root перенесены в `src/app/privacy/ui/`. Прототип собирает именно эти исходники, а не копию страницы. До атомарного переключения production временный явный preview inventory проверяет покрытие нового UI отдельно и запрещает его присутствие в прежнем module graph. Этот inventory подлежит удалению при cutover.
+
+### Production cutover
+
+Privacy production entry теперь `src/app/privacy/ui/index.ts`. Основная сборка компилирует Vue через Vite, остальные шесть entrypoints — через прежний esbuild. Probe проверяет точную копию production и создаёт отдельную Vanilla reference из `tests/browser/privacy-vanilla.ts`/`.html`; обе копии остаются в artifacts. Сравнение сохраняет прежние 16 сценариев и точность. Переходный preview inventory удалён. Исторические результаты выше относятся к этапам до cutover.

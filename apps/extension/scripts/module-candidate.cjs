@@ -59,14 +59,14 @@ function verifyCandidate(directory) {
   return verifySize(directory, expectedFiles);
 }
 
-function buildCandidate(destination = output) {
+async function buildCandidate(destination = output) {
   const parent = path.dirname(destination);
   fs.mkdirSync(parent, { recursive: true });
   const directory = fs.mkdtempSync(path.join(parent, 'module-candidate-'));
   const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
   const write = (file, content) => fs.writeFileSync(path.join(directory, file), content);
   try {
-    buildModuleGraph(directory);
+    await buildModuleGraph(directory);
     write('manifest.json', read('manifest.json'));
     for (const view of pages) {
       write(
@@ -101,7 +101,10 @@ if (require.main === module) {
     verifyCandidate(output);
     verifyZip(process.argv[2]);
   } else {
-    buildCandidate();
+    buildCandidate().catch((error) => {
+      console.error(error);
+      process.exitCode = 1;
+    });
   }
 }
 
