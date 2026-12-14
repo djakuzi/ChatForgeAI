@@ -670,3 +670,8 @@ Vue, TypeScript, Vite и Pinia — целевые решения, а не уже
 - Runtime coverage определяется обнаружением TypeScript-исходников и сверкой с esbuild metafile; type-контракты остаются в tsc. Проверки владения entrypoints, worker-only RPC/stop state, content controller, Popup View, Migration Runner и явных dependency edges выполняются на настоящем графе.
 - Удалены runtime-source.cjs, bundle-sources.cjs, lease-runtime-sources.cjs и тесты прежнего classic-каталога. Сценарии регистрации worker и реальные browser/VM fixtures сохраняются. Production entrypoints, manifest, permissions и версия неизменны.
 - Подготовленный этап требует полного CI, включая Vault browser и performance comparison; далее удаление неиспользуемого uglify-js и compatibility cleanup.
+
+### Этап 3.98 — Очистка зависимостей и compile-time compatibility
+
+- Исправлен точный Prettier diff из CI этапа 3.97. Удалены uglify-js из manifest/lockfile и classic JS globals из ESLint. Инъекция всегда использует автономный content.js; флаг __CHATFORGE_MODULE_BUILD__ и его определения в сборщиках удалены.
+- Исторический baseline остаётся независимым от production. Новые зависимости не добавлены; версия, manifest и разрешения не изменены. Требуется полный CI, включая браузерные проверки и npm ci.

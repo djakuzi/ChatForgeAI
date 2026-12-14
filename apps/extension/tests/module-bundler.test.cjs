@@ -15,6 +15,9 @@ test('local bundler version matches the exact manifest and lockfile pin', () => 
   assert.equal(pkg.devDependencies.esbuild, version);
   assert.equal(lock.packages[''].devDependencies.esbuild, version);
   assert.equal(lock.packages['node_modules/esbuild'].version, version);
+  assert.equal(Object.hasOwn(pkg.devDependencies, 'uglify-js'), false);
+  assert.equal(Object.hasOwn(lock.packages[''].devDependencies, 'uglify-js'), false);
+  assert.equal(Object.hasOwn(lock.packages, 'node_modules/uglify-js'), false);
 });
 
 test('shared browser bundler emits an isolated fixture without external imports', () => {

@@ -16,7 +16,6 @@ function buildBrowserEntries(entries, directory) {
     format: 'iife',
     target: 'es2022',
     minify: true,
-    define: { __CHATFORGE_MODULE_BUILD__: 'true' },
     logLevel: 'warning',
     outdir: path.resolve(directory),
     metafile: true,

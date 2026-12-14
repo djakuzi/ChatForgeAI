@@ -576,7 +576,6 @@ async function main() {
     platform: 'browser',
     format: 'iife',
     target: 'es2022',
-    define: { __CHATFORGE_MODULE_BUILD__: 'true' },
     logLevel: 'silent',
     write: false,
     metafile: true,

@@ -110,6 +110,9 @@ test('orchestrator business and repository boundaries use explicit dependency ed
     [domain + 'repository/orchestrator.ts', domain + 'repository/business-api.ts'],
   ];
   for (const [from, to] of edges) {
-    assert.ok(graph.inputs[from].imports.some((item) => item.path === to), from + ' -> ' + to);
+    assert.ok(
+      graph.inputs[from].imports.some((item) => item.path === to),
+      from + ' -> ' + to,
+    );
   }
 });

@@ -19,7 +19,6 @@ function loadTestRealm(file, globals = {}) {
       platform: 'browser',
       format: 'cjs',
       target: 'es2022',
-      define: { __CHATFORGE_MODULE_BUILD__: 'true' },
       write: false,
       metafile: true,
       logLevel: 'silent',
