@@ -5,56 +5,24 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const puppeteer = require('puppeteer');
-const leaseRuntimeSources = require('./lease-runtime-sources.cjs');
-const { readRuntimeSource } = require('./runtime-source.cjs');
+const { buildSync } = require('esbuild');
+const { buildBrowserEntries } = require('./module-bundler.cjs');
 
 // Standalone MV3 fixture: no production changes, real IndexedDB and a persistent Chrome profile.
 async function main() {
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'auto-continue-vault-'));
   const extension = path.join(temp, 'extension');
   fs.mkdirSync(extension);
-  for (const [name, source] of [
-    ['vault-crypto', 'src/core/platform/storage/vault/vault-crypto.ts'],
-    ['vault-keys', 'src/core/platform/storage/vault/vault-keys.ts'],
-    ['secure-storage', 'src/core/platform/storage/vault/secure-storage.ts'],
-    ['settings-migration', 'src/app/domain/settings/repository/settings-migration.ts'],
-    ['settings-access', 'src/app/domain/settings/api/settings-access.ts'],
-    ['manager-storage', 'src/app/domain/sessions/repository/manager-storage.ts'],
-    [
-      'smart-journal-storage',
-      'src/app/domain/automation/smart/repository/smart-journal-storage.ts',
-    ],
-    [
-      'orchestrator-legacy-source',
-      'src/app/domain/orchestrator/migration/orchestrator-legacy-source.ts',
-    ],
-    ['orchestrator-migration', 'src/app/domain/orchestrator/migration/orchestrator-migration.ts'],
-    [
-      'orchestrator-migration-checkpoint',
-      'src/app/domain/orchestrator/migration/orchestrator-migration-checkpoint.ts',
-    ],
-    [
-      'orchestrator-migration-coordinator',
-      'src/app/domain/orchestrator/migration/orchestrator-migration-coordinator.ts',
-    ],
-    ['privacy-admission', 'src/app/domain/privacy/runtime/privacy-admission.ts'],
-    ['privacy-consent', 'src/app/domain/privacy/repository/privacy-consent.ts'],
-    ['privacy-lifecycle', 'src/app/domain/privacy/runtime/privacy-lifecycle.ts'],
-    ['privacy-bridge', 'src/app/domain/privacy/api/privacy-bridge.ts'],
-  ]) {
-    fs.writeFileSync(path.join(extension, name + '.js'), readRuntimeSource(source));
-  }
-  fs.writeFileSync(
-    path.join(extension, 'background.js'),
-    leaseRuntimeSources.map(readRuntimeSource).join('\n'),
+  buildBrowserEntries(
+    {
+      privacy: 'src/app/privacy/privacy.ts',
+      'vault-page': 'tests/browser/vault-page.ts',
+    },
+    extension,
   );
   for (const name of ['privacy.html', 'privacy.css']) {
     fs.copyFileSync(path.join(__dirname, '../src/app/privacy', name), path.join(extension, name));
   }
-  fs.writeFileSync(
-    path.join(extension, 'privacy.js'),
-    readRuntimeSource('src/app/privacy/privacy.ts'),
-  );
   fs.writeFileSync(
     path.join(extension, 'ui.css'),
     ['tokens', 'base', 'controls']
@@ -62,14 +30,6 @@ async function main() {
         fs.readFileSync(path.join(__dirname, '../src/app/styles', name + '.css'), 'utf8'),
       )
       .join('\n'),
-  );
-  fs.writeFileSync(
-    path.join(extension, 'settings.js'),
-    readRuntimeSource('src/app/domain/settings/settings.ts'),
-  );
-  fs.writeFileSync(
-    path.join(extension, 'sessions-model.js'),
-    readRuntimeSource('src/app/domain/sessions/model.ts'),
   );
   fs.writeFileSync(
     path.join(extension, 'popup.html'),
@@ -89,17 +49,31 @@ async function main() {
   fs.writeFileSync(
     path.join(extension, 'test.html'),
     '<!doctype html><meta charset="utf-8"><title>Vault test</title>' +
-      '<script src="vault-crypto.js"></script><script src="vault-keys.js"></script>' +
-      '<script src="secure-storage.js"></script><script src="privacy-consent.js"></script>' +
-      '<script src="privacy-lifecycle.js"></script>',
+      '<script src="vault-page.js"></script>',
   );
   fs.writeFileSync(
     path.join(extension, 'options.html'),
     '<!doctype html><title>Settings test</title>',
   );
-  fs.writeFileSync(
-    path.join(extension, 'worker.js'),
-    `importScripts('vault-crypto.js', 'vault-keys.js', 'secure-storage.js', 'settings.js', 'settings-migration.js', 'settings-access.js', 'manager-storage.js', 'smart-journal-storage.js', 'orchestrator-legacy-source.js', 'orchestrator-migration.js', 'orchestrator-migration-checkpoint.js', 'orchestrator-migration-coordinator.js', 'privacy-consent.js', 'privacy-lifecycle.js', 'privacy-admission.js', 'privacy-bridge.js', 'sessions-model.js', 'background.js');
+  const workerSource = `import { createVaultCrypto, createVaultKeyRepository, createSecureStorage } from './src/core/platform/storage/vault';
+    import { DEFAULTS, validateSettings, validSmartCheckpoint } from './src/app/domain/settings/settings';
+    import { chatRoute } from './src/app/domain/sessions/model';
+    import { createGlobalSettingsRepository } from './src/app/domain/settings/repository/settings-migration';
+    import { createSettingsAccess, registerSettingsMessages } from './src/app/domain/settings/api/settings-access';
+    import { createManagerStorage } from './src/app/domain/sessions/repository/manager-storage';
+    import { createSmartJournalStorage } from './src/app/domain/automation/smart/repository/smart-journal-storage';
+    import { createOrchestratorLegacySource } from './src/app/domain/orchestrator/migration/orchestrator-legacy-source';
+    import { createOrchestratorMigration } from './src/app/domain/orchestrator/migration/orchestrator-migration';
+    import { createOrchestratorMigrationCheckpoint } from './src/app/domain/orchestrator/migration/orchestrator-migration-checkpoint';
+    import { createOrchestratorMigrationCoordinator } from './src/app/domain/orchestrator/migration/orchestrator-migration-coordinator';
+    import { createPrivacyConsentRepository } from './src/app/domain/privacy/repository/privacy-consent';
+    import { createPrivacyLifecycle } from './src/app/domain/privacy/runtime/privacy-lifecycle';
+    import { createPrivacyAdmission } from './src/app/domain/privacy/runtime/privacy-admission';
+    import { registerPrivacyConsentMessages } from './src/app/domain/privacy/api/privacy-bridge';
+    import './src/app/domain/automation/smart/journal-rpc';
+    import './src/app/domain/sessions/runtime/lease-rpc';
+    import './src/app/domain/privacy/runtime/shutdown';
+
     chrome.runtime.onInstalled.addListener(() => {});
     const consent = createPrivacyConsentRepository({
       storage: chrome.storage.local, policy: { version: 'fixture-1', active: true },
@@ -590,8 +564,26 @@ async function main() {
       if (sender.id !== chrome.runtime.id || sender.url !== chrome.runtime.getURL('test.html')) return;
       execute(message).then(value => reply({ok: true, value}), error => reply({ok: false, error: error.message}));
       return true;
-    });`,
-  );
+    });`;
+  const worker = buildSync({
+    stdin: {
+      contents: workerSource,
+      resolveDir: path.resolve(__dirname, '..'),
+      sourcefile: 'vault-worker-fixture.ts',
+      loader: 'ts',
+    },
+    bundle: true,
+    platform: 'browser',
+    format: 'iife',
+    target: 'es2022',
+    define: { __CHATFORGE_MODULE_BUILD__: 'true' },
+    logLevel: 'silent',
+    write: false,
+    metafile: true,
+  });
+  assert.equal(worker.outputFiles.length, 1);
+  assert.deepEqual(Object.values(worker.metafile.outputs)[0].imports, []);
+  fs.writeFileSync(path.join(extension, 'worker.js'), worker.outputFiles[0].text);
   let browser;
   let extensionId;
   async function launch(profile = 'profile') {
