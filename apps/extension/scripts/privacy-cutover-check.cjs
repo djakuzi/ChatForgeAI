@@ -20,7 +20,11 @@ async function main() {
   const candidate = process.argv[2] === '--module-candidate' || optionsProbe;
   const dist = path.resolve(
     __dirname,
-    optionsProbe ? '../artifacts/vue-options-probe/package' : candidate ? '../artifacts/module-candidate' : '../dist',
+    optionsProbe
+      ? '../artifacts/vue-options-probe/package'
+      : candidate
+        ? '../artifacts/module-candidate'
+        : '../dist',
   );
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'chatforge-privacy-cutover-'));
   const extension = path.join(temp, 'extension');
@@ -160,10 +164,7 @@ async function main() {
       await options.waitForFunction(
         () => document.querySelector('#smart-start-preview')?.value.includes('Vue preview fixture'),
       );
-      assert.equal(
-        await options.$eval('#smart-start-preview', (node) => node.readOnly),
-        true,
-      );
+      assert.equal(await options.$eval('#smart-start-preview', (node) => node.readOnly), true);
       assert.equal(
         await options.$eval('#smart-start-preview', (node) =>
           node.parentElement.hasAttribute('data-v-app'),

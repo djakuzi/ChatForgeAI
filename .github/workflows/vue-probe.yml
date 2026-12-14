@@ -58,12 +58,14 @@ jobs:
         if: ${{ !cancelled() && steps.browser.conclusion == 'success' }}
         run: NODE_PATH="$RUNNER_TEMP/popup-smoke/node_modules" xvfb-run -a node scripts/native-popup-check.cjs --module-candidate
       - name: Build and audit isolated Vue Options preview
+        id: options-build
+        if: ${{ !cancelled() && steps.browser.conclusion == 'success' }}
         run: |
           node prototypes/vue/options-build.cjs
           (cd artifacts/vue-options-probe/package && zip -9 -X -D -q -r "$RUNNER_TEMP/vue-options-probe.zip" .)
           python3 prototypes/vite/audit.py "$RUNNER_TEMP/vue-options-probe.zip" --revision "$GITHUB_SHA" --probe vue-options
       - name: Test Options preview and existing privacy boundaries
-        if: ${{ !cancelled() && steps.browser.conclusion == 'success' }}
+        if: ${{ !cancelled() && steps.options-build.conclusion == 'success' }}
         run: NODE_PATH="$RUNNER_TEMP/popup-smoke/node_modules" xvfb-run -a node scripts/privacy-cutover-check.cjs --vue-options-probe
       - name: Upload evidence only
         if: always()

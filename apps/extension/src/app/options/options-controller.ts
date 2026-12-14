@@ -142,8 +142,8 @@ export function mountOptions(
     }
   });
   document.querySelector('#reset-smart-prompts')!.addEventListener('click', () => {
-    for (const key of [...SMART_TASK_TEMPLATE_FIELDS, 'smartStrategy', 'smartMissingStatus'] as const)
-      form.elements[key].value = DEFAULTS[key];
+    const keys = [...SMART_TASK_TEMPLATE_FIELDS, 'smartStrategy', 'smartMissingStatus'] as const;
+    for (const key of keys) form.elements[key].value = DEFAULTS[key];
     form.elements.smartStartEnabled.checked = DEFAULTS.smartStartEnabled;
     updateSmartPreview();
   });
