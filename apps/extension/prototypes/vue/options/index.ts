@@ -1,8 +1,10 @@
 import { createPinia } from 'pinia';
 import { createApp } from 'vue';
 import { mountOptions } from '../../../src/app/options/options-controller';
+import OptionsAppearance from './OptionsAppearance.vue';
 import OptionsNavigation from './OptionsNavigation.vue';
 import OptionsPreview from './OptionsPreview.vue';
+import { useOptionsAppearanceStore } from './appearance-store';
 import { useOptionsNavigationStore } from './navigation-store';
 import { useOptionsPreviewStore } from './preview-store';
 
@@ -10,9 +12,13 @@ const target = document.querySelector('#smart-start-preview')?.parentElement;
 if (!target) throw Error('Missing Options preview mount point');
 const navigation = document.querySelector('.settings-nav');
 if (!navigation) throw Error('Missing Options navigation mount point');
+const appearance = document.querySelector('.theme-picker');
+if (!appearance) throw Error('Missing Options appearance mount point');
 const pinia = createPinia();
+createApp(OptionsAppearance).use(pinia).mount(appearance);
 createApp(OptionsNavigation).use(pinia).mount(navigation);
 createApp(OptionsPreview).use(pinia).mount(target);
 const store = useOptionsPreviewStore(pinia);
 const navigationStore = useOptionsNavigationStore(pinia);
-mountOptions(store.render, navigationStore.render);
+const appearanceStore = useOptionsAppearanceStore(pinia);
+mountOptions(store.render, navigationStore.render, appearanceStore.render);

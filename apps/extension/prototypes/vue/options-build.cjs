@@ -28,6 +28,8 @@ async function main() {
   });
   const inputs = page.inputs.map((file) => path.relative(root, file).split(path.sep).join('/'));
   for (const file of [
+    'prototypes/vue/options/OptionsAppearance.vue',
+    'prototypes/vue/options/appearance-store.ts',
     'prototypes/vue/options/OptionsNavigation.vue',
     'prototypes/vue/options/navigation-store.ts',
     'prototypes/vue/options/OptionsPreview.vue',

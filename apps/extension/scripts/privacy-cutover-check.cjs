@@ -226,6 +226,38 @@ async function main() {
       assert.equal(unchanged.revision, migrated.revision);
       assert.equal(unchanged.settings.smartGuidance, migrated.settings.smartGuidance);
       console.log('VUE_OPTIONS_PREVIEW mounted=true reactive=true unsaved=true');
+
+      await options.click('a[href="#appearance-title"]');
+      await waitSection('#appearance-title', '#appearance-title');
+      assert.equal(
+        await options.$eval('.theme-picker', (node) => node.hasAttribute('data-v-app')),
+        true,
+      );
+      const waitTheme = (theme) =>
+        options.waitForFunction(
+          (value) =>
+            document.documentElement.dataset.theme === value &&
+            document.querySelector('input[name="theme"]:checked')?.value === value &&
+            document.querySelectorAll('input[name="theme"]:checked').length === 1,
+          {},
+          theme,
+        );
+      await waitTheme(migrated.settings.theme);
+      await options.click('input[name="theme"][value="dark"]');
+      await waitTheme('dark');
+      assert.equal((await getSettings(2)).revision, migrated.revision);
+      await options.click('#settings button[type="submit"]');
+      await options.waitForFunction(() =>
+        document.querySelector('#notice')?.textContent.startsWith('Сохранено.'),
+      );
+      const savedTheme = await getSettings(2);
+      assert.equal(savedTheme.settings.theme, 'dark');
+      assert.ok(savedTheme.revision > migrated.revision);
+      await options.click('#reset');
+      await waitTheme('system');
+      assert.equal((await getSettings(2)).revision, savedTheme.revision);
+      assert.equal((await getSettings(2)).settings.theme, 'dark');
+      console.log('VUE_OPTIONS_APPEARANCE mount=true preview=true save=true resetDraft=true');
     }
     const protectedState = await localState();
     assert.equal(protectedState.settings, undefined);
@@ -250,6 +282,14 @@ async function main() {
     );
     assert.equal((await getSettings(2)).ok, false);
     assert.equal((await getSettings(4)).ok, true);
+    if (optionsProbe) {
+      await options.waitForFunction(
+        () =>
+          document.documentElement.dataset.theme === 'dark' &&
+          document.querySelector('input[name="theme"]:checked')?.value === 'dark',
+      );
+      assert.equal((await getSettings(4)).settings.theme, 'dark');
+    }
 
     // A plaintext record appearing after cutover must not become an alternative source.
     await privacy.evaluate(() =>

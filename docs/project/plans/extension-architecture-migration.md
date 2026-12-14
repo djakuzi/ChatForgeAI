@@ -807,3 +807,8 @@ ad0763d: TypeScript contracts и module candidate прошли, Verify оста�
 
 - Изолированный `OptionsNavigation.vue` и Pinia navigation store отображают активную ссылку. Общий DOM adapter сохраняет разрешение hash, выбор секции, скрытие остальных разделов, focus и history.replaceState. Vanilla entry использует прежний renderer; обе версии сохраняют один controller и presenter.
 - Browser probe дополнен проверками mount, hashchange, неизвестного hash без переписывания URL, раскрытия диагностики, перехода к невалидному полю и сохранения несохранённого черновика. Новый CI и полная визуальная parity ещё не подтверждены. Production Options не переключён.
+
+### Этап 4.4e — Vue Options appearance
+
+- Подготовлен изолированный `OptionsAppearance.vue` с Pinia projection темы. Native radio group остаётся частью формы; общий controller синхронизирует theme при load, change и reset. Preview, validation и revision-bound RPC не дублируются.
+- Browser probe расширен проверкой загрузки темы, немедленного preview, отсутствия записи до submit, сохранения с новой ревизией, локального reset без записи и восстановления сохранённой темы после reaccept. Новый CI и полная parity ещё не выполнены. Production Options остаётся Vanilla.

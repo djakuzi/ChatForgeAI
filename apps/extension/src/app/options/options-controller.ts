@@ -29,6 +29,7 @@ export function mountOptions(
     document.querySelector<HTMLTextAreaElement>('#smart-start-preview')!.value = value;
   },
   renderNavigation?: (hash: string) => void,
+  renderTheme?: (value: string) => void,
 ) {
   const form = document.querySelector('#settings') as SettingsForm;
   const notice = document.querySelector<HTMLElement>('#notice')!;
@@ -48,11 +49,16 @@ export function mountOptions(
       if (field.type === 'checkbox') field.checked = value as boolean;
       else field.value = value as string;
     }
-    applyTheme(form.elements.theme.value);
+    updateTheme();
     updateSmartPreview();
   }
   function read(): AutomationSettings {
     return presenter.read(form.elements);
+  }
+  function updateTheme() {
+    const value = form.elements.theme.value;
+    applyTheme(value);
+    renderTheme?.(value);
   }
   function updateSmartPreview() {
     renderPreview(optionsSmartPreview(read()));
@@ -85,7 +91,7 @@ export function mountOptions(
     if (error) error.textContent = '';
   });
   form.addEventListener('change', (event) => {
-    if ((event.target as FormControl).name === 'theme') applyTheme(form.elements.theme.value);
+    if ((event.target as FormControl).name === 'theme') updateTheme();
     updateSmartPreview();
   });
   form.addEventListener('submit', async (event) => {
