@@ -26,6 +26,10 @@ type PopupElements = {
 
 export function createPopupView(
   renderParameterProjection?: (parameters: ReturnType<typeof popupParameters>) => void,
+  renderLists?: {
+    checks: (rows: ReturnType<typeof popupChecks>['rows']) => void;
+    logs: (rows: ReturnType<typeof popupLogRow>[], count: number) => void;
+  },
 ) {
   const $ = <K extends string>(selector: K) =>
     document.querySelector<HTMLElement>(selector) as K extends keyof PopupElements
@@ -112,6 +116,10 @@ export function createPopupView(
     const key = JSON.stringify(checks);
     if (key === checksKey) return;
     checksKey = key;
+    if (renderLists) {
+      renderLists.checks(projection.rows);
+      return;
+    }
     const list = $('#checks');
     list.replaceChildren();
     for (const check of projection.rows) {
@@ -157,6 +165,10 @@ export function createPopupView(
     setText('#log-count', String(totalLogs));
     $('#copy-log').disabled = !visibleLogs.length;
     $('#clear').disabled = !totalLogs;
+    if (renderLists) {
+      renderLists.logs(visibleLogs.map(popupLogRow), totalLogs);
+      return;
+    }
     const log = $('#log');
     log.replaceChildren();
     for (const entry of visibleLogs) {

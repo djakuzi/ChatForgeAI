@@ -41,7 +41,8 @@ async function prepare() {
     entry: 'prototypes/vue/popup/index.ts',
     name: 'popup',
   });
-  assert.ok(page.inputs.some((file) => file.endsWith('/popup/PopupParameters.vue')));
+  for (const component of ['PopupParameters', 'PopupChecks', 'PopupJournal'])
+    assert.ok(page.inputs.some((file) => file.endsWith('/popup/' + component + '.vue')));
   for (const file of page.inputs)
     assert.doesNotMatch(
       file.split(path.sep).join('/'),
@@ -63,6 +64,16 @@ async function capture(browser, kind) {
       await page.$eval('#parameter-summary', (node) => node.hasAttribute('data-v-app')),
       kind === 'vue',
     );
+    for (const selector of ['#checks', '#log']) {
+      assert.equal(
+        await page.$eval(selector, (node) => node.hasAttribute('data-v-app')),
+        kind === 'vue',
+      );
+    }
+    await page.evaluate(() => {
+      document.querySelector('#checks-details').open = true;
+      document.querySelector('#log-details').open = true;
+    });
     for (const height of [420, 600]) {
       await page.setViewport({ width: 400, height });
       for (const theme of ['light', 'dark']) {
@@ -75,8 +86,10 @@ async function capture(browser, kind) {
           });
           const key = height + '-' + theme + '-' + name;
           const snapshot = await page.evaluate(() => {
-            const summary = document.querySelector('#parameter-summary');
-            return [summary, ...summary.querySelectorAll('*')].map((node) => {
+            const roots = ['#parameter-summary', '#checks-details', '#log-details'].map(
+              (selector) => document.querySelector(selector),
+            );
+            return roots.flatMap((root) => [root, ...root.querySelectorAll('*')]).map((node) => {
               const style = getComputedStyle(node);
               const rect = node.getBoundingClientRect();
               return {
@@ -116,6 +129,27 @@ async function capture(browser, kind) {
         }
       }
     }
+    await page.evaluate(() => window.renderPopupFixture('active'));
+    await page.waitForFunction(() => document.querySelectorAll('#log > li').length === 40);
+    assert.equal(await page.$eval('#log-count', (node) => node.textContent), '60');
+    await page.select('#log-filter', 'warning');
+    await page.waitForFunction(
+      () =>
+        document.querySelectorAll('#log > li').length === 1 &&
+        document.querySelector('#log').textContent.includes('Fixture event 59'),
+    );
+    assert.match(await page.evaluate(() => window.copyPopupFixture()), /Fixture event 59$/);
+    assert.doesNotMatch(await page.evaluate(() => window.copyPopupFixture()), /Fixture event 0/);
+    await page.select('#log-filter', 'success');
+    await page.waitForFunction(() => document.querySelector('#log .log-empty'));
+    assert.equal(await page.$eval('#log .log-empty strong', (node) => node.textContent), 'Нет совпадений');
+    assert.equal(await page.$eval('#copy-log', (node) => node.disabled), true);
+    assert.equal(await page.evaluate(() => window.copyPopupFixture()), '');
+    await page.evaluate(() => window.renderPopupFixture('classic'));
+    await page.waitForFunction(
+      () => document.querySelector('#log .log-empty strong')?.textContent === 'Журнал пуст',
+    );
+    assert.equal(await page.$eval('#clear', (node) => node.disabled), true);
     assert.deepEqual(errors, [], kind + ' page errors');
     return snapshots;
   } finally {
@@ -155,6 +189,7 @@ async function main() {
     const report = { cases: Object.keys(before).length, maxGeometryDeltaPx: maxDelta };
     fs.writeFileSync(path.join(output, 'report.json'), JSON.stringify(report, null, 2) + '\n');
     console.log('VUE_POPUP_PARAMETERS_PARITY ' + JSON.stringify(report));
+    console.log('VUE_POPUP_LISTS bounded=true filter=true copy=true empty=true');
   } finally {
     await browser.close();
   }

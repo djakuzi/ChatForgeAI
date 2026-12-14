@@ -25,6 +25,16 @@ const scenarios: Record<string, { status: PopupStatus; settings: AutomationSetti
       phase: 'Генерация',
       iterations: 3,
       maxIterations: 7,
+      checks: [
+        { state: 'ok', label: 'Страница', detail: 'Поддерживаемый адрес' },
+        { state: 'wait', label: 'Ответ', detail: 'Ожидание генерации' },
+      ],
+      logs: Array.from({ length: 60 }, (_, index) => ({
+        time: index * 1000,
+        message: 'Fixture event ' + index,
+        level: index === 0 || index === 59 ? 'warning' : 'info',
+      })),
+      logCount: 60,
       settings: {
         automationMode: 'smart',
         smartStrategy: 'contextual',
@@ -37,7 +47,9 @@ const scenarios: Record<string, { status: PopupStatus; settings: AutomationSetti
     settings: { ...DEFAULTS, message: 'Saved fixture', maxIterations: 99 },
   },
   disabled: {
-    status: status(),
+    status: status({
+      checks: [{ state: 'bad', label: 'Поле', detail: 'В поле есть черновик' }],
+    }),
     settings: {
       ...DEFAULTS,
       automationMode: 'smart',
@@ -58,8 +70,15 @@ const scenarios: Record<string, { status: PopupStatus; settings: AutomationSetti
 };
 
 export function mountFixture(view: ReturnType<typeof createPopupView>) {
+  const filter = document.querySelector<HTMLSelectElement>('#log-filter')!;
+  filter.addEventListener('change', () => view.setFilter(filter.value));
   Object.assign(globalThis, {
+    copyPopupFixture() {
+      return view.copyText();
+    },
     renderPopupFixture(name: string) {
+      filter.value = 'all';
+      view.setFilter('all');
       const fixture = scenarios[name];
       if (!fixture) throw Error('Unknown Popup fixture: ' + name);
       view.render(fixture.status, false, fixture.settings);

@@ -912,3 +912,9 @@ ad0763d: TypeScript contracts и module candidate прошли, Verify оста�
 #### Gate 3248ec4
 
 - Vite Probe и Vue Probe success; Verify остановился на Prettier в diagnostics-presenter.ts и status-presenter.ts. Точный formatter diff применён. Popup fixture сравнивает текст непосредственных text nodes, исключая незначимые различия форматирования между HTML и SFC. Проверка нового fixture и полный CI ещё предстоят.
+
+### Этап 4.5d — Popup diagnostics and journal Vue fragments
+
+- 3248ec4: четыре workflows success, Verify только formatter failure; 357f889 и 02831a9 включены в PR.
+- PopupChecks.vue и PopupJournal.vue используют projected rows в Pinia lists-store. Общий view сохраняет summary, toolbar, кеши, logRevision, 40-record bound, filter и copyText; Vue owns only list children. Controller и production entry не изменены.
+- Parity расширен на diagnostics и journal DOM, два viewport и обе темы, с проверкой mixed checks, 60 total/40 visible logs, warning filter, no matches, copy и empty state. 16-case gate и SFC check требуют нового CI. Status panel переносится отдельно из-за native acknowledgement/control contract.
