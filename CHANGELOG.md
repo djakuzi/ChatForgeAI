@@ -8,6 +8,8 @@
 
 - Архитектура: изолированный Vite MV3 prototype и отдельная CI-проверка без смены production-сборщика.
 
+- Архитектура: Consent Presenter и экспериментальная Vue/Pinia Privacy page без смены production UI.
+
 ### Удалено
 
 - Архитектура: classic reader, source catalogs, uglify-js, compile-time compatibility flag и classic ESLint globals; VM и browser fixtures используют реальные TypeScript-импорты.

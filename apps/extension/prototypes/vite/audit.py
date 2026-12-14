@@ -8,8 +8,6 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parents[2]
-OUTPUT = ROOT / "artifacts" / "vite-probe"
-PACKAGE = OUTPUT / "package"
 SPEC = importlib.util.spec_from_file_location(
     "cws", ROOT / "scripts" / "cws-package-check.py"
 )
@@ -21,18 +19,21 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("archive", type=Path)
     parser.add_argument("--revision", required=True)
+    parser.add_argument("--probe", choices=("vite", "vue"), default="vite")
     args = parser.parse_args()
+    output = ROOT / "artifacts" / (args.probe + "-probe")
+    package = output / "package"
     CWS.require(re.fullmatch(r"[a-f0-9]{40}", args.revision), "Expected full commit SHA")
     CWS.check_revision(args.revision)
     archive = args.archive.resolve()
-    report = OUTPUT / "zip-audit.json"
-    CWS.require(not archive.is_relative_to(PACKAGE.resolve()), "ZIP must be outside package")
+    report = output / "zip-audit.json"
+    CWS.require(not archive.is_relative_to(package.resolve()), "ZIP must be outside package")
     CWS.require(archive != report.resolve(), "Report must be separate from ZIP")
-    result = CWS.audit(archive, PACKAGE, args.revision)
-    result["package_kind"] = "isolated-vite-probe"
+    result = CWS.audit(archive, package, args.revision)
+    result["package_kind"] = "isolated-" + args.probe + "-probe"
     report.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
     CWS.require(not result["static_findings"], "Static findings require review; see report")
-    print("VITE_ZIP_AUDIT " + str(report))
+    print("PROBE_ZIP_AUDIT " + str(report))
 
 
 if __name__ == "__main__":

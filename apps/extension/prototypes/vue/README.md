@@ -1,0 +1,11 @@
+# Vue Privacy Probe
+
+Изолированный эксперимент без изменения production. Использует Vue 3.5.39, Pinia 4.0.3 и @vitejs/plugin-vue 6.0.7 из целевого стека Blind; Vite 7.3.8 уже проверен предыдущим probe.
+
+- `PrivacyPage.vue` сохраняет CSS-классы, DOM IDs, текст и команды исходной страницы.
+- `consent-store.ts` проецирует существующий Consent Presenter в Pinia, не дублирует RPC и не владеет данными worker.
+- SFC компилируется заранее; отдельный runtime template compiler не используется.
+- В копии production меняются только privacy.html и privacy.js. Production dist остаётся неизменным, права и CSP прежние.
+- CI проверяет ZIP и сценарии установленного браузерного стенда. До зелёного CI и фиксации lockfile это не кандидат к production.
+
+Результат находится в `artifacts/vue-probe/package`. Не публиковать.

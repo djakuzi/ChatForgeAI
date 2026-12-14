@@ -707,3 +707,8 @@ Production использует TypeScript + esbuild, а не Vite: 91 runtime-�
 
 - Выделен page-local Consent Presenter: состояние RPC, busy/pending, ревизия решения, политика, projection кнопок и ошибки. Vanilla Privacy сохраняет HTML/CSS, DOM IDs и протокол; будущий Vue adapter может использовать тот же presenter без дублирования логики.
 - Добавлены четыре регрессии: привязка решения к ревизии, запрет acceptance без активной HTTPS policy, coalescing и отсутствие повторной отправки решения после ошибки. Production Vue/Pinia не подключены. Новый этап требует проверки TypeScript, unit и browser CI.
+
+### Этап 4.2b — Vue Privacy prototype
+
+- Исправлен точный Prettier diff Consent Presenter. Подготовлен независимый Vue/Pinia SFC prototype: исходный presenter остаётся владельцем RPC и состояния, Pinia проецирует view, HTML/CSS/IDs сохраняются в тестовой копии. Версии Vue/Pinia/plugin-vue взяты из Blind, Vite 7.3.8 из подтверждённого probe.
+- Отдельный workflow проверяет изоляцию, CSP/static ZIP и прежние Privacy Cutover/Native Popup regressions. Production dependencies, manifest, permissions и версия не меняются. Lockfile и новый CI ещё не подтверждены.

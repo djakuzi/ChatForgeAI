@@ -1,0 +1,64 @@
+name: Extension / Vue Privacy Probe
+
+on:
+  pull_request:
+    paths:
+      - 'apps/extension/prototypes/vue/**'
+      - 'apps/extension/prototypes/vite/audit.py'
+      - 'apps/extension/src/app/privacy/**'
+      - '.github/workflows/vue-probe.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vue-probe-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/extension
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build unchanged production baseline
+        run: |
+          npm ci
+          npm run build
+      - name: Install isolated Vue dependencies
+        working-directory: apps/extension/prototypes/vue
+        run: |
+          if test ! -f package-lock.json; then
+            npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+            node -e 'const fs = require("node:fs"); for (const [i, line] of fs.readFileSync("package-lock.json", "utf8").trimEnd().split("\n").entries()) console.log("VUE_PROBE_LOCK " + i + " " + line)'
+          fi
+          npm ci --ignore-scripts --no-audit --no-fund
+      - name: Build isolated Vue page
+        run: npm --prefix prototypes/vue run build
+      - name: Audit exact probe ZIP
+        run: |
+          (cd artifacts/vue-probe/package && zip -9 -X -D -q -r "$RUNNER_TEMP/vue-probe.zip" .)
+          python3 prototypes/vite/audit.py "$RUNNER_TEMP/vue-probe.zip" --revision "$GITHUB_SHA" --probe vue
+      - name: Test installed Vue privacy page
+        run: |
+          test ! -e artifacts/module-candidate
+          cp -a artifacts/vue-probe/package artifacts/module-candidate
+          npm install --prefix "$RUNNER_TEMP/popup-smoke" --no-save puppeteer@24.31.0
+          NODE_PATH="$RUNNER_TEMP/popup-smoke/node_modules" xvfb-run -a node scripts/privacy-cutover-check.cjs --module-candidate
+          NODE_PATH="$RUNNER_TEMP/popup-smoke/node_modules" xvfb-run -a node scripts/native-popup-check.cjs --module-candidate
+      - name: Upload evidence only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vue-probe-evidence
+          path: |
+            apps/extension/prototypes/vue/package-lock.json
+            apps/extension/artifacts/vue-probe/report.json
+            apps/extension/artifacts/vue-probe/zip-audit.json
+          if-no-files-found: ignore
