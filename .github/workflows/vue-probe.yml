@@ -11,6 +11,8 @@ on:
       - 'apps/extension/tests/browser/privacy-vanilla.*'
       - 'apps/extension/scripts/module-graph-check.cjs'
       - 'apps/extension/scripts/vue-page-bundler.cjs'
+      - 'apps/extension/tsconfig.contracts.json'
+      - 'apps/extension/tsconfig.vue.json'
       - '.github/workflows/vue-probe.yml'
   workflow_dispatch:
 
@@ -70,6 +72,9 @@ jobs:
       - name: Compare Options DOM and visual geometry
         if: ${{ !cancelled() && steps.options-build.conclusion == 'success' }}
         run: NODE_PATH="$RUNNER_TEMP/popup-smoke/node_modules" xvfb-run -a node prototypes/vue/options-parity.cjs
+      - name: Check Vue SFC templates
+        if: ${{ !cancelled() && steps.options-build.conclusion == 'success' }}
+        run: npm exec --yes --package=typescript@5.8.3 --package=vue-tsc@2.2.12 -- vue-tsc -p tsconfig.vue.json
       - name: Upload evidence only
         if: always()
         uses: actions/upload-artifact@v4

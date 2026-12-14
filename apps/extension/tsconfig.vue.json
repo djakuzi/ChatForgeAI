@@ -1,0 +1,15 @@
+{
+  "extends": "./tsconfig.contracts.json",
+  "vueCompilerOptions": {
+    "strictTemplates": true
+  },
+  "include": [
+    "src/app/privacy/ui/index.ts",
+    "src/app/privacy/ui/**/*.vue",
+    "prototypes/vue/options/index.ts",
+    "prototypes/vue/options/**/*.vue"
+  ],
+  "exclude": [
+    "src/app/privacy/ui/vue.d.ts"
+  ]
+}

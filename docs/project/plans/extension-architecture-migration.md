@@ -861,3 +861,9 @@ ad0763d: TypeScript contracts и module candidate прошли, Verify оста�
 - 5a540a2: все пять workflows success; Vue probe подтвердил все секции и исправление footer. 3120543 включён в refactor branch.
 - Новый options-parity.cjs сравнивает production Vanilla Options и изолированный Vue package в двух отдельных профилях с реальным consent и одинаковыми synthetic settings. Матрица: 9 sections × 3 viewports (400/900/1280) × 2 color schemes = 54 cases. Проверяются порядок DOM, атрибуты, тексты, значения и native validation state, computed styles, геометрия с допуском 1 px, page errors. Служебные Vue mount attributes и comment anchors исключены; сохраняются screenshots и snapshots.json. Gate добавлен в Vue workflow, evidence публикуется даже при failure.
 - Это ещё не результат parity: новый CI должен подтвердить все 54 случая. Production cutover не выполнен, SFC template typecheck остаётся отдельной задачей.
+
+### Этап 4.4l — Vue SFC template typecheck
+
+- 3120543: Verify, Vite Probe и Vue Probe success. Browser probe подтвердил single mount, 9 navigation links, сохранение, reset, восстановление всех секций. Размер probe 810685 байт (+67925 к production).
+- Добавлен отдельный tsconfig.vue.json с strictTemplates для production Privacy и Options probe; общий wildcard shim исключён из этой проверки, чтобы не маскировать props и template expressions. В CI используется одноразовый pinned npm exec (TypeScript 5.8.3 и vue-tsc 2.2.12), по аналогии с существующим typecheck:contracts. package.json, package-lock.json и runtime dependencies не меняются. Gate запускается независимо от результата parity после успешной сборки Options probe.
+- Новый SFC gate и Options parity ещё не выполнены. Production Options cutover не производится до подтверждения проверок.
