@@ -12,6 +12,8 @@ const {
   dashboardName,
   dashboardControls,
   dashboardMetrics,
+  dashboardHistory,
+  dashboardSavedChats,
 } = loadTestModule('src/app/dashboard/dashboard-presenter.ts');
 
 function fixture() {
@@ -141,4 +143,55 @@ test('dashboard card commands preserve permission, Smart hold and busy restricti
   assert.equal(card('starting').primaryDisabled, true);
   assert.equal(card('queued').stopDisabled, false);
   assert.equal(card('queued', undefined, true).stopDisabled, true);
+});
+
+test('dashboard history retains outcomes, time, counts and original order', () => {
+  const startedAt = 1700000000000;
+  const endedAt = startedAt + 5000;
+  const history = [
+    { startedAt, endedAt, iterations: 3, stateCode: 'completed', reason: 'Done' },
+    { endedAt, iterations: 2, attemptUncertain: true, recoveryChecks: 1, reason: 'Check' },
+    { endedAt, iterations: 1, stopCode: 'iteration_limit', reason: 'Limit' },
+  ];
+  const view = dashboardHistory(history);
+  assert.equal(view.stats.completed, 1);
+  assert.equal(view.stats.attention, 1);
+  assert.equal(view.stats.limit, 1);
+  assert.equal(view.stats.timed, 1);
+  assert.equal(
+    view.summary,
+    'Подтверждённых отправок: 6 · Прочие остановки: 0 · Проверок восстановления: 1 · Суммарное время: 0:00:05 (1 запусков)',
+  );
+  assert.equal(
+    view.entries[0],
+    new Date(endedAt).toLocaleString() + ' · 3 отправок · 0:00:05 · Done',
+  );
+  assert.match(view.entries[1], /2 отправок · Check$/);
+  assert.match(view.entries[2], /1 отправок · Limit$/);
+});
+
+test('dashboard history retains empty state and untimed summary', () => {
+  const view = dashboardHistory([]);
+  assert.equal(view.stats.total, 0);
+  assert.deepEqual(view.entries, ['Завершённых запусков пока нет.']);
+  assert.match(view.summary, /Суммарное время: нет данных$/);
+});
+
+test('dashboard saved chats preserve canonical keys, route and encoded fallback', () => {
+  const profiles = {
+    'tab:1': { name: 'Temporary', route: '/' },
+    'chat:123456789': { name: '', route: '' },
+    'chat:some/id': { name: '', route: '' },
+    'chat:custom': { name: 'Custom', route: '/g/example/c/custom' },
+  };
+  assert.deepEqual(dashboardSavedChats(profiles), [
+    {
+      key: 'chat:123456789',
+      name: 'Чат 12345678',
+      url: 'https://chatgpt.com/c/123456789',
+    },
+    { key: 'chat:some/id', name: 'Чат some/id', url: 'https://chatgpt.com/c/some%2Fid' },
+    { key: 'chat:custom', name: 'Custom', url: 'https://chatgpt.com/g/example/c/custom' },
+  ]);
+  assert.deepEqual(dashboardSavedChats({}), []);
 });

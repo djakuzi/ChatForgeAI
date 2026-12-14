@@ -1000,3 +1000,8 @@ ad0763d: TypeScript contracts и module candidate прошли, Verify оста�
 
 - Extracted card status, detail, counters, progress, next-run summary and primary/stop action projection into dashboard-presenter.ts. Kept DOM structure, card signature, selection, focus restoration and RPC in the original controller.
 - Added three regressions for historical counts, recovery precedence and command availability. All five CI workflows passed on 235a48d; new CI pending.
+
+### Этап 4.6c — Dashboard history and saved profiles
+
+- Extracted history statistics, duration summary, entry labels and saved-chat projection into dashboard-presenter.ts. Kept DOM, FORGET requests, tab opening, error handling and refresh in the controller. Added three regressions for outcomes, empty state and saved routes.
+- 5ca17e0: TypeScript contracts and module candidate passed; Verify stopped at Prettier. Applied the exact formatting diff from run 49327016143. New CI pending.

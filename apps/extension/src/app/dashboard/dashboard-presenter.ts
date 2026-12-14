@@ -1,5 +1,5 @@
-import { activeMode, automationSettings, sessionKey } from '../domain/sessions/model';
-import { runStateLabel } from '../domain/settings/settings';
+import { activeMode, automationSettings, historyStats, sessionKey } from '../domain/sessions/model';
+import { runDuration, runStateLabel } from '../domain/settings/settings';
 import type { AutomationSettings, RunMode } from '../domain/automation/runtime/type';
 import type { ManagedChatTab } from '../domain/chat/runtime/type';
 import type { ManagerSession } from '../domain/sessions/type';
@@ -118,13 +118,14 @@ export function dashboardCard(
     const time = new Date(recovery.dueAt).toLocaleTimeString('ru-RU', { hour12: false });
     detail = `${recovery.reason} · проверка ${recovery.check}/${recovery.limit} в ${time}`;
   }
-  if (session?.attemptUncertain)
-    detail += ' Отправка не подтверждена; проверьте чат через Popup.';
+  if (session?.attemptUncertain) detail += ' Отправка не подтверждена; проверьте чат через Popup.';
   if (activeMode(state) && session?.deadlineAt)
     detail += ' · до ' + new Date(session.deadlineAt).toLocaleTimeString();
   const historical = activeMode(state) || state === 'complete' || state === 'stopped';
   const count = historical ? session?.iterations || 0 : 0;
-  const max = historical ? session?.maxIterations || settings.maxIterations : settings.maxIterations;
+  const max = historical
+    ? session?.maxIterations || settings.maxIterations
+    : settings.maxIterations;
   const parameters =
     settings.automationMode === 'smart'
       ? 'Следующий запуск: Smart Task · ' + settings.maxIterations + ' отправок'
@@ -153,4 +154,47 @@ export function dashboardCard(
       Boolean(state === 'paused' && session?.smartHold && !session.canResume),
     stopDisabled: busy || (!activeMode(state) && state !== 'queued'),
   };
+}
+
+export function dashboardHistory(history: readonly ManagerSession[]) {
+  const stats = historyStats(history);
+  const duration = stats.timed
+    ? runDuration({ startedAt: 0, endedAt: stats.duration }) + ' (' + stats.timed + ' запусков)'
+    : 'нет данных';
+  const summary =
+    'Подтверждённых отправок: ' +
+    stats.iterations +
+    ' · Прочие остановки: ' +
+    stats.other +
+    ' · Проверок восстановления: ' +
+    stats.recoveryChecks +
+    ' · Суммарное время: ' +
+    duration;
+  const entries = history.map(
+    (item) =>
+      new Date(item.endedAt as number).toLocaleString() +
+      ' · ' +
+      item.iterations +
+      ' отправок · ' +
+      (runDuration(item) ? runDuration(item) + ' · ' : '') +
+      (item.reason || runStateLabel(item as Parameters<typeof runStateLabel>[0])),
+  );
+  return {
+    stats,
+    summary,
+    entries: entries.length ? entries : ['Завершённых запусков пока нет.'],
+  };
+}
+
+export function dashboardSavedChats(profiles: DashboardState['profiles']) {
+  return Object.entries(profiles)
+    .filter(([key]) => key.startsWith('chat:'))
+    .map(([key, profile]) => {
+      const id = key.slice(5);
+      return {
+        key,
+        name: profile.name || 'Чат ' + id.slice(0, 8),
+        url: 'https://chatgpt.com' + (profile.route || '/c/' + encodeURIComponent(id)),
+      };
+    });
 }

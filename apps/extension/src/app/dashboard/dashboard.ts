@@ -2,7 +2,6 @@ import { ToolPermissions } from '../../core/platform/tool/permissions';
 import { smartTaskStartPrompt } from '../domain/automation/smart/prompts';
 import {
   automationSettings,
-  historyStats,
   managerConfig,
   runOutcome,
 } from '../domain/sessions/model';
@@ -10,7 +9,6 @@ import {
   DEFAULTS,
   SMART_TASK_MARKER_FIELDS,
   SMART_TASK_TEMPLATE_FIELDS,
-  runDuration,
   runStateLabel,
   validateSettings,
 } from '../domain/settings/settings';
@@ -32,10 +30,12 @@ import type { ManagerStoredData } from '../domain/sessions/repository/manager-st
 import {
   dashboardCard,
   dashboardControls,
+  dashboardHistory,
   dashboardMetrics,
   dashboardMode,
   dashboardName,
   dashboardProfile,
+  dashboardSavedChats,
   dashboardSettings,
 } from './dashboard-presenter';
 import type { CardMode, DashboardState } from './dashboard-presenter';
@@ -323,47 +323,18 @@ type DashboardControls = Record<
     controls();
   }
   function renderHistory() {
-    const stats = historyStats(data.history);
+    const view = dashboardHistory(data.history);
     for (const key of ['total', 'completed', 'limit', 'attention'] as const)
-      $('#history-' + key).textContent = String(stats[key]);
-    const duration = stats.timed
-      ? runDuration({ startedAt: 0, endedAt: stats.duration }) + ' (' + stats.timed + ' запусков)'
-      : 'нет данных';
-    $('#history-summary').textContent =
-      'Подтверждённых отправок: ' +
-      stats.iterations +
-      ' · Прочие остановки: ' +
-      stats.other +
-      ' · Проверок восстановления: ' +
-      stats.recoveryChecks +
-      ' · Суммарное время: ' +
-      duration;
-    const entries = data.history.map((item) =>
-      element(
-        'li',
-        new Date(item.endedAt as number).toLocaleString() +
-          ' · ' +
-          item.iterations +
-          ' отправок · ' +
-          (runDuration(item) ? runDuration(item) + ' · ' : '') +
-          (item.reason || runStateLabel(item as Parameters<typeof runStateLabel>[0])),
-      ),
-    );
-    $('#history-list').replaceChildren(
-      ...(entries.length ? entries : [element('li', 'Завершённых запусков пока нет.')]),
-    );
-    const known = Object.entries(data.profiles).filter(([key]) => key.startsWith('chat:'));
+      $('#history-' + key).textContent = String(view.stats[key]);
+    $('#history-summary').textContent = view.summary;
+    $('#history-list').replaceChildren(...view.entries.map((entry) => element('li', entry)));
+    const known = dashboardSavedChats(data.profiles);
     $('#saved-chats').replaceChildren(
-      ...known.map(([key, profile]) => {
+      ...known.map(({ key, name, url }) => {
         const row = element('div', undefined, 'chat-footer');
-        const id = key.slice(5);
         row.append(
-          element('span', profile.name || 'Чат ' + id.slice(0, 8)),
-          button('Открыть', () =>
-            chrome.tabs.create({
-              url: 'https://chatgpt.com' + (profile.route || '/c/' + encodeURIComponent(id)),
-            }),
-          ),
+          element('span', name),
+          button('Открыть', () => chrome.tabs.create({ url })),
         );
         row.append(
           button('Удалить', async () => {
