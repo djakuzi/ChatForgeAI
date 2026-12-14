@@ -217,7 +217,10 @@ async function main() {
         'true',
       );
       await options.type('#smartWaitInitial', initial);
-      assert.equal(await options.$eval('#smartGuidance', (node) => node.value), 'Vue preview fixture');
+      assert.equal(
+        await options.$eval('#smartGuidance', (node) => node.value),
+        'Vue preview fixture',
+      );
       console.log('VUE_OPTIONS_NAVIGATION mount=true hash=true fallback=true errorFocus=true');
       const unchanged = await getSettings(2);
       assert.equal(unchanged.revision, migrated.revision);
