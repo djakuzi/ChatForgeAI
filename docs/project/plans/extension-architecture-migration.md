@@ -702,3 +702,8 @@ Production использует TypeScript + esbuild, а не Vite: 91 runtime-�
 
 - Из полного индексированного CI-лога job 151315571531 восстановлен package-lock.json (1120 строк), проверены корневые зависимости, Vite 7.3.8, registry origin и integrity всех зависимостей. Workflow теперь использует только npm ci для probe.
 - Повторный probe прошёл сборку и строгий ZIP audit; privacy cutover подтвердил decline/accept/migration/revoke/reaccept. Native browser suite на момент подготовки lockfile ещё не подтверждён полностью. Production dependencies не изменены.
+
+### Этап 4.2a — Privacy presenter для UI migration
+
+- Выделен page-local Consent Presenter: состояние RPC, busy/pending, ревизия решения, политика, projection кнопок и ошибки. Vanilla Privacy сохраняет HTML/CSS, DOM IDs и протокол; будущий Vue adapter может использовать тот же presenter без дублирования логики.
+- Добавлены четыре регрессии: привязка решения к ревизии, запрет acceptance без активной HTTPS policy, coalescing и отсутствие повторной отправки решения после ошибки. Production Vue/Pinia не подключены. Новый этап требует проверки TypeScript, unit и browser CI.
