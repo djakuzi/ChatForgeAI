@@ -845,3 +845,8 @@ ad0763d: TypeScript contracts и module candidate прошли, Verify оста�
 - Vite Probe 49291545221 attempt 2 success; restart timeout не воспроизвёлся. dfd1308 и 6ed6466 включены в refactor branch.
 - В изолированном Vue probe перенесены continuation, limits, stop и diagnostics. Сохранены native attributes, units, labels, error targets и порядок полей. Footer, sections visibility, consent и revision-bound RPC остаются в общем adapter; новый production cutover не производится.
 - Browser gate дополнен проверками mount всех оставшихся секций, порядка полей, преобразования секунд в миллисекунды, сохранения лимита и match mode, отсутствия записи черновика и восстановления после reaccept. Новый CI и полная DOM/visual parity ещё не подтверждены.
+
+#### Gate 6ed6466 — confirmed footer hit-test
+
+- Vite Probe и Documentation success; Vue probe 49293053553 подтвердил prompts constraints/variables/reset, но повторил timeout theme. Диагностика: theme=system, checked=system, privacy=allowed, radioVisible=true, hitFooter=true, noticeHidden=true. Перекрытие footer подтверждено; закрытие notice само по себе недостаточно.
+- Уточнён scroll-padding-bottom для узкого Options viewport с учётом максимальной высоты fixed footer (без изменения layout, цветов или DOM). Browser harness прокручивает control в центр, требует положительный hit-test и только затем выполняет обычный Puppeteer click; никаких synthetic click или ослабления assertion. Новый gate обязателен. 26e9d2a сохраняет буквальные токены шаблонов в строковой константе вместо v-pre, поскольку Prettier менял пробелы в literal tokens.

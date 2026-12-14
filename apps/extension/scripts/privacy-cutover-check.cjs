@@ -465,7 +465,21 @@ async function main() {
         }
       };
       await waitTheme(migrated.settings.theme);
-      await options.click('input[name="theme"][value="dark"]');
+      const darkRadio = 'input[name="theme"][value="dark"]';
+      // Being inside the viewport does not guarantee that a fixed footer leaves a control clickable.
+      await options.$eval(darkRadio, (node) => node.scrollIntoView({ block: 'center' }));
+      await options.waitForFunction(
+        (selector) => {
+          const radio = document.querySelector(selector);
+          const rect = radio.getBoundingClientRect();
+          return (
+            document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2) === radio
+          );
+        },
+        {},
+        darkRadio,
+      );
+      await options.click(darkRadio);
       await waitTheme('dark');
       assert.equal((await getSettings(2)).revision, migrated.revision);
       await options.click('#settings button[type="submit"]');

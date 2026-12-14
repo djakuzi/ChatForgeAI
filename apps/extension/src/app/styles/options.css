@@ -368,6 +368,9 @@
   margin-top: auto;
 }
 @media (max-width: 900px) {
+  :root:has(body.options) {
+    scroll-padding-bottom: max(140px, 40dvh);
+  }
   .settings-nav-label {
     flex-basis: 100%;
   }
