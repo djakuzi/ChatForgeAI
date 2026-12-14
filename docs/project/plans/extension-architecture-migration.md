@@ -718,3 +718,9 @@ Production использует TypeScript + esbuild, а не Vite: 91 runtime-�
 - Vite/Vue build 49188634466 сформировал 19 файлов, 852645 байт (+171241 к baseline), ZIP audit успешен. Browser cutover остановился на первом статусе Privacy (timeout 30s); причина пока не подтверждена. Native suite не достигнут.
 - Восстановлен полный lockfile из job 151318258806 (1436 строк, 93 dependency entries); проверены pins, registry origin и integrity. npm ci вместо повторного resolution. Добавлен явный production NODE_ENV для library build и проверка отсутствия оставшихся обращений; это проверяемая гипотеза исправления, а не доказанная причина сбоя.
 - Применён точный formatter diff Vue SFC/build; cutover harness диагностирует ожидаемый/фактический статус, mount и page errors на синтетическом профиле. Production UI, сборщик, права и версия неизменны. Новый CI требуется.
+
+### Этап 4.2d — Vue runtime gate и visual parity
+
+- Vue Privacy Probe 49188900216 успешно прошёл locked install, build, ZIP audit, strict privacy cutover и native browser suite. Explicit production NODE_ENV снизил размер probe до 742105 байт (+60701 к baseline 681404); предыдущий probe занимал 852645 байт. Production Verify и Vite Probe также success.
+- Подготовлен независимый parity harness для Vanilla/Vue Privacy: четыре состояния согласия, два viewport и две системные темы, 16 сравнений DOM, семантики, computed styles и геометрии с допуском 1 CSS px. Screenshots и JSON report сохраняются только в artifacts. Новый parity CI ещё не выполнен.
+- Production UI, права и версия неизменны. Проверка реального авторизованного ChatGPT не проводилась.

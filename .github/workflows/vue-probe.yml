@@ -47,6 +47,8 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/popup-smoke" --no-save puppeteer@24.31.0
           NODE_PATH="$RUNNER_TEMP/popup-smoke/node_modules" xvfb-run -a node scripts/privacy-cutover-check.cjs --module-candidate
           NODE_PATH="$RUNNER_TEMP/popup-smoke/node_modules" xvfb-run -a node scripts/native-popup-check.cjs --module-candidate
+      - name: Compare Privacy DOM and visual geometry
+        run: NODE_PATH="$RUNNER_TEMP/popup-smoke/node_modules" xvfb-run -a node prototypes/vue/parity.cjs
       - name: Upload evidence only
         if: always()
         uses: actions/upload-artifact@v4
@@ -56,4 +58,5 @@ jobs:
             apps/extension/prototypes/vue/package-lock.json
             apps/extension/artifacts/vue-probe/report.json
             apps/extension/artifacts/vue-probe/zip-audit.json
+            apps/extension/artifacts/vue-probe/parity/
           if-no-files-found: ignore
