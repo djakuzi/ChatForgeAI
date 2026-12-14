@@ -896,3 +896,9 @@ ad0763d: TypeScript contracts и module candidate прошли, Verify оста�
 - 529e019: Verify и Vite Probe success, включая byte equality двух Vue UI bundles. Остальные workflows ещё проверяются.
 - Popup разделён на command/editor composition (popup.ts, 913 lines), DOM view (view.ts, 394 lines) и чистые UI projections. Первый шаг: вынесены PopupStatus/PopupLog/PopupSettings в view.type.ts и projection параметров в parameters-presenter.ts. Active snapshot, maxIterations, Smart contextual continuation, disabled completion marker и units сохранены. Существующий DOM adapter использует projection; новые Vue компоненты ещё не монтируются.
 - Добавлены unit tests Classic, active Smart snapshot и disabled marker. Privacy gate, polling, stale reply admission, Start/Stop/Restore, editor и RPC не изменены. Следом — status/checks/log projections и изолированный Vue Popup probe. Новый CI обязателен.
+
+### Этап 4.5b — Popup status, diagnostics and journal projections
+
+- 529e019: все пять workflows success после повторного Visual (attempt 2); Options final parity 54/54, maxGeometryDeltaPx=0, SFC success, package 786156 bytes. Restart consent timeout не воспроизвёлся при повторе; причина флака не установлена. 70639bd и 808fd37 включены в refactor branch.
+- Вынесены status-presenter.ts, diagnostics-presenter.ts и journal-presenter.ts. DOM adapter сохраняет прежние IDs, review checkbox, кеши, logRevision и filter state. Status использует один clock snapshot, а journal сохраняет ограничение 40 записей до фильтрации, порядок и copy text. Добавлены четыре pure projection tests. Polling, admission, command handlers, editor и RPC не изменены.
+- Следом изолированный Vue/Pinia Popup probe. Production Popup остаётся Vanilla; новый CI ещё не подтверждён.

@@ -1,9 +1,10 @@
 import type { DiagnosticCheck } from '../../core/integrations/chatgpt/type';
 import type { AutomationSettings } from '../domain/automation/runtime/type';
-import { runDuration, runStateLabel, validateSettings } from '../domain/settings/settings';
-
-import type { PopupLog, PopupStatus } from './view.type';
+import { popupChecks } from './diagnostics-presenter';
+import { popupLogRow, popupLogText, popupVisibleLogs } from './journal-presenter';
 import { popupParameters } from './parameters-presenter';
+import { popupRunStatus } from './status-presenter';
+import type { PopupLog, PopupStatus } from './view.type';
 
 export type { PopupStatus } from './view.type';
 
@@ -47,151 +48,40 @@ export function createPopupView() {
     settings: AutomationSettings,
     problem?: DiagnosticCheck,
   ) {
-    const active = status.mode !== 'stopped';
-    const settingsError = active ? null : validateSettings(settings);
-    const paused = status.mode === 'paused';
-    const initial = !status.reason || status.reason === 'Запуск ещё не выполнялся';
-    const smartCompleted = status.reason?.startsWith('Smart Task: задача завершена (');
-    const completed = status.stateCode
-      ? status.stateCode === 'completed'
-      : smartCompleted || status.reason?.startsWith('Найдено стоп-слово');
-    let heading = runStateLabel(status) as string;
-    let description: string | null = status.reason || '';
-    let tone = 'idle';
-
-    if (!active && status.smartReview) {
-      heading = 'Проверьте отправку';
-      description = 'Предыдущая попытка не подтверждена. Автономный запуск заблокирован.';
-      tone = 'warning';
-    } else if (paused) {
-      heading = status.smartHold ? 'Требуется внимание' : 'Пауза';
-      description =
-        status.smartHold || status.restored
-          ? status.reason
-          : 'Отправка приостановлена. Продолжите, когда будете готовы.';
-      tone = 'paused';
-    } else if (active && status.technicalRecovery) {
-      heading = 'Восстановление';
-      const recovery = status.technicalRecovery;
-      const seconds = Math.max(0, Math.ceil((recovery.dueAt - Date.now()) / 1000));
-      description = `${recovery.reason}. Проверка ${recovery.check} из ${recovery.limit} через ${seconds} сек.`;
-      tone = 'warning';
-    } else if (active && status.smartWaiting) {
-      heading = 'Ожидание события';
-      const wait = status.smartWaiting;
-      const seconds = Math.max(0, Math.ceil((wait.dueAt - Date.now()) / 1000));
-      description = `Проверка ${wait.check} из ${wait.limit} через ${seconds} сек.`;
-      tone = 'active';
-    } else if (active) {
-      tone = 'active';
-      if (heading === 'Задержка перед продолжением') heading = 'Задержка';
-      description =
-        status.phase === 'Ожидание генерации'
-          ? 'Ожидаем следующий ответ ChatGPT.'
-          : status.phase === 'Генерация'
-            ? 'Продолжим после завершения ответа.'
-            : status.phase === 'Задержка перед продолжением'
-              ? Number.isFinite(status.nextActionAt)
-                ? `Следующая отправка через ${Math.max(0, Math.ceil(((status.nextActionAt as number) - Date.now()) / 1000))} сек.`
-                : `После ответа ждём ${(status.settings?.delay ?? settings.delay) / 1000} сек. перед отправкой.`
-              : status.stateCode === 'sending'
-                ? 'Ожидаем подтверждение отправки.'
-                : 'Проверяем состояние чата.';
-    } else if (problem && (initial || status.reason?.startsWith('Проверка чата не пройдена'))) {
-      heading = 'Требуется внимание';
-      description = problem.detail;
-      tone = 'warning';
-    } else if (completed) {
-      heading = 'Задача завершена';
-      description = smartCompleted
-        ? status.reason
-        : 'В последней строке ответа найдено стоп-слово.';
-      tone = 'success';
-    } else if (settingsError) {
-      heading = 'Проверьте параметры';
-      description = settingsError;
-      tone = 'warning';
-    } else if (status.canRestore) {
-      heading = 'Есть сохранённая сессия';
-      description = 'Восстановите параметры и счётчики или запустите новую задачу.';
-    } else if (initial) {
-      heading = 'Готов к запуску';
-      description =
-        settings.automationMode === 'smart'
-          ? settings.smartStartEnabled
-            ? 'Запустите расширение — оно отправит инструкции после готового ответа.'
-            : 'Продолжит согласованную задачу без стартовых инструкций.'
-          : 'Запустите расширение — оно продолжит диалог после следующего ответа.';
-    } else {
-      heading = status.stateCode ? runStateLabel(status) : 'Остановлено';
-      tone =
-        problem || ['error', 'attention', 'limit'].includes(status.stateCode as string)
-          ? 'warning'
-          : 'idle';
-    }
-
-    const duration = runDuration(status);
-    $('#run-time').hidden = !duration;
-    setText(
-      '#run-time',
-      duration
-        ? 'Время: ' +
-            duration +
-            (active && status.deadlineAt
-              ? ' · осталось ' + runDuration({ startedAt: Date.now(), endedAt: status.deadlineAt })
-              : '')
-        : '',
-    );
-    setText('#phase', heading);
-    setText('#reason', description);
-    $('#status-icon').dataset.tone = tone;
-
-    $('#route').textContent =
-      status.route && /\/c\/[^/]+\/?$/.test(status.route) ? 'Текущий чат' : 'Новый чат';
-    $('#count').textContent =
-      active || status.iterations ? `${status.iterations} / ${status.maxIterations} отправок` : '';
-    $('#progress').hidden = !active && !status.iterations;
-    $('#progress').max = status.maxIterations;
-    $('#progress').value = status.iterations;
-    $('#start').hidden = active;
-    $('#restore').hidden = active || !status.canRestore;
-    $('#restore').disabled = busy || Boolean(problem) || Boolean(status.editing);
-    $('#start').disabled =
-      busy ||
-      Boolean(status.editing) ||
-      Boolean(settingsError) ||
-      Boolean(problem) ||
-      Boolean(status.smartReview && settings.automationMode === 'smart');
-    $('#run-mode').value =
-      (active ? status.settings?.automationMode : settings.automationMode) || 'classic';
-    $('#run-mode').disabled = busy || active || Boolean(status.editing);
-    setText('#run-mode-label', active ? 'Активный режим' : 'Режим запуска');
-    $('#edit-settings').disabled = busy || active;
-    setText('#edit-settings', status.editing ? 'Закрыть' : 'Изменить');
-    setText('#settings-source', status.settingsSource || (active ? 'Активный запуск' : 'Общие'));
-    $('#review-attempt').hidden = !status.smartReview;
-    $('#review-ack').disabled = busy;
-    $('#review-confirm').disabled = busy || !$('#review-ack').checked;
-    if (!status.smartReview) {
+    const state = popupRunStatus(status, busy, settings, problem);
+    $('#run-time').hidden = state.timeHidden;
+    setText('#run-time', state.time);
+    setText('#phase', state.heading);
+    setText('#reason', state.description);
+    $('#status-icon').dataset.tone = state.tone;
+    $('#route').textContent = state.route;
+    $('#count').textContent = state.count;
+    $('#progress').hidden = state.progressHidden;
+    $('#progress').max = state.progressMax;
+    $('#progress').value = state.progressValue;
+    $('#start').hidden = state.startHidden;
+    $('#restore').hidden = state.restoreHidden;
+    $('#restore').disabled = state.restoreDisabled;
+    $('#start').disabled = state.startDisabled;
+    $('#run-mode').value = state.runMode;
+    $('#run-mode').disabled = state.runModeDisabled;
+    setText('#run-mode-label', state.runModeLabel);
+    $('#edit-settings').disabled = state.editDisabled;
+    setText('#edit-settings', state.editLabel);
+    setText('#settings-source', state.settingsSource);
+    $('#review-attempt').hidden = state.reviewHidden;
+    $('#review-ack').disabled = state.reviewDisabled;
+    $('#review-confirm').disabled = state.reviewDisabled || !$('#review-ack').checked;
+    if (state.reviewHidden) {
       $('#review-ack').checked = false;
       setText('#review-result', '');
     }
-    $('#pause').hidden = !active;
-    $('#pause').disabled =
-      busy ||
-      !['running', 'paused'].includes(status.mode) ||
-      Boolean(status.smartHold && !status.canResume);
-    $('#pause').textContent = paused ? 'Продолжить' : 'Пауза';
-    $('#stop').hidden = !active;
-    $('#stop').disabled = busy;
-    let confidence = '';
-    if (status.attemptUncertain)
-      confidence = active
-        ? 'Ожидаем подтверждение отправки.'
-        : 'Отправка не подтверждена. Проверьте чат.';
-    else if (status.verified) confidence = 'Отправка подтверждена интерфейсом.';
-
-    setText('#confidence', confidence);
+    $('#pause').hidden = state.pauseHidden;
+    $('#pause').disabled = state.pauseDisabled;
+    $('#pause').textContent = state.pauseLabel;
+    $('#stop').hidden = state.stopHidden;
+    $('#stop').disabled = state.stopDisabled;
+    setText('#confidence', state.confidence);
   }
 
   function renderParameters(status: PopupStatus, settings: AutomationSettings) {
@@ -209,38 +99,29 @@ export function createPopupView() {
   }
 
   function renderChecks(checks: DiagnosticCheck[]) {
-    const bad = checks.filter((check) => check.state === 'bad').length;
-    const ok = checks.filter((check) => check.state === 'ok').length;
+    const projection = popupChecks(checks);
     const summary = $('#checks-summary');
-    setText(
-      '#checks-summary',
-      bad ? 'Проблем: ' + bad : checks.length ? ok + ' / ' + checks.length : 'Нет данных',
-    );
-    summary.dataset.tone = bad ? 'warning' : ok && ok === checks.length ? 'success' : 'neutral';
+    setText('#checks-summary', projection.summary);
+    summary.dataset.tone = projection.tone;
     const key = JSON.stringify(checks);
     if (key === checksKey) return;
     checksKey = key;
     const list = $('#checks');
     list.replaceChildren();
-    for (const check of checks) {
+    for (const check of projection.rows) {
       const li = document.createElement('li');
       li.dataset.state = check.state;
       const row = document.createElement('div');
       row.className = 'check-row';
       const icon = document.createElement('span');
-      icon.className =
-        'ui-icon check-' +
-        check.state +
-        ' icon-' +
-        (check.state === 'ok' ? 'check' : check.state === 'bad' ? 'alert' : 'clock');
+      icon.className = check.icon;
       icon.setAttribute('aria-hidden', 'true');
       const label = document.createElement('span');
       label.className = 'check-label';
       label.textContent = check.label;
       const state = document.createElement('span');
       state.className = 'check-state';
-      state.textContent =
-        check.state === 'ok' ? 'Готово' : check.state === 'bad' ? 'Проверьте' : 'Ожидание';
+      state.textContent = check.labelState;
       row.append(icon, label, state);
       li.append(row);
       if (check.state !== 'ok') {
@@ -260,18 +141,13 @@ export function createPopupView() {
     }
   }
 
-  function formatTime(time: number) {
-    return new Date(time).toLocaleTimeString('ru-RU', { hour12: false });
-  }
   function renderLogs(logs: PopupLog[], count = logs.length) {
     currentLogs = logs.slice(-40);
     totalLogs = count;
     const key = JSON.stringify([currentLogs, totalLogs, filter]);
     if (key === logsKey) return;
     logsKey = key;
-    visibleLogs = currentLogs
-      .filter((entry) => filter === 'all' || (entry.level || 'info') === filter)
-      .reverse();
+    visibleLogs = popupVisibleLogs(currentLogs, filter);
     setText('#log-count', String(totalLogs));
     $('#copy-log').disabled = !visibleLogs.length;
     $('#clear').disabled = !totalLogs;
@@ -282,23 +158,12 @@ export function createPopupView() {
       const time = document.createElement('time');
       const icon = document.createElement('span');
       const message = document.createElement('span');
-      const level = ['warning', 'success', 'debug'].includes(entry.level as string)
-        ? (entry.level as 'warning' | 'success' | 'debug')
-        : 'info';
-      time.textContent = formatTime(entry.time);
-      icon.className =
-        'ui-icon log-level-' +
-        level +
-        ' icon-' +
-        (level === 'warning' ? 'alert' : level === 'success' ? 'check' : 'info');
+      const row = popupLogRow(entry);
+      time.textContent = row.time;
+      icon.className = row.icon;
       icon.setAttribute('aria-hidden', 'true');
-      message.textContent = entry.message;
-      message.title = {
-        warning: 'Предупреждение',
-        success: 'Успех',
-        debug: 'Отладка',
-        info: 'Информация',
-      }[level];
+      message.textContent = row.message;
+      message.title = row.title;
       li.append(time, icon, message);
       log.append(li);
     }
@@ -319,11 +184,7 @@ export function createPopupView() {
     renderLogs(currentLogs, totalLogs);
   }
   function copyText() {
-    return visibleLogs
-      .map(
-        (entry) => formatTime(entry.time) + ' [' + (entry.level || 'info') + '] ' + entry.message,
-      )
-      .join('\n');
+    return popupLogText(visibleLogs);
   }
   function render(status: PopupStatus, busy: boolean, settings: AutomationSettings) {
     const problem = status.checks.find((check) => check.state === 'bad');
