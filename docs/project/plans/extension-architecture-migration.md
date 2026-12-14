@@ -867,3 +867,9 @@ ad0763d: TypeScript contracts и module candidate прошли, Verify оста�
 - 3120543: Verify, Vite Probe и Vue Probe success. Browser probe подтвердил single mount, 9 navigation links, сохранение, reset, восстановление всех секций. Размер probe 810685 байт (+67925 к production).
 - Добавлен отдельный tsconfig.vue.json с strictTemplates для production Privacy и Options probe; общий wildcard shim исключён из этой проверки, чтобы не маскировать props и template expressions. В CI используется одноразовый pinned npm exec (TypeScript 5.8.3 и vue-tsc 2.2.12), по аналогии с существующим typecheck:contracts. package.json, package-lock.json и runtime dependencies не меняются. Gate запускается независимо от результата parity после успешной сборки Options probe.
 - Новый SFC gate и Options parity ещё не выполнены. Production Options cutover не производится до подтверждения проверок.
+
+#### Gate 8776840 — full Options parity
+
+- Vue probe 49294728887: все функциональные Options tests success, DOM/geometry parity 54/54, maxGeometryDeltaPx=0; evidence artifact 16755205837 (108 Options screenshots и snapshots). Visual, Vite Probe и Documentation success.
+- Strict SFC gate обнаружил единственный TS2322 в production PrivacyPage.vue: nullable policyUrl несовместим с href. Используется nullish conversion в undefined, сохраняющая отсутствие href при недоступном policy URL; hidden binding остаётся прежним. Options SFC diagnostics отсутствуют. Применён точный formatter diff к parity harness и tsconfig.vue.json.
+- Повторный gate обязателен перед production Options cutover. Production Worker, consent rules, dependencies и version не изменены.

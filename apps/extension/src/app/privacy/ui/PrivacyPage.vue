@@ -48,7 +48,7 @@ onBeforeUnmount(() => store.dispose());
       target="_blank"
       rel="noopener noreferrer"
       :hidden="!store.view.policyUrl"
-      :href="store.view.policyUrl"
+      :href="store.view.policyUrl ?? undefined"
     >
       Политика конфиденциальности
     </a>

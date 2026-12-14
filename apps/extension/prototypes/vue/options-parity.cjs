@@ -169,7 +169,11 @@ async function main() {
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'chatforge-options-parity-'));
   try {
     const before = await capture(path.join(root, 'dist'), 'vanilla', temp);
-    const after = await capture(path.join(root, 'artifacts/vue-options-probe/package'), 'vue', temp);
+    const after = await capture(
+      path.join(root, 'artifacts/vue-options-probe/package'),
+      'vue',
+      temp,
+    );
     fs.writeFileSync(
       path.join(output, 'snapshots.json'),
       JSON.stringify({ vanilla: before, vue: after }, null, 2) + '\n',
