@@ -66,3 +66,25 @@ test('Options production HTML contains only Vue mount targets, not legacy fields
   assert.match(reference, /id="smartGuidance"/);
   assert.match(reference, /href="#smart-title"/);
 });
+
+test('Popup production HTML delegates its UI fragments to Vue', () => {
+  const html = fs.readFileSync(path.resolve(__dirname, '../src/app/popup/popup.html'), 'utf8');
+  const reference = fs.readFileSync(
+    path.resolve(__dirname, 'browser/popup-vanilla.html'),
+    'utf8',
+  );
+  assert.match(html, /<section class="run-panel" aria-labelledby="phase"><\/section>/);
+  assert.match(html, /<dl class="parameter-list" id="parameter-summary"><\/dl>/);
+  for (const section of ['main', 'markers', 'prompts', 'limits', 'protection', 'profiles']) {
+    const opening = '<section id="quick-' + section + '" class="quick-section"';
+    assert.ok(
+      html.includes(opening + '></section>') || html.includes(opening + ' hidden></section>'),
+    );
+  }
+  assert.doesNotMatch(html, /id="phase"|id="quick-message"|id="quick-preset-name"/);
+  assert.match(html, /id="quick-settings"/);
+  assert.match(html, /id="quick-scope"/);
+  assert.match(reference, /id="phase"/);
+  assert.match(reference, /id="quick-message"/);
+  assert.match(reference, /id="quick-preset-name"/);
+});

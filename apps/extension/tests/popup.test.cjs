@@ -98,12 +98,13 @@ function fixture(admitted = true) {
       },
     },
   };
-  loadTestModule('src/app/popup/popup.ts', {
+  const { mountPopup } = loadTestModule('src/app/popup/popup-controller.ts', {
     chrome,
     document,
     URL,
     setInterval: (callback) => (interval = callback),
   });
+  mountPopup();
   return {
     get,
     document,

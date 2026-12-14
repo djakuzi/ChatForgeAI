@@ -85,10 +85,13 @@ function prepare(source, name) {
   const popup = path.join(target, 'popup.html');
   const options = path.join(target, 'options.html');
   const popupHtml = fs.readFileSync(popup, 'utf8');
+  const renderOnlyPopupHtml = moduleBuild
+    ? fs.readFileSync(path.resolve(__dirname, '../tests/browser/popup-vanilla.html'), 'utf8')
+    : popupHtml;
   fs.writeFileSync(
     popup,
     moduleBuild
-      ? popupHtml.replace(
+      ? renderOnlyPopupHtml.replace(
           '<script src="popup.js"></script>',
           dataScript +
             '<script src="fixture-visual-popup.js"></script><script src="fixture-popup.js"></script>',
