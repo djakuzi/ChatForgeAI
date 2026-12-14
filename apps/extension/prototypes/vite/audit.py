@@ -19,7 +19,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("archive", type=Path)
     parser.add_argument("--revision", required=True)
-    parser.add_argument("--probe", choices=("vite", "vue"), default="vite")
+    parser.add_argument("--probe", choices=("vite", "vue", "vue-options"), default="vite")
     args = parser.parse_args()
     output = ROOT / "artifacts" / (args.probe + "-probe")
     package = output / "package"

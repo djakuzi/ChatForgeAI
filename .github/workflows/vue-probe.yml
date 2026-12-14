@@ -6,6 +6,8 @@ on:
       - 'apps/extension/prototypes/vue/**'
       - 'apps/extension/prototypes/vite/audit.py'
       - 'apps/extension/src/app/privacy/**'
+      - 'apps/extension/src/app/options/**'
+      - 'apps/extension/scripts/privacy-cutover-check.cjs'
       - 'apps/extension/tests/browser/privacy-vanilla.*'
       - 'apps/extension/scripts/module-graph-check.cjs'
       - 'apps/extension/scripts/vue-page-bundler.cjs'
@@ -55,6 +57,14 @@ jobs:
       - name: Verify native and protected runtime regressions
         if: ${{ !cancelled() && steps.browser.conclusion == 'success' }}
         run: NODE_PATH="$RUNNER_TEMP/popup-smoke/node_modules" xvfb-run -a node scripts/native-popup-check.cjs --module-candidate
+      - name: Build and audit isolated Vue Options preview
+        run: |
+          node prototypes/vue/options-build.cjs
+          (cd artifacts/vue-options-probe/package && zip -9 -X -D -q -r "$RUNNER_TEMP/vue-options-probe.zip" .)
+          python3 prototypes/vite/audit.py "$RUNNER_TEMP/vue-options-probe.zip" --revision "$GITHUB_SHA" --probe vue-options
+      - name: Test Options preview and existing privacy boundaries
+        if: ${{ !cancelled() && steps.browser.conclusion == 'success' }}
+        run: NODE_PATH="$RUNNER_TEMP/popup-smoke/node_modules" xvfb-run -a node scripts/privacy-cutover-check.cjs --vue-options-probe
       - name: Upload evidence only
         if: always()
         uses: actions/upload-artifact@v4
@@ -64,4 +74,6 @@ jobs:
             apps/extension/artifacts/vue-probe/report.json
             apps/extension/artifacts/vue-probe/zip-audit.json
             apps/extension/artifacts/vue-probe/parity/
+            apps/extension/artifacts/vue-options-probe/report.json
+            apps/extension/artifacts/vue-options-probe/zip-audit.json
           if-no-files-found: ignore

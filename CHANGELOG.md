@@ -6,6 +6,8 @@
 
 ### Добавлено
 
+- Архитектура: изолированный Vue/Pinia probe предпросмотра Smart Task в Options, без смены production UI.
+
 - Архитектура: изолированный Vite MV3 prototype и отдельная CI-проверка без смены production-сборщика.
 
 - Архитектура: Consent Presenter и экспериментальная Vue/Pinia Privacy page без смены production UI.

@@ -16,8 +16,12 @@ function replaceUnique(source, pattern, replacement) {
 }
 
 async function main() {
-  const candidate = process.argv[2] === '--module-candidate';
-  const dist = path.resolve(__dirname, candidate ? '../artifacts/module-candidate' : '../dist');
+  const optionsProbe = process.argv[2] === '--vue-options-probe';
+  const candidate = process.argv[2] === '--module-candidate' || optionsProbe;
+  const dist = path.resolve(
+    __dirname,
+    optionsProbe ? '../artifacts/vue-options-probe/package' : candidate ? '../artifacts/module-candidate' : '../dist',
+  );
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'chatforge-privacy-cutover-'));
   const extension = path.join(temp, 'extension');
   let browser;
@@ -146,6 +150,31 @@ async function main() {
     const migrated = await getSettings(2);
     assert.equal(migrated.ok, true);
     assert.equal(migrated.settings.message, 'Cutover legacy fixture');
+    if (optionsProbe) {
+      await options.waitForFunction(
+        () => document.querySelector('#smart-start-preview')?.value.length > 0,
+      );
+      await options.click('a[href="#smart-title"]');
+      await options.type('#smartGuidance', 'Vue preview fixture');
+      await options.click('a[href="#prompts-title"]');
+      await options.waitForFunction(
+        () => document.querySelector('#smart-start-preview')?.value.includes('Vue preview fixture'),
+      );
+      assert.equal(
+        await options.$eval('#smart-start-preview', (node) => node.readOnly),
+        true,
+      );
+      assert.equal(
+        await options.$eval('#smart-start-preview', (node) =>
+          node.parentElement.hasAttribute('data-v-app'),
+        ),
+        true,
+      );
+      const unchanged = await getSettings(2);
+      assert.equal(unchanged.revision, migrated.revision);
+      assert.equal(unchanged.settings.smartGuidance, migrated.settings.smartGuidance);
+      console.log('VUE_OPTIONS_PREVIEW mounted=true reactive=true unsaved=true');
+    }
     const protectedState = await localState();
     assert.equal(protectedState.settings, undefined);
     assert.equal(protectedState.settingsVaultState, 'v1:ready');
@@ -179,7 +208,13 @@ async function main() {
     assert.equal(fs.readFileSync(path.join(dist, 'background.js'), 'utf8'), original);
     console.log(
       'PRIVACY_CUTOVER_SOURCE ' +
-        (candidate ? 'module-candidate' : draft ? 'isolated-fixture' : 'unmodified-build'),
+        (optionsProbe
+          ? 'vue-options-probe'
+          : candidate
+            ? 'module-candidate'
+            : draft
+              ? 'isolated-fixture'
+              : 'unmodified-build'),
     );
     console.log(
       'PRIVACY_CUTOVER_UI decline=true accept=true migrated=true revoke=true reaccept=true fallback=blocked',

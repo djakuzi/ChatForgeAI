@@ -792,3 +792,8 @@ ad0763d: TypeScript contracts и module candidate прошли, Verify оста�
 
 - `165fd16`: Extension / Verify success после исправления асинхронного теста presenter; остальные gates ещё выполняются.
 - В `options-validation.ts` выделены прежние правила выбора первого невалидного поля, сообщения и маршрутизация ошибок доменной проверки. Native HTML validity, focus, aria, раскрытие и навигация остаются у DOM adapter. Добавлены четыре unit regression tests. Vue cutover, Worker, Core, policy, permissions и версия не меняются.
+
+### Этап 4.4c — Vue Options preview probe
+
+- 454bdb7: все пять workflows success. Изолирован первый Vue SFC для предпросмотра Smart Task; Pinia владеет только его реактивным значением. Общий mountOptions adapter сохраняет прежний DOM, native validation, настройки, privacy gate и revision-bound RPC. Production entry остаётся Vanilla.
+- Отдельный probe копирует production package и заменяет только options.js; проверяет исходный пакет, состав файлов, границы импортов, размер и ZIP audit. Browser gate использует действующую политику, проверяет монтирование, реактивный preview, отсутствие сохранения черновика и прежний consent cutover. Новый CI и визуальная parity ещё не подтверждены. Следующий этап — миграция формы и навигации, без cutover до полной parity.
