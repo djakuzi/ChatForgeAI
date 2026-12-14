@@ -6,7 +6,8 @@ import {
 } from '../domain/settings/settings';
 import { createPrivacyPage, requestGlobalSettings } from '../privacy/page-gate';
 import { applyTheme, showUiNotice } from '../theme';
-import { optionsFieldValues, optionsSmartPreview, readOptionsSettings } from './settings-form';
+import { createOptionsPresenter } from './options-presenter';
+import { optionsSmartPreview } from './settings-form';
 import type { OptionsFields } from './settings-form';
 
 // The options markup provides named controls, including the theme RadioNodeList.
@@ -19,6 +20,14 @@ type SettingsForm = HTMLFormElement & {
 const form = document.querySelector('#settings') as SettingsForm;
 const notice = document.querySelector<HTMLElement>('#notice')!;
 const privacyPage = createPrivacyPage();
+const presenter = createOptionsPresenter(privacyPage, (operation) =>
+  operation.action === 'get'
+    ? requestGlobalSettings(privacyPage)
+    : requestGlobalSettings(privacyPage, 'set', {
+        settings: operation.settings,
+        expectedRevision: operation.expectedRevision,
+      }),
+);
 const messages: Record<string, string> = {
   smartGuidance: 'Не более 4000 символов.',
   smartWaitInitial: 'Укажите целое число от 5 до 600 секунд.',
@@ -35,11 +44,8 @@ const messages: Record<string, string> = {
   uiTimeout: 'Укажите целое число от 3 до 120 секунд.',
   logLimit: 'Укажите целое число от 20 до 1000.',
 };
-let preservedDisabledMarkers: AutomationSettings['smartDisabledMarkers'] = [];
-let settingsRevision: number | null = null;
 function fill(settings: Readonly<AutomationSettings>) {
-  preservedDisabledMarkers = settings.smartDisabledMarkers || [];
-  for (const [key, value] of optionsFieldValues(settings)) {
+  for (const [key, value] of presenter.fill(settings)) {
     const field = form.elements[key];
     if (!field) continue;
     if (field.type === 'checkbox') field.checked = value as boolean;
@@ -49,7 +55,7 @@ function fill(settings: Readonly<AutomationSettings>) {
   updateSmartPreview();
 }
 function read(): AutomationSettings {
-  return readOptionsSettings(form.elements, preservedDisabledMarkers);
+  return presenter.read(form.elements);
 }
 function updateSmartPreview() {
   document.querySelector<HTMLTextAreaElement>('#smart-start-preview')!.value =
@@ -67,12 +73,8 @@ function clearErrors() {
 }
 async function load() {
   try {
-    if (!(await privacyPage.check())) return;
-    const stored = await requestGlobalSettings(privacyPage);
-    if (privacyPage.active()) {
-      settingsRevision = stored.revision;
-      fill(stored.settings);
-    }
+    const settings = await presenter.load();
+    if (settings && privacyPage.active()) fill(settings);
   } catch {
     showUiNotice(
       notice,
@@ -97,7 +99,7 @@ form.addEventListener('change', (event) => {
 });
 form.addEventListener('submit', async (event) => {
   event.preventDefault();
-  if (!(await privacyPage.check()) || settingsRevision === null) return;
+  if (!(await presenter.canSubmit())) return;
   clearErrors();
   showUiNotice(notice, '', 'info', 'Настройки', 'inline');
   const settings = read();
@@ -141,13 +143,7 @@ form.addEventListener('submit', async (event) => {
     return;
   }
   try {
-    if (!(await privacyPage.check())) return;
-    const saved = await requestGlobalSettings(privacyPage, 'set', {
-      settings,
-      expectedRevision: settingsRevision,
-    });
-    settingsRevision = saved.revision;
-    if (!privacyPage.active()) return;
+    if (!(await presenter.save(settings)) || !privacyPage.active()) return;
     showUiNotice(
       notice,
       'Сохранено. Тема обновлена; параметры автоматизации применятся при следующем запуске.',

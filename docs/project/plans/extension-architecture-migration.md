@@ -783,3 +783,7 @@ Vue Privacy Probe полностью success, VUE_PRIVACY_PARITY cases=16, maxGe
 ### Options — исправление контрактов формы
 
 3535062: Vue/Vite Probe, Visual и Documentation success; Verify failed TS2345 в optionsFieldValues и выявил formatter diff options.ts. Исправлена проверка theme через явное сужение union до допустимых строк; сохранён fallback DEFAULTS.theme. Применён точный formatter diff и добавлен regression test неизвестной темы. Требуется новый CI; Options остаётся Vanilla, бизнес-логика и разрешения не меняются.
+
+### Options — выделение presenter
+
+ad0763d: TypeScript contracts и module candidate прошли, Verify остановился на Prettier в settings-form.ts; применён точный diff. Выделен `src/app/options/options-presenter.ts`: page-local revision, скрытые smartDisabledMarkers, load/save через существующий admission RPC и проекция полей. DOM сохраняет native validation, focus, notices, навигацию и theme. Добавлены пять unit tests revision, admission, late reply, reset и отсутствия replay. Options пока Vanilla; новый CI требуется. Worker, Core, policy, permissions и версия неизменны.

@@ -16,7 +16,8 @@ export function optionsFieldValues(settings: Readonly<AutomationSettings>) {
   return Object.entries(settings).flatMap<[string, string | boolean]>(([key, value]) => {
     if (key === 'smartDisabledMarkers') return [];
     if (key === 'theme') {
-      const theme = value === 'light' || value === 'dark' || value === 'system' ? value : DEFAULTS.theme;
+      const theme =
+        value === 'light' || value === 'dark' || value === 'system' ? value : DEFAULTS.theme;
       return [[key, theme]];
     }
     return [
