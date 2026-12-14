@@ -25,10 +25,9 @@ test('Options presenter loads and preserves hidden markers until an explicit res
   const { presenter, settings } = fixture();
   const loaded = await presenter.load();
   const fields = Object.fromEntries(
-    presenter.fill(loaded).map(([name, value]) => [
-      name,
-      { value: String(value), checked: value === true },
-    ]),
+    presenter
+      .fill(loaded)
+      .map(([name, value]) => [name, { value: String(value), checked: value === true }]),
   );
   assert.deepEqual([...presenter.read(fields).smartDisabledMarkers], settings.smartDisabledMarkers);
   presenter.fill(DEFAULTS);
