@@ -8,6 +8,7 @@ const {
   entries,
   runtimeEntries,
   buildPrivacyGraph,
+  buildOptionsGraph,
   verifyModuleGraph,
 } = require('../../scripts/module-graph-check.cjs');
 const { expectedFiles, verifyCandidate } = require('../../scripts/module-candidate.cjs');
@@ -91,10 +92,15 @@ async function main() {
     execFileSync(process.execPath, ['--check', path.join(extension, chunk.fileName)]);
   }
 
-  const ui = await buildPrivacyGraph(extension);
-  Object.assign(graph.inputs, ui.inputs);
-  Object.assign(graph.outputs, ui.outputs);
-  assert.deepEqual(fs.readFileSync(path.join(extension, 'privacy.js')), original.get('privacy.js'));
+  for (const [name, buildUi] of [
+    ['privacy', buildPrivacyGraph],
+    ['options', buildOptionsGraph],
+  ]) {
+    const ui = await buildUi(extension);
+    Object.assign(graph.inputs, ui.inputs);
+    Object.assign(graph.outputs, ui.outputs);
+    assert.deepEqual(fs.readFileSync(path.join(extension, name + '.js')), original.get(name + '.js'));
+  }
   assert.equal(Object.keys(graph.outputs).length, Object.keys(entries).length);
   verifyModuleGraph(graph);
   const bytes = verifyCandidate(extension);

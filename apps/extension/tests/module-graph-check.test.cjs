@@ -10,6 +10,7 @@ const {
   runtimeSources,
   verifyModuleGraph,
   verifyPrivacyUiInputs,
+  verifyOptionsUiInputs,
   buildModuleGraph,
 } = require('../scripts/module-graph-check.cjs');
 
@@ -154,4 +155,20 @@ test('Vue UI and its vendor dependencies cannot enter privileged entries', () =>
   const vendor = metadata();
   output(vendor, 'content').inputs['node_modules/pinia/dist/pinia.js'] = {};
   assert.throws(() => verifyModuleGraph(vendor), /UI dependency outside Privacy/);
+});
+
+test('Options UI has its own allowlist and cannot import privileged sources', () => {
+  const inputs = Object.keys(output(graph, 'options').inputs);
+  assert.doesNotThrow(() => verifyOptionsUiInputs(inputs));
+  assert.throws(
+    () => verifyOptionsUiInputs([...inputs, 'src/core/platform/storage/vault/index.ts']),
+    /Unexpected Options UI/,
+  );
+  assert.throws(
+    () => verifyOptionsUiInputs([...inputs, 'node_modules/other/index.js']),
+    /Unexpected Options UI dependency/,
+  );
+  const exposed = metadata();
+  output(exposed, 'content').inputs['src/app/options/ui/index.ts'] = {};
+  assert.throws(() => verifyModuleGraph(exposed), /Unexpected runtime ownership/);
 });

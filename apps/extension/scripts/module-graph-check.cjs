@@ -12,7 +12,7 @@ const entries = Object.freeze({
   background: 'src/app/setup/worker/index.ts',
   content: 'src/app/setup/content/index.ts',
   popup: 'src/app/popup/popup.ts',
-  options: 'src/app/options/options.ts',
+  options: 'src/app/options/ui/index.ts',
   dashboard: 'src/app/dashboard/dashboard.ts',
   orchestrator: 'src/app/orchestrator/orchestrator.ts',
   privacy: 'src/app/privacy/ui/index.ts',
@@ -24,6 +24,39 @@ const privacySources = Object.freeze([
   'src/app/privacy/ui/PrivacyPage.vue',
   'src/app/privacy/ui/consent-store.ts',
   'src/app/privacy/ui/index.ts',
+]);
+
+const optionsSources = Object.freeze([
+  'src/app/options/ui/OptionsApp.vue',
+  'src/app/options/ui/OptionsAppearance.vue',
+  'src/app/options/ui/OptionsContinuation.vue',
+  'src/app/options/ui/OptionsDiagnostics.vue',
+  'src/app/options/ui/OptionsLimits.vue',
+  'src/app/options/ui/OptionsMarkers.vue',
+  'src/app/options/ui/OptionsNavigation.vue',
+  'src/app/options/ui/OptionsNumberField.vue',
+  'src/app/options/ui/OptionsPreview.vue',
+  'src/app/options/ui/OptionsPrompts.vue',
+  'src/app/options/ui/OptionsRecovery.vue',
+  'src/app/options/ui/OptionsSmartTask.vue',
+  'src/app/options/ui/OptionsStop.vue',
+  'src/app/options/ui/appearance-store.ts',
+  'src/app/options/ui/draft-store.ts',
+  'src/app/options/ui/index.ts',
+  'src/app/options/ui/navigation-store.ts',
+]);
+
+const optionsSharedSources = Object.freeze([
+  'src/app/domain/automation/smart/prompts.ts',
+  'src/app/domain/privacy/api/privacy-client.ts',
+  'src/app/domain/settings/settings.ts',
+  'src/app/options/options-controller.ts',
+  'src/app/options/options-presenter.ts',
+  'src/app/options/options-validation.ts',
+  'src/app/options/settings-form.ts',
+  'src/app/privacy/page-gate.ts',
+  'src/app/theme.ts',
+  'src/core/platform/tool/messaging/index.ts',
 ]);
 
 function applicationSources(directory = path.join(root, 'src')) {
@@ -70,6 +103,25 @@ function verifyPrivacyUiInputs(inputs) {
   }
 }
 
+function verifyOptionsUiInputs(inputs) {
+  const sources = [
+    ...new Set(inputs.filter((file) => file.startsWith('src/')).map((file) => file.split('?')[0])),
+  ].sort();
+  assert.deepEqual(
+    sources,
+    [...optionsSources, ...optionsSharedSources].sort(),
+    'Unexpected Options UI application sources',
+  );
+  for (const file of inputs) {
+    if (file.startsWith('src/') || file === '\0plugin-vue:export-helper') continue;
+    assert.match(
+      file,
+      /^node_modules\/(?:@vue\/(?:reactivity|runtime-core|runtime-dom|shared)\/|pinia\/)/,
+      'Unexpected Options UI dependency: ' + file,
+    );
+  }
+}
+
 const isolatedSources = Object.freeze({
   'src/app/domain/automation/runtime/controller.ts': 'content',
   'src/app/setup/worker/privacy-bootstrap.ts': 'background',
@@ -82,6 +134,7 @@ const isolatedSources = Object.freeze({
   'src/app/popup/view.ts': 'popup',
   'src/app/privacy/consent-presenter.ts': 'privacy',
   ...Object.fromEntries(privacySources.map((file) => [file, 'privacy'])),
+  ...Object.fromEntries(optionsSources.map((file) => [file, 'options'])),
   'src/app/orchestrator/migration-runner.ts': 'orchestrator',
   ...Object.fromEntries(Object.entries(entries).map(([name, file]) => [file, name])),
 });
@@ -119,9 +172,13 @@ function verifyModuleGraph(meta) {
       );
     }
     if (name === 'privacy') verifyPrivacyUiInputs(Object.keys(output.inputs));
+    if (name === 'options') verifyOptionsUiInputs(Object.keys(output.inputs));
     for (const file of Object.keys(output.inputs)) {
       if (file.startsWith('node_modules/'))
-        assert.equal(name, 'privacy', 'UI dependency outside Privacy: ' + file);
+        assert.ok(
+          name === 'privacy' || name === 'options',
+          'UI dependency outside Privacy and Options: ' + file,
+        );
       if (file.startsWith('src/core/platform/storage/vault/'))
         assert.equal(name, 'background', 'Vault must remain worker-only: ' + file);
       if (file.startsWith('src/core/integrations/chatgpt/'))
@@ -130,23 +187,24 @@ function verifyModuleGraph(meta) {
   }
 }
 
-const { privacy: privacyEntry, ...runtimeEntries } = entries;
+const { privacy: privacyEntry, options: optionsEntry, ...runtimeEntries } = entries;
 
-async function buildPrivacyGraph(directory) {
+async function buildUiGraph(directory, name, entry, verifyInputs) {
   const { build } = await import('vite');
   const { default: vue } = await import('@vitejs/plugin-vue');
-  const relative = (file) => path.relative(root, file).split(path.sep).join('/');
+  const relative = (file) =>
+    file.startsWith('\0') ? file : path.relative(root, file).split(path.sep).join('/');
   const normalize = (file) => relative(file).split('?')[0];
   const inputs = {};
   const page = await buildVuePage({
     build,
     vue,
     root,
-    entry: privacyEntry,
-    name: 'privacy',
+    entry,
+    name,
     plugins: [
       {
-        name: 'chatforge-privacy-graph',
+        name: 'chatforge-' + name + '-graph',
         generateBundle() {
           for (const id of this.getModuleIds()) {
             const info = this.getModuleInfo(id);
@@ -167,19 +225,19 @@ async function buildPrivacyGraph(directory) {
     ],
   });
   const emitted = page.inputs.map(relative);
-  verifyPrivacyUiInputs(emitted);
+  verifyInputs(emitted);
   const outputInputs = Object.fromEntries(page.inputs.map((file) => [normalize(file), {}]));
   for (const file of Object.keys(outputInputs)) {
     if (file.startsWith('src/')) assert.ok(inputs[file], 'Missing UI graph input: ' + file);
   }
   fs.mkdirSync(directory, { recursive: true });
-  const output = path.join(directory, 'privacy.js');
+  const output = path.join(directory, name + '.js');
   fs.writeFileSync(output, page.code);
   return {
     inputs,
     outputs: {
       [relative(output)]: {
-        entryPoint: privacyEntry,
+        entryPoint: entry,
         imports: [],
         inputs: outputInputs,
         bytes: Buffer.byteLength(page.code),
@@ -188,11 +246,21 @@ async function buildPrivacyGraph(directory) {
   };
 }
 
+function buildPrivacyGraph(directory) {
+  return buildUiGraph(directory, 'privacy', privacyEntry, verifyPrivacyUiInputs);
+}
+
+function buildOptionsGraph(directory) {
+  return buildUiGraph(directory, 'options', optionsEntry, verifyOptionsUiInputs);
+}
+
 async function buildModuleGraph(directory) {
   const meta = buildBrowserEntries(runtimeEntries, directory);
-  const ui = await buildPrivacyGraph(directory);
-  Object.assign(meta.inputs, ui.inputs);
-  Object.assign(meta.outputs, ui.outputs);
+  for (const build of [buildPrivacyGraph, buildOptionsGraph]) {
+    const ui = await build(directory);
+    Object.assign(meta.inputs, ui.inputs);
+    Object.assign(meta.outputs, ui.outputs);
+  }
   verifyModuleGraph(meta);
   for (const name of Object.keys(entries)) {
     execFileSync(process.execPath, ['--check', path.join(directory, name + '.js')], {
@@ -230,7 +298,9 @@ module.exports = {
   runtimeSources,
   verifyModuleGraph,
   verifyPrivacyUiInputs,
+  verifyOptionsUiInputs,
   runtimeEntries,
   buildPrivacyGraph,
+  buildOptionsGraph,
   buildModuleGraph,
 };
