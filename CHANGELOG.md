@@ -4,9 +4,13 @@
 
 ## [Unreleased]
 
+### Удалено
+
+- Архитектура: classic reader, source catalogs, uglify-js, compile-time compatibility flag и classic ESLint globals; VM и browser fixtures используют реальные TypeScript-импорты.
+
 ### Изменено
 
-- Архитектура: production-сборка переключена на esbuild и семь автономных entrypoints; classic baseline и тестовые globals изолированы от dist, manifest и лимиты пакета сохранены.
+- Архитектура: production-сборка переключена на esbuild и семь автономных entrypoints; исторический baseline и тестовые globals изолированы от dist, manifest и лимиты пакета сохранены.
 
 - Архитектура: Queue Scheduler и Queue Execution перенесены на TypeScript с явными импортами Session Model.
 

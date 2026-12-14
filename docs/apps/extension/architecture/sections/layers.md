@@ -9,7 +9,7 @@
 | `app/styles` | токены, база, общие контролы, стили popup и настроек |
 | `app/domain/settings` | значения по умолчанию, валидация и проверка последней строки |
 | `app/domain/automation` | состояние запуска, правила продолжения и координация отправки |
-| `app/domain/automation/runtime/log.ts`, `reporter.js` | ограниченный диагностический журнал, инкрементальная выдача и дедупликация SESSION_REPORT |
+| `app/domain/automation/runtime/log.ts`, `reporter.ts` | ограниченный диагностический журнал, инкрементальная выдача и дедупликация SESSION_REPORT |
 | `app/domain/automation/runtime/timers.ts` | независимые таймеры абсолютного дедлайна и следующего наблюдения; контроллер определяет режим и действия |
 | `app/domain/automation/runtime/effect-admission.ts` | жизненный цикл ожидающего допуска Send/Retry; контроллер проверяет актуальность и повторно инспектирует DOM |
 | `app/domain/automation/runtime/smart-journal.ts` | транспорт Smart Task RPC, канонический маршрут, идентификатор и аннулирование контрольной точки; не владеет переходами запуска |
@@ -28,7 +28,7 @@
 | `app/domain/orchestrator` | модели проектов, задач и графов |
 | `core/integrations/chatgpt` | селекторы, чтение DOM, контекст чата, подписки и предварительная диагностика; `type.ts` описывает Adapter, Composer и Observer |
 | `core/integrations/github/client.ts`, `index.ts` | GET-клиент публичного GitHub API, фиксированный origin и закрытый набор endpoints |
-| `app/domain/orchestrator/api/github-verification.js` | проверка SemVer, релизного плана, утверждённой ревизии и CI evidence |
+| `app/domain/orchestrator/api/github-verification.ts` | проверка SemVer, релизного плана, утверждённой ревизии и CI evidence |
 | `core/platform/tool/locking/index.ts` | независимые последовательные исполнители, явные TS exports |
 | `core/platform/tool/storage/index.ts` | типизированный доступ к одной записи сессионного хранилища через адаптер; без доступа к Vault |
 | `core/platform/tool/messaging/index.ts` | типизированный транспорт worker, вкладок и UI; без знания RPC и допуска, совместимый с повторной инъекцией |
@@ -38,9 +38,9 @@
 | `core/platform/tool/permissions/index.ts` | типизированная проверка, запрос и события разрешений; без выбора origin и автоматического запроса |
 | `core/platform/tool/alarms/index.ts` | одноразовые фоновые события, отмена и подписка через платформенный адаптер |
 | `core/platform/tool/clipboard/index.ts` | запись текста через Web Clipboard API; без чтения и автоматического копирования |
-| `app/domain/sessions/api/manager-commands.js` | диспетчеризация MANAGER, refresh, управление запуском и чтение журнала; допуск по ревизии |
+| `app/domain/sessions/api/manager-commands.ts` | диспетчеризация MANAGER, refresh, управление запуском и чтение журнала; допуск по ревизии |
 | `app/domain/sessions/runtime` | композиция manager, lease, queue-scheduler, queue-execution и lifecycle; сериализация общая для manager, независимая от lease |
-| `app/domain/automation/smart/journal-rpc.js` | типизированный журнал попыток и checkpoint RPC под общей lease-сериализацией, ограниченная проекция для Popup |
+| `app/domain/automation/smart/journal-rpc.ts` | типизированный журнал попыток и checkpoint RPC под общей lease-сериализацией, ограниченная проекция для Popup |
 | `app/domain/privacy/runtime` | типизированная остановка, подтверждение и сброс runtime при отзыве согласия |
 | `core/platform/storage/vault` | TypeScript реализации криптографии, ключей и защищённого хранилища; публичный `index.ts`, injected ports, транзакции и batch CAS с обязательной авторизацией |
 | `app/domain/settings/repository`, `api` | типизированные миграция, CAS и worker API доступа к настройкам |
@@ -52,7 +52,7 @@
 | `app/domain/privacy/api`, `repository`, `runtime` | типизированные согласие, допуск, lifecycle, recovery marker и RPC |
 | `app/setup/worker` | типизированная композиция зависимостей и регистрация доверенного worker |
 
-Контроллер координирует отправку; `observer.js` в интеграции ChatGPT владеет подписками и MutationObserver. Чистая функция в `policy.js` определяет завершение по стоп-слову или лимиту; `readFinalResponse` в адаптере собирает видимые финальные части ответа. Адаптер читает контекст и признаки интерфейса, модуль composer управляет вставкой и безопасной очисткой поля, а turn сравнивает идентичность ходов. Контроллер пока использует браузерные события и отдельные DOM-операции; это не независимый от браузера движок. Правила настроек не обращаются к DOM и проверяются отдельно.
+Контроллер координирует отправку; `observer.ts` в интеграции ChatGPT владеет подписками и MutationObserver. Чистая функция в `policy.ts` определяет завершение по стоп-слову или лимиту; `readFinalResponse` в адаптере собирает видимые финальные части ответа. Адаптер читает контекст и признаки интерфейса, модуль composer управляет вставкой и безопасной очисткой поля, а turn сравнивает идентичность ходов. Контроллер пока использует браузерные события и отдельные DOM-операции; это не независимый от браузера движок. Правила настроек не обращаются к DOM и проверяются отдельно.
 
 `npm run build` формирует семь автономных runtime-entrypoints через esbuild на основе явных TypeScript-импортов и копирует ресурсы и манифест. Metafile проверяет полноту графа, отсутствие внешних runtime-зависимостей, направление Core → App (запрещено), изоляцию Vault в worker и DOM-интеграции в content. Полнота графа проверяется относительно обнаруженных runtime TypeScript-исходников; type-контракты проверяются через tsc. Classic reader и каталог удалены, тестовые стенды собираются из реальных модульных импортов. ESLint и Prettier используются только при разработке. `dist` — генерируемая папка, её не редактируют вручную.
 
