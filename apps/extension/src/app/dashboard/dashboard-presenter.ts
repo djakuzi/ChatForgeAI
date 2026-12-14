@@ -1,6 +1,8 @@
 import { activeMode, automationSettings, sessionKey } from '../domain/sessions/model';
-import type { RunMode } from '../domain/automation/runtime/type';
+import { runStateLabel } from '../domain/settings/settings';
+import type { AutomationSettings, RunMode } from '../domain/automation/runtime/type';
 import type { ManagedChatTab } from '../domain/chat/runtime/type';
+import type { ManagerSession } from '../domain/sessions/type';
 import type { ManagerListResult } from '../domain/sessions/api/manager-commands.type';
 
 export type DashboardState = Omit<ManagerListResult, 'nextAt'> & { nextAt?: number };
@@ -76,5 +78,79 @@ export function dashboardMetrics(data: DashboardState) {
     total: data.tabs.length,
     capacity: 'Занято ' + (counts.running + counts.paused) + ' из ' + data.config.limit + ' слотов',
     emptyHidden: Boolean(data.tabs.length),
+  };
+}
+
+const labels: Record<CardMode, string> = {
+  ready: 'Готов к запуску',
+  queued: 'В очереди',
+  starting: 'Подключение',
+  running: 'Работает',
+  paused: 'Пауза',
+  stopped: 'Остановлен',
+  complete: 'Завершён',
+};
+
+export function dashboardCard(
+  state: CardMode,
+  settings: AutomationSettings,
+  session: ManagerSession | undefined,
+  busy: boolean,
+  permission: boolean,
+) {
+  const status =
+    state === 'queued' || state === 'ready'
+      ? labels[state]
+      : session?.stateCode
+        ? runStateLabel(session as Parameters<typeof runStateLabel>[0])
+        : labels[state] || state;
+  let detail =
+    state === 'queued'
+      ? 'Ожидает свободный слот.'
+      : session?.reason || session?.phase || 'Запустите наблюдение за следующей генерацией.';
+  if (state === 'running' && session?.smartWaiting) {
+    const wait = session.smartWaiting;
+    const time = new Date(wait.dueAt).toLocaleTimeString('ru-RU', { hour12: false });
+    detail = `Ожидание события · проверка ${wait.check}/${wait.limit} в ${time}`;
+  }
+  if (state === 'running' && session?.technicalRecovery) {
+    const recovery = session.technicalRecovery;
+    const time = new Date(recovery.dueAt).toLocaleTimeString('ru-RU', { hour12: false });
+    detail = `${recovery.reason} · проверка ${recovery.check}/${recovery.limit} в ${time}`;
+  }
+  if (session?.attemptUncertain)
+    detail += ' Отправка не подтверждена; проверьте чат через Popup.';
+  if (activeMode(state) && session?.deadlineAt)
+    detail += ' · до ' + new Date(session.deadlineAt).toLocaleTimeString();
+  const historical = activeMode(state) || state === 'complete' || state === 'stopped';
+  const count = historical ? session?.iterations || 0 : 0;
+  const max = historical ? session?.maxIterations || settings.maxIterations : settings.maxIterations;
+  const parameters =
+    settings.automationMode === 'smart'
+      ? 'Следующий запуск: Smart Task · ' + settings.maxIterations + ' отправок'
+      : 'Следующий запуск: ' +
+        settings.message +
+        ' · ' +
+        settings.delay / 1000 +
+        ' сек. · ' +
+        settings.stopWord;
+  const primaryAction: 'RESUME' | 'PAUSE' | 'START' =
+    state === 'paused' ? 'RESUME' : state === 'running' ? 'PAUSE' : 'START';
+  return {
+    status,
+    detail,
+    count,
+    max,
+    progress: Math.min(count, max),
+    parameters,
+    primaryAction,
+    primaryLabel: state === 'paused' ? 'Продолжить' : state === 'running' ? 'Пауза' : 'Запустить',
+    primaryDisabled:
+      busy ||
+      state === 'queued' ||
+      state === 'starting' ||
+      (!permission && !activeMode(state)) ||
+      Boolean(state === 'paused' && session?.smartHold && !session.canResume),
+    stopDisabled: busy || (!activeMode(state) && state !== 'queued'),
   };
 }

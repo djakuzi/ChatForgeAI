@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
 const { loadTestModule } = require('./helpers/load-test-module.cjs');
 
 const {
+  dashboardCard,
   dashboardProfile,
   dashboardSettings,
   dashboardMode,
@@ -85,4 +86,59 @@ test('dashboard metrics count starting as running and queued only once', () => {
   assert.equal(metrics.queued, 1);
   assert.equal(metrics.capacity, 'Занято 2 из 3 слотов');
   assert.equal(metrics.emptyHidden, true);
+});
+
+test('dashboard card preserves historical counts and next-run settings', () => {
+  const settings = {
+    automationMode: 'classic',
+    message: 'Next',
+    delay: 2000,
+    stopWord: 'Done',
+    maxIterations: 8,
+  };
+  const session = { iterations: 7, maxIterations: 5 };
+  const stopped = dashboardCard('stopped', settings, session, false, true);
+  assert.equal(stopped.count, 7);
+  assert.equal(stopped.max, 5);
+  assert.equal(stopped.progress, 5);
+  assert.equal(stopped.parameters, 'Следующий запуск: Next · 2 сек. · Done');
+  const queued = dashboardCard('queued', settings, session, false, true);
+  assert.equal(queued.count, 0);
+  assert.equal(queued.max, 8);
+  assert.equal(queued.detail, 'Ожидает свободный слот.');
+});
+
+test('dashboard card recovery overrides waiting but preserves uncertainty and deadline', () => {
+  const dueAt = 1700000000000;
+  const settings = { automationMode: 'smart', maxIterations: 8 };
+  const session = {
+    smartWaiting: { dueAt, check: 1, limit: 3 },
+    technicalRecovery: { dueAt, check: 2, limit: 4, reason: 'Retry' },
+    attemptUncertain: true,
+    deadlineAt: dueAt,
+  };
+  const view = dashboardCard('running', settings, session, false, true);
+  const time = new Date(dueAt).toLocaleTimeString('ru-RU', { hour12: false });
+  assert.equal(
+    view.detail,
+    'Retry · проверка 2/4 в ' +
+      time +
+      ' Отправка не подтверждена; проверьте чат через Popup. · до ' +
+      new Date(dueAt).toLocaleTimeString(),
+  );
+  assert.equal(view.parameters, 'Следующий запуск: Smart Task · 8 отправок');
+});
+
+test('dashboard card commands preserve permission, Smart hold and busy restrictions', () => {
+  const settings = { automationMode: 'smart', maxIterations: 8 };
+  const card = (state, session, busy = false, permission = true) =>
+    dashboardCard(state, settings, session, busy, permission);
+  assert.equal(card('ready', undefined, false, false).primaryDisabled, true);
+  assert.equal(card('running', undefined, false, false).primaryAction, 'PAUSE');
+  assert.equal(card('running', undefined, false, false).primaryDisabled, false);
+  assert.equal(card('paused', { smartHold: true }).primaryDisabled, true);
+  assert.equal(card('paused', { smartHold: true, canResume: true }).primaryAction, 'RESUME');
+  assert.equal(card('starting').primaryDisabled, true);
+  assert.equal(card('queued').stopDisabled, false);
+  assert.equal(card('queued', undefined, true).stopDisabled, true);
 });

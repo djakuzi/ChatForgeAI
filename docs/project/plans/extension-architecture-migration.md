@@ -995,3 +995,8 @@ ad0763d: TypeScript contracts и module candidate прошли, Verify оста�
 
 - Extracted pure Dashboard state/profile/name/settings resolution, card mode, grouped controls and capacity metrics to dashboard-presenter.ts. Existing DOM adapter keeps card cache, focus restoration, refresh, RPC, permissions and selection ownership. Queue priority, stale inactive route handling, legacy completion and Smart hold restrictions unchanged.
 - Added four tests for mode, temporary profiles, group controls and counts. Applied exact Popup shell regression formatter diff from 49316717265. No Vue Dashboard cutover or behavior change; new CI pending.
+
+### Этап 4.6b — Dashboard card presentation
+
+- Extracted card status, detail, counters, progress, next-run summary and primary/stop action projection into dashboard-presenter.ts. Kept DOM structure, card signature, selection, focus restoration and RPC in the original controller.
+- Added three regressions for historical counts, recovery precedence and command availability. All five CI workflows passed on 235a48d; new CI pending.

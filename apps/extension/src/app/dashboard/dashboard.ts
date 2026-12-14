@@ -1,7 +1,6 @@
 import { ToolPermissions } from '../../core/platform/tool/permissions';
 import { smartTaskStartPrompt } from '../domain/automation/smart/prompts';
 import {
-  activeMode,
   automationSettings,
   historyStats,
   managerConfig,
@@ -31,6 +30,7 @@ import type { ManagerTabChange } from '../domain/sessions/runtime/lifecycle.type
 import type { ManagerStoredData } from '../domain/sessions/repository/manager-storage.type';
 
 import {
+  dashboardCard,
   dashboardControls,
   dashboardMetrics,
   dashboardMode,
@@ -141,15 +141,6 @@ type DashboardControls = Record<
   });
   const origins = ['https://chatgpt.com/*'];
   const permissionTool = ToolPermissions.create(chrome);
-  const labels: Record<CardMode, string> = {
-    ready: 'Готов к запуску',
-    queued: 'В очереди',
-    starting: 'Подключение',
-    running: 'Работает',
-    paused: 'Пауза',
-    stopped: 'Остановлен',
-    complete: 'Завершён',
-  };
   function element<K extends keyof HTMLElementTagNameMap>(
     tag: K,
     text?: string,
@@ -253,84 +244,25 @@ type DashboardControls = Record<
       else selected.delete(tab.id);
       controls();
     });
+    const view = dashboardCard(state, settings, session, busy, permission);
     label.append(check, element('h3', name(tab)));
-    heading.append(
-      label,
-      element(
-        'span',
-        state === 'queued' || state === 'ready'
-          ? labels[state]
-          : session?.stateCode
-            ? runStateLabel(session as Parameters<typeof runStateLabel>[0])
-            : labels[state] || state,
-        'chat-state',
-      ),
-    );
-    const detail = element(
-      'p',
-      state === 'queued'
-        ? 'Ожидает свободный слот.'
-        : session?.reason || session?.phase || 'Запустите наблюдение за следующей генерацией.',
-      'chat-detail',
-    );
-    if (state === 'running' && session?.smartWaiting) {
-      const wait = session.smartWaiting;
-      const time = new Date(wait.dueAt).toLocaleTimeString('ru-RU', { hour12: false });
-      detail.textContent = `Ожидание события · проверка ${wait.check}/${wait.limit} в ${time}`;
-    }
-    if (state === 'running' && session?.technicalRecovery) {
-      const recovery = session.technicalRecovery;
-      const time = new Date(recovery.dueAt).toLocaleTimeString('ru-RU', { hour12: false });
-      detail.textContent = `${recovery.reason} · проверка ${recovery.check}/${recovery.limit} в ${time}`;
-    }
-    if (session?.attemptUncertain)
-      detail.textContent += ' Отправка не подтверждена; проверьте чат через Popup.';
-    if (activeMode(state) && session?.deadlineAt)
-      detail.textContent += ' · до ' + new Date(session.deadlineAt).toLocaleTimeString();
-    const count =
-      activeMode(state) || state === 'complete' || state === 'stopped'
-        ? session?.iterations || 0
-        : 0;
-    const max =
-      activeMode(state) || state === 'complete' || state === 'stopped'
-        ? session?.maxIterations || settings.maxIterations
-        : settings.maxIterations;
+    heading.append(label, element('span', view.status, 'chat-state'));
+    const detail = element('p', view.detail, 'chat-detail');
     const counts = element('div', undefined, 'chat-count');
     counts.append(
       element('span', 'Подтверждённые отправки'),
-      element('strong', count + ' / ' + max),
+      element('strong', view.count + ' / ' + view.max),
     );
     const progress = element('progress');
-    progress.max = max;
-    progress.value = Math.min(count, max);
+    progress.max = view.max;
+    progress.value = view.progress;
     progress.setAttribute('aria-label', 'Подтверждённые отправки');
-    const parameters = element(
-      'p',
-      settings.automationMode === 'smart'
-        ? 'Следующий запуск: Smart Task · ' + settings.maxIterations + ' отправок'
-        : 'Следующий запуск: ' +
-            settings.message +
-            ' · ' +
-            settings.delay / 1000 +
-            ' сек. · ' +
-            settings.stopWord,
-      'chat-parameters',
-    );
+    const parameters = element('p', view.parameters, 'chat-parameters');
     const footer = element('div', undefined, 'chat-footer');
-    const primary = button(
-      state === 'paused' ? 'Продолжить' : state === 'running' ? 'Пауза' : 'Запустить',
-      () =>
-        action(state === 'paused' ? 'RESUME' : state === 'running' ? 'PAUSE' : 'START', [tab.id]),
-      true,
-    );
-    primary.disabled =
-      busy ||
-      state === 'queued' ||
-      state === 'starting' ||
-      (!permission && !activeMode(state)) ||
-      Boolean(state === 'paused' && session?.smartHold && !session.canResume);
+    const primary = button(view.primaryLabel, () => action(view.primaryAction, [tab.id]), true);
+    primary.disabled = view.primaryDisabled;
     const stop = button('Стоп', () => action('STOP', [tab.id]));
-    stop.disabled = busy || (!activeMode(state) && state !== 'queued');
+    stop.disabled = view.stopDisabled;
     footer.append(
       primary,
       stop,
