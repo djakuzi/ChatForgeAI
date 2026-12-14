@@ -948,3 +948,9 @@ ad0763d: TypeScript contracts и module candidate прошли, Verify оста�
 
 - Markers, Prompts and Profiles contents relocated to isolated Vue SFCs; all six editor sections now have Vue templates with original native IDs and attributes. Dynamic marker list, prompt switching and profile options remain owned by existing controller. No v-model duplication or RPC changes.
 - Browser fixture asserts mounts, marker container and toggle buttons, template choices, textarea constraints and variable selection, profile controls and native disclosure. These are structural/native checks only: actual marker fill, prompt edit, profile persistence and full editor parity require controller integration. Applied exact fixture formatter diff from 49312373639. New CI pending.
+
+### Этап 4.5i — single Vue Popup composition and controller entry
+
+- PopupApp.vue composes all ten SFCs through Teleport into existing native shell targets; one Pinia and one mount root (hidden, no layout box). mount-ui.ts clears target children before mounting, preserves workspace/form shell and native control IDs. Shared mount used by synthetic parity and isolated controller entry.
+- Existing popup.ts becomes composition root delegating to mountPopup(view) in popup-controller.ts. Same state initialization, event handlers, admission, polling, settings/profile RPC; Vanilla entry passes default view. Controller receives already mounted Vue projection adapter in controller-entry.ts. No new runtime dependencies or manifest changes.
+- Exact formatter diff 269ee1f applied. Production Popup remains Vanilla. Single-mount parity and controller package installation tests still required.

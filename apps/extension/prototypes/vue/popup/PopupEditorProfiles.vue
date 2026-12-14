@@ -21,9 +21,7 @@
         <button id="quick-preset-rename" class="button button-secondary" type="button">
           Переименовать
         </button>
-        <button id="quick-preset-delete" class="button button-quiet" type="button">
-          Удалить
-        </button>
+        <button id="quick-preset-delete" class="button button-quiet" type="button">Удалить</button>
       </div>
     </div>
   </details>

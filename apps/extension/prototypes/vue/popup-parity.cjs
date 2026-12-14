@@ -45,6 +45,7 @@ async function prepare() {
     name: 'popup',
   });
   for (const component of [
+    'PopupApp',
     'PopupParameters',
     'PopupChecks',
     'PopupJournal',
@@ -74,16 +75,12 @@ async function capture(browser, kind) {
   page.on('pageerror', (error) => errors.push(String(error)));
   try {
     await page.goto(pathToFileURL(path.join(output, kind, 'popup.html')).href);
-    assert.equal(
-      await page.$eval('#parameter-summary', (node) => node.hasAttribute('data-v-app')),
-      kind === 'vue',
+    assert.deepEqual(
+      await page.$$eval('[data-v-app]', (nodes) => nodes.map((node) => node.id)),
+      kind === 'vue' ? ['popup-vue-root'] : [],
     );
-    for (const selector of ['#checks', '#log', '.run-panel']) {
-      assert.equal(
-        await page.$eval(selector, (node) => node.hasAttribute('data-v-app')),
-        kind === 'vue',
-      );
-    }
+    for (const selector of ['#parameter-summary', '#checks', '#log', '.run-panel'])
+      assert.equal(await page.$eval(selector, (node) => node.hasAttribute('data-v-app')), false);
     await page.evaluate(() => {
       document.querySelector('#checks-details').open = true;
       document.querySelector('#log-details').open = true;
@@ -243,10 +240,7 @@ async function capture(browser, kind) {
       '#quick-prompts',
       '#quick-profiles',
     ]) {
-      assert.equal(
-        await page.$eval(selector, (node) => node.hasAttribute('data-v-app')),
-        kind === 'vue',
-      );
+      assert.equal(await page.$eval(selector, (node) => node.hasAttribute('data-v-app')), false);
     }
     await page.evaluate(() => window.openPopupEditorFixture('classic'));
     await page.waitForFunction(() => !document.querySelector('#quick-settings').hidden);
@@ -311,10 +305,10 @@ async function capture(browser, kind) {
         'smartClarifyPrompt',
       ],
     );
-    assert.deepEqual(
-      await page.$eval('#quick-prompt-text', (node) => [node.rows, node.required]),
-      [6, true],
-    );
+    assert.deepEqual(await page.$eval('#quick-prompt-text', (node) => [node.rows, node.required]), [
+      6,
+      true,
+    ]);
     assert.equal(await page.$eval('#quick-guidance', (node) => node.maxLength), 4000);
     await page.select('#quick-variable', 'statusRule');
     assert.equal(await page.$eval('#quick-variable', (node) => node.value), 'statusRule');
