@@ -1,5 +1,9 @@
 import type { AutomationSettings } from '../domain/automation/runtime/type';
-import { DEFAULTS, SMART_TASK_TEMPLATE_FIELDS, validateSettings } from '../domain/settings/settings';
+import {
+  DEFAULTS,
+  SMART_TASK_TEMPLATE_FIELDS,
+  validateSettings,
+} from '../domain/settings/settings';
 import { createPrivacyPage, requestGlobalSettings } from '../privacy/page-gate';
 import { applyTheme, showUiNotice } from '../theme';
 import { optionsFieldValues, optionsSmartPreview, readOptionsSettings } from './settings-form';
@@ -48,9 +52,8 @@ function read(): AutomationSettings {
   return readOptionsSettings(form.elements, preservedDisabledMarkers);
 }
 function updateSmartPreview() {
-  document.querySelector<HTMLTextAreaElement>('#smart-start-preview')!.value = optionsSmartPreview(
-    read(),
-  );
+  document.querySelector<HTMLTextAreaElement>('#smart-start-preview')!.value =
+    optionsSmartPreview(read());
 }
 function fieldIsInvalid(field: FormControl) {
   return (

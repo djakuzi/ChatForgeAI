@@ -68,3 +68,8 @@ test('Options preview respects start toggle, guidance and marker configuration',
   assert.match(preview, /DONE/);
   assert.equal(validateSettings(settings), null);
 });
+
+test('Options uses the default theme for an unrecognized stored theme', () => {
+  const values = fields({ ...DEFAULTS, theme: 'unknown' });
+  assert.equal(values.theme.value, DEFAULTS.theme);
+});

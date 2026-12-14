@@ -779,3 +779,7 @@ Vue Privacy Probe полностью success, VUE_PRIVACY_PARITY cases=16, maxGe
 - Production Privacy cutover 65a6851: Verify success; Vite Probe 49191625805 failed на restart legacy Orchestrator fixture (native-popup-check.cjs:128), не на Vue build. Остальные gates требуют завершения. Новый commit не меняет Worker, manifest, permissions или version.
 
 - В повторяющийся legacy restart harness добавлена диагностика readiness, privacy gate, inert и ошибок страницы при прежнем timeout. Assertion не ослаблена, никаких повторных RPC/решений. Vue Privacy Probe 49191625791 полностью success. Независимый Options refactor и диагностика могут проверяться в draft PR, но открытый Vite-only restart failure остаётся обязательным gate для следующего cutover/merge.
+
+### Options — исправление контрактов формы
+
+3535062: Vue/Vite Probe, Visual и Documentation success; Verify failed TS2345 в optionsFieldValues и выявил formatter diff options.ts. Исправлена проверка theme через явное сужение union до допустимых строк; сохранён fallback DEFAULTS.theme. Применён точный formatter diff и добавлен regression test неизвестной темы. Требуется новый CI; Options остаётся Vanilla, бизнес-логика и разрешения не меняются.
