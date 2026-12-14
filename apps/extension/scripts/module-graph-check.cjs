@@ -376,7 +376,12 @@ function buildDashboardGraph(directory) {
 
 async function buildModuleGraph(directory) {
   const meta = buildBrowserEntries(runtimeEntries, directory);
-  for (const build of [buildPrivacyGraph, buildOptionsGraph, buildPopupGraph, buildDashboardGraph]) {
+  for (const build of [
+    buildPrivacyGraph,
+    buildOptionsGraph,
+    buildPopupGraph,
+    buildDashboardGraph,
+  ]) {
     const ui = await build(directory);
     Object.assign(meta.inputs, ui.inputs);
     Object.assign(meta.outputs, ui.outputs);
