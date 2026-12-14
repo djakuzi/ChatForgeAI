@@ -19,20 +19,56 @@ const entries = Object.freeze({
 
 const root = path.resolve(__dirname, '..');
 
-function runtimeSources(directory = path.join(root, 'src')) {
+// During the staged UI migration these sources are covered by the separate
+// installed Vue probe. They must not be included in the old runtime graph.
+const previewSources = Object.freeze([
+  'src/app/privacy/ui/PrivacyPage.vue',
+  'src/app/privacy/ui/consent-store.ts',
+  'src/app/privacy/ui/index.ts',
+]);
+
+function applicationSources(directory = path.join(root, 'src')) {
   return fs
     .readdirSync(directory, { withFileTypes: true })
     .flatMap((entry) => {
       const file = path.join(directory, entry.name);
-      if (entry.isDirectory()) return runtimeSources(file);
+      if (entry.isDirectory()) return applicationSources(file);
       if (!entry.isFile()) return [];
       assert.ok(!/\.[cm]?js$/.test(entry.name), 'Unexpected JavaScript source: ' + file);
       // Type contracts are checked by tsc, not emitted into browser bundles.
-      if (!entry.name.endsWith('.ts') || /(?:^type\.ts$|\.type\.ts$|\.d\.ts$)/.test(entry.name))
+      if (
+        !/\.(?:ts|vue)$/.test(entry.name) ||
+        /(?:^type\.ts$|\.type\.ts$|\.d\.ts$)/.test(entry.name)
+      )
         return [];
       return [path.relative(root, file).split(path.sep).join('/')];
     })
     .sort();
+}
+
+function runtimeSources() {
+  return applicationSources().filter((file) => !previewSources.includes(file));
+}
+
+function verifyPrivacyPreviewInputs(inputs) {
+  const sources = [
+    ...new Set(inputs.filter((file) => file.startsWith('src/')).map((file) => file.split('?')[0])),
+  ].sort();
+  assert.deepEqual(
+    sources,
+    [...previewSources, 'src/app/privacy/consent-presenter.ts'].sort(),
+    'Unexpected Privacy preview application sources',
+  );
+  for (const file of previewSources)
+    assert.ok(applicationSources().includes(file), 'Missing preview source: ' + file);
+  for (const file of inputs) {
+    if (file.startsWith('src/')) continue;
+    assert.match(
+      file,
+      /^node_modules\/(?:@vue\/(?:reactivity|runtime-core|runtime-dom|shared)\/|pinia\/)/,
+      'Unexpected Privacy preview dependency: ' + file,
+    );
+  }
 }
 
 const isolatedSources = Object.freeze({
@@ -51,6 +87,8 @@ const isolatedSources = Object.freeze({
 
 function verifyModuleGraph(meta) {
   const inputs = new Set(Object.keys(meta.inputs));
+  for (const file of previewSources)
+    assert.ok(!inputs.has(file), 'Preview module in production graph: ' + file);
   const missing = runtimeSources().filter((file) => !inputs.has(file));
   assert.deepEqual(missing, [], 'Runtime sources missing from module graph');
   for (const [file, input] of Object.entries(meta.inputs)) {
@@ -119,4 +157,10 @@ function checkModuleGraph() {
 
 if (require.main === module) checkModuleGraph();
 
-module.exports = { entries, runtimeSources, verifyModuleGraph, buildModuleGraph };
+module.exports = {
+  entries,
+  runtimeSources,
+  verifyModuleGraph,
+  verifyPrivacyPreviewInputs,
+  buildModuleGraph,
+};

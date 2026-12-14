@@ -7,6 +7,7 @@ const { execFileSync } = require('node:child_process');
 const { expectedFiles, verifyCandidate } = require('../../scripts/module-candidate.cjs');
 const { verifySize } = require('../../scripts/size-budget.cjs');
 const { buildVuePage } = require('../../scripts/vue-page-bundler.cjs');
+const { verifyPrivacyPreviewInputs } = require('../../scripts/module-graph-check.cjs');
 
 const root = path.resolve(__dirname, '../..');
 const baseline = path.join(root, 'dist');
@@ -26,14 +27,12 @@ async function main() {
   const page = await buildVuePage({
     build,
     vue,
-    root: __dirname,
-    entry: 'privacy.ts',
+    root,
+    entry: 'src/app/privacy/ui/index.ts',
     name: 'privacy',
   });
-  const source = path.join(root, 'src') + path.sep;
-  const presenter = path.join(source, 'app/privacy/consent-presenter.ts');
-  const productionInputs = page.inputs.filter((file) => file.startsWith(source));
-  assert.deepEqual(productionInputs, [presenter]);
+  const uiInputs = page.inputs.map((file) => path.relative(root, file).split(path.sep).join('/'));
+  verifyPrivacyPreviewInputs(uiInputs);
   fs.writeFileSync(path.join(extension, 'privacy.js'), page.code);
   execFileSync(process.execPath, ['--check', path.join(extension, 'privacy.js')]);
 
@@ -54,7 +53,7 @@ async function main() {
     baselineBytes,
     probeBytes: bytes,
     deltaBytes: bytes - baselineBytes,
-    uiInputs: page.inputs.map((file) => path.relative(root, file).split(path.sep).join('/')),
+    uiInputs,
   };
   fs.writeFileSync(path.join(output, 'report.json'), JSON.stringify(report, null, 2) + '\n');
   console.log('VUE_PROBE ' + JSON.stringify(report));

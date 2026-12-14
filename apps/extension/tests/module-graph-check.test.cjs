@@ -6,7 +6,12 @@ const os = require('node:os');
 const path = require('node:path');
 const { test } = require('node:test');
 const { buildBrowserEntries } = require('../scripts/module-bundler.cjs');
-const { entries, runtimeSources, verifyModuleGraph } = require('../scripts/module-graph-check.cjs');
+const {
+  entries,
+  runtimeSources,
+  verifyModuleGraph,
+  verifyPrivacyPreviewInputs,
+} = require('../scripts/module-graph-check.cjs');
 
 const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'chatforge-graph-test-'));
 let graph;
@@ -115,4 +120,32 @@ test('orchestrator business and repository boundaries use explicit dependency ed
       from + ' -> ' + to,
     );
   }
+});
+
+test('Privacy preview covers its SFC, store and entry without privileged modules', () => {
+  const inputs = [
+    'src/app/privacy/ui/PrivacyPage.vue',
+    'src/app/privacy/ui/PrivacyPage.vue?vue&type=script&setup=true&lang.ts',
+    'src/app/privacy/ui/consent-store.ts',
+    'src/app/privacy/ui/index.ts',
+    'src/app/privacy/consent-presenter.ts',
+    'node_modules/@vue/runtime-core/dist/runtime-core.esm-bundler.js',
+    'node_modules/pinia/dist/pinia.js',
+  ];
+  assert.doesNotThrow(() => verifyPrivacyPreviewInputs(inputs));
+  assert.throws(() => verifyPrivacyPreviewInputs(inputs.slice(2)), /Unexpected Privacy preview/);
+  assert.throws(
+    () => verifyPrivacyPreviewInputs([...inputs, 'src/core/platform/storage/vault/index.ts']),
+    /Unexpected Privacy preview/,
+  );
+  assert.throws(
+    () => verifyPrivacyPreviewInputs([...inputs, 'node_modules/other/index.js']),
+    /Unexpected Privacy preview dependency/,
+  );
+});
+
+test('preview sources cannot enter the production module graph before cutover', () => {
+  const graph = metadata();
+  graph.inputs['src/app/privacy/ui/index.ts'] = { imports: [] };
+  assert.throws(() => verifyModuleGraph(graph), /Preview module in production graph/);
 });

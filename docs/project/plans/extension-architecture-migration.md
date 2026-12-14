@@ -755,3 +755,9 @@ Production использует TypeScript + esbuild, а не Vite: 91 runtime-�
 #### Gate 7c884b2
 
 Vue Privacy Probe полностью success, VUE_PRIVACY_PARITY cases=16, maxGeometryDeltaPx=0; native restart/uninstall пройдены. Verify, Visual и Documentation success. Отдельный Vite-only probe 49190143755 failed после restart: Privacy mounted=true, status=«Состояние не подтверждено», read-only RPC не ответил за 3s, pageErrors=[] (job 151323102221). Причина неизвестна; это остаётся обязательной открытой регрессией, не снимается и не маскируется. Разрешено проверить объединение build-time зависимостей в draft refactor PR без переключения production UI; новый CI должен подтвердить npm ci, фактическое разрешение двух версий esbuild и повторно пройти все пять workflows. Merge и production Vue switch заблокированы до полного зелёного gate.
+
+### Этап 4.3b — Перенос Privacy UI в App
+
+- Root toolchain npm ci/Verify, Vue Probe и Vite Probe ревизии e9a71aa пройдены, включая обе версии esbuild и браузерные сценарии. Visual/Documentation на момент подготовки ещё выполняются.
+- Перенесены без изменения поведения `PrivacyPage.vue`, Pinia store и Vue entry в `src/app/privacy/ui/`. Probe использует эти исходники; дублирующие prototype source files удалены. Временно явный preview inventory покрывается фактическими Rollup module IDs и отдельно запрещён в прежнем production graph; добавлены негативные tests отсутствующего UI, привилегированного импорта и неожиданного vendor.
+- Production entrypoint/HTML, CSS, Worker/Core, permissions, manifest и версия пока неизменны. Следующий атомарный cutover объединит графы, уберёт preview inventory и сохранит исходный Vanilla только в test fixture для parity. Новый CI и полноценная SFC typechecking ещё не подтверждены.
