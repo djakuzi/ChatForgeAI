@@ -885,3 +885,8 @@ ad0763d: TypeScript contracts и module candidate прошли, Verify оста�
 
 - Vue Probe 49296996793, Visual 49296996499 и Documentation 49296996671 success. Production Options single mount, consent, functional scenarios и strict SFC typecheck подтверждены. Independent Vanilla parity 54/54, maxGeometryDeltaPx=0; production 810693 bytes, Vanilla 742768 bytes, delta 67925.
 - Verify остановился на Prettier; применён точный formatter diff. Vite Probe 49296996837 остановился на byte equality: 106642 vs 106646 bytes, различие в строке v-if. Предполагаемая причина — момент загрузки Vue compiler относительно установки NODE_ENV в Vite. Production mode теперь задаётся до import Vite/plugin-vue и явно в buildVuePage. Byte equality и allowlists сохранены; повторный CI должен подтвердить причину и исправление.
+
+### Этап 4.4o — remove duplicate Options markup
+
+- Production options.html сохраняет workspace shell, notice center, empty settings form и navigation Teleport target. Содержимое подразделов и footer теперь существуют только в OptionsApp.vue и дочерних SFC. Удалён лишний navigation.replaceChildren().
+- Frozen Vanilla fixture остаётся без изменений. Добавлена проверка пустых production mount targets и наличия оригинальных контролов в fixture. Повторный functional/DOM parity, SFC typecheck и полный CI обязательны. Cutover по-прежнему только в refactor branch.

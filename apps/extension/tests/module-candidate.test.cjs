@@ -52,3 +52,17 @@ test('production dist uses the same verified module package contract', () => {
   assert.ok(verifyCandidate(dist) > 0);
   assert.equal(fs.existsSync(path.join(dist, 'settings.js')), false);
 });
+
+test('Options production HTML contains only Vue mount targets, not legacy fields', () => {
+  const html = fs.readFileSync(path.resolve(__dirname, '../src/app/options/options.html'), 'utf8');
+  const reference = fs.readFileSync(
+    path.resolve(__dirname, 'browser/options-vanilla.html'),
+    'utf8',
+  );
+  assert.match(html, /<form id="settings" novalidate><\/form>/);
+  assert.match(html, /<div class="settings-nav" aria-label="[^"]+"><\/div>/);
+  assert.doesNotMatch(html, /id="smartGuidance"|href="#smart-title"/);
+  assert.match(html, /data-notice-center/);
+  assert.match(reference, /id="smartGuidance"/);
+  assert.match(reference, /href="#smart-title"/);
+});

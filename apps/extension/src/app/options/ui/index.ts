@@ -10,7 +10,6 @@ const form = document.querySelector('#settings');
 const navigation = document.querySelector('.settings-nav');
 if (!form || !navigation) throw Error('Missing Options app mount points');
 // Keep the workspace shell and its pre-existing notice center outside Vue ownership.
-navigation.replaceChildren();
 const pinia = createPinia();
 createApp(OptionsApp).use(pinia).mount(form);
 const store = useOptionsDraftStore(pinia);
