@@ -855,3 +855,9 @@ ad0763d: TypeScript contracts и module candidate прошли, Verify оста�
 
 - 5a540a2: Extension Verify success. В изолированном probe создан OptionsApp.vue: единственный Vue mount в существующей форме #settings; OptionsNavigation подключён через Teleport в существующий sidebar. Сохранены исходный порядок восьми секций и diagnostics details, footer, IDs и нативные контролы. Notice center и workspace shell остаются за пределами Vue ownership, чтобы не менять lifecycle общего theme.ts.
 - Browser gate требует ровно один data-v-app, один form и девять ссылок навигации; сохранены остальные функциональные assertions. Production HTML/JS entry не переключены. Полная visual parity, SFC template typecheck и новый CI ещё не подтверждены.
+
+### Этап 4.4k — Options parity gate
+
+- 5a540a2: все пять workflows success; Vue probe подтвердил все секции и исправление footer. 3120543 включён в refactor branch.
+- Новый options-parity.cjs сравнивает production Vanilla Options и изолированный Vue package в двух отдельных профилях с реальным consent и одинаковыми synthetic settings. Матрица: 9 sections × 3 viewports (400/900/1280) × 2 color schemes = 54 cases. Проверяются порядок DOM, атрибуты, тексты, значения и native validation state, computed styles, геометрия с допуском 1 px, page errors. Служебные Vue mount attributes и comment anchors исключены; сохраняются screenshots и snapshots.json. Gate добавлен в Vue workflow, evidence публикуется даже при failure.
+- Это ещё не результат parity: новый CI должен подтвердить все 54 случая. Production cutover не выполнен, SFC template typecheck остаётся отдельной задачей.

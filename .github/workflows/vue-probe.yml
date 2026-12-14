@@ -67,6 +67,9 @@ jobs:
       - name: Test Options preview and existing privacy boundaries
         if: ${{ !cancelled() && steps.options-build.conclusion == 'success' }}
         run: NODE_PATH="$RUNNER_TEMP/popup-smoke/node_modules" xvfb-run -a node scripts/privacy-cutover-check.cjs --vue-options-probe
+      - name: Compare Options DOM and visual geometry
+        if: ${{ !cancelled() && steps.options-build.conclusion == 'success' }}
+        run: NODE_PATH="$RUNNER_TEMP/popup-smoke/node_modules" xvfb-run -a node prototypes/vue/options-parity.cjs
       - name: Upload evidence only
         if: always()
         uses: actions/upload-artifact@v4
@@ -78,4 +81,5 @@ jobs:
             apps/extension/artifacts/vue-probe/parity/
             apps/extension/artifacts/vue-options-probe/report.json
             apps/extension/artifacts/vue-options-probe/zip-audit.json
+            apps/extension/artifacts/vue-options-probe/parity/
           if-no-files-found: ignore
