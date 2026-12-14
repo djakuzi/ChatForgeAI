@@ -954,3 +954,7 @@ ad0763d: TypeScript contracts и module candidate прошли, Verify оста�
 - PopupApp.vue composes all ten SFCs through Teleport into existing native shell targets; one Pinia and one mount root (hidden, no layout box). mount-ui.ts clears target children before mounting, preserves workspace/form shell and native control IDs. Shared mount used by synthetic parity and isolated controller entry.
 - Existing popup.ts becomes composition root delegating to mountPopup(view) in popup-controller.ts. Same state initialization, event handlers, admission, polling, settings/profile RPC; Vanilla entry passes default view. Controller receives already mounted Vue projection adapter in controller-entry.ts. No new runtime dependencies or manifest changes.
 - Exact formatter diff 269ee1f applied. Production Popup remains Vanilla. Single-mount parity and controller package installation tests still required.
+
+#### Installed Popup controller gate
+
+- Isolated package replaces only popup.js, verifies unchanged production bytes, excludes privileged Worker/Vault/ChatGPT DOM sources and synthetic fixture entry, audits exact ZIP. Actual browser test installs disposable copy with synthetic intercepted ChatGPT page, active privacy policy, native popup, real controller and manager RPC. Checks marker enablement, prompt draft switching, preset creation, per-chat apply, discard and consent revoke; asserts zero sends. Test-only host permission grant exists exclusively in disposable browser installation, not candidate ZIP. No release or production cutover. New gate pending.

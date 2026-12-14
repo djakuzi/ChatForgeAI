@@ -77,6 +77,16 @@ jobs:
       - name: Compare Popup parameter projection in isolated browser fixture
         if: ${{ !cancelled() && steps.browser.conclusion == 'success' }}
         run: NODE_PATH="$RUNNER_TEMP/popup-smoke/node_modules" node prototypes/vue/popup-parity.cjs
+      - name: Build and audit isolated Vue Popup controller package
+        id: popup-build
+        if: ${{ !cancelled() && steps.browser.conclusion == 'success' }}
+        run: |
+          node prototypes/vue/popup-build.cjs
+          (cd artifacts/vue-popup-probe/package && zip -9 -X -D -q -r "$RUNNER_TEMP/vue-popup-probe.zip" .)
+          python3 prototypes/vite/audit.py "$RUNNER_TEMP/vue-popup-probe.zip" --revision "$GITHUB_SHA" --probe vue-popup
+      - name: Test installed Popup controller and editor RPC
+        if: ${{ !cancelled() && steps.popup-build.conclusion == 'success' }}
+        run: NODE_PATH="$RUNNER_TEMP/popup-smoke/node_modules" xvfb-run -a node prototypes/vue/popup-controller-check.cjs
       - name: Check Vue SFC templates
         if: ${{ !cancelled() && steps.options-build.conclusion == 'success' }}
         run: npm exec --yes --package=typescript@5.8.3 --package=vue-tsc@2.2.12 -- vue-tsc -p tsconfig.vue.json
@@ -93,5 +103,8 @@ jobs:
             apps/extension/artifacts/vue-options-probe/zip-audit.json
             apps/extension/artifacts/vue-options-probe/parity/
             apps/extension/artifacts/vue-popup-probe/report.json
+            apps/extension/artifacts/vue-popup-probe/controller-build.json
+            apps/extension/artifacts/vue-popup-probe/zip-audit.json
+            apps/extension/artifacts/vue-popup-probe/controller/
             apps/extension/artifacts/vue-popup-probe/parity/
           if-no-files-found: ignore
