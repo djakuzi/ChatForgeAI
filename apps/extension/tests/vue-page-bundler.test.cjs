@@ -68,11 +68,7 @@ test('Vue page bundler rejects output with wrong identity, chunks or external im
 });
 
 test('Vue page bundler rejects untransformed environment references and runtime compilation', async () => {
-  for (const code of [
-    'process.env.NODE_ENV;',
-    'eval("fixture");',
-    'new Function("fixture");',
-  ]) {
+  for (const code of ['process.env.NODE_ENV;', 'eval("fixture");', 'new Function("fixture");']) {
     await assert.rejects(() => buildVuePage(fixture({ code })));
   }
 });
