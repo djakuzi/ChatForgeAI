@@ -25,15 +25,17 @@ type SettingsForm = HTMLFormElement & {
 
 // The existing DOM adapter is shared by the Vanilla entry and the isolated Vue probe.
 export function mountOptions(
-  renderPreview: (value: string) => void = (value) => {
-    document.querySelector<HTMLTextAreaElement>('#smart-start-preview')!.value = value;
+  renderDraft: (settings: AutomationSettings | null) => void = (settings) => {
+    if (settings)
+      document.querySelector<HTMLTextAreaElement>('#smart-start-preview')!.value =
+        optionsSmartPreview(settings);
   },
   renderNavigation?: (hash: string) => void,
   renderTheme?: (value: string) => void,
 ) {
   const form = document.querySelector('#settings') as SettingsForm;
   const notice = document.querySelector<HTMLElement>('#notice')!;
-  const privacyPage = createPrivacyPage();
+  const privacyPage = createPrivacyPage(() => renderDraft(null));
   const presenter = createOptionsPresenter(privacyPage, (operation) =>
     operation.action === 'get'
       ? requestGlobalSettings(privacyPage)
@@ -61,7 +63,7 @@ export function mountOptions(
     renderTheme?.(value);
   }
   function updateSmartPreview() {
-    renderPreview(optionsSmartPreview(read()));
+    if (privacyPage.active()) renderDraft(read());
   }
   function clearErrors() {
     for (const field of form.querySelectorAll('[aria-invalid]'))

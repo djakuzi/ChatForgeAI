@@ -817,3 +817,9 @@ ad0763d: TypeScript contracts и module candidate прошли, Verify оста�
 
 - Vue probe 49289566463 success: navigation mount, hashchange, fallback, error focus и сохранение черновика подтверждены; Vite Probe и Documentation success. Verify остановился на Prettier; точный diff подготовлен в 1c4cb2b.
 - Visual 49289566507 failed в Module candidate / native, job 151653140609: timeout `orchestrator-transport-check.cjs:463` при ожидании выбранного проекта. Запрошен повтор failed jobs без ослабления критериев. Обнаружен возможный race: refresh публикует options до завершения загрузки tasks, а run отвергает change при busy. Browser harness теперь ждёт завершения refresh (aria-busy=false, доступный select и наличие option), сохраняя исходную проверку выбранной задачи. Добавлена read-only диагностика на timeout. Причина конкретного сбоя ещё не доказана; новый CI обязателен. Production Orchestrator не изменён.
+
+### Этап 4.4f — Vue Smart Task fields and draft projection
+
+- 48bb16c: Vue probe 49290307773 success, включая appearance mount, theme preview, revision-bound save, local reset и reaccept. Изолированный пакет 793507 байт (+50853 к production). Vite Probe success. Verify остановился на Prettier в OptionsAppearance.vue; применён точный formatter diff.
+- В probe перенесены семь полей секции Smart Task. Общий OptionsNumberField сохраняет native number constraints, имена, порядок, label и error target. Pinia draft store заменяет preview-only store, получает candidate от существующего presenter и вычисляет preview; очищается при privacy halt. Нативные поля пока остаются источником raw values, без v-model.number, а CAS и validation остаются в текущем controller/presenter.
+- Browser gate расширен проверкой состава и ограничений полей, сохранения и восстановления guidance, reset и preview. Production entry остаётся Vanilla. Новый CI и полная визуальная parity ещё не подтверждены.

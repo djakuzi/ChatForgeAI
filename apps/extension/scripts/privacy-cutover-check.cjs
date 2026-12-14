@@ -159,6 +159,25 @@ async function main() {
         () => document.querySelector('#smart-start-preview')?.value.length > 0,
       );
       await options.click('a[href="#smart-title"]');
+      assert.equal(
+        await options.$eval('#smartGuidance', (node) =>
+          node.closest('.section-fields').hasAttribute('data-v-app'),
+        ),
+        true,
+      );
+      assert.deepEqual(
+        await options.$eval('[aria-labelledby="smart-title"] input', (nodes) =>
+          nodes.map((node) => [node.name, node.min, node.max, node.step, node.required]),
+        ),
+        [
+          ['smartWaitInitial', '5', '600', '1', true],
+          ['smartWaitMax', '5', '600', '1', true],
+          ['smartWaitChecks', '1', '20', '1', true],
+          ['smartWaitMinutes', '1', '60', '1', true],
+          ['smartErrorRetries', '0', '5', '1', true],
+          ['smartClarifications', '0', '3', '1', true],
+        ],
+      );
       await options.type('#smartGuidance', 'Vue preview fixture');
       await options.click('a[href="#prompts-title"]');
       await options.waitForFunction(() =>
@@ -252,9 +271,15 @@ async function main() {
       );
       const savedTheme = await getSettings(2);
       assert.equal(savedTheme.settings.theme, 'dark');
+      assert.equal(savedTheme.settings.smartGuidance, 'Vue preview fixture');
+      assert.equal(savedTheme.settings.smartWaitInitial, Number(initial));
       assert.ok(savedTheme.revision > migrated.revision);
       await options.click('#reset');
       await waitTheme('system');
+      assert.equal(await options.$eval('#smartGuidance', (node) => node.value), '');
+      await options.waitForFunction(
+        () => !document.querySelector('#smart-start-preview')?.value.includes('Vue preview fixture'),
+      );
       assert.equal((await getSettings(2)).revision, savedTheme.revision);
       assert.equal((await getSettings(2)).settings.theme, 'dark');
       console.log('VUE_OPTIONS_APPEARANCE mount=true preview=true save=true resetDraft=true');
@@ -288,7 +313,13 @@ async function main() {
           document.documentElement.dataset.theme === 'dark' &&
           document.querySelector('input[name="theme"]:checked')?.value === 'dark',
       );
-      assert.equal((await getSettings(4)).settings.theme, 'dark');
+      const restored = await getSettings(4);
+      assert.equal(restored.settings.theme, 'dark');
+      assert.equal(restored.settings.smartGuidance, 'Vue preview fixture');
+      await options.waitForFunction(() =>
+        document.querySelector('#smart-start-preview')?.value.includes('Vue preview fixture'),
+      );
+      console.log('VUE_OPTIONS_SMART_FIELDS constraints=true save=true reset=true restore=true');
     }
 
     // A plaintext record appearing after cutover must not become an alternative source.

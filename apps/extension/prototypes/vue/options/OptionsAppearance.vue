@@ -14,7 +14,9 @@ const themes = [
   <div class="theme-choices">
     <label v-for="[value, label] in themes" :key="value" class="theme-choice">
       <input type="radio" name="theme" :value="value" :checked="store.theme === value" />
-      <span class="theme-preview" :class="'preview-' + value" aria-hidden="true"><i></i><b></b></span>
+      <span class="theme-preview" :class="'preview-' + value" aria-hidden="true"
+        ><i></i><b></b
+      ></span>
       <span>{{ label }}</span>
     </label>
   </div>

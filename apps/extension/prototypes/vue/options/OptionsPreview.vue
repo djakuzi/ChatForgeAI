@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { useOptionsPreviewStore } from './preview-store';
+import { useOptionsDraftStore } from './draft-store';
 
-const store = useOptionsPreviewStore();
+const store = useOptionsDraftStore();
 </script>
 
 <template>
