@@ -802,3 +802,8 @@ ad0763d: TypeScript contracts и module candidate прошли, Verify оста�
 
 - Visual, Documentation, Vite Probe и Vue Privacy Probe success. Vue Options probe 49283800209 подтвердил mount, reactive preview, отсутствие сохранения черновика, strict privacy cutover и ZIP audit. Размер изолированного пакета 790312 байт (+47698 к production 742614); production Privacy parity 16/16, максимальное отклонение 0 CSS px.
 - Extension / Verify 49283800308: typecheck и сборка успешны; остановка на Prettier в двух файлах. Применён точный formatter diff из job 151633112781. Повторный gate обязателен. Полная визуальная parity Options и реальный авторизованный ChatGPT ещё не проверены; production Options остаётся Vanilla.
+
+### Этап 4.4d — Vue Options navigation
+
+- Изолированный `OptionsNavigation.vue` и Pinia navigation store отображают активную ссылку. Общий DOM adapter сохраняет разрешение hash, выбор секции, скрытие остальных разделов, focus и history.replaceState. Vanilla entry использует прежний renderer; обе версии сохраняют один controller и presenter.
+- Browser probe дополнен проверками mount, hashchange, неизвестного hash без переписывания URL, раскрытия диагностики, перехода к невалидному полю и сохранения несохранённого черновика. Новый CI и полная визуальная parity ещё не подтверждены. Production Options не переключён.

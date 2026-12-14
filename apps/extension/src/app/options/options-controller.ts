@@ -28,6 +28,7 @@ export function mountOptions(
   renderPreview: (value: string) => void = (value) => {
     document.querySelector<HTMLTextAreaElement>('#smart-start-preview')!.value = value;
   },
+  renderNavigation?: (hash: string) => void,
 ) {
   const form = document.querySelector('#settings') as SettingsForm;
   const notice = document.querySelector<HTMLElement>('#notice')!;
@@ -164,9 +165,12 @@ export function mountOptions(
     const active = settingsLinks.find((link) => link.hash === hash) || settingsLinks[0];
     const heading = document.getElementById(active.hash.slice(1))!;
     const section = heading.closest<HTMLElement>('.settings-section, .advanced')!;
-    for (const link of settingsLinks) {
-      if (link === active) link.setAttribute('aria-current', 'location');
-      else link.removeAttribute('aria-current');
+    if (renderNavigation) renderNavigation(active.hash);
+    else {
+      for (const link of settingsLinks) {
+        if (link === active) link.setAttribute('aria-current', 'location');
+        else link.removeAttribute('aria-current');
+      }
     }
     for (const item of settingsSections) item.hidden = item !== section;
     if (section.matches('details')) (section as HTMLDetailsElement).open = true;

@@ -171,6 +171,56 @@ async function main() {
         ),
         true,
       );
+      assert.equal(
+        await options.$eval('.settings-nav', (node) => node.hasAttribute('data-v-app')),
+        true,
+      );
+      const waitSection = (hash, heading) =>
+        options.waitForFunction(
+          (expectedHash, title) =>
+            document.querySelector('.settings-nav [aria-current="location"]')?.hash ===
+              expectedHash &&
+            document.querySelectorAll('.settings-nav [aria-current="location"]').length === 1 &&
+            !document.querySelector(title)?.closest('.settings-section, .advanced')?.hidden &&
+            document.querySelectorAll('#settings .settings-section:not([hidden]), #settings .advanced:not([hidden])')
+              .length === 1,
+          {},
+          hash,
+          heading,
+        );
+      await waitSection('#prompts-title', '#prompts-title');
+      await options.evaluate(() => {
+        document.location.hash = '#diagnostics-title';
+      });
+      await waitSection('#diagnostics-title', '#diagnostics-title');
+      assert.equal(await options.$eval('.advanced', (node) => node.open), true);
+      await options.evaluate(() => {
+        document.location.hash = '#unknown-section';
+      });
+      await waitSection('#continuation-title', '#continuation-title');
+      assert.equal(await options.evaluate(() => document.location.hash), '#unknown-section');
+      await options.click('a[href="#smart-title"]');
+      await waitSection('#smart-title', '#smart-title');
+      const initial = await options.$eval('#smartWaitInitial', (node) => node.value);
+      await options.click('#smartWaitInitial', { clickCount: 3 });
+      await options.keyboard.press('Backspace');
+      await options.click('a[href="#prompts-title"]');
+      await options.click('#settings button[type="submit"]');
+      await waitSection('#smart-title', '#smart-title');
+      assert.equal(
+        await options.$eval('#smartWaitInitial', (node) => node === document.activeElement),
+        true,
+      );
+      assert.equal(
+        await options.$eval('#smartWaitInitial', (node) => node.getAttribute('aria-invalid')),
+        'true',
+      );
+      await options.type('#smartWaitInitial', initial);
+      assert.equal(
+        await options.$eval('#smartGuidance', (node) => node.value),
+        'Vue preview fixture',
+      );
+      console.log('VUE_OPTIONS_NAVIGATION mount=true hash=true fallback=true errorFocus=true');
       const unchanged = await getSettings(2);
       assert.equal(unchanged.revision, migrated.revision);
       assert.equal(unchanged.settings.smartGuidance, migrated.settings.smartGuidance);
