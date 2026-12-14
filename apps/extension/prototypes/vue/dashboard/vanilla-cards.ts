@@ -17,7 +17,10 @@ function element<K extends keyof HTMLElementTagNameMap>(
 }
 
 export const mountVanillaCards: DashboardCardMount = (root, onAction, onSelect) => {
-  const cards = new Map<number, { card: HTMLElement; check: HTMLInputElement; signature: string }>();
+  const cards = new Map<
+    number,
+    { card: HTMLElement; check: HTMLInputElement; signature: string }
+  >();
   function buildCard(row: CardRow) {
     const card = element('article', undefined, 'chat-card');
     card.dataset.mode = row.mode;
@@ -100,4 +103,3 @@ export const mountVanillaCards: DashboardCardMount = (root, onAction, onSelect) 
     },
   };
 };
-
