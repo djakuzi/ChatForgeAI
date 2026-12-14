@@ -14,6 +14,7 @@
     "prototypes/vue/popup/index.ts",
     "src/app/dashboard/dashboard.ts",
     "prototypes/vue/dashboard/*.ts",
+    "prototypes/vue/dashboard/*.vue",
     "src/app/dashboard/ui/**/*.vue"
   ],
   "exclude": ["src/app/privacy/ui/vue.d.ts"]

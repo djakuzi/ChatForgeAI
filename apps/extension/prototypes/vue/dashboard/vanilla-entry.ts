@@ -1,4 +1,6 @@
 import { mountFixture } from './fixture';
+import { mountSummaryFixture } from './summary-fixture';
+import { mountVanillaSummary } from './vanilla-summary';
 import { mountVanillaCards } from './vanilla-cards';
 
 mountFixture((record) =>
@@ -8,3 +10,5 @@ mountFixture((record) =>
     (id, checked) => record(id + ':select:' + checked),
   ),
 );
+
+mountSummaryFixture(mountVanillaSummary);

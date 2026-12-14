@@ -1059,3 +1059,9 @@ ad0763d: TypeScript contracts и module candidate прошли, Verify оста�
 
 - 8f8de3e: all five workflows passed, including full actual/candidate Visual and installed Vue Dashboard. Cutover confirmed.
 - Dashboard controller now requires the existing card mount contract; removes Vanilla markup/cache/fallback branches. Controller remains responsible for selected IDs, stable order, privacy admission, actions and RPC. The single test-only Vanilla adapter under prototypes/vue/dashboard preserves frozen markup, keyed updates and focus restoration; both static parity and installed comparisons use it. No production editor, CSS, permissions or worker changes. New CI pending.
+
+### Этап 4.7a — isolated Dashboard metrics and group toolbar
+
+- a049a07: all five workflows passed after removing production Vanilla card renderer.
+- Added prototype-only Vue metrics and group toolbar components with reactive projections from existing dashboardMetrics/dashboardControls, native DOM indeterminate property and typed group events. Existing HTML roots/CSS remain unchanged; no worker/RPC access in prototype.
+- Extended Dashboard parity to compare 42 summary cases (320/800/1280, light/dark, none/partial/all/busy/denied/held/empty) in addition to the existing 12 card cases; verify group events, select-all transitions, busy suppression and empty controls. Production source graph remains unchanged. CI pending.

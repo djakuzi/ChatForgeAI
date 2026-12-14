@@ -44,6 +44,8 @@ async function prepare() {
     name: 'dashboard',
   });
   const inputs = page.inputs.map((file) => file.split(path.sep).join('/'));
+  for (const file of ['DashboardMetrics.vue', 'DashboardToolbar.vue', 'mount-summary.ts'])
+    assert.ok(inputs.some((input) => input.endsWith('/dashboard/' + file)), file);
   const preview = inputs
     .map((file) => path.relative(root, file).split(path.sep).join('/').split('?')[0])
     .filter((file) => file.startsWith('src/app/dashboard/ui/'));
@@ -152,6 +154,74 @@ async function capture(browser, kind) {
       '4:PAUSE',
       '2:STOP',
     ]);
+    // Summary and toolbar are compared independently of the card fixture.
+    for (const width of [320, 800, 1280]) {
+      await page.setViewport({ width, height: 900 });
+      for (const theme of ['light', 'dark']) {
+        await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: theme }]);
+        for (const scenario of ['none', 'partial', 'all', 'busy', 'denied', 'held', 'empty']) {
+          await page.evaluate((value) => window.renderDashboardSummary(value), scenario);
+          await page.evaluate(async () => {
+            await document.fonts.ready;
+            await new Promise((resolve) => window.requestAnimationFrame(resolve));
+          });
+          snapshots['summary-' + width + '-' + theme + '-' + scenario] = await page.$eval(
+            '.manager-metrics[aria-label="Сводка"] *, .manager-toolbar *',
+            (nodes) =>
+              nodes.map((node) => {
+                const rect = node.getBoundingClientRect();
+                const style = getComputedStyle(node);
+                return {
+                  tag: node.tagName,
+                  id: node.id,
+                  className: node.className,
+                  role: node.getAttribute('role'),
+                  aria: node.getAttribute('aria-label'),
+                  text: node.textContent.trim().replace(/\s+/g, ' '),
+                  checked: node.checked ?? null,
+                  disabled: node.disabled ?? null,
+                  indeterminate: node.indeterminate ?? null,
+                  style: [style.display, style.color, style.fontSize, style.backgroundColor],
+                  rect: [rect.x, rect.y, rect.width, rect.height],
+                };
+              }),
+          );
+        }
+      }
+    }
+    await page.evaluate(() => window.renderDashboardSummary('partial'));
+    await page.waitForFunction(() => document.querySelector('#select-all').indeterminate);
+    await page.click('#select-all');
+    await page.waitForFunction(() => document.querySelector('#select-all').checked);
+    for (const id of [
+      'start-selected',
+      'pause-selected',
+      'resume-selected',
+      'stop-selected',
+      'stop-all',
+    ])
+      await page.click('#' + id);
+    await page.click('#select-all');
+    assert.deepEqual(await page.evaluate(() => window.dashboardSummaryEvents()), [
+      'select:true',
+      'START',
+      'PAUSE',
+      'RESUME',
+      'STOP',
+      'STOP_ALL',
+      'select:false',
+    ]);
+    await page.evaluate(() => window.renderDashboardSummary('busy'));
+    await page.waitForFunction(() => document.querySelector('#stop-all').disabled);
+    await page.$eval('#stop-all', (node) => node.click());
+    assert.deepEqual(await page.evaluate(() => window.dashboardSummaryEvents()), []);
+    await page.evaluate(() => window.renderDashboardSummary('empty'));
+    await page.waitForFunction(() => document.querySelector('#select-all').disabled);
+    assert.equal(await page.$eval('#metric-total', (node) => node.textContent), '0');
+    assert.equal(
+      await page.$eval('.manager-toolbar button', (nodes) => nodes.every((node) => node.disabled)),
+      true,
+    );
     assert.deepEqual(errors, [], kind + ' page errors');
     return snapshots;
   } finally {
@@ -188,7 +258,12 @@ async function main() {
         }
       }
     }
-    const report = { cases: Object.keys(vanilla).length, maxGeometryDeltaPx: maxDelta };
+    const summaryCases = Object.keys(vanilla).filter((key) => key.startsWith('summary-')).length;
+    const report = {
+      cases: Object.keys(vanilla).length - summaryCases,
+      summaryCases,
+      maxGeometryDeltaPx: maxDelta,
+    };
     fs.writeFileSync(path.join(output, 'report.json'), JSON.stringify(report, null, 2) + '\n');
     console.log('VUE_DASHBOARD_CARD_PARITY ' + JSON.stringify(report));
   } finally {
