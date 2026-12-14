@@ -6,8 +6,8 @@
   "include": [
     "src/app/privacy/ui/index.ts",
     "src/app/privacy/ui/**/*.vue",
-    "prototypes/vue/options/index.ts",
-    "prototypes/vue/options/**/*.vue"
+    "src/app/options/ui/index.ts",
+    "src/app/options/ui/**/*.vue"
   ],
   "exclude": ["src/app/privacy/ui/vue.d.ts"]
 }

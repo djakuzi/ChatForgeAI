@@ -168,7 +168,11 @@ async function main() {
   fs.mkdirSync(output, { recursive: true });
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'chatforge-options-parity-'));
   try {
-    const before = await capture(path.join(root, 'dist'), 'vanilla', temp);
+    const before = await capture(
+      path.join(root, 'artifacts/vue-options-probe/vanilla'),
+      'vanilla',
+      temp,
+    );
     const after = await capture(
       path.join(root, 'artifacts/vue-options-probe/package'),
       'vue',

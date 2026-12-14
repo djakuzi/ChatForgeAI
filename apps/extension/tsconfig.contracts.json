@@ -124,12 +124,11 @@
     "src/app/privacy/ui/*.ts",
     "src/app/popup/view.ts",
     "src/app/popup/popup.ts",
-    "src/app/options/options.ts",
+    "src/app/options/ui/*.ts",
     "src/app/dashboard/dashboard.ts",
     "src/app/orchestrator/orchestrator.ts",
     "src/app/setup/worker/index.ts",
     "src/app/setup/content/index.ts",
-    "prototypes/vue/options/*.ts",
     "tests/browser/*.ts",
     "tests/types/*.ts"
   ]

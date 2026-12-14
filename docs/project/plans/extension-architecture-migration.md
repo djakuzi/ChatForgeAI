@@ -873,3 +873,10 @@ ad0763d: TypeScript contracts и module candidate прошли, Verify оста�
 - Vue probe 49294728887: все функциональные Options tests success, DOM/geometry parity 54/54, maxGeometryDeltaPx=0; evidence artifact 16755205837 (108 Options screenshots и snapshots). Visual, Vite Probe и Documentation success.
 - Strict SFC gate обнаружил единственный TS2322 в production PrivacyPage.vue: nullable policyUrl несовместим с href. Используется nullish conversion в undefined, сохраняющая отсутствие href при недоступном policy URL; hidden binding остаётся прежним. Options SFC diagnostics отсутствуют. Применён точный formatter diff к parity harness и tsconfig.vue.json.
 - Повторный gate обязателен перед production Options cutover. Production Worker, consent rules, dependencies и version не изменены.
+
+### Этап 4.4n — production Options cutover candidate
+
+- 84d3704: Verify, Vue Probe (включая strict SFC typecheck и 54-case parity) и Vite Probe success.
+- Vue Options UI перенесён из prototypes в src/app/options/ui. Production module graph собирает Privacy и Options через общий Vite SFC builder, остальные пять entries через esbuild. Options получает отдельный точный allowlist application sources, vendor modules и Vue export helper. Worker/Vault/ChatGPT DOM ownership не ослаблены. Vite probe переиспользует оба UI build graph.
+- Vanilla HTML и entry сохранены как test-only options-vanilla fixtures; options-build теперь копирует production Vue и строит отдельный Vanilla reference. Parity сравнивает независимые пакеты. Production HTML пока сохраняет исходную разметку как mount target; её удаление — отдельный этап после CI. Нет изменений manifest, runtime dependencies, version или release.
+- Новый cutover candidate требует полного CI; результаты предыдущей ревизии не считаются результатом новой production сборки.
