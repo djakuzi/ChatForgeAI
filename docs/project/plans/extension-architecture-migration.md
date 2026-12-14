@@ -1005,3 +1005,8 @@ ad0763d: TypeScript contracts и module candidate прошли, Verify оста�
 
 - Extracted history statistics, duration summary, entry labels and saved-chat projection into dashboard-presenter.ts. Kept DOM, FORGET requests, tab opening, error handling and refresh in the controller. Added three regressions for outcomes, empty state and saved routes.
 - 5ca17e0: TypeScript contracts and module candidate passed; Verify stopped at Prettier. Applied the exact formatting diff from run 49327016143. New CI pending.
+
+### Этап 4.6d — Dashboard profile editor model
+
+- Extracted typed draft projection, numeric conversion, Smart Task preview and profile validation into dashboard-editor-model.ts. Retained native controls, field disabling, preset RPC, dialog lifecycle and marker preservation. Added three unit regressions.
+- e4a8be9: TypeScript contracts and module candidate passed; Verify stopped at import formatting. Applied the exact formatter change from 49327386043 (removed the unused automationSettings import during extraction). New CI pending.

@@ -1,17 +1,6 @@
 import { ToolPermissions } from '../../core/platform/tool/permissions';
-import { smartTaskStartPrompt } from '../domain/automation/smart/prompts';
-import {
-  automationSettings,
-  managerConfig,
-  runOutcome,
-} from '../domain/sessions/model';
-import {
-  DEFAULTS,
-  SMART_TASK_MARKER_FIELDS,
-  SMART_TASK_TEMPLATE_FIELDS,
-  runStateLabel,
-  validateSettings,
-} from '../domain/settings/settings';
+import { managerConfig, runOutcome } from '../domain/sessions/model';
+import { DEFAULTS, SMART_TASK_TEMPLATE_FIELDS, runStateLabel } from '../domain/settings/settings';
 import { createPrivacyPage, requestManagerData } from '../privacy/page-gate';
 import { applyTheme, resetUiFieldErrors, showUiNotice } from '../theme';
 import type { PermissionsPlatform } from '../../core/platform/tool/permissions/type';
@@ -39,6 +28,13 @@ import {
   dashboardSettings,
 } from './dashboard-presenter';
 import type { CardMode, DashboardState } from './dashboard-presenter';
+import {
+  dashboardEditorDraft,
+  dashboardEditorPreview,
+  dashboardEditorSettings,
+  dashboardProfileError,
+  dashboardSmartFields,
+} from './dashboard-editor-model';
 type CardRecord = { card: HTMLElement; check: HTMLInputElement; signature: string };
 type DashboardReply<A extends ManagerCommand['action']> = A extends 'LIST'
   ? ManagerListResult
@@ -403,80 +399,68 @@ type DashboardControls = Record<
   }
   let preservedDisabledMarkers: AutomationSettings['smartDisabledMarkers'] = [];
   function fillFields(settings: AutomationSettings) {
-    settings = automationSettings(data.settings, settings);
-    preservedDisabledMarkers = settings.smartDisabledMarkers;
-    $('#chat-mode').value = settings.automationMode;
-    $('#chat-guidance').value = settings.smartGuidance;
-    for (const key of [
-      ...Object.values(SMART_TASK_MARKER_FIELDS),
-      ...SMART_TASK_TEMPLATE_FIELDS,
-      'smartStrategy',
-      'smartMissingStatus',
-    ] as const)
-      (document.getElementById(key) as HTMLInputElement).value = settings[key];
-    $('#smartStartEnabled').checked = settings.smartStartEnabled;
-    $('#chat-wait-initial').value = String(settings.smartWaitInitial);
-    $('#chat-wait-max').value = String(settings.smartWaitMax);
-    $('#chat-wait-checks').value = String(settings.smartWaitChecks);
-    $('#chat-wait-minutes').value = String(settings.smartWaitMinutes);
-    $('#chat-error-retries').value = String(settings.smartErrorRetries);
-    $('#smartRecoveryEnabled').checked = settings.smartRecoveryEnabled;
-    $('#smartRecoveryChecks').value = String(settings.smartRecoveryChecks);
-    $('#smartRecoveryDelay').value = String(settings.smartRecoveryDelay);
-    $('#smartRecoveryBackoff').checked = settings.smartRecoveryBackoff;
-    $('#chat-clarifications').value = String(settings.smartClarifications);
+    const draft = dashboardEditorDraft(data.settings, settings);
+    preservedDisabledMarkers = draft.smartDisabledMarkers;
+    $('#chat-mode').value = draft.automationMode;
+    $('#chat-guidance').value = draft.smartGuidance;
+    for (const key of dashboardSmartFields)
+      (document.getElementById(key) as HTMLInputElement).value = draft.smartFields[key];
+    $('#smartStartEnabled').checked = draft.smartStartEnabled;
+    $('#chat-wait-initial').value = draft.smartWaitInitial;
+    $('#chat-wait-max').value = draft.smartWaitMax;
+    $('#chat-wait-checks').value = draft.smartWaitChecks;
+    $('#chat-wait-minutes').value = draft.smartWaitMinutes;
+    $('#chat-error-retries').value = draft.smartErrorRetries;
+    $('#smartRecoveryEnabled').checked = draft.smartRecoveryEnabled;
+    $('#smartRecoveryChecks').value = draft.smartRecoveryChecks;
+    $('#smartRecoveryDelay').value = draft.smartRecoveryDelay;
+    $('#smartRecoveryBackoff').checked = draft.smartRecoveryBackoff;
+    $('#chat-clarifications').value = draft.smartClarifications;
     syncSmartFields();
     resetUiFieldErrors($('#profile-fields'));
     $('#profile-error').textContent = '';
-    $('#chat-message').value = settings.message;
-    $('#chat-delay').value = String(settings.delay / 1000);
-    $('#chat-limit').value = String(settings.maxIterations);
-    $('#chat-time-limit').value = String(settings.maxRunMinutes);
-    $('#chat-stop').value = settings.stopWord;
-    $('#chat-match').value = settings.matchMode;
-    $('#chat-case').checked = settings.caseSensitive;
+    $('#chat-message').value = draft.message;
+    $('#chat-delay').value = draft.delay;
+    $('#chat-limit').value = draft.maxIterations;
+    $('#chat-time-limit').value = draft.maxRunMinutes;
+    $('#chat-stop').value = draft.stopWord;
+    $('#chat-match').value = draft.matchMode;
+    $('#chat-case').checked = draft.caseSensitive;
     updateSmartPreview();
   }
   function readFields() {
-    return automationSettings(data.settings, {
+    return dashboardEditorSettings(data.settings, {
       smartDisabledMarkers: preservedDisabledMarkers,
-      automationMode: $('#chat-mode').value as AutomationSettings['automationMode'],
+      automationMode: $('#chat-mode').value,
       smartGuidance: $('#chat-guidance').value,
       smartStartEnabled: $('#smartStartEnabled').checked,
-      ...Object.fromEntries(
-        [
-          ...Object.values(SMART_TASK_MARKER_FIELDS),
-          ...SMART_TASK_TEMPLATE_FIELDS,
-          'smartStrategy',
-          'smartMissingStatus',
-        ].map((key) => [key, (document.getElementById(key) as HTMLInputElement).value]),
+      smartFields: Object.fromEntries(
+        dashboardSmartFields.map((key) => [
+          key,
+          (document.getElementById(key) as HTMLInputElement).value,
+        ]),
       ),
-      smartWaitInitial: Number($('#chat-wait-initial').value),
-      smartWaitMax: Number($('#chat-wait-max').value),
-      smartWaitChecks: Number($('#chat-wait-checks').value),
-      smartWaitMinutes: Number($('#chat-wait-minutes').value),
-      smartErrorRetries: Number($('#chat-error-retries').value),
+      smartWaitInitial: $('#chat-wait-initial').value,
+      smartWaitMax: $('#chat-wait-max').value,
+      smartWaitChecks: $('#chat-wait-checks').value,
+      smartWaitMinutes: $('#chat-wait-minutes').value,
+      smartErrorRetries: $('#chat-error-retries').value,
       smartRecoveryEnabled: $('#smartRecoveryEnabled').checked,
-      smartRecoveryChecks: Number($('#smartRecoveryChecks').value),
-      smartRecoveryDelay: Number($('#smartRecoveryDelay').value),
+      smartRecoveryChecks: $('#smartRecoveryChecks').value,
+      smartRecoveryDelay: $('#smartRecoveryDelay').value,
       smartRecoveryBackoff: $('#smartRecoveryBackoff').checked,
-      smartClarifications: Number($('#chat-clarifications').value),
+      smartClarifications: $('#chat-clarifications').value,
       message: $('#chat-message').value,
-      delay: Math.round(Number($('#chat-delay').value) * 1000),
-      maxIterations: Number($('#chat-limit').value),
-      maxRunMinutes: Number($('#chat-time-limit').value),
+      delay: $('#chat-delay').value,
+      maxIterations: $('#chat-limit').value,
+      maxRunMinutes: $('#chat-time-limit').value,
       stopWord: $('#chat-stop').value,
-      matchMode: $('#chat-match').value as AutomationSettings['matchMode'],
+      matchMode: $('#chat-match').value,
       caseSensitive: $('#chat-case').checked,
     });
   }
   function updateSmartPreview() {
-    const settings = readFields();
-    $('#smart-start-preview').value =
-      validateSettings(settings) ||
-      (settings.smartStartEnabled
-        ? smartTaskStartPrompt(settings.smartGuidance, settings)
-        : 'Стартовые инструкции не будут отправлены.');
+    $('#smart-start-preview').value = dashboardEditorPreview(readFields());
   }
   function presets() {
     const names = Object.keys(data.presets);
@@ -503,7 +487,7 @@ type DashboardControls = Record<
     if (!editing) return;
     const settings = readFields();
     const inherit = $('#inherit').checked;
-    const error = !remove && !inherit && validateSettings(settings);
+    const error = dashboardProfileError(settings, inherit, remove);
     if (error) {
       $('#profile-error').textContent = error;
       return;

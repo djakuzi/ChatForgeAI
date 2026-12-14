@@ -132,6 +132,7 @@
     "src/app/popup/ui/*.ts",
     "src/app/options/ui/*.ts",
     "src/app/dashboard/dashboard-presenter.ts",
+    "src/app/dashboard/dashboard-editor-model.ts",
     "src/app/dashboard/dashboard.ts",
     "src/app/orchestrator/orchestrator.ts",
     "src/app/setup/worker/index.ts",
