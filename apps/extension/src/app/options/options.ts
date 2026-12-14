@@ -7,6 +7,12 @@ import {
 import { createPrivacyPage, requestGlobalSettings } from '../privacy/page-gate';
 import { applyTheme, showUiNotice } from '../theme';
 import { createOptionsPresenter } from './options-presenter';
+import {
+  firstInvalidOptionsField,
+  optionsErrorSection,
+  optionsFieldError,
+  optionsFieldIsInvalid,
+} from './options-validation';
 import { optionsSmartPreview } from './settings-form';
 import type { OptionsFields } from './settings-form';
 
@@ -28,22 +34,6 @@ const presenter = createOptionsPresenter(privacyPage, (operation) =>
         expectedRevision: operation.expectedRevision,
       }),
 );
-const messages: Record<string, string> = {
-  smartGuidance: 'Не более 4000 символов.',
-  smartWaitInitial: 'Укажите целое число от 5 до 600 секунд.',
-  smartWaitMax: 'Укажите целое число от 5 до 600 секунд.',
-  smartWaitChecks: 'Укажите целое число от 1 до 20.',
-  smartWaitMinutes: 'Укажите целое число от 1 до 60 минут.',
-  smartErrorRetries: 'Укажите целое число от 0 до 5.',
-  smartClarifications: 'Укажите целое число от 0 до 3.',
-  message: 'Введите сообщение в одной строке.',
-  delay: 'Укажите число от 0 до 3600 секунд.',
-  maxIterations: 'Укажите целое число от 1 до 10000.',
-  maxRunMinutes: 'Укажите целое число от 0 до 10080 минут.',
-  stopWord: 'Введите стоп-слово в одной строке.',
-  uiTimeout: 'Укажите целое число от 3 до 120 секунд.',
-  logLimit: 'Укажите целое число от 20 до 1000.',
-};
 function fill(settings: Readonly<AutomationSettings>) {
   for (const [key, value] of presenter.fill(settings)) {
     const field = form.elements[key];
@@ -60,11 +50,6 @@ function read(): AutomationSettings {
 function updateSmartPreview() {
   document.querySelector<HTMLTextAreaElement>('#smart-start-preview')!.value =
     optionsSmartPreview(read());
-}
-function fieldIsInvalid(field: FormControl) {
-  return (
-    !field.validity.valid || (['message', 'stopWord'].includes(field.name) && !field.value.trim())
-  );
 }
 function clearErrors() {
   for (const field of form.querySelectorAll('[aria-invalid]'))
@@ -88,7 +73,7 @@ async function load() {
 form.addEventListener('input', (event) => {
   updateSmartPreview();
   const field = event.target as FormControl;
-  if (field.getAttribute('aria-invalid') !== 'true' || fieldIsInvalid(field)) return;
+  if (field.getAttribute('aria-invalid') !== 'true' || optionsFieldIsInvalid(field)) return;
   field.removeAttribute('aria-invalid');
   const error = document.getElementById(field.name + '-error');
   if (error) error.textContent = '';
@@ -103,13 +88,11 @@ form.addEventListener('submit', async (event) => {
   clearErrors();
   showUiNotice(notice, '', 'info', 'Настройки', 'inline');
   const settings = read();
-  const invalid = ([...form.elements] as FormControl[]).find(
-    (field) => field.name && !field.disabled && field.willValidate && fieldIsInvalid(field),
-  );
+  const invalid = firstInvalidOptionsField([...form.elements] as FormControl[]);
   if (invalid) {
     const field = invalid;
     const name = field.name;
-    const message = messages[name] || field.validationMessage || 'Проверьте значение.';
+    const message = optionsFieldError(field);
     field.setAttribute('aria-invalid', 'true');
     const error = document.getElementById(`${name}-error`);
     if (error) {
@@ -129,15 +112,7 @@ form.addEventListener('submit', async (event) => {
   }
   const error = validateSettings(settings);
   if (error) {
-    const section = /маркер/i.test(error)
-      ? '#markers-title'
-      : /шаблон|переменн|стратеги/i.test(error)
-        ? '#prompts-title'
-        : /интервал|лимиты Smart Task/i.test(error)
-          ? '#smart-title'
-          : /лимит времени|лимит отправок/i.test(error)
-            ? '#limits-title'
-            : null;
+    const section = optionsErrorSection(error);
     if (section) activateSection(section);
     showUiNotice(notice, error, 'error', 'Настройки', 'inline');
     return;

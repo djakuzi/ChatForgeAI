@@ -787,3 +787,8 @@ Vue Privacy Probe полностью success, VUE_PRIVACY_PARITY cases=16, maxGe
 ### Options — выделение presenter
 
 ad0763d: TypeScript contracts и module candidate прошли, Verify остановился на Prettier в settings-form.ts; применён точный diff. Выделен `src/app/options/options-presenter.ts`: page-local revision, скрытые smartDisabledMarkers, load/save через существующий admission RPC и проекция полей. DOM сохраняет native validation, focus, notices, навигацию и theme. Добавлены пять unit tests revision, admission, late reply, reset и отсутствия replay. Options пока Vanilla; новый CI требуется. Worker, Core, policy, permissions и версия неизменны.
+
+### Options — выделение validation projection
+
+- `165fd16`: Extension / Verify success после исправления асинхронного теста presenter; остальные gates ещё выполняются.
+- В `options-validation.ts` выделены прежние правила выбора первого невалидного поля, сообщения и маршрутизация ошибок доменной проверки. Native HTML validity, focus, aria, раскрытие и навигация остаются у DOM adapter. Добавлены четыре unit regression tests. Vue cutover, Worker, Core, policy, permissions и версия не меняются.

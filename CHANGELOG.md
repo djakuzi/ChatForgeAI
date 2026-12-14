@@ -20,6 +20,8 @@
 
 ### Изменено
 
+- Архитектура: Options использует отдельные form model, presenter и validation projection для подготовки миграции UI без изменения сохранения и валидации.
+
 - Архитектура: production-сборка переключена на esbuild и семь автономных entrypoints; исторический baseline и тестовые globals изолированы от dist, manifest и лимиты пакета сохранены.
 
 - Архитектура: Queue Scheduler и Queue Execution перенесены на TypeScript с явными импортами Session Model.
