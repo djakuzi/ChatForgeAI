@@ -1,4 +1,4 @@
-/* global chrome, document, innerWidth, innerHeight, navigator, openOrchestratorStore */
+/* global chrome, document, innerWidth, innerHeight, openOrchestratorStore */
 'use strict';
 
 const assert = require('node:assert/strict');
