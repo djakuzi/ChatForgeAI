@@ -246,6 +246,80 @@ async function main() {
       assert.equal(unchanged.settings.smartGuidance, migrated.settings.smartGuidance);
       console.log('VUE_OPTIONS_PREVIEW mounted=true reactive=true unsaved=true');
 
+      await options.click('a[href="#recovery-title"]');
+      await waitSection('#recovery-title', '#recovery-title');
+      assert.equal(
+        await options.$eval(
+          '[aria-labelledby="recovery-title"] .section-fields',
+          (node) => node.hasAttribute('data-v-app'),
+        ),
+        true,
+      );
+      assert.deepEqual(
+        await options.$$eval('[aria-labelledby="recovery-title"] input', (nodes) =>
+          nodes.map((node) => [node.name, node.type, node.min, node.max, node.required]),
+        ),
+        [
+          ['smartRecoveryEnabled', 'checkbox', '', '', false],
+          ['smartRecoveryChecks', 'number', '1', '10', true],
+          ['smartRecoveryDelay', 'number', '5', '600', true],
+          ['smartRecoveryBackoff', 'checkbox', '', '', false],
+        ],
+      );
+      await options.click('#smartRecoveryEnabled');
+      const recoveryEnabled = !migrated.settings.smartRecoveryEnabled;
+      assert.equal(
+        await options.$eval('#smartRecoveryEnabled', (node) => node.checked),
+        recoveryEnabled,
+      );
+      await options.$eval('#smartRecoveryChecks', (node) => {
+        node.value = '4';
+        node.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+
+      await options.click('a[href="#markers-title"]');
+      await waitSection('#markers-title', '#markers-title');
+      assert.equal(
+        await options.$eval(
+          '[aria-labelledby="markers-title"] .section-fields',
+          (node) => node.hasAttribute('data-v-app'),
+        ),
+        true,
+      );
+      assert.deepEqual(
+        await options.$$eval('[aria-labelledby="markers-title"] input', (nodes) =>
+          nodes.map((node) => [node.name, node.maxLength, node.required]),
+        ),
+        [
+          ['smartContinueMarker', 64, true],
+          ['smartCompletedMarker', 64, true],
+          ['smartWaitingMarker', 64, true],
+          ['smartConfirmationMarker', 64, true],
+          ['smartInputMarker', 64, true],
+          ['smartErrorMarker', 64, true],
+          ['smartBlockedMarker', 64, true],
+        ],
+      );
+      await options.$eval(
+        '#smartContinueMarker',
+        (node, value) => {
+          node.value = value;
+          node.dispatchEvent(new Event('input', { bubbles: true }));
+        },
+        migrated.settings.smartCompletedMarker,
+      );
+      await options.click('a[href="#prompts-title"]');
+      await options.click('#settings button[type="submit"]');
+      await waitSection('#markers-title', '#markers-title');
+      await options.waitForFunction(() =>
+        document.querySelector('#notice')?.textContent.includes('Маркеры Smart Task:'),
+      );
+      assert.equal((await getSettings(2)).revision, migrated.revision);
+      await options.$eval('#smartContinueMarker', (node) => {
+        node.value = 'REFACTOR_CONTINUE';
+        node.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+
       await options.click('a[href="#appearance-title"]');
       await waitSection('#appearance-title', '#appearance-title');
       assert.equal(
@@ -273,12 +347,24 @@ async function main() {
       assert.equal(savedTheme.settings.theme, 'dark');
       assert.equal(savedTheme.settings.smartGuidance, 'Vue preview fixture');
       assert.equal(savedTheme.settings.smartWaitInitial, Number(initial));
+      assert.equal(savedTheme.settings.smartRecoveryEnabled, recoveryEnabled);
+      assert.equal(savedTheme.settings.smartRecoveryChecks, 4);
+      assert.equal(savedTheme.settings.smartContinueMarker, 'REFACTOR_CONTINUE');
       assert.ok(savedTheme.revision > migrated.revision);
       await options.click('#reset');
       await waitTheme('system');
       assert.equal(await options.$eval('#smartGuidance', (node) => node.value), '');
-      await options.waitForFunction(() =>
-        !document.querySelector('#smart-start-preview')?.value.includes('Vue preview fixture'),
+      assert.equal(
+        await options.$eval('#smartRecoveryEnabled', (node) => node.checked),
+        migrated.settings.smartRecoveryEnabled,
+      );
+      assert.equal(
+        await options.$eval('#smartContinueMarker', (node) => node.value),
+        migrated.settings.smartContinueMarker,
+      );
+      await options.waitForFunction(
+        () =>
+          !document.querySelector('#smart-start-preview')?.value.includes('Vue preview fixture'),
       );
       assert.equal((await getSettings(2)).revision, savedTheme.revision);
       assert.equal((await getSettings(2)).settings.theme, 'dark');
@@ -316,6 +402,13 @@ async function main() {
       const restored = await getSettings(4);
       assert.equal(restored.settings.theme, 'dark');
       assert.equal(restored.settings.smartGuidance, 'Vue preview fixture');
+      assert.equal(
+        restored.settings.smartRecoveryEnabled,
+        !migrated.settings.smartRecoveryEnabled,
+      );
+      assert.equal(restored.settings.smartRecoveryChecks, 4);
+      assert.equal(restored.settings.smartContinueMarker, 'REFACTOR_CONTINUE');
+      console.log('VUE_OPTIONS_RECOVERY_MARKERS constraints=true validation=true save=true');
       await options.waitForFunction(() =>
         document.querySelector('#smart-start-preview')?.value.includes('Vue preview fixture'),
       );

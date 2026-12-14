@@ -36,6 +36,8 @@ async function main() {
     'prototypes/vue/options/draft-store.ts',
     'prototypes/vue/options/OptionsSmartTask.vue',
     'prototypes/vue/options/OptionsNumberField.vue',
+    'prototypes/vue/options/OptionsRecovery.vue',
+    'prototypes/vue/options/OptionsMarkers.vue',
     'src/app/options/options-controller.ts',
     'src/app/options/options-presenter.ts',
     'src/app/options/settings-form.ts',

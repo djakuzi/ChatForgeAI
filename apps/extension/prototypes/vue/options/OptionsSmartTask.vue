@@ -33,8 +33,8 @@ const rows = [
     <p class="field-error" id="smartGuidance-error"></p>
   </div>
   <p class="field-help">
-    Интервал удваивается после каждой проверки события до заданного максимума. Лимит отправок остаётся
-    общим для всех автоматических сообщений.
+    Интервал удваивается после каждой проверки события до заданного максимума. Лимит отправок
+    остаётся общим для всех автоматических сообщений.
   </p>
   <div v-for="row in rows" :key="row[0].name" class="field-row">
     <OptionsNumberField v-for="field in row" :key="field.name" v-bind="field" />

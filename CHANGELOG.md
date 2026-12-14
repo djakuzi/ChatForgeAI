@@ -6,6 +6,8 @@
 
 ### Добавлено
 
+- Архитектура: Vue Options probe расширен секциями восстановления и маркеров Smart Task.
+
 - Архитектура: Smart Task fields и общий реактивный draft projection в изолированном Vue Options probe.
 
 - Архитектура: Vue Options probe расширен компонентом выбора темы с реактивным состоянием.

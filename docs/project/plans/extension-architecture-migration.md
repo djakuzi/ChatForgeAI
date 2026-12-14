@@ -823,3 +823,9 @@ ad0763d: TypeScript contracts и module candidate прошли, Verify оста�
 - 48bb16c: Vue probe 49290307773 success, включая appearance mount, theme preview, revision-bound save, local reset и reaccept. Изолированный пакет 793507 байт (+50853 к production). Vite Probe success. Verify остановился на Prettier в OptionsAppearance.vue; применён точный formatter diff.
 - В probe перенесены семь полей секции Smart Task. Общий OptionsNumberField сохраняет native number constraints, имена, порядок, label и error target. Pinia draft store заменяет preview-only store, получает candidate от существующего presenter и вычисляет preview; очищается при privacy halt. Нативные поля пока остаются источником raw values, без v-model.number, а CAS и validation остаются в текущем controller/presenter.
 - Browser gate расширен проверкой состава и ограничений полей, сохранения и восстановления guidance, reset и preview. Production entry остаётся Vanilla. Новый CI и полная визуальная parity ещё не подтверждены.
+
+### Этап 4.4g — Vue Options recovery and markers
+
+- fdd4806: Vue probe 49291004949 success, Smart Task constraints/save/reset/restore и privacy gates подтверждены; размер 795936 байт (+53254 к production). Vite Probe success. Verify остановился на Prettier в двух файлах; применён formatter diff.
+- В изолированном probe перенесены четыре поля восстановления и семь маркеров. OptionsNumberField расширен notice-only режимом для сохранения прежнего DOM и маршрута ошибки восстановления. Маркеры сохраняют required, maxlength=64, порядок и имена; domain validation, hidden disabled markers, privacy gate и CAS не меняются.
+- Browser gate проверяет native constraints, toggles, отклонение дубликата маркера с переходом в секцию, сохранение, reset и restore. Production Options остаётся Vanilla. Новый CI и полная визуальная parity ещё не подтверждены.

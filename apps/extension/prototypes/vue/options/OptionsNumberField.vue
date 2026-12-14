@@ -4,6 +4,7 @@ defineProps<{
   label: string;
   min: number;
   max: number;
+  noticeOnly?: boolean;
 }>();
 </script>
 
@@ -18,8 +19,8 @@ defineProps<{
       :max="max"
       step="1"
       required
-      :aria-describedby="name + '-error'"
+      :aria-describedby="noticeOnly ? undefined : name + '-error'"
     />
-    <p :id="name + '-error'" class="field-error"></p>
+    <p v-if="!noticeOnly" :id="name + '-error'" class="field-error"></p>
   </div>
 </template>
