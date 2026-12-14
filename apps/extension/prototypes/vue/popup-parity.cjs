@@ -80,7 +80,10 @@ async function capture(browser, kind) {
     for (const height of [420, 600]) {
       await page.setViewport({ width: 400, height });
       for (const theme of ['light', 'dark']) {
-        await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: theme }]);
+        await page.emulateMediaFeatures([
+          { name: 'prefers-color-scheme', value: theme },
+          { name: 'prefers-reduced-motion', value: 'reduce' },
+        ]);
         for (const name of [
           'classic',
           'active',
@@ -96,6 +99,13 @@ async function capture(browser, kind) {
             await document.fonts.ready;
             await new Promise((resolve) => window.requestAnimationFrame(resolve));
           });
+          await page.waitForFunction(
+            () =>
+              document
+                .getAnimations()
+                .every((animation) => !animation.pending && animation.playState !== 'running'),
+            { timeout: 5000 },
+          );
           const key = height + '-' + theme + '-' + name;
           const snapshot = await page.evaluate(() => {
             const roots = [

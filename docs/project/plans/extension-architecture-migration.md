@@ -933,3 +933,7 @@ ad0763d: TypeScript contracts и module candidate прошли, Verify оста�
 
 - Вынесен editor-model.ts: typed field input, преобразование секунд, active/inactive Smart fields, marker enablement, template draft и routing domain validation. DOM adapter остаётся владельцем native inputs, focus, selected prompt и section visibility. Сохранены once/chat scopes, RPC и discard flow.
 - Добавлены четыре regression tests. Применён точный formatter diff 251966a для PopupStatusPanel.vue. Новый CI и полный перенос editor в Vue ещё предстоят.
+
+#### Gate 251966a — animation settling
+
+- Vite Probe success. Vue Probe 49311359973 failed during repeated Classic snapshot: disclosure chevron measured ~25px while transitioning vs settled 18px. Added reduced-motion media emulation and wait for animations to settle before capture, without widening the 1px geometry tolerance or weakening state comparison. This is a suspected timing issue in the fixture, not a confirmed UI regression. SFC gate and repeated parity must be verified again.

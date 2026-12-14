@@ -37,10 +37,7 @@ export function readPopupEditor(base: AutomationSettings, fields: PopupEditorFie
     ...(smart
       ? {
           ...Object.fromEntries(
-            Object.entries(SMART_TASK_MARKER_FIELDS).map(([id, key]) => [
-              key,
-              smart.markers[id].value,
-            ]),
+            Object.entries(SMART_TASK_MARKER_FIELDS).map(([id, key]) => [key, smart.markers[id].value]),
           ),
           smartDisabledMarkers: Object.keys(SMART_TASK_MARKER_FIELDS).filter(
             (id) => !smart.markers[id].enabled,
