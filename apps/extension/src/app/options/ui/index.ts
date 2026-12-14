@@ -1,6 +1,6 @@
 import { createPinia } from 'pinia';
 import { createApp } from 'vue';
-import { mountOptions } from '../../../src/app/options/options-controller';
+import { mountOptions } from '../options-controller';
 import OptionsApp from './OptionsApp.vue';
 import { useOptionsAppearanceStore } from './appearance-store';
 import { useOptionsDraftStore } from './draft-store';
