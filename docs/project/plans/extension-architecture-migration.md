@@ -1015,3 +1015,8 @@ ad0763d: TypeScript contracts и module candidate прошли, Verify оста�
 
 - 091d84b: TypeScript contracts, module candidate, Vite, Vue and documentation passed. Verify failed on three cross-realm deepStrictEqual assertions (editor round trip, empty history, saved chats); actual and expected values matched. Normalize VM results using structuredClone in tests only, retaining strict structural assertions.
 - Visual failed in the legacy native fixture after protected Orchestrator restart: privacy page mounted, status unconfirmed and consent RPC reply absent. Module candidate privacy, visual and native jobs passed; cause remains unconfirmed. Keep Vue Dashboard probe pending until the regression gate is green. No timeout or privacy check changes.
+
+### Этап 4.6f — isolated Vue Dashboard cards
+
+- 7f2335b: all five CI workflows passed, including legacy native Orchestrator restart (previous timeout did not recur; root cause remains unknown).
+- Added Vue/Pinia card fixture under prototypes/vue/dashboard, sharing the production presenter and comparing frozen Vanilla card markup. Browser probe covers seven card modes, busy/permission transitions, native selection and command events, two widths and two themes. Strict semantics and geometry tolerance of 1 CSS px. No worker RPC or production cutover. CI pending.

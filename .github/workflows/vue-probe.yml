@@ -8,6 +8,7 @@ on:
       - 'apps/extension/src/app/privacy/**'
       - 'apps/extension/src/app/options/**'
       - 'apps/extension/src/app/popup/**'
+      - 'apps/extension/src/app/dashboard/**'
       - 'apps/extension/scripts/privacy-cutover-check.cjs'
       - 'apps/extension/tests/browser/privacy-vanilla.*'
       - 'apps/extension/tests/browser/options-vanilla.*'
@@ -87,6 +88,9 @@ jobs:
       - name: Test installed Popup controller and editor RPC
         if: ${{ !cancelled() && steps.popup-build.conclusion == 'success' }}
         run: NODE_PATH="$RUNNER_TEMP/popup-smoke/node_modules" xvfb-run -a node prototypes/vue/popup-controller-check.cjs
+      - name: Compare Dashboard cards in isolated browser fixture
+        if: ${{ !cancelled() && steps.browser.conclusion == 'success' }}
+        run: NODE_PATH="$RUNNER_TEMP/popup-smoke/node_modules" node prototypes/vue/dashboard-parity.cjs
       - name: Check Vue SFC templates
         if: ${{ !cancelled() && steps.options-build.conclusion == 'success' }}
         run: npm exec --yes --package=typescript@5.8.3 --package=vue-tsc@2.2.12 -- vue-tsc -p tsconfig.vue.json
@@ -107,4 +111,7 @@ jobs:
             apps/extension/artifacts/vue-popup-probe/zip-audit.json
             apps/extension/artifacts/vue-popup-probe/controller/
             apps/extension/artifacts/vue-popup-probe/parity/
+            apps/extension/artifacts/vue-dashboard-probe/report.json
+            apps/extension/artifacts/vue-dashboard-probe/snapshots.json
+            apps/extension/artifacts/vue-dashboard-probe/*.png
           if-no-files-found: ignore

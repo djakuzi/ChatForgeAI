@@ -138,6 +138,7 @@
     "src/app/setup/worker/index.ts",
     "src/app/setup/content/index.ts",
     "prototypes/vue/popup/*.ts",
+    "prototypes/vue/dashboard/*.ts",
     "tests/browser/*.ts",
     "tests/types/*.ts"
   ]

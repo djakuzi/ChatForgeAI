@@ -2,7 +2,7 @@
   "extends": "./tsconfig.contracts.json",
   "vueCompilerOptions": {
     "strictTemplates": true,
-    "dataAttributes": ["data-state", "data-tone"]
+    "dataAttributes": ["data-state", "data-tone", "data-mode"]
   },
   "include": [
     "src/app/privacy/ui/index.ts",
@@ -11,7 +11,9 @@
     "src/app/options/ui/**/*.vue",
     "src/app/popup/popup.ts",
     "src/app/popup/ui/**/*.vue",
-    "prototypes/vue/popup/index.ts"
+    "prototypes/vue/popup/index.ts",
+    "prototypes/vue/dashboard/*.ts",
+    "prototypes/vue/dashboard/*.vue"
   ],
   "exclude": ["src/app/privacy/ui/vue.d.ts"]
 }

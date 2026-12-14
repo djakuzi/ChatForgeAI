@@ -1,0 +1,199 @@
+/* global document, getComputedStyle, window */
+'use strict';
+
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { pathToFileURL } = require('node:url');
+const puppeteer = require('puppeteer');
+const { buildBrowserEntries } = require('../../scripts/module-bundler.cjs');
+const { buildVuePage } = require('../../scripts/vue-page-bundler.cjs');
+
+const root = path.resolve(__dirname, '../..');
+const output = path.join(root, 'artifacts/vue-dashboard-probe');
+const dist = path.join(root, 'dist');
+
+async function prepare() {
+  process.env.NODE_ENV = 'production';
+  fs.rmSync(output, { recursive: true, force: true });
+  const original = new Map(
+    ['dashboard.html', 'dashboard.js', 'ui.css'].map((file) => [
+      file,
+      fs.readFileSync(path.join(dist, file)),
+    ]),
+  );
+  for (const kind of ['vanilla', 'vue']) {
+    const folder = path.join(output, kind);
+    fs.mkdirSync(folder, { recursive: true });
+    fs.copyFileSync(path.join(dist, 'dashboard.html'), path.join(folder, 'dashboard.html'));
+    fs.copyFileSync(path.join(dist, 'ui.css'), path.join(folder, 'ui.css'));
+    fs.cpSync(path.join(dist, 'icons'), path.join(folder, 'icons'), { recursive: true });
+  }
+  buildBrowserEntries(
+    { dashboard: 'prototypes/vue/dashboard/vanilla-entry.ts' },
+    path.join(output, 'vanilla'),
+  );
+  const { build } = await import('vite');
+  const { default: vue } = await import('@vitejs/plugin-vue');
+  const page = await buildVuePage({
+    build,
+    vue,
+    root,
+    entry: 'prototypes/vue/dashboard/index.ts',
+    name: 'dashboard',
+  });
+  const inputs = page.inputs.map((file) => file.split(path.sep).join('/'));
+  assert.ok(inputs.some((file) => file.endsWith('/dashboard/DashboardCards.vue')));
+  assert.ok(inputs.some((file) => file.endsWith('/dashboard/card-store.ts')));
+  for (const file of inputs)
+    assert.doesNotMatch(
+      file,
+      /\/src\/(?:app\/setup\/worker\/|core\/platform\/storage\/vault\/|core\/integrations\/chatgpt\/)/,
+    );
+  fs.writeFileSync(path.join(output, 'vue/dashboard.js'), page.code);
+  for (const [file, content] of original)
+    assert.deepEqual(fs.readFileSync(path.join(dist, file)), content, file);
+}
+
+async function capture(browser, kind) {
+  const page = await browser.newPage();
+  const snapshots = {};
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(String(error)));
+  try {
+    await page.goto(pathToFileURL(path.join(output, kind, 'dashboard.html')).href);
+    await page.waitForSelector('.chat-card');
+    for (const width of [800, 1280]) {
+      await page.setViewport({ width, height: 900 });
+      for (const theme of ['light', 'dark']) {
+        await page.emulateMediaFeatures([
+          { name: 'prefers-color-scheme', value: theme },
+          { name: 'prefers-reduced-motion', value: 'reduce' },
+        ]);
+        for (const [name, busy, permission] of [
+          ['normal', false, true],
+          ['busy', true, true],
+          ['denied', false, false],
+          ['normal', false, true],
+        ]) {
+          await page.evaluate(
+            (busy, permission) => window.renderDashboardFixture(busy, permission),
+            busy,
+            permission,
+          );
+          await page.evaluate(async () => {
+            await document.fonts.ready;
+            await new Promise((resolve) => window.requestAnimationFrame(resolve));
+          });
+          await page.waitForFunction(
+            () =>
+              document
+                .getAnimations()
+                .every((animation) => !animation.pending && animation.playState !== 'running'),
+            { timeout: 5000 },
+          );
+          const key = width + '-' + theme + '-' + name;
+          const snapshot = await page.$$eval(
+            '#chat-list .chat-card, #chat-list .chat-card *',
+            (nodes) =>
+              nodes.map((node) => {
+                const style = getComputedStyle(node);
+                const rect = node.getBoundingClientRect();
+                return {
+                  tag: node.tagName,
+                  className: node.className,
+                  mode: node.getAttribute('data-mode'),
+                  aria: node.getAttribute('aria-label'),
+                  type: node.getAttribute('type'),
+                  text: [...node.childNodes]
+                    .filter((child) => child.nodeType === 3)
+                    .map((child) => child.textContent.trim())
+                    .filter(Boolean)
+                    .join(' '),
+                  checked: node.checked ?? null,
+                  disabled: node.disabled ?? null,
+                  value: node.value ?? null,
+                  max: node.max ?? null,
+                  style: [style.display, style.color, style.fontSize, style.backgroundColor],
+                  rect: [rect.x, rect.y, rect.width, rect.height],
+                };
+              }),
+          );
+          if (snapshots[key]) assert.deepEqual(snapshot, snapshots[key], key + ' restored');
+          snapshots[key] = snapshot;
+          await page.screenshot({
+            path: path.join(output, kind + '-' + key + '.png'),
+            fullPage: true,
+          });
+        }
+      }
+    }
+    await page.evaluate(() => window.renderDashboardFixture());
+    const ready = '.chat-card[data-mode="ready"]';
+    const held = '.chat-card[data-mode="paused"]';
+    await page.click(ready + ' input');
+    await page.click(ready + ' .button-primary');
+    await page.click(ready + ' .chat-footer button:nth-child(3)');
+    await page.click(ready + ' .chat-footer button:nth-child(4)');
+    await page.click(ready + ' .chat-footer button:nth-child(5)');
+    assert.equal(await page.$eval(held + ' .button-primary', (node) => node.disabled), true);
+    await page.$eval(held + ' .button-primary', (node) => node.click());
+    await page.click('.chat-card[data-mode="running"] .button-primary');
+    await page.click('.chat-card[data-mode="queued"] .chat-footer button:nth-child(2)');
+    assert.deepEqual(await page.evaluate(() => window.dashboardFixtureEvents()), [
+      '1:select:true',
+      '1:START',
+      '1:EDIT',
+      '1:LOG',
+      '1:OPEN',
+      '4:PAUSE',
+      '2:STOP',
+    ]);
+    assert.deepEqual(errors, [], kind + ' page errors');
+    return snapshots;
+  } finally {
+    await page.close();
+  }
+}
+
+async function main() {
+  await prepare();
+  const browser = await puppeteer.launch({
+    headless: true,
+    args: ['--no-sandbox', '--disable-background-networking'],
+  });
+  try {
+    const vanilla = await capture(browser, 'vanilla');
+    const vue = await capture(browser, 'vue');
+    fs.writeFileSync(
+      path.join(output, 'snapshots.json'),
+      JSON.stringify({ vanilla, vue }, null, 2) + '\n',
+    );
+    assert.deepEqual(Object.keys(vue), Object.keys(vanilla));
+    let maxDelta = 0;
+    for (const [key, expected] of Object.entries(vanilla)) {
+      const actual = vue[key];
+      assert.equal(actual.length, expected.length, key);
+      for (const [index, node] of expected.entries()) {
+        const { rect, ...semantics } = node;
+        const { rect: actualRect, ...actualSemantics } = actual[index];
+        assert.deepEqual(actualSemantics, semantics, key + ' node ' + index);
+        for (const [axis, value] of rect.entries()) {
+          const delta = Math.abs(actualRect[axis] - value);
+          maxDelta = Math.max(maxDelta, delta);
+          assert.ok(delta <= 1, key + ' geometry delta: ' + delta);
+        }
+      }
+    }
+    const report = { cases: Object.keys(vanilla).length, maxGeometryDeltaPx: maxDelta };
+    fs.writeFileSync(path.join(output, 'report.json'), JSON.stringify(report, null, 2) + '\n');
+    console.log('VUE_DASHBOARD_CARD_PARITY ' + JSON.stringify(report));
+  } finally {
+    await browser.close();
+  }
+}
+
+main().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});
