@@ -44,7 +44,15 @@ async function prepare() {
     entry: 'prototypes/vue/popup/index.ts',
     name: 'popup',
   });
-  for (const component of ['PopupParameters', 'PopupChecks', 'PopupJournal', 'PopupStatusPanel'])
+  for (const component of [
+    'PopupParameters',
+    'PopupChecks',
+    'PopupJournal',
+    'PopupStatusPanel',
+    'PopupEditorMain',
+    'PopupEditorLimits',
+    'PopupEditorProtection',
+  ])
     assert.ok(page.inputs.some((file) => file.endsWith('/popup/' + component + '.vue')));
   for (const file of page.inputs)
     assert.doesNotMatch(
@@ -224,6 +232,51 @@ async function capture(browser, kind) {
         document.querySelector('#phase').textContent.trim() === 'Готов к запуску' &&
         !document.querySelector('#start').disabled,
     );
+    for (const selector of ['#quick-main', '#quick-limits', '#quick-protection']) {
+      assert.equal(
+        await page.$eval(selector, (node) => node.hasAttribute('data-v-app')),
+        kind === 'vue',
+      );
+    }
+    await page.evaluate(() => window.openPopupEditorFixture('classic'));
+    await page.waitForFunction(() => !document.querySelector('#quick-settings').hidden);
+    assert.deepEqual(
+      await page.$eval('#quick-message', (node) => [node.rows, node.maxLength, node.required]),
+      [2, 2000, true],
+    );
+    assert.equal(await page.$eval('#quick-classic-stop', (node) => node.hidden), false);
+    await page.$eval('#quick-message', (node) => {
+      node.value = 'Edited fixture';
+    });
+    await page.evaluate(() => window.showPopupEditorSection('limits'));
+    assert.deepEqual(
+      await page.$eval('#quick-delay', (node) => [node.min, node.max, node.step, node.required]),
+      ['0', '3600', '0.001', true],
+    );
+    await page.$eval('#quick-delay', (node) => {
+      node.value = '2.125';
+    });
+    await page.$eval('#quick-limit', (node) => {
+      node.value = '42';
+    });
+    const draft = await page.evaluate(() => window.readPopupEditorFixture());
+    assert.equal(draft.message, 'Edited fixture');
+    assert.equal(draft.delay, 2125);
+    assert.equal(draft.maxIterations, 42);
+    assert.equal(draft.failure, null);
+    await page.$eval('#quick-delay', (node) => {
+      node.value = '';
+    });
+    const invalid = await page.evaluate(() => window.readPopupEditorFixture());
+    assert.equal(invalid.failure.selector, '#quick-delay');
+    await page.evaluate(() => window.openPopupEditorFixture('smart'));
+    assert.equal(await page.$eval('#quick-classic-stop', (node) => node.hidden), true);
+    assert.equal(await page.$eval('#quick-strategy-fields', (node) => node.hidden), false);
+    await page.evaluate(() => window.showPopupEditorSection('protection'));
+    assert.equal(await page.$eval('#quick-smart', (node) => node.hidden), false);
+    const recovery = await page.$eval('#quick-recovery', (node) => node.checked);
+    await page.click('#quick-recovery');
+    assert.equal(await page.$eval('#quick-recovery', (node) => node.checked), !recovery);
     assert.deepEqual(errors, [], kind + ' page errors');
     return snapshots;
   } finally {
@@ -265,6 +318,7 @@ async function main() {
     console.log('VUE_POPUP_PARAMETERS_PARITY ' + JSON.stringify(report));
     console.log('VUE_POPUP_LISTS bounded=true filter=true copy=true empty=true');
     console.log('VUE_POPUP_STATUS review=true busy=true hold=true restore=true failure=true');
+    console.log('VUE_POPUP_EDITOR_FIELDS native=true units=true validation=true protection=true');
   } finally {
     await browser.close();
   }

@@ -1,6 +1,7 @@
 import { DEFAULTS } from '../../../src/app/domain/settings/settings';
 import type { AutomationSettings } from '../../../src/app/domain/automation/runtime/type';
 import type { createPopupView, PopupStatus } from '../../../src/app/popup/view';
+import { popupEditorError, readPopupEditor } from '../../../src/app/popup/editor-model';
 
 function status(overrides: Partial<PopupStatus> = {}): PopupStatus {
   return {
@@ -99,7 +100,51 @@ export function mountFixture(view: ReturnType<typeof createPopupView>) {
     view.render(fixture.status, busy, fixture.settings);
   }
   document.querySelector('#review-ack')!.addEventListener('change', renderSelected);
+  const editor = document.querySelector<HTMLFormElement>('#quick-settings')!;
+  const input = (id: string) => document.querySelector<HTMLInputElement>('#quick-' + id)!;
+  const select = (id: string) => document.querySelector<HTMLSelectElement>('#quick-' + id)!;
+  const message = document.querySelector<HTMLTextAreaElement>('#quick-message')!;
+  const base = { ...DEFAULTS, automationMode: 'classic' as const };
+  function showEditorSection(section: string) {
+    for (const id of ['main', 'markers', 'prompts', 'limits', 'protection', 'profiles']) {
+      document.querySelector<HTMLElement>('#quick-' + id)!.hidden = id !== section;
+      document.querySelector('#quick-tab-' + id)!.setAttribute('aria-pressed', String(id === section));
+    }
+  }
   Object.assign(globalThis, {
+    openPopupEditorFixture(mode: 'classic' | 'smart') {
+      editor.hidden = false;
+      select('mode').value = mode;
+      message.value = base.message;
+      input('stop').value = base.stopWord;
+      input('delay').value = String(base.delay / 1000);
+      input('limit').value = String(base.maxIterations);
+      input('time').value = String(base.maxRunMinutes);
+      input('recovery').checked = base.smartRecoveryEnabled;
+      input('startup').checked = base.smartStartEnabled;
+      const smart = mode === 'smart';
+      for (const id of ['strategy-fields', 'smart', 'tab-markers', 'tab-prompts', 'tab-protection'])
+        document.querySelector<HTMLElement>('#quick-' + id)!.hidden = !smart;
+      document.querySelector<HTMLElement>('#quick-classic-stop')!.hidden = smart;
+      showEditorSection('main');
+    },
+    showPopupEditorSection: showEditorSection,
+    readPopupEditorFixture() {
+      const draft = readPopupEditor(base, {
+        message: message.value,
+        stopWord: input('stop').value,
+        delaySeconds: input('delay').valueAsNumber,
+        maxIterations: input('limit').valueAsNumber,
+        maxRunMinutes: input('time').valueAsNumber,
+      });
+      return {
+        delay: draft.delay,
+        maxIterations: draft.maxIterations,
+        maxRunMinutes: draft.maxRunMinutes,
+        message: draft.message,
+        failure: popupEditorError(draft),
+      };
+    },
     failPopupFixture() {
       view.fail('Fixture connection failure');
     },

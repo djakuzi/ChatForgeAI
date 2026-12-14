@@ -937,3 +937,9 @@ ad0763d: TypeScript contracts и module candidate прошли, Verify оста�
 #### Gate 251966a — animation settling
 
 - Vite Probe success. Vue Probe 49311359973 failed during repeated Classic snapshot: disclosure chevron measured ~25px while transitioning vs settled 18px. Added reduced-motion media emulation and wait for animations to settle before capture, without widening the 1px geometry tolerance or weakening state comparison. This is a suspected timing issue in the fixture, not a confirmed UI regression. SFC gate and repeated parity must be verified again.
+
+### Этап 4.5g — Popup editor native fields Vue prototype
+
+- Main, Limits and Protection section contents relocated to isolated SFCs by preserving original HTML controls, IDs, labels, required, bounds and steps. Production editor, profile RPC and command handlers unchanged. No v-model duplication: native inputs remain draft authority.
+- Browser fixture checks mount, Classic/Smart visibility, native constraints, exact milliseconds conversion, invalid empty number routing through shared editor-model, and protection checkbox interaction. These are isolated synthetic fixture assertions, not a real profile save or full editor parity. Remaining sections (Markers, Prompts, Profiles), real controller integration and full editor parity still required.
+- Verify 49311884152 reported only two formatter diffs before tests; exact diff applied. New CI pending.

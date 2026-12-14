@@ -5,7 +5,9 @@ const assert = require('node:assert/strict');
 const { loadTestModule } = require('./helpers/load-test-module.cjs');
 
 const { readPopupEditor, popupEditorError } = loadTestModule('src/app/popup/editor-model.ts');
-const { DEFAULTS, SMART_TASK_MARKER_FIELDS } = loadTestModule('src/app/domain/settings/settings.ts');
+const { DEFAULTS, SMART_TASK_MARKER_FIELDS } = loadTestModule(
+  'src/app/domain/settings/settings.ts',
+);
 
 function fields(overrides = {}) {
   return {
