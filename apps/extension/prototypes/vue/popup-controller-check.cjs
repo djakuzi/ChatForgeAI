@@ -1,4 +1,4 @@
-/* global chrome, document */
+/* global chrome, document, getComputedStyle, window */
 'use strict';
 
 const assert = require('node:assert/strict');
@@ -7,10 +7,14 @@ const os = require('node:os');
 const path = require('node:path');
 const puppeteer = require('puppeteer');
 
-const source = path.resolve(__dirname, '../../artifacts/vue-popup-probe/package');
+const sources = {
+  vanilla: path.resolve(__dirname, '../../dist'),
+  vue: path.resolve(__dirname, '../../artifacts/vue-popup-probe/package'),
+};
 const evidence = path.resolve(__dirname, '../../artifacts/vue-popup-probe/controller');
 
-async function main() {
+async function check(kind, source) {
+  const snapshots = {};
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'chatforge-vue-popup-'));
   const extension = path.join(temp, 'extension');
   let browser;
@@ -105,9 +109,11 @@ async function main() {
         document.querySelector('#phase')?.textContent !== 'Подключение…' &&
         document.querySelector('#phase')?.textContent !== 'Не удалось подключиться',
     );
-    assert.deepEqual(await popup.$$eval('[data-v-app]', (nodes) => nodes.map((node) => node.id)), [
-      'popup-vue-root',
-    ]);
+    assert.deepEqual(
+      await popup.$$eval('[data-v-app]', (nodes) => nodes.map((node) => node.id)),
+      kind === 'vue' ? ['popup-vue-root'] : [],
+    );
+    await popup.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
     assert.equal(await manager(privacy), undefined, 'Privacy must not read manager data');
     const click = async (selector) => {
       await popup.$eval(selector, (node) => node.scrollIntoView({ block: 'center' }));
@@ -175,7 +181,7 @@ async function main() {
     await openEditor();
     await click('#quick-tab-limits');
     assert.equal(await popup.$eval('#quick-delay', (n) => n.value), '2.125');
-    await popup.screenshot({ path: path.join(evidence, 'editor.png') });
+    await popup.screenshot({ path: path.join(evidence, kind + '-editor.png') });
     await fill('#quick-delay', '99');
     await click('#quick-tab-profiles');
     await popup.select('#quick-preset', 'Vue fixture');
@@ -196,6 +202,49 @@ async function main() {
     );
     await click('#quick-tab-limits');
     assert.equal(await popup.$eval('#quick-delay', (n) => n.value), '2.125');
+    for (const section of ['main', 'markers', 'prompts', 'limits', 'protection', 'profiles']) {
+      await click('#quick-tab-' + section);
+      await popup.evaluate(async () => {
+        document.activeElement?.blur();
+        document.querySelector('.quick-scroll').scrollTop = 0;
+        await document.fonts.ready;
+        await new Promise((resolve) => window.requestAnimationFrame(resolve));
+      });
+      await popup.waitForFunction(
+        () =>
+          document
+            .getAnimations()
+            .every((animation) => !animation.pending && animation.playState !== 'running'),
+        { timeout: 5000 },
+      );
+      snapshots[section] = await popup.evaluate((section) => {
+        const root = document.querySelector('#quick-' + section);
+        return [root, ...root.querySelectorAll('*')].map((node) => {
+          const rect = node.getBoundingClientRect();
+          const style = getComputedStyle(node);
+          return {
+            tag: node.tagName,
+            attributes: [...node.attributes]
+              .map((attribute) => [attribute.name, attribute.value])
+              .sort((a, b) => a[0].localeCompare(b[0])),
+            text: [...node.childNodes]
+              .filter((child) => child.nodeType === 3)
+              .map((child) => child.textContent.replace(/\s+/g, ' ').trim())
+              .filter(Boolean)
+              .join(' '),
+            value: node.value ?? null,
+            checked: node.checked ?? null,
+            disabled: node.disabled ?? null,
+            hidden: node.hidden,
+            open: node.open ?? null,
+            style: [style.display, style.color, style.fontSize],
+            rect: [rect.x, rect.y, rect.width, rect.height],
+          };
+        });
+      }, section);
+      await popup.screenshot({ path: path.join(evidence, kind + '-' + section + '.png') });
+    }
+
     await click('#quick-tab-profiles');
     await popup.select('#quick-preset', 'Vue fixture');
     await click('#quick-preset-manage summary');
@@ -225,7 +274,7 @@ async function main() {
     assert.equal(Object.hasOwn(deleted.data.savedProfiles, 'Vue renamed fixture'), false);
     assert.equal(deleted.data.chatProfiles['chat:vue-popup-fixture'].settings.delay, 2125);
     assert.equal(await chat.evaluate(() => document.body.dataset.submits), '0');
-    console.log('VUE_POPUP_PRESET_LIFECYCLE load=true reset=true rename=true delete=true');
+    console.log('POPUP_PRESET_LIFECYCLE ' + kind + ' load=true reset=true rename=true delete=true');
     assert.deepEqual(errors, []);
     await popup.close();
     await privacy.bringToFront();
@@ -239,12 +288,46 @@ async function main() {
     assert.equal(await blocked.$eval('main', (node) => node.getClientRects().length), 0);
     assert.equal((await manager(blocked))?.ok, false);
     console.log(
-      'VUE_POPUP_CONTROLLER singleMount=true preset=true chatProfile=true discard=true revoked=true sends=0',
+      'POPUP_CONTROLLER ' +
+        kind +
+        ' preset=true chatProfile=true discard=true revoked=true sends=0',
     );
+    return snapshots;
   } finally {
     if (browser) await browser.close();
     fs.rmSync(temp, { recursive: true, force: true });
   }
+}
+
+async function main() {
+  const before = await check('vanilla', sources.vanilla);
+  const after = await check('vue', sources.vue);
+  fs.writeFileSync(
+    path.join(evidence, 'editor-snapshots.json'),
+    JSON.stringify({ vanilla: before, vue: after }, null, 2) + '\n',
+  );
+  assert.deepEqual(Object.keys(after), Object.keys(before));
+  let maxDelta = 0;
+  for (const [section, expected] of Object.entries(before)) {
+    const actual = after[section];
+    assert.equal(actual.length, expected.length, section);
+    for (const [index, node] of expected.entries()) {
+      const { rect, ...semantics } = node;
+      const { rect: actualRect, ...actualSemantics } = actual[index];
+      assert.deepEqual(actualSemantics, semantics, section + ' node ' + index);
+      for (const [axis, value] of rect.entries()) {
+        const delta = Math.abs(actualRect[axis] - value);
+        maxDelta = Math.max(maxDelta, delta);
+        assert.ok(delta <= 1, section + ' node ' + index + ' geometry delta: ' + delta);
+      }
+    }
+  }
+  const report = { cases: Object.keys(before).length, maxGeometryDeltaPx: maxDelta };
+  fs.writeFileSync(
+    path.join(evidence, 'editor-report.json'),
+    JSON.stringify(report, null, 2) + '\n',
+  );
+  console.log('VUE_POPUP_EDITOR_PARITY ' + JSON.stringify(report));
 }
 
 main().catch((error) => {

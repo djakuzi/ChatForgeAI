@@ -968,3 +968,8 @@ ad0763d: TypeScript contracts и module candidate прошли, Verify оста�
 #### Extended editor lifecycle gate
 
 - Installed controller fixture additionally tests dirty-draft confirmation before loading a saved preset and resetting to the current chat profile. Rename/delete use real manager RPC; first delete click must not remove data, second confirms removal. Checks named preset removal does not mutate per-chat profile. Explicitly verifies Privacy sender receives no manager reply. Zero actual chat submissions remains mandatory. Added assertions are pending CI; no production behavior changes.
+
+### Этап 4.5k — independent installed editor parity
+
+- 91d969d Verify and Vite success; Visual and Vue runs cancelled by newer 526fbcd. 526fbcd independently adds lifecycle tests and unauthorized Privacy sender regression; Verify success. Preserved these changes rather than overwriting the concurrent branch update.
+- Controller gate now runs identical native Popup interactions and real RPC against two independent disposable browser profiles: Vanilla dist and isolated Vue package. Captures six editor sections after reset, compares semantic DOM, live form properties, computed styles and geometry (1px tolerance); screenshots and snapshots retained. Reduced motion and animation settling enabled. Lifecycle assertions retained for both packages. No actual chat sends, no Worker/manifest changes, no production cutover. New gate pending.
