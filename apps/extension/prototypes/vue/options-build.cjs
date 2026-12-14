@@ -34,7 +34,10 @@ async function main() {
     'src/app/options/options-presenter.ts',
     'src/app/options/settings-form.ts',
   ])
-    assert.ok(inputs.some((input) => input.split('?')[0] === file), 'Missing input: ' + file);
+    assert.ok(
+      inputs.some((input) => input.split('?')[0] === file),
+      'Missing input: ' + file,
+    );
   for (const input of inputs)
     assert.doesNotMatch(
       input,
@@ -51,7 +54,10 @@ async function main() {
     if (file !== 'options.js')
       assert.deepEqual(fs.readFileSync(path.join(extension, file)), content, file);
   }
-  assert.notDeepEqual(original.get('options.js'), fs.readFileSync(path.join(extension, 'options.js')));
+  assert.notDeepEqual(
+    original.get('options.js'),
+    fs.readFileSync(path.join(extension, 'options.js')),
+  );
   const report = { baselineBytes, probeBytes: bytes, deltaBytes: bytes - baselineBytes, inputs };
   fs.writeFileSync(path.join(output, 'report.json'), JSON.stringify(report, null, 2) + '\n');
   console.log('VUE_OPTIONS_PROBE ' + JSON.stringify(report));

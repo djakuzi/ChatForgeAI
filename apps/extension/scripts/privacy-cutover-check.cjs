@@ -161,8 +161,8 @@ async function main() {
       await options.click('a[href="#smart-title"]');
       await options.type('#smartGuidance', 'Vue preview fixture');
       await options.click('a[href="#prompts-title"]');
-      await options.waitForFunction(
-        () => document.querySelector('#smart-start-preview')?.value.includes('Vue preview fixture'),
+      await options.waitForFunction(() =>
+        document.querySelector('#smart-start-preview')?.value.includes('Vue preview fixture'),
       );
       assert.equal(await options.$eval('#smart-start-preview', (node) => node.readOnly), true);
       assert.equal(

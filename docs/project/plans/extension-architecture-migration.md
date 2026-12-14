@@ -797,3 +797,8 @@ ad0763d: TypeScript contracts и module candidate прошли, Verify оста�
 
 - 454bdb7: все пять workflows success. Изолирован первый Vue SFC для предпросмотра Smart Task; Pinia владеет только его реактивным значением. Общий mountOptions adapter сохраняет прежний DOM, native validation, настройки, privacy gate и revision-bound RPC. Production entry остаётся Vanilla.
 - Отдельный probe копирует production package и заменяет только options.js; проверяет исходный пакет, состав файлов, границы импортов, размер и ZIP audit. Browser gate использует действующую политику, проверяет монтирование, реактивный preview, отсутствие сохранения черновика и прежний consent cutover. Новый CI и визуальная parity ещё не подтверждены. Следующий этап — миграция формы и навигации, без cutover до полной parity.
+
+#### Gate 68e7182
+
+- Visual, Documentation, Vite Probe и Vue Privacy Probe success. Vue Options probe 49283800209 подтвердил mount, reactive preview, отсутствие сохранения черновика, strict privacy cutover и ZIP audit. Размер изолированного пакета 790312 байт (+47698 к production 742614); production Privacy parity 16/16, максимальное отклонение 0 CSS px.
+- Extension / Verify 49283800308: typecheck и сборка успешны; остановка на Prettier в двух файлах. Применён точный formatter diff из job 151633112781. Повторный gate обязателен. Полная визуальная parity Options и реальный авторизованный ChatGPT ещё не проверены; production Options остаётся Vanilla.
