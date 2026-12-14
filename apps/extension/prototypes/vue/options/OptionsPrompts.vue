@@ -1,6 +1,10 @@
 <script setup lang="ts">
 import OptionsPreview from './OptionsPreview.vue';
 
+const variablesHelp =
+  'Переменные: {{statusRule}}, {{continue}}, {{completed}}, {{waiting}}, {{confirmation}}, ' +
+  '{{input}}, {{error}}, {{blocked}}. Все обязательны в стартовом шаблоне.';
+
 const templates = [
   { name: 'smartStartTemplate', label: 'Стартовый промпт', rows: 8, max: 8000 },
   { name: 'smartContinuePrompt', label: 'Контекстное продолжение', rows: 2, max: 2000 },
@@ -45,10 +49,7 @@ const templates = [
       required
     ></textarea>
   </div>
-  <p class="field-help" v-pre>
-    Переменные: {{statusRule}}, {{continue}}, {{completed}}, {{waiting}}, {{confirmation}},
-    {{input}}, {{error}}, {{blocked}}. Все обязательны в стартовом шаблоне.
-  </p>
+  <p class="field-help">{{ variablesHelp }}</p>
   <div class="field">
     <OptionsPreview />
   </div>
