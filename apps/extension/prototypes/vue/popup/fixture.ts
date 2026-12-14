@@ -57,6 +57,25 @@ const scenarios: Record<string, { status: PopupStatus; settings: AutomationSetti
       message: 'Disabled marker fixture',
     },
   },
+  review: {
+    status: status({ smartReview: true, attemptUncertain: true }),
+    settings: { ...DEFAULTS, automationMode: 'smart' },
+  },
+  held: {
+    status: status({
+      mode: 'paused',
+      reason: 'Требуется проверка',
+      smartHold: true,
+      canResume: false,
+      iterations: 3,
+      attemptUncertain: true,
+    }),
+    settings: { ...DEFAULTS, automationMode: 'smart' },
+  },
+  restore: {
+    status: status({ canRestore: true }),
+    settings: { ...DEFAULTS, automationMode: 'smart' },
+  },
   long: {
     status: status(),
     settings: {
@@ -72,16 +91,29 @@ const scenarios: Record<string, { status: PopupStatus; settings: AutomationSetti
 export function mountFixture(view: ReturnType<typeof createPopupView>) {
   const filter = document.querySelector<HTMLSelectElement>('#log-filter')!;
   filter.addEventListener('change', () => view.setFilter(filter.value));
+  let selected: string | null = null;
+  let busy = false;
+  function renderSelected() {
+    if (!selected) return;
+    const fixture = scenarios[selected];
+    view.render(fixture.status, busy, fixture.settings);
+  }
+  document.querySelector('#review-ack')!.addEventListener('change', renderSelected);
   Object.assign(globalThis, {
+    failPopupFixture() {
+      view.fail('Fixture connection failure');
+    },
     copyPopupFixture() {
       return view.copyText();
     },
-    renderPopupFixture(name: string) {
+    renderPopupFixture(name: string, pending = false) {
       filter.value = 'all';
       view.setFilter('all');
       const fixture = scenarios[name];
       if (!fixture) throw Error('Unknown Popup fixture: ' + name);
-      view.render(fixture.status, false, fixture.settings);
+      selected = name;
+      busy = pending;
+      renderSelected();
     },
   });
 }

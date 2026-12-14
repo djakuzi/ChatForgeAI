@@ -922,3 +922,9 @@ ad0763d: TypeScript contracts и module candidate прошли, Verify оста�
 #### Gate 02831a9 — formatter
 
 - Verify 49310200545 остановился на форматировании popup-parity.cjs; исправлен точный diff. Новый fixture ещё проверяется.
+
+### Этап 4.5e — Popup run status Vue panel
+
+- 25fe8ca: Popup parity 16/16, maxGeometryDeltaPx=0.423095703125; list bound/filter/copy/empty confirmed. Vite Probe success. Strict SFC gate failed on data-state, Verify on formatting; applied exact formatter layout and explicit dataAttributes for data-state/data-tone without disabling strictTemplates.
+- PopupStatusPanel.vue + status-store render run status, controls, progress and review panel from typed projection; native review checkbox/result and confirmation disabled remain owned by existing adapter. Failure patch preserves the old fail behavior and updates Vue-owned state. No command handler or RPC changed.
+- Isolated parity now includes 28 cases (7 states x 2 themes x 2 heights), live form properties, review acknowledgement, busy restriction, held pause, restore and connection failure/recovery. Requires new CI. Production Popup remains Vanilla.

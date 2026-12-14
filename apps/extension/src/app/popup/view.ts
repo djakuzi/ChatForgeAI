@@ -29,6 +29,7 @@ export function createPopupView(
   renderLists?: {
     checks: (rows: ReturnType<typeof popupChecks>['rows']) => void;
     logs: (rows: ReturnType<typeof popupLogRow>[], count: number) => void;
+    status?: (state: Partial<ReturnType<typeof popupRunStatus>>) => void;
   },
 ) {
   const $ = <K extends string>(selector: K) =>
@@ -55,39 +56,43 @@ export function createPopupView(
     problem?: DiagnosticCheck,
   ) {
     const state = popupRunStatus(status, busy, settings, problem);
-    $('#run-time').hidden = state.timeHidden;
-    setText('#run-time', state.time);
-    setText('#phase', state.heading);
-    setText('#reason', state.description);
-    $('#status-icon').dataset.tone = state.tone;
-    $('#route').textContent = state.route;
-    $('#count').textContent = state.count;
-    $('#progress').hidden = state.progressHidden;
-    $('#progress').max = state.progressMax;
-    $('#progress').value = state.progressValue;
-    $('#start').hidden = state.startHidden;
-    $('#restore').hidden = state.restoreHidden;
-    $('#restore').disabled = state.restoreDisabled;
-    $('#start').disabled = state.startDisabled;
-    $('#run-mode').value = state.runMode;
-    $('#run-mode').disabled = state.runModeDisabled;
-    setText('#run-mode-label', state.runModeLabel);
+    if (renderLists?.status) renderLists.status(state);
+    else {
+      $('#run-time').hidden = state.timeHidden;
+      setText('#run-time', state.time);
+      setText('#phase', state.heading);
+      setText('#reason', state.description);
+      $('#status-icon').dataset.tone = state.tone;
+      $('#route').textContent = state.route;
+      $('#count').textContent = state.count;
+      $('#progress').hidden = state.progressHidden;
+      $('#progress').max = state.progressMax;
+      $('#progress').value = state.progressValue;
+      $('#start').hidden = state.startHidden;
+      $('#restore').hidden = state.restoreHidden;
+      $('#restore').disabled = state.restoreDisabled;
+      $('#start').disabled = state.startDisabled;
+      $('#run-mode').value = state.runMode;
+      $('#run-mode').disabled = state.runModeDisabled;
+      setText('#run-mode-label', state.runModeLabel);
+      $('#review-attempt').hidden = state.reviewHidden;
+      $('#pause').hidden = state.pauseHidden;
+      $('#pause').disabled = state.pauseDisabled;
+      $('#pause').textContent = state.pauseLabel;
+      $('#stop').hidden = state.stopHidden;
+      $('#stop').disabled = state.stopDisabled;
+      setText('#confidence', state.confidence);
+    }
     $('#edit-settings').disabled = state.editDisabled;
     setText('#edit-settings', state.editLabel);
     setText('#settings-source', state.settingsSource);
-    $('#review-attempt').hidden = state.reviewHidden;
     $('#review-ack').disabled = state.reviewDisabled;
     $('#review-confirm').disabled = state.reviewDisabled || !$('#review-ack').checked;
     if (state.reviewHidden) {
       $('#review-ack').checked = false;
       setText('#review-result', '');
     }
-    $('#pause').hidden = state.pauseHidden;
-    $('#pause').disabled = state.pauseDisabled;
-    $('#pause').textContent = state.pauseLabel;
-    $('#stop').hidden = state.stopHidden;
-    $('#stop').disabled = state.stopDisabled;
-    setText('#confidence', state.confidence);
+
   }
 
   function renderParameters(status: PopupStatus, settings: AutomationSettings) {
@@ -220,23 +225,43 @@ export function createPopupView(
   }
 
   function fail(message: string) {
-    $('#phase').textContent = 'Не удалось подключиться';
-    $('#reason').textContent = message;
-    $('#status-icon').dataset.tone = 'warning';
-    $('#start').hidden = false;
-    $('#restore').hidden = true;
-    $('#start').disabled = true;
-    $('#run-mode').disabled = true;
+    if (renderLists?.status) {
+      renderLists.status({
+        heading: 'Не удалось подключиться',
+        description: message,
+        tone: 'warning',
+        startHidden: false,
+        restoreHidden: true,
+        startDisabled: true,
+        runModeDisabled: true,
+        reviewHidden: true,
+        pauseHidden: true,
+        stopHidden: true,
+        confidence: '',
+        progressHidden: true,
+        count: '',
+        timeHidden: true,
+        time: '',
+      });
+    } else {
+      $('#phase').textContent = 'Не удалось подключиться';
+      $('#reason').textContent = message;
+      $('#status-icon').dataset.tone = 'warning';
+      $('#start').hidden = false;
+      $('#restore').hidden = true;
+      $('#start').disabled = true;
+      $('#run-mode').disabled = true;
+      $('#review-attempt').hidden = true;
+      $('#pause').hidden = true;
+      $('#stop').hidden = true;
+      $('#confidence').textContent = '';
+      $('#progress').hidden = true;
+      setText('#count', '');
+      $('#run-time').hidden = true;
+      setText('#run-time', '');
+    }
     $('#edit-settings').disabled = true;
-    $('#review-attempt').hidden = true;
     $('#review-ack').checked = false;
-    $('#pause').hidden = true;
-    $('#stop').hidden = true;
-    $('#confidence').textContent = '';
-    $('#progress').hidden = true;
-    setText('#count', '');
-    $('#run-time').hidden = true;
-    setText('#run-time', '');
     renderChecks([]);
     lastLogStamp = null;
     renderLogs([], 0);

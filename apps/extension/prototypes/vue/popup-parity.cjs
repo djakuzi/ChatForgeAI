@@ -44,7 +44,7 @@ async function prepare() {
     entry: 'prototypes/vue/popup/index.ts',
     name: 'popup',
   });
-  for (const component of ['PopupParameters', 'PopupChecks', 'PopupJournal'])
+  for (const component of ['PopupParameters', 'PopupChecks', 'PopupJournal', 'PopupStatusPanel'])
     assert.ok(page.inputs.some((file) => file.endsWith('/popup/' + component + '.vue')));
   for (const file of page.inputs)
     assert.doesNotMatch(
@@ -67,7 +67,7 @@ async function capture(browser, kind) {
       await page.$eval('#parameter-summary', (node) => node.hasAttribute('data-v-app')),
       kind === 'vue',
     );
-    for (const selector of ['#checks', '#log']) {
+    for (const selector of ['#checks', '#log', '.run-panel']) {
       assert.equal(
         await page.$eval(selector, (node) => node.hasAttribute('data-v-app')),
         kind === 'vue',
@@ -81,7 +81,16 @@ async function capture(browser, kind) {
       await page.setViewport({ width: 400, height });
       for (const theme of ['light', 'dark']) {
         await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: theme }]);
-        for (const name of ['classic', 'active', 'disabled', 'long', 'classic']) {
+        for (const name of [
+          'classic',
+          'active',
+          'disabled',
+          'long',
+          'review',
+          'held',
+          'restore',
+          'classic',
+        ]) {
           await page.evaluate((scenario) => window.renderPopupFixture(scenario), name);
           await page.evaluate(async () => {
             await document.fonts.ready;
@@ -89,27 +98,35 @@ async function capture(browser, kind) {
           });
           const key = height + '-' + theme + '-' + name;
           const snapshot = await page.evaluate(() => {
-            const roots = ['#parameter-summary', '#checks-details', '#log-details'].map(
-              (selector) => document.querySelector(selector),
-            );
-            return roots.flatMap((root) => [root, ...root.querySelectorAll('*')]).map((node) => {
-              const style = getComputedStyle(node);
-              const rect = node.getBoundingClientRect();
-              return {
-                tag: node.tagName,
-                attributes: [...node.attributes]
-                  .filter((attribute) => attribute.name !== 'data-v-app')
-                  .map((attribute) => [attribute.name, attribute.value])
-                  .sort((a, b) => a[0].localeCompare(b[0])),
-                text: [...node.childNodes]
-                  .filter((child) => child.nodeType === 3)
-                  .map((child) => child.textContent.replace(/\s+/g, ' ').trim())
-                  .filter(Boolean)
-                  .join(' '),
-                style: [style.display, style.color, style.fontSize],
-                rect: [rect.x, rect.y, rect.width, rect.height],
-              };
-            });
+            const roots = [
+              '.run-panel',
+              '#parameter-summary',
+              '#checks-details',
+              '#log-details',
+            ].map((selector) => document.querySelector(selector));
+            return roots
+              .flatMap((root) => [root, ...root.querySelectorAll('*')])
+              .map((node) => {
+                const style = getComputedStyle(node);
+                const rect = node.getBoundingClientRect();
+                return {
+                  tag: node.tagName,
+                  attributes: [...node.attributes]
+                    .filter((attribute) => attribute.name !== 'data-v-app')
+                    .map((attribute) => [attribute.name, attribute.value])
+                    .sort((a, b) => a[0].localeCompare(b[0])),
+                  text: [...node.childNodes]
+                    .filter((child) => child.nodeType === 3)
+                    .map((child) => child.textContent.replace(/\s+/g, ' ').trim())
+                    .filter(Boolean)
+                    .join(' '),
+                  value: node.value ?? null,
+                  checked: node.checked ?? null,
+                  disabled: node.disabled ?? null,
+                  style: [style.display, style.color, style.fontSize],
+                  rect: [rect.x, rect.y, rect.width, rect.height],
+                };
+              });
           });
           if (snapshots[key]) assert.deepEqual(snapshot, snapshots[key], key + ' restored');
           snapshots[key] = snapshot;
@@ -156,6 +173,42 @@ async function capture(browser, kind) {
       () => document.querySelector('#log .log-empty strong')?.textContent === 'Журнал пуст',
     );
     assert.equal(await page.$eval('#clear', (node) => node.disabled), true);
+    await page.evaluate(() => window.renderPopupFixture('review'));
+    await page.waitForFunction(
+      () =>
+        !document.querySelector('#review-attempt').hidden &&
+        document.querySelector('#start').disabled &&
+        document.querySelector('#review-confirm').disabled,
+    );
+    await page.click('#review-ack');
+    assert.equal(await page.$eval('#review-confirm', (node) => node.disabled), false);
+    await page.evaluate(() => window.renderPopupFixture('review', true));
+    await page.waitForFunction(() => document.querySelector('#review-ack').disabled);
+    assert.equal(await page.$eval('#review-confirm', (node) => node.disabled), true);
+    await page.evaluate(() => window.renderPopupFixture('held'));
+    await page.waitForFunction(
+      () =>
+        document.querySelector('#review-attempt').hidden &&
+        document.querySelector('#pause').disabled &&
+        document.querySelector('#pause').textContent.trim() === 'Продолжить',
+    );
+    assert.equal(await page.$eval('#review-ack', (node) => node.checked), false);
+    await page.evaluate(() => window.renderPopupFixture('restore'));
+    await page.waitForFunction(() => !document.querySelector('#restore').hidden);
+    assert.equal(await page.$eval('#restore', (node) => node.disabled), false);
+    await page.evaluate(() => window.failPopupFixture());
+    await page.waitForFunction(
+      () =>
+        document.querySelector('#phase').textContent.trim() === 'Не удалось подключиться' &&
+        document.querySelector('#start').disabled &&
+        document.querySelector('#restore').hidden,
+    );
+    await page.evaluate(() => window.renderPopupFixture('classic'));
+    await page.waitForFunction(
+      () =>
+        document.querySelector('#phase').textContent.trim() === 'Готов к запуску' &&
+        !document.querySelector('#start').disabled,
+    );
     assert.deepEqual(errors, [], kind + ' page errors');
     return snapshots;
   } finally {
@@ -196,6 +249,7 @@ async function main() {
     fs.writeFileSync(path.join(output, 'report.json'), JSON.stringify(report, null, 2) + '\n');
     console.log('VUE_POPUP_PARAMETERS_PARITY ' + JSON.stringify(report));
     console.log('VUE_POPUP_LISTS bounded=true filter=true copy=true empty=true');
+    console.log('VUE_POPUP_STATUS review=true busy=true hold=true restore=true failure=true');
   } finally {
     await browser.close();
   }
