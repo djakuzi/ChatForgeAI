@@ -49,8 +49,8 @@ async function main() {
       const { privacyConsent } = await chrome.storage.local.get('privacyConsent');
       return privacyConsent.revision;
     });
-    const manager = () =>
-      privacy.evaluate(
+    const manager = (page) =>
+      page.evaluate(
         (revision) =>
           chrome.runtime.sendMessage({
             type: 'MANAGER_DATA',
@@ -92,7 +92,9 @@ async function main() {
     });
     await chat.bringToFront();
     await worker.evaluate(() => chrome.action.openPopup());
-    const popupTarget = await browser.waitForTarget((item) => item.url() === origin + '/popup.html');
+    const popupTarget = await browser.waitForTarget(
+      (item) => item.url() === origin + '/popup.html',
+    );
     const popup = await popupTarget.asPage();
     const errors = [];
     popup.on('pageerror', (error) => errors.push(String(error)));
@@ -103,10 +105,9 @@ async function main() {
         document.querySelector('#phase')?.textContent !== 'Подключение…' &&
         document.querySelector('#phase')?.textContent !== 'Не удалось подключиться',
     );
-    assert.deepEqual(
-      await popup.$$eval('[data-v-app]', (nodes) => nodes.map((node) => node.id)),
-      ['popup-vue-root'],
-    );
+    assert.deepEqual(await popup.$$eval('[data-v-app]', (nodes) => nodes.map((node) => node.id)), [
+      'popup-vue-root',
+    ]);
     const click = async (selector) => {
       await popup.$eval(selector, (node) => node.scrollIntoView({ block: 'center' }));
       await popup.click(selector);
@@ -127,7 +128,10 @@ async function main() {
     await openEditor();
     await popup.select('#quick-mode', 'smart');
     await click('#quick-tab-markers');
-    assert.equal(await popup.$$eval('#quick-marker-list input[type="checkbox"]', (n) => n.length), 7);
+    assert.equal(
+      await popup.$$eval('#quick-marker-list input[type="checkbox"]', (n) => n.length),
+      7,
+    );
     await click('#quick-enabled-TASK_COMPLETED');
     await fill('#quick-marker-TASK_CONTINUE', 'FIXTURE_CONTINUE');
     await click('#quick-tab-prompts');
@@ -145,8 +149,8 @@ async function main() {
     await popup.waitForFunction(
       () => document.querySelector('#quick-profile-notice')?.textContent === 'Профиль сохранён.',
     );
-    const saved = await manager();
-    assert.equal(saved.ok, true);
+    const saved = await manager(popup);
+    assert.equal(saved?.ok, true, 'Popup must be an authorized MANAGER_DATA sender');
     const preset = saved.data.savedProfiles['Vue fixture'];
     assert.equal(preset.delay, 2125);
     assert.equal(preset.maxIterations, 42);
@@ -156,8 +160,8 @@ async function main() {
     await popup.select('#quick-scope', 'chat');
     await click('#quick-settings button[type="submit"]');
     await popup.waitForFunction(() => document.querySelector('#quick-settings').hidden);
-    const applied = await manager();
-    assert.equal(applied.ok, true);
+    const applied = await manager(popup);
+    assert.equal(applied?.ok, true);
     assert.equal(applied.data.chatProfiles['chat:vue-popup-fixture'].settings.delay, 2125);
     await openEditor();
     await click('#quick-tab-limits');
@@ -183,8 +187,10 @@ async function main() {
     await blocked.goto(origin + '/popup.html');
     await blocked.waitForSelector('.privacy-block', { visible: true });
     assert.equal(await blocked.$eval('main', (node) => node.getClientRects().length), 0);
-    assert.equal((await manager()).ok, false);
-    console.log('VUE_POPUP_CONTROLLER singleMount=true preset=true chatProfile=true discard=true revoked=true sends=0');
+    assert.equal((await manager(blocked))?.ok, false);
+    console.log(
+      'VUE_POPUP_CONTROLLER singleMount=true preset=true chatProfile=true discard=true revoked=true sends=0',
+    );
   } finally {
     if (browser) await browser.close();
     fs.rmSync(temp, { recursive: true, force: true });

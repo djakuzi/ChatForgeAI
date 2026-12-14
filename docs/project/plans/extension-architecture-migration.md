@@ -958,3 +958,9 @@ ad0763d: TypeScript contracts и module candidate прошли, Verify оста�
 #### Installed Popup controller gate
 
 - Isolated package replaces only popup.js, verifies unchanged production bytes, excludes privileged Worker/Vault/ChatGPT DOM sources and synthetic fixture entry, audits exact ZIP. Actual browser test installs disposable copy with synthetic intercepted ChatGPT page, active privacy policy, native popup, real controller and manager RPC. Checks marker enablement, prompt draft switching, preset creation, per-chat apply, discard and consent revoke; asserts zero sends. Test-only host permission grant exists exclusively in disposable browser installation, not candidate ZIP. No release or production cutover. New gate pending.
+
+#### Gate 2d3314e — sender boundary correction
+
+- Vite Probe success, Vue synthetic parity 28/28 and maxGeometryDeltaPx=0; all editor section checks, status/list scenarios and strict SFC typecheck passed. Isolated controller build 846680 bytes (+58326), ZIP audit success.
+- Installed controller test reached confirmed preset save, then attempted MANAGER_DATA from privacy.html. registerManagerStorageMessages intentionally admits only top-level active popup.html/dashboard.html; privacy sender receives no reply. Corrected readback to use installed native Popup and post-revoke blocked Popup with old consent revision. Worker admission and sender allowlist unchanged. Full integration gate still requires rerun.
+- Applied exact Verify formatter diff to popup-build.cjs, popup-controller-check.cjs and popup-controller.ts.

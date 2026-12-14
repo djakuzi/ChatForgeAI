@@ -519,7 +519,8 @@ export function mountPopup(view = createPopupView()) {
     } catch (error) {
       busy = false;
       if (latest) render(latest);
-      $('#review-result').textContent = (error as Error).message || 'Не удалось проверить отправку.';
+      $('#review-result').textContent =
+        (error as Error).message || 'Не удалось проверить отправку.';
     }
   });
   $('#restore').addEventListener('click', () => {

@@ -29,7 +29,10 @@ async function main() {
   });
   const inputs = page.inputs.map((file) => file.split(path.sep).join('/'));
   for (const name of ['src/app/popup/popup-controller.ts', 'prototypes/vue/popup/PopupApp.vue'])
-    assert.ok(inputs.some((file) => file.endsWith('/' + name)), name);
+    assert.ok(
+      inputs.some((file) => file.endsWith('/' + name)),
+      name,
+    );
   for (const file of inputs)
     assert.doesNotMatch(
       file,
@@ -48,7 +51,10 @@ async function main() {
   }
   assert.notDeepEqual(original.get('popup.js'), fs.readFileSync(path.join(extension, 'popup.js')));
   const report = { baselineBytes, probeBytes: bytes, deltaBytes: bytes - baselineBytes, inputs };
-  fs.writeFileSync(path.join(output, 'controller-build.json'), JSON.stringify(report, null, 2) + '\n');
+  fs.writeFileSync(
+    path.join(output, 'controller-build.json'),
+    JSON.stringify(report, null, 2) + '\n',
+  );
   console.log('VUE_POPUP_CONTROLLER_BUILD ' + JSON.stringify(report));
 }
 
