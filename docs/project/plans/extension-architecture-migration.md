@@ -697,3 +697,8 @@ Production использует TypeScript + esbuild, а не Vite: 91 runtime-�
 - Vite Probe 49187610055 успешно собрал 91 runtime-модуль, семь entrypoints и 19 файлов; production baseline не изменился. Размер probe — 569142 байта (production 681055), ZIP — 182655 байт (production 186894). Лимиты соблюдены.
 - ZIP audit остановился на сравнении background.js прототипа с production dist. Добавлен отдельный адаптер к существующему строгому audit() с фиксированным путём probe package, без изменений release CLI. Browser steps ещё не выполнялись.
 - Workflow фиксирует содержимое разрешённого lockfile для последующей сверки и использует npm ci; при наличии committed lockfile повторное разрешение не выполняется.
+
+### Этап 4.1b — Воспроизводимая установка Vite probe
+
+- Из полного индексированного CI-лога job 151315571531 восстановлен package-lock.json (1120 строк), проверены корневые зависимости, Vite 7.3.8, registry origin и integrity всех зависимостей. Workflow теперь использует только npm ci для probe.
+- Повторный probe прошёл сборку и строгий ZIP audit; privacy cutover подтвердил decline/accept/migration/revoke/reaccept. Native browser suite на момент подготовки lockfile ещё не подтверждён полностью. Production dependencies не изменены.

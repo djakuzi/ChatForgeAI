@@ -29,14 +29,9 @@ jobs:
         run: |
           npm ci
           npm run build
-      - name: Resolve isolated probe lockfile
+      - name: Install locked probe dependencies
         working-directory: apps/extension/prototypes/vite
-        run: |
-          if test ! -f package-lock.json; then
-            npm install --package-lock-only --ignore-scripts --no-audit --no-fund
-            node -e 'const fs = require("node:fs"); for (const [i, line] of fs.readFileSync("package-lock.json", "utf8").trimEnd().split("\n").entries()) console.log("PROBE_LOCK " + i + " " + line)'
-          fi
-          npm ci --ignore-scripts --no-audit --no-fund
+        run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Build isolated Vite package
         run: npm --prefix prototypes/vite run build
       - name: Audit exact probe ZIP
