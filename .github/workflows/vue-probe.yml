@@ -7,6 +7,7 @@ on:
       - 'apps/extension/prototypes/vite/audit.py'
       - 'apps/extension/src/app/privacy/**'
       - 'apps/extension/src/app/options/**'
+      - 'apps/extension/src/app/popup/**'
       - 'apps/extension/scripts/privacy-cutover-check.cjs'
       - 'apps/extension/tests/browser/privacy-vanilla.*'
       - 'apps/extension/tests/browser/options-vanilla.*'
@@ -73,6 +74,9 @@ jobs:
       - name: Compare Options DOM and visual geometry
         if: ${{ !cancelled() && steps.options-build.conclusion == 'success' }}
         run: NODE_PATH="$RUNNER_TEMP/popup-smoke/node_modules" xvfb-run -a node prototypes/vue/options-parity.cjs
+      - name: Compare Popup parameter projection in isolated browser fixture
+        if: ${{ !cancelled() && steps.browser.conclusion == 'success' }}
+        run: NODE_PATH="$RUNNER_TEMP/popup-smoke/node_modules" node prototypes/vue/popup-parity.cjs
       - name: Check Vue SFC templates
         if: ${{ !cancelled() && steps.options-build.conclusion == 'success' }}
         run: npm exec --yes --package=typescript@5.8.3 --package=vue-tsc@2.2.12 -- vue-tsc -p tsconfig.vue.json
@@ -88,4 +92,6 @@ jobs:
             apps/extension/artifacts/vue-options-probe/report.json
             apps/extension/artifacts/vue-options-probe/zip-audit.json
             apps/extension/artifacts/vue-options-probe/parity/
+            apps/extension/artifacts/vue-popup-probe/report.json
+            apps/extension/artifacts/vue-popup-probe/parity/
           if-no-files-found: ignore

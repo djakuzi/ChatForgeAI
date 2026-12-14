@@ -902,3 +902,9 @@ ad0763d: TypeScript contracts и module candidate прошли, Verify оста�
 - 529e019: все пять workflows success после повторного Visual (attempt 2); Options final parity 54/54, maxGeometryDeltaPx=0, SFC success, package 786156 bytes. Restart consent timeout не воспроизвёлся при повторе; причина флака не установлена. 70639bd и 808fd37 включены в refactor branch.
 - Вынесены status-presenter.ts, diagnostics-presenter.ts и journal-presenter.ts. DOM adapter сохраняет прежние IDs, review checkbox, кеши, logRevision и filter state. Status использует один clock snapshot, а journal сохраняет ограничение 40 записей до фильтрации, порядок и copy text. Добавлены четыре pure projection tests. Polling, admission, command handlers, editor и RPC не изменены.
 - Следом изолированный Vue/Pinia Popup probe. Production Popup остаётся Vanilla; новый CI ещё не подтверждён.
+
+### Этап 4.5c — isolated Popup parameters Vue fixture
+
+- 808fd37: все пять workflows success; 3248ec4 включён в refactor branch.
+- Первый Vue Popup fragment: PopupParameters.vue и Pinia parameters-store используют существующую pure projection. createPopupView принимает опциональный projection renderer; default Vanilla path остаётся прежним. Fixture использует тот же view adapter, исходный popup.html, ui.css и synthetic Classic/Smart snapshots, не подключает controller, RPC или ChatGPT.
+- Browser gate сравнивает сводку параметров в 16 уникальных сценариях (4 states, 2 themes, 2 heights), дополнительно проверяет возврат к Classic после последовательных смен состояния. Geometry threshold 1px, DOM attributes/text/styles, screenshot evidence, exact unchanged dist. Typecheck SFC расширен на Popup prototype. Результаты CI ещё не подтверждены. Production Popup остаётся Vanilla, интеграция Vue с реальным controller — отдельный этап.

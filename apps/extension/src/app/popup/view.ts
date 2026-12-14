@@ -24,7 +24,9 @@ type PopupElements = {
   HTMLButtonElement
 >;
 
-export function createPopupView() {
+export function createPopupView(
+  renderParameterProjection?: (parameters: ReturnType<typeof popupParameters>) => void,
+) {
   const $ = <K extends string>(selector: K) =>
     document.querySelector<HTMLElement>(selector) as K extends keyof PopupElements
       ? PopupElements[K]
@@ -86,6 +88,10 @@ export function createPopupView() {
 
   function renderParameters(status: PopupStatus, settings: AutomationSettings) {
     const parameters = popupParameters(status, settings);
+    if (renderParameterProjection) {
+      renderParameterProjection(parameters);
+      return;
+    }
     setText('#param-message-label', 'Сообщение');
     setText('#param-stop-label', parameters.stopLabel);
     $('#param-message').textContent = parameters.message;

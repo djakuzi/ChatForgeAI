@@ -7,7 +7,9 @@
     "src/app/privacy/ui/index.ts",
     "src/app/privacy/ui/**/*.vue",
     "src/app/options/ui/index.ts",
-    "src/app/options/ui/**/*.vue"
+    "src/app/options/ui/**/*.vue",
+    "prototypes/vue/popup/index.ts",
+    "prototypes/vue/popup/**/*.vue"
   ],
   "exclude": ["src/app/privacy/ui/vue.d.ts"]
 }
