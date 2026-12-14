@@ -1031,3 +1031,8 @@ ad0763d: TypeScript contracts и module candidate прошли, Verify оста�
 - a1d4f06: all five workflows passed, Dashboard parity 12/12, 0 px.
 - Extracted mountDashboard into dashboard-controller.ts; production composition root remains Vanilla. Optional Vue card mount receives current presenter projections, controller-owned selection and action handlers, stable tab order and unmount on privacy halt. Revalidates current tab/action state before dispatching Vue events. Existing native editor, legacy card cache and worker RPC remain in controller.
 - Added isolated candidate build replacing only dashboard.js, explicit source checks and ZIP audit; not a production cutover. Installed controller behavior and focus/selection parity require a separate browser gate. New CI pending.
+
+### Этап 4.6j — installed Dashboard controller gate
+
+- 5745027: TypeScript and module candidate passed; Verify stopped at Prettier in dashboard-controller-build.cjs (49347250739). Applied exact formatter diff.
+- Added disposable installed-browser regression for Vanilla and Vue candidate with real worker, intercepted synthetic ChatGPT tabs, selection and removal, focus, profile/preset persistence, Classic start/pause/resume/stop, log and privacy revocation with open editor. Assert zero submissions. No production cutover; CI pending.

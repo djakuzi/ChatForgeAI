@@ -92,11 +92,15 @@ jobs:
         if: ${{ !cancelled() && steps.browser.conclusion == 'success' }}
         run: NODE_PATH="$RUNNER_TEMP/popup-smoke/node_modules" node prototypes/vue/dashboard-parity.cjs
       - name: Build and audit isolated Vue Dashboard controller package
+        id: dashboard-build
         if: ${{ !cancelled() && steps.browser.conclusion == 'success' }}
         run: |
           node prototypes/vue/dashboard-controller-build.cjs
           (cd artifacts/vue-dashboard-controller-probe/package && zip -9 -X -D -q -r "$RUNNER_TEMP/vue-dashboard-controller-probe.zip" .)
           python3 prototypes/vite/audit.py "$RUNNER_TEMP/vue-dashboard-controller-probe.zip" --revision "$GITHUB_SHA" --probe vue-dashboard-controller
+      - name: Test installed Dashboard controller and editor RPC
+        if: ${{ !cancelled() && steps.dashboard-build.conclusion == 'success' }}
+        run: NODE_PATH="$RUNNER_TEMP/popup-smoke/node_modules" xvfb-run -a node prototypes/vue/dashboard-controller-check.cjs
       - name: Check Vue SFC templates
         if: ${{ !cancelled() && steps.options-build.conclusion == 'success' }}
         run: npm exec --yes --package=typescript@5.8.3 --package=vue-tsc@2.2.12 -- vue-tsc -p tsconfig.vue.json
@@ -122,4 +126,5 @@ jobs:
             apps/extension/artifacts/vue-dashboard-probe/*.png
             apps/extension/artifacts/vue-dashboard-controller-probe/report.json
             apps/extension/artifacts/vue-dashboard-controller-probe/zip-audit.json
+            apps/extension/artifacts/vue-dashboard-controller-probe/controller/
           if-no-files-found: ignore

@@ -31,8 +31,8 @@ async function main() {
     entry: 'prototypes/vue/dashboard/controller-entry.ts',
     name: 'dashboard',
   });
-  const inputs = page.inputs.map((file) =>
-    path.relative(root, file).split(path.sep).join('/').split('?')[0],
+  const inputs = page.inputs.map(
+    (file) => path.relative(root, file).split(path.sep).join('/').split('?')[0],
   );
   assert.ok(inputs.includes('src/app/dashboard/dashboard-controller.ts'));
   for (const file of dashboardPreviewSources) assert.ok(inputs.includes(file), file);
