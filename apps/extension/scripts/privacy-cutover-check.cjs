@@ -182,8 +182,9 @@ async function main() {
               expectedHash &&
             document.querySelectorAll('.settings-nav [aria-current="location"]').length === 1 &&
             !document.querySelector(title)?.closest('.settings-section, .advanced')?.hidden &&
-            document.querySelectorAll('#settings .settings-section:not([hidden]), #settings .advanced:not([hidden])')
-              .length === 1,
+            document.querySelectorAll(
+              '#settings .settings-section:not([hidden]), #settings .advanced:not([hidden])',
+            ).length === 1,
           {},
           hash,
           heading,
@@ -216,10 +217,7 @@ async function main() {
         'true',
       );
       await options.type('#smartWaitInitial', initial);
-      assert.equal(
-        await options.$eval('#smartGuidance', (node) => node.value),
-        'Vue preview fixture',
-      );
+      assert.equal(await options.$eval('#smartGuidance', (node) => node.value), 'Vue preview fixture');
       console.log('VUE_OPTIONS_NAVIGATION mount=true hash=true fallback=true errorFocus=true');
       const unchanged = await getSettings(2);
       assert.equal(unchanged.revision, migrated.revision);
