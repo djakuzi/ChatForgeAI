@@ -65,15 +65,19 @@ test('Options presenter never loads or writes after admission is halted', async 
 
 test('Options presenter does not expose a late load after consent is revoked', async () => {
   let active = true;
-  let finish;
+  const started = Promise.withResolvers();
+  const response = Promise.withResolvers();
   const presenter = createOptionsPresenter(
     { check: async () => active, active: () => active },
-    () => new Promise((resolve) => (finish = resolve)),
+    () => {
+      started.resolve();
+      return response.promise;
+    },
   );
   const pending = presenter.load();
-  await Promise.resolve();
+  await started.promise;
   active = false;
-  finish({ settings: DEFAULTS, revision: 3 });
+  response.resolve({ settings: DEFAULTS, revision: 3 });
   assert.equal(await pending, null);
   assert.equal(await presenter.canSubmit(), false);
 });
