@@ -32,7 +32,10 @@ jobs:
       - name: Resolve isolated probe lockfile
         working-directory: apps/extension/prototypes/vite
         run: |
-          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          if test ! -f package-lock.json; then
+            npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+            node -e 'const fs = require("node:fs"); for (const [i, line] of fs.readFileSync("package-lock.json", "utf8").trimEnd().split("\n").entries()) console.log("PROBE_LOCK " + i + " " + line)'
+          fi
           npm ci --ignore-scripts --no-audit --no-fund
       - name: Build isolated Vite package
         run: npm --prefix prototypes/vite run build
@@ -40,7 +43,7 @@ jobs:
         run: |
           (cd artifacts/vite-probe/package && zip -9 -X -D -q -r "$RUNNER_TEMP/vite-probe.zip" .)
           node scripts/size-budget.cjs "$RUNNER_TEMP/vite-probe.zip"
-          python3 scripts/cws-package-check.py "$RUNNER_TEMP/vite-probe.zip" --revision "$GITHUB_SHA" --report artifacts/vite-probe/zip-audit.json
+          python3 prototypes/vite/audit.py "$RUNNER_TEMP/vite-probe.zip" --revision "$GITHUB_SHA"
       - name: Test installed probe in isolated browser
         run: |
           test ! -e artifacts/module-candidate

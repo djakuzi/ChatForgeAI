@@ -691,3 +691,9 @@ Production использует TypeScript + esbuild, а не Vite: 91 runtime-�
 - Подтверждён полный CI e0b0499 для TypeScript/esbuild foundation. Подготовлен независимый prototype в apps/extension/prototypes/vite: Vite 7.3.8 собирает семь прежних entrypoints, проверяет реальный граф Rollup, сохраняет manifest/resources и не меняет dist.
 - Отдельный workflow проверяет размер, ZIP audit, strict privacy и native browser regressions. Production dependencies и workflow публикации не меняются. Локальный npm registry недоступен (EAI_AGAIN); probe lockfile должен быть получен из CI и закреплён после проверки. Новый CI не подтверждён.
 - Vue/Pinia и перенос UI начнутся после проверки прототипа; переход production на Vite пока не выполнен.
+
+### Этап 4.1a — Измерения Vite и исправление аудита ZIP
+
+- Vite Probe 49187610055 успешно собрал 91 runtime-модуль, семь entrypoints и 19 файлов; production baseline не изменился. Размер probe — 569142 байта (production 681055), ZIP — 182655 байт (production 186894). Лимиты соблюдены.
+- ZIP audit остановился на сравнении background.js прототипа с production dist. Добавлен отдельный адаптер к существующему строгому audit() с фиксированным путём probe package, без изменений release CLI. Browser steps ещё не выполнялись.
+- Workflow фиксирует содержимое разрешённого lockfile для последующей сверки и использует npm ci; при наличии committed lockfile повторное разрешение не выполняется.
