@@ -8,7 +8,7 @@ const { pathToFileURL } = require('node:url');
 const puppeteer = require('puppeteer');
 const { buildBrowserEntries } = require('../../scripts/module-bundler.cjs');
 const { buildVuePage } = require('../../scripts/vue-page-bundler.cjs');
-const { dashboardPreviewSources } = require('../../scripts/module-graph-check.cjs');
+const { dashboardSources } = require('../../scripts/module-graph-check.cjs');
 
 const root = path.resolve(__dirname, '../..');
 const output = path.join(root, 'artifacts/vue-dashboard-probe');
@@ -47,7 +47,7 @@ async function prepare() {
   const preview = inputs
     .map((file) => path.relative(root, file).split(path.sep).join('/').split('?')[0])
     .filter((file) => file.startsWith('src/app/dashboard/ui/'));
-  assert.deepEqual([...new Set(preview)].sort(), [...dashboardPreviewSources].sort());
+  assert.deepEqual([...new Set(preview)].sort(), [...dashboardSources].sort());
   for (const file of inputs)
     assert.doesNotMatch(
       file,

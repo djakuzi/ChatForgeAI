@@ -117,18 +117,29 @@ function applicationSources(directory = path.join(root, 'src')) {
     .sort();
 }
 
-// Temporary explicit inventory until Dashboard Vue becomes a production entrypoint.
-const dashboardPreviewSources = Object.freeze([
+const dashboardSources = Object.freeze([
   'src/app/dashboard/ui/DashboardCards.vue',
   'src/app/dashboard/ui/card-store.ts',
   'src/app/dashboard/ui/mount-cards.ts',
 ]);
 
+const dashboardSharedSources = Object.freeze([
+  'src/app/dashboard/dashboard-controller.ts',
+  'src/app/dashboard/dashboard-editor-model.ts',
+  'src/app/dashboard/dashboard-presenter.ts',
+  'src/app/dashboard/dashboard.ts',
+  'src/app/domain/automation/smart/prompts.ts',
+  'src/app/domain/privacy/api/privacy-client.ts',
+  'src/app/domain/sessions/model.ts',
+  'src/app/domain/settings/settings.ts',
+  'src/app/privacy/page-gate.ts',
+  'src/app/theme.ts',
+  'src/core/platform/tool/messaging/index.ts',
+  'src/core/platform/tool/permissions/index.ts',
+]);
+
 function runtimeSources() {
-  const sources = applicationSources();
-  for (const file of dashboardPreviewSources)
-    assert.ok(sources.includes(file), 'Missing Dashboard preview source: ' + file);
-  return sources.filter((file) => !dashboardPreviewSources.includes(file));
+  return applicationSources();
 }
 
 function verifyPrivacyUiInputs(inputs) {
@@ -190,6 +201,25 @@ function verifyPopupUiInputs(inputs) {
   }
 }
 
+function verifyDashboardUiInputs(inputs) {
+  const sources = [
+    ...new Set(inputs.filter((file) => file.startsWith('src/')).map((file) => file.split('?')[0])),
+  ].sort();
+  assert.deepEqual(
+    sources,
+    [...dashboardSources, ...dashboardSharedSources].sort(),
+    'Unexpected Dashboard UI application sources',
+  );
+  for (const file of inputs) {
+    if (file.startsWith('src/') || file === '\0plugin-vue:export-helper') continue;
+    assert.match(
+      file,
+      /^node_modules\/(?:@vue\/(?:reactivity|runtime-core|runtime-dom|shared)\/|pinia\/)/,
+      'Unexpected Dashboard UI dependency: ' + file,
+    );
+  }
+}
+
 const isolatedSources = Object.freeze({
   'src/app/domain/automation/runtime/controller.ts': 'content',
   'src/app/setup/worker/privacy-bootstrap.ts': 'background',
@@ -205,14 +235,13 @@ const isolatedSources = Object.freeze({
   ...Object.fromEntries(privacySources.map((file) => [file, 'privacy'])),
   ...Object.fromEntries(optionsSources.map((file) => [file, 'options'])),
   ...Object.fromEntries(popupSources.map((file) => [file, 'popup'])),
+  ...Object.fromEntries(dashboardSources.map((file) => [file, 'dashboard'])),
   'src/app/orchestrator/migration-runner.ts': 'orchestrator',
   ...Object.fromEntries(Object.entries(entries).map(([name, file]) => [file, name])),
 });
 
 function verifyModuleGraph(meta) {
   const inputs = new Set(Object.keys(meta.inputs));
-  for (const file of dashboardPreviewSources)
-    assert.ok(!inputs.has(file), 'Dashboard preview must stay out of production: ' + file);
   const missing = runtimeSources().filter((file) => !inputs.has(file));
   assert.deepEqual(missing, [], 'Runtime sources missing from module graph');
   for (const [file, input] of Object.entries(meta.inputs)) {
@@ -247,8 +276,8 @@ function verifyModuleGraph(meta) {
     for (const file of Object.keys(output.inputs)) {
       if (file.startsWith('node_modules/'))
         assert.ok(
-          name === 'privacy' || name === 'options' || name === 'popup',
-          'UI dependency outside Privacy, Options and Popup: ' + file,
+          name === 'privacy' || name === 'options' || name === 'popup' || name === 'dashboard',
+          'UI dependency outside Privacy, Options, Popup and Dashboard: ' + file,
         );
       if (file.startsWith('src/core/platform/storage/vault/'))
         assert.equal(name, 'background', 'Vault must remain worker-only: ' + file);
@@ -257,6 +286,7 @@ function verifyModuleGraph(meta) {
     }
     if (name === 'options') verifyOptionsUiInputs(Object.keys(output.inputs));
     if (name === 'popup') verifyPopupUiInputs(Object.keys(output.inputs));
+    if (name === 'dashboard') verifyDashboardUiInputs(Object.keys(output.inputs));
   }
 }
 
@@ -264,6 +294,7 @@ const {
   privacy: privacyEntry,
   options: optionsEntry,
   popup: popupEntry,
+  dashboard: dashboardEntry,
   ...runtimeEntries
 } = entries;
 
@@ -339,9 +370,13 @@ function buildPopupGraph(directory) {
   return buildUiGraph(directory, 'popup', popupEntry, verifyPopupUiInputs);
 }
 
+function buildDashboardGraph(directory) {
+  return buildUiGraph(directory, 'dashboard', dashboardEntry, verifyDashboardUiInputs);
+}
+
 async function buildModuleGraph(directory) {
   const meta = buildBrowserEntries(runtimeEntries, directory);
-  for (const build of [buildPrivacyGraph, buildOptionsGraph, buildPopupGraph]) {
+  for (const build of [buildPrivacyGraph, buildOptionsGraph, buildPopupGraph, buildDashboardGraph]) {
     const ui = await build(directory);
     Object.assign(meta.inputs, ui.inputs);
     Object.assign(meta.outputs, ui.outputs);
@@ -381,14 +416,16 @@ if (require.main === module)
 module.exports = {
   entries,
   runtimeSources,
-  dashboardPreviewSources,
+  dashboardSources,
   verifyModuleGraph,
   verifyPrivacyUiInputs,
   verifyOptionsUiInputs,
   verifyPopupUiInputs,
+  verifyDashboardUiInputs,
   runtimeEntries,
   buildPrivacyGraph,
   buildOptionsGraph,
   buildPopupGraph,
+  buildDashboardGraph,
   buildModuleGraph,
 };

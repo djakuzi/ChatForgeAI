@@ -12,6 +12,7 @@
     "src/app/popup/popup.ts",
     "src/app/popup/ui/**/*.vue",
     "prototypes/vue/popup/index.ts",
+    "src/app/dashboard/dashboard.ts",
     "prototypes/vue/dashboard/*.ts",
     "src/app/dashboard/ui/**/*.vue"
   ],

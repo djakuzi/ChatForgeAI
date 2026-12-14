@@ -1,4 +1,4 @@
 import { mountDashboard } from '../../../src/app/dashboard/dashboard-controller';
-import { mountDashboardCards } from '../../../src/app/dashboard/ui/mount-cards';
 
-mountDashboard(mountDashboardCards);
+// Test-only Vanilla reference for installed-controller parity.
+mountDashboard();

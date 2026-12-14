@@ -248,7 +248,7 @@ async function check(kind, source) {
 }
 
 async function main() {
-  await check('vanilla', path.join(root, 'dist'));
+  await check('vanilla', path.join(output, 'vanilla'));
   await check('vue', path.join(output, 'package'));
   fs.writeFileSync(
     path.join(evidence, 'report.json'),
