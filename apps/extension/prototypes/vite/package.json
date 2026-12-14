@@ -1,0 +1,13 @@
+{
+  "name": "chatforge-vite-probe",
+  "private": true,
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "build": "node build.cjs"
+  },
+  "devDependencies": {
+    "vite": "7.3.8"
+  }
+}

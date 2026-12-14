@@ -685,3 +685,9 @@ Production использует TypeScript + esbuild, а не Vite: 91 runtime-�
 - Extension / Verify ревизии ee5b272: 511/511 тестов, 91 входной runtime-модуль, семь JS entrypoints, 19 файлов в dist, 681055 байт распакованного пакета и 186894 байта ZIP. CWS ZIP audit пройден; лимиты неизменны. Уменьшение числа тестов связано с удалением assertions classic-каталога и заменой их проверками фактического графа.
 - Актуализированы ссылки на TypeScript-исходники, описание сборки и границ, команды CLI, сведения об активной Privacy policy 1.0 и skill checklist. Production-код, права, версия и данные не изменены.
 - На момент фиксации результата Visual и Documentation CI ещё не подтверждены. Проверка в отдельном реальном авторизованном чате ChatGPT не проводилась. Этапы Vue/Pinia и Vite не считаются выполненными.
+
+### Этап 4.1 — Изолированный Vite MV3 prototype
+
+- Подтверждён полный CI e0b0499 для TypeScript/esbuild foundation. Подготовлен независимый prototype в apps/extension/prototypes/vite: Vite 7.3.8 собирает семь прежних entrypoints, проверяет реальный граф Rollup, сохраняет manifest/resources и не меняет dist.
+- Отдельный workflow проверяет размер, ZIP audit, strict privacy и native browser regressions. Production dependencies и workflow публикации не меняются. Локальный npm registry недоступен (EAI_AGAIN); probe lockfile должен быть получен из CI и закреплён после проверки. Новый CI не подтверждён.
+- Vue/Pinia и перенос UI начнутся после проверки прототипа; переход production на Vite пока не выполнен.
