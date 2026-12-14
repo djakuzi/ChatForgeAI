@@ -1036,3 +1036,9 @@ ad0763d: TypeScript contracts и module candidate прошли, Verify оста�
 
 - 5745027: TypeScript and module candidate passed; Verify stopped at Prettier in dashboard-controller-build.cjs (49347250739). Applied exact formatter diff.
 - Added disposable installed-browser regression for Vanilla and Vue candidate with real worker, intercepted synthetic ChatGPT tabs, selection and removal, focus, profile/preset persistence, Classic start/pause/resume/stop, log and privacy revocation with open editor. Assert zero submissions. No production cutover; CI pending.
+
+### Этап 4.6k — installed gate correction
+
+- 1f66190: Verify, Dashboard parity (12/12, 0 px), SFC templates and isolated ZIP audit passed. Dashboard controller candidate: 889126 bytes vs 838260 baseline (+50866 bytes). Installed gate failed in Vanilla before lifecycle assertions: MANAGER_DATA intentionally returns only chatHistory for Dashboard, not savedProfiles/chatProfiles (49347767330).
+- Corrected the test to check persisted profiles/presets via MANAGER LIST; additionally assert history-only MANAGER_DATA scope and deny both RPCs after revocation. No runtime or authorization change.
+- Vite Probe 49347767361 hit the recurring Orchestrator restart timeout (mounted Privacy, unconfirmed state, absent reply). Vue native regression passed on same revision. Root cause remains unresolved; no timeout increase or retry bypass. Cutover remains blocked pending green CI.

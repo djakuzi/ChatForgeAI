@@ -155,7 +155,7 @@ async function check(kind, source) {
         !document.querySelector('#profile-dialog').open &&
         document.querySelector('.chat-card h3')?.textContent === 'Dashboard saved fixture',
     );
-    const manager = () =>
+    const history = () =>
       page.evaluate(
         (revision) =>
           chrome.runtime.sendMessage({
@@ -165,10 +165,24 @@ async function check(kind, source) {
           }),
         revision,
       );
-    const saved = await manager();
-    assert.equal(saved?.ok, true);
-    assert.equal(saved.data.savedProfiles['Dashboard preset'].delay, 3600000);
-    const profile = saved.data.chatProfiles['chat:dashboard-fixture-a'];
+    // Dashboard MANAGER_DATA is intentionally scoped to history, unlike Popup.
+    const historyReply = await history();
+    assert.equal(historyReply?.ok, true);
+    assert.deepEqual(Object.keys(historyReply.data), ['chatHistory']);
+    const list = () =>
+      page.evaluate(
+        (revision) =>
+          chrome.runtime.sendMessage({
+            type: 'MANAGER',
+            action: 'LIST',
+            privacyRevision: revision,
+          }),
+        revision,
+      );
+    const saved = await list();
+    assert.ok(saved && !saved.error, 'Dashboard LIST must succeed');
+    assert.equal(saved.presets['Dashboard preset'].delay, 3600000);
+    const profile = saved.profiles['chat:dashboard-fixture-a'];
     assert.equal(profile.name, 'Dashboard saved fixture');
     assert.equal(profile.settings.maxIterations, 42);
     assert.equal(profile.settings.delay, 3600000);
@@ -217,8 +231,10 @@ async function check(kind, source) {
     assert.equal(await page.$eval('main', (node) => node.getClientRects().length), 0);
     if (kind === 'vue')
       assert.equal(await page.$eval('#chat-list', (node) => node.childElementCount), 0);
-    const blocked = await manager();
+    const blocked = await history();
     assert.equal(blocked?.ok, false);
+    const blockedList = await list();
+    assert.ok(blockedList?.error, 'Revoked Dashboard LIST must be denied');
     assert.deepEqual(errors, [], kind + ' page errors');
     console.log(
       'DASHBOARD_CONTROLLER ' +
