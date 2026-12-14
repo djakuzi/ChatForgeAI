@@ -1054,3 +1054,8 @@ ad0763d: TypeScript contracts и module candidate прошли, Verify оста�
 - Visual workflow 49349494553 failed before browser capture in both actual and candidate jobs: the old visual fixture bundled the now-Vue Dashboard entry through plain esbuild. Build only that fixture through the existing locked Vue page bundler and await preparation; preserve shared notice state and all assertions. No release runtime change. Repeat CI before removing Vanilla fallback.
 
 - bccb389: Vue, Vite and Documentation passed. Verify failed because fixture path rejection became asynchronous; Visual reached Dashboard capture but the legacy button locator compared untrimmed Vue template text. Keep the Dashboard fixture in the test-only entry inventory, await both rejection assertions and normalize button-label whitespace in both existing locators. No runtime or behavioral assertion change. Repeat CI pending.
+
+### Этап 4.6n — remove Dashboard Vanilla fallback
+
+- 8f8de3e: all five workflows passed, including full actual/candidate Visual and installed Vue Dashboard. Cutover confirmed.
+- Dashboard controller now requires the existing card mount contract; removes Vanilla markup/cache/fallback branches. Controller remains responsible for selected IDs, stable order, privacy admission, actions and RPC. The single test-only Vanilla adapter under prototypes/vue/dashboard preserves frozen markup, keyed updates and focus restoration; both static parity and installed comparisons use it. No production editor, CSS, permissions or worker changes. New CI pending.

@@ -27,7 +27,7 @@ import {
   dashboardSavedChats,
   dashboardSettings,
 } from './dashboard-presenter';
-import type { CardMode, DashboardState } from './dashboard-presenter';
+import type { DashboardState } from './dashboard-presenter';
 import {
   dashboardEditorDraft,
   dashboardEditorPreview,
@@ -37,7 +37,6 @@ import {
 } from './dashboard-editor-model';
 import type { CardAction, DashboardCardMount } from './ui/card.type';
 
-type CardRecord = { card: HTMLElement; check: HTMLInputElement; signature: string };
 type DashboardReply<A extends ManagerCommand['action']> = A extends 'LIST'
   ? ManagerListResult
   : A extends 'LOG'
@@ -108,14 +107,13 @@ type DashboardControls = Record<
     '#log-dialog': HTMLDialogElement;
   };
 
-export function mountDashboard(mountCards?: DashboardCardMount) {
+export function mountDashboard(mountCards: DashboardCardMount) {
   const $ = <K extends string>(selector: K) =>
     document.querySelector<HTMLElement>(selector) as K extends keyof DashboardControls
       ? DashboardControls[K]
       : HTMLElement;
   const selected = new Set<number>();
-  const cards = new Map<number, CardRecord>();
-  let vueCards: ReturnType<DashboardCardMount> | undefined;
+  let cardView: ReturnType<DashboardCardMount> | undefined;
   let cardOrder: number[] = [];
   let data: DashboardState = {
     tabs: [],
@@ -138,8 +136,8 @@ export function mountDashboard(mountCards?: DashboardCardMount) {
   const privacyPage = createPrivacyPage(() => {
     clearTimeout(timer as number);
     dirty = false;
-    vueCards?.unmount();
-    vueCards = undefined;
+    cardView?.unmount();
+    cardView = undefined;
     cardOrder = [];
   });
   const origins = ['https://chatgpt.com/*'];
@@ -229,93 +227,6 @@ export function mountDashboard(mountCards?: DashboardCardMount) {
       await refresh();
     }
   }
-  function buildCard(
-    tab: ManagedChatTab,
-    state: CardMode,
-    settings: AutomationSettings,
-    session?: ManagerSession,
-  ) {
-    const card = element('article', undefined, 'chat-card');
-    card.dataset.mode = state;
-    const heading = element('div', undefined, 'chat-heading');
-    const label = element('label');
-    const check = element('input');
-    check.type = 'checkbox';
-    check.checked = selected.has(tab.id);
-    check.addEventListener('change', () => {
-      if (check.checked) selected.add(tab.id);
-      else selected.delete(tab.id);
-      controls();
-    });
-    const view = dashboardCard(state, settings, session, busy, permission);
-    label.append(check, element('h3', name(tab)));
-    heading.append(label, element('span', view.status, 'chat-state'));
-    const detail = element('p', view.detail, 'chat-detail');
-    const counts = element('div', undefined, 'chat-count');
-    counts.append(
-      element('span', 'Подтверждённые отправки'),
-      element('strong', view.count + ' / ' + view.max),
-    );
-    const progress = element('progress');
-    progress.max = view.max;
-    progress.value = view.progress;
-    progress.setAttribute('aria-label', 'Подтверждённые отправки');
-    const parameters = element('p', view.parameters, 'chat-parameters');
-    const footer = element('div', undefined, 'chat-footer');
-    const primary = button(view.primaryLabel, () => action(view.primaryAction, [tab.id]), true);
-    primary.disabled = view.primaryDisabled;
-    const stop = button('Стоп', () => action('STOP', [tab.id]));
-    stop.disabled = view.stopDisabled;
-    footer.append(
-      primary,
-      stop,
-      button('Параметры', () => edit(tab)),
-      button('Журнал', () => logs(tab)),
-      button('Открыть', () => openTab(tab.id)),
-    );
-    card.append(heading, detail, counts, progress, parameters, footer);
-    return { card, check };
-  }
-  function renderVanillaCards() {
-    const visible = new Set(data.tabs.map((tab) => tab.id));
-    for (const [id, record] of cards) {
-      if (!visible.has(id)) {
-        record.card.remove();
-        cards.delete(id);
-        selected.delete(id);
-      }
-    }
-    for (const tab of data.tabs) {
-      const state = mode(tab);
-      const settings = effective(tab);
-      const session = data.sessions[tab.id];
-      const signature = JSON.stringify([
-        tab,
-        state,
-        name(tab),
-        settings,
-        session,
-        busy,
-        permission,
-      ]);
-      const previous = cards.get(tab.id);
-      if (previous?.signature === signature) continue;
-      const next = buildCard(tab, state, settings, session);
-      const focused = previous?.card.contains(document.activeElement);
-      const focusIndex = focused
-        ? [...previous!.card.querySelectorAll<HTMLElement>('button,input')].indexOf(
-            document.activeElement as HTMLElement,
-          )
-        : -1;
-      if (previous) previous.card.replaceWith(next.card);
-      else $('#chat-list').append(next.card);
-      cards.set(tab.id, { ...next, signature });
-      if (focusIndex >= 0)
-        next.card
-          .querySelectorAll<HTMLElement>('button,input')
-          [focusIndex]?.focus({ preventScroll: true });
-    }
-  }
   function cardAction(id: number, type: CardAction) {
     if (!privacyPage.active()) return;
     const tab = data.tabs.find((item) => item.id === id);
@@ -334,14 +245,14 @@ export function mountDashboard(mountCards?: DashboardCardMount) {
     else selected.delete(id);
     controls();
   }
-  function renderVueCards() {
-    if (!mountCards || !privacyPage.active()) return;
+  function renderCards() {
+    if (!privacyPage.active()) return;
     const tabs = new Map(data.tabs.map((tab) => [tab.id, tab]));
     for (const id of selected) if (!tabs.has(id)) selected.delete(id);
     cardOrder = cardOrder.filter((id) => tabs.has(id));
     for (const tab of data.tabs) if (!cardOrder.includes(tab.id)) cardOrder.push(tab.id);
-    vueCards ??= mountCards($('#chat-list'), cardAction, cardSelection);
-    vueCards.render(
+    cardView ??= mountCards($('#chat-list'), cardAction, cardSelection);
+    cardView.render(
       cardOrder.map((id) => {
         const tab = tabs.get(id)!;
         const state = mode(tab);
@@ -357,8 +268,7 @@ export function mountDashboard(mountCards?: DashboardCardMount) {
   }
   function render() {
     $('#permission-panel').hidden = permission;
-    if (mountCards) renderVueCards();
-    else renderVanillaCards();
+    renderCards();
     const metrics = dashboardMetrics(data);
     $('#metric-total').textContent = String(metrics.total);
     $('#metric-running').textContent = String(metrics.running);
@@ -607,8 +517,7 @@ export function mountDashboard(mountCards?: DashboardCardMount) {
     selected.clear();
     if ((event.target as HTMLInputElement).checked)
       data.tabs.forEach((tab) => selected.add(tab.id));
-    if (mountCards) renderVueCards();
-    else for (const [id, record] of cards) record.check.checked = selected.has(id);
+    renderCards();
     controls();
   });
   for (const type of ['START', 'PAUSE', 'RESUME', 'STOP'] as const) {

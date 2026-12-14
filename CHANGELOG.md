@@ -42,6 +42,8 @@
 
 ### Удалено
 
+- Архитектура: удалён Vanilla-renderer карточек из production Dashboard; эталон сохранён в тестовом адаптере.
+
 - Архитектура: дублирующая Vanilla-разметка формы Options удалена из production HTML; независимый тестовый эталон сохранён.
 
 - Архитектура: classic reader, source catalogs, uglify-js, compile-time compatibility flag и classic ESLint globals; VM и browser fixtures используют реальные TypeScript-импорты.
