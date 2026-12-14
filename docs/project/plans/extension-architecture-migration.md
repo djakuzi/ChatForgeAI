@@ -1010,3 +1010,8 @@ ad0763d: TypeScript contracts и module candidate прошли, Verify оста�
 
 - Extracted typed draft projection, numeric conversion, Smart Task preview and profile validation into dashboard-editor-model.ts. Retained native controls, field disabling, preset RPC, dialog lifecycle and marker preservation. Added three unit regressions.
 - e4a8be9: TypeScript contracts and module candidate passed; Verify stopped at import formatting. Applied the exact formatter change from 49327386043 (removed the unused automationSettings import during extraction). New CI pending.
+
+### Этап 4.6e — pre-Vue regression gate
+
+- 091d84b: TypeScript contracts, module candidate, Vite, Vue and documentation passed. Verify failed on three cross-realm deepStrictEqual assertions (editor round trip, empty history, saved chats); actual and expected values matched. Normalize VM results using structuredClone in tests only, retaining strict structural assertions.
+- Visual failed in the legacy native fixture after protected Orchestrator restart: privacy page mounted, status unconfirmed and consent RPC reply absent. Module candidate privacy, visual and native jobs passed; cause remains unconfirmed. Keep Vue Dashboard probe pending until the regression gate is green. No timeout or privacy check changes.

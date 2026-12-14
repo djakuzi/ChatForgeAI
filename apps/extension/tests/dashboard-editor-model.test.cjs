@@ -23,7 +23,8 @@ test('dashboard editor round trip preserves disabled markers, prompts and units'
   const draft = dashboardEditorDraft(DEFAULTS, original);
   assert.equal(draft.delay, '2.5');
   assert.equal(draft.smartFields.smartContinuePrompt, 'Continue');
-  assert.deepEqual(dashboardEditorSettings(DEFAULTS, draft), original);
+  // Compare data in the host realm; the module runs in an isolated VM.
+  assert.deepEqual(structuredClone(dashboardEditorSettings(DEFAULTS, draft)), original);
 });
 
 test('dashboard editor keeps raw draft conversions and global theme', () => {

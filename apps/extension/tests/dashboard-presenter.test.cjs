@@ -173,7 +173,7 @@ test('dashboard history retains outcomes, time, counts and original order', () =
 test('dashboard history retains empty state and untimed summary', () => {
   const view = dashboardHistory([]);
   assert.equal(view.stats.total, 0);
-  assert.deepEqual(view.entries, ['Завершённых запусков пока нет.']);
+  assert.deepEqual(structuredClone(view.entries), ['Завершённых запусков пока нет.']);
   assert.match(view.summary, /Суммарное время: нет данных$/);
 });
 
@@ -184,7 +184,8 @@ test('dashboard saved chats preserve canonical keys, route and encoded fallback'
     'chat:some/id': { name: '', route: '' },
     'chat:custom': { name: 'Custom', route: '/g/example/c/custom' },
   };
-  assert.deepEqual(dashboardSavedChats(profiles), [
+  // VM-created records have different prototypes from host records.
+  assert.deepEqual(structuredClone(dashboardSavedChats(profiles)), [
     {
       key: 'chat:123456789',
       name: 'Чат 12345678',
@@ -193,5 +194,5 @@ test('dashboard saved chats preserve canonical keys, route and encoded fallback'
     { key: 'chat:some/id', name: 'Чат some/id', url: 'https://chatgpt.com/c/some%2Fid' },
     { key: 'chat:custom', name: 'Custom', url: 'https://chatgpt.com/g/example/c/custom' },
   ]);
-  assert.deepEqual(dashboardSavedChats({}), []);
+  assert.deepEqual(structuredClone(dashboardSavedChats({})), []);
 });
