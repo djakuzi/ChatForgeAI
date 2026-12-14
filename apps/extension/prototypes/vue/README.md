@@ -19,3 +19,5 @@ Lockfile восстановлен из CI install (93 dependency entries); workf
 Первый parity run обнаружил расхождение одного RGB-канала после переключения темы. Обе страницы теперь сравниваются с `prefers-reduced-motion: reduce`, чтобы исключить промежуточные кадры штатных CSS transitions; критерии сравнения не ослаблены.
 
 Повторный native gate подтвердил restart и persisted revocation. Parity 49189902717 ещё не прошёл: initial light accept background отличается. Reduced-motion применяется до навигации, после смены viewport/theme проверяются media queries и отсутствие running/pending animations. Снимки DOM/стилей обеих страниц сохраняются в snapshots.json до сравнения. Порог геометрии и точное сравнение стилей сохранены.
+
+После успешного visual parity зависимости Vue/Pinia/Vite/plugin-vue перенесены в основной package.json/lockfile. Probe использует корневой npm ci и `node prototypes/vue/build.cjs`; отдельный lockfile удалён. Esbuild 0.25.12 остаётся для runtime, Vite использует вложенный esbuild 0.28.2. Новый npm ci и все CI должны подтвердить корректность объединённого lockfile. Production UI пока остаётся Vanilla.

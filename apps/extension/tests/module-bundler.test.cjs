@@ -34,3 +34,17 @@ test('shared browser bundler emits an isolated fixture without external imports'
     fs.rmSync(directory, { recursive: true, force: true });
   }
 });
+
+test('Vue toolchain pins preserve the independent runtime esbuild', () => {
+  for (const [name, expected] of [
+    ['vue', '3.5.39'],
+    ['pinia', '4.0.3'],
+    ['vite', '7.3.8'],
+    ['@vitejs/plugin-vue', '6.0.7'],
+  ]) {
+    assert.equal(pkg.dependencies?.[name] ?? pkg.devDependencies[name], expected);
+    assert.equal(lock.packages['node_modules/' + name].version, expected);
+  }
+  assert.equal(lock.packages['node_modules/vite/node_modules/esbuild'].version, '0.28.2');
+  assert.equal(version, '0.25.12');
+});

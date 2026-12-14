@@ -31,11 +31,8 @@ jobs:
         run: |
           npm ci
           npm run build
-      - name: Install locked Vue dependencies
-        working-directory: apps/extension/prototypes/vue
-        run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Build isolated Vue page
-        run: npm --prefix prototypes/vue run build
+        run: node prototypes/vue/build.cjs
       - name: Audit exact probe ZIP
         run: |
           (cd artifacts/vue-probe/package && zip -9 -X -D -q -r "$RUNNER_TEMP/vue-probe.zip" .)
@@ -61,7 +58,6 @@ jobs:
         with:
           name: vue-probe-evidence
           path: |
-            apps/extension/prototypes/vue/package-lock.json
             apps/extension/artifacts/vue-probe/report.json
             apps/extension/artifacts/vue-probe/zip-audit.json
             apps/extension/artifacts/vue-probe/parity/

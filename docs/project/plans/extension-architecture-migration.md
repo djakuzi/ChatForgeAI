@@ -745,3 +745,9 @@ Production использует TypeScript + esbuild, а не Vite: 91 runtime-�
 
 - CI 49189902717: locked install, Vue build, ZIP audit, strict privacy cutover и native/protected runtime regressions пройдены, включая restart, persisted revocation, reacceptance и uninstall. Extension Verify и Vite Probe также success. Parity failed на required-400-light: фон accept button различается rgb(103,121,221) / rgb(85,104,218). Причина ещё не доказана; предыдущий reduced-motion применялся уже после навигации.
 - Parity теперь задаёт reduced-motion и начальную тему до первого render, ждёт подтверждения media queries и завершения активных animations после flush стилей. Сохраняет snapshots.json даже при расхождении. Exact semantics/styles и геометрический допуск 1 CSS px неизменны. Production CSS и UI не изменены; требуется повторный CI.
+
+### Этап 4.3a — Подключение закреплённого Vue toolchain
+
+- Visual parity 49190143754 passed: четыре состояния × два viewport × две темы; основной Verify также success. Vue/Pinia/Vite/plugin-vue перенесены из проверенного probe lockfile в основной package.json/lockfile, без обновления существующих зависимостей. Esbuild 0.25.12 сохраняется для runtime; Vite 7.3.8 получает вложенный esbuild 0.28.2 и его platform binaries.
+- Vue probe теперь использует корневой npm ci и общий toolchain, собственные manifest/lockfile удалены. Добавлены assertions pins. Объединённый lockfile подготовлен из двух проверенных lockfiles и требует реального npm ci; пока не подтверждён.
+- Production UI, entrypoints, manifest, permissions и версия неизменны. Далее перенос Privacy SFC/Pinia store в app, проверка фактического Vue graph, обновление fixture и production composition.

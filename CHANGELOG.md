@@ -10,6 +10,8 @@
 
 - Архитектура: Consent Presenter и экспериментальная Vue/Pinia Privacy page без смены production UI.
 
+- Архитектура: закреплённый Vue toolchain в основном package-lock; существующий runtime esbuild сохраняет версию.
+
 ### Удалено
 
 - Архитектура: classic reader, source catalogs, uglify-js, compile-time compatibility flag и classic ESLint globals; VM и browser fixtures используют реальные TypeScript-импорты.
