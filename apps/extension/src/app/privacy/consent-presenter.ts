@@ -34,7 +34,10 @@ export type ConsentView = {
 };
 
 // One page-local state owner, independent of the DOM or a UI framework.
-export function createConsentPresenter(runtime: RuntimePort, onChange: (view: ConsentView) => void) {
+export function createConsentPresenter(
+  runtime: RuntimePort,
+  onChange: (view: ConsentView) => void,
+) {
   let state: ConsentState | null = null;
   let busy = false;
   let pending = false;
