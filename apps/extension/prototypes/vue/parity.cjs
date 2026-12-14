@@ -28,6 +28,13 @@ async function capture(source, label, temp) {
       (target) => target.type() === 'service_worker' && target.url().endsWith('/background.js'),
     );
     const page = await browser.newPage();
+    // Set reduced motion before the first consent render starts any transition.
+    const setTheme = (theme) =>
+      page.emulateMediaFeatures([
+        { name: 'prefers-color-scheme', value: theme },
+        { name: 'prefers-reduced-motion', value: 'reduce' },
+      ]);
+    await setTheme('light');
     const errors = [];
     page.on('pageerror', (error) => errors.push(String(error)));
     await page.goto(worker.url().replace(/\/background\.js$/, '/privacy.html'));
@@ -45,20 +52,29 @@ async function capture(source, label, temp) {
       for (const viewport of viewports) {
         await page.setViewport(viewport);
         for (const theme of ['light', 'dark']) {
-          // Compare settled theme styles, not intermediate CSS transition frames.
-          await page.emulateMediaFeatures([
-            { name: 'prefers-color-scheme', value: theme },
-            { name: 'prefers-reduced-motion', value: 'reduce' },
-          ]);
+          await setTheme(theme);
           await page.mouse.move(0, 0);
-          const key = state + '-' + viewport.width + '-' + theme;
-          result[key] = await page.evaluate(async () => {
+          // Flush style changes before checking active animations.
+          await page.evaluate(async () => {
             await document.fonts.ready;
             document.activeElement?.blur();
             window.scrollTo(0, 0);
             await new Promise((resolve) => {
               window.requestAnimationFrame(() => window.requestAnimationFrame(resolve));
             });
+          });
+          await page.waitForFunction(
+            (expected) =>
+              window.matchMedia('(prefers-reduced-motion: reduce)').matches &&
+              window.matchMedia('(prefers-color-scheme: ' + expected + ')').matches &&
+              document
+                .getAnimations()
+                .every((animation) => !animation.pending && animation.playState !== 'running'),
+            { timeout: 5000 },
+            theme,
+          );
+          const key = state + '-' + viewport.width + '-' + theme;
+          result[key] = await page.evaluate(() => {
             const main = document.querySelector('.privacy-page');
             return Array.from(main.querySelectorAll('*'))
               .concat(main)
@@ -110,6 +126,10 @@ async function main() {
   try {
     const before = await capture(path.join(root, 'dist'), 'vanilla', temp);
     const after = await capture(path.join(root, 'artifacts/vue-probe/package'), 'vue', temp);
+    fs.writeFileSync(
+      path.join(output, 'snapshots.json'),
+      JSON.stringify({ vanilla: before, vue: after }, null, 2) + '\n',
+    );
     assert.deepEqual(Object.keys(after), Object.keys(before));
     let maxDelta = 0;
     for (const [key, expected] of Object.entries(before)) {

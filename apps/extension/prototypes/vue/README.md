@@ -17,3 +17,5 @@ Lockfile восстановлен из CI install (93 dependency entries); workf
 Сборка SFC вынесена в общий `scripts/vue-page-bundler.cjs` для последующего подключения production страниц. Probe передаёт установленный Vite/Vue plugin, сохраняет проверки изоляции presenter и отчёт фактических входных модулей. Production пока использует прежний esbuild.
 
 Первый parity run обнаружил расхождение одного RGB-канала после переключения темы. Обе страницы теперь сравниваются с `prefers-reduced-motion: reduce`, чтобы исключить промежуточные кадры штатных CSS transitions; критерии сравнения не ослаблены.
+
+Повторный native gate подтвердил restart и persisted revocation. Parity 49189902717 ещё не прошёл: initial light accept background отличается. Reduced-motion применяется до навигации, после смены viewport/theme проверяются media queries и отсутствие running/pending animations. Снимки DOM/стилей обеих страниц сохраняются в snapshots.json до сравнения. Порог геометрии и точное сравнение стилей сохранены.

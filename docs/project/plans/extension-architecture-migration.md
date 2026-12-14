@@ -740,3 +740,8 @@ Production использует TypeScript + esbuild, а не Vite: 91 runtime-�
 - Vue probe 49189593483: shared builder, locked install, ZIP audit и strict privacy cutover успешны. Native suite остановился в orchestrator-protected-check.cjs:420 после перезапуска worker, ожидая статус отозванного согласия. Visual parity ещё не достигнут. Причина timeout неизвестна.
 - Исправлен точный Prettier diff unit tests. Cutover, parity и native regressions выделены в независимые CI steps: все обязательны, без continue-on-error. Сбой одного сценария не скрывает результаты остальных. Добавлена ограниченная read-only диагностика статуса UI, RPC и ошибок после restart, без повторного решения и изменения worker.
 - Production UI, сборщик, зависимости, данные, manifest, permissions и версия неизменны. Повторный CI требуется; переключение Privacy на Vue остаётся заблокированным до подтверждения всех gates.
+
+### Этап 4.2h — Стабилизация первого кадра Privacy
+
+- CI 49189902717: locked install, Vue build, ZIP audit, strict privacy cutover и native/protected runtime regressions пройдены, включая restart, persisted revocation, reacceptance и uninstall. Extension Verify и Vite Probe также success. Parity failed на required-400-light: фон accept button различается rgb(103,121,221) / rgb(85,104,218). Причина ещё не доказана; предыдущий reduced-motion применялся уже после навигации.
+- Parity теперь задаёт reduced-motion и начальную тему до первого render, ждёт подтверждения media queries и завершения активных animations после flush стилей. Сохраняет snapshots.json даже при расхождении. Exact semantics/styles и геометрический допуск 1 CSS px неизменны. Production CSS и UI не изменены; требуется повторный CI.
