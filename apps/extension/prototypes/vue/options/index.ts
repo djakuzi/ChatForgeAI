@@ -6,8 +6,8 @@ import OptionsNavigation from './OptionsNavigation.vue';
 import OptionsPreview from './OptionsPreview.vue';
 import OptionsSmartTask from './OptionsSmartTask.vue';
 import { useOptionsAppearanceStore } from './appearance-store';
-import { useOptionsNavigationStore } from './navigation-store';
 import { useOptionsDraftStore } from './draft-store';
+import { useOptionsNavigationStore } from './navigation-store';
 
 const target = document.querySelector('#smart-start-preview')?.parentElement;
 if (!target) throw Error('Missing Options preview mount point');

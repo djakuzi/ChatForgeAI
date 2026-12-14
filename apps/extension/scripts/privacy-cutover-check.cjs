@@ -166,7 +166,7 @@ async function main() {
         true,
       );
       assert.deepEqual(
-        await options.$eval('[aria-labelledby="smart-title"] input', (nodes) =>
+        await options.$$eval('[aria-labelledby="smart-title"] input', (nodes) =>
           nodes.map((node) => [node.name, node.min, node.max, node.step, node.required]),
         ),
         [
@@ -277,8 +277,8 @@ async function main() {
       await options.click('#reset');
       await waitTheme('system');
       assert.equal(await options.$eval('#smartGuidance', (node) => node.value), '');
-      await options.waitForFunction(
-        () => !document.querySelector('#smart-start-preview')?.value.includes('Vue preview fixture'),
+      await options.waitForFunction(() =>
+        !document.querySelector('#smart-start-preview')?.value.includes('Vue preview fixture'),
       );
       assert.equal((await getSettings(2)).revision, savedTheme.revision);
       assert.equal((await getSettings(2)).settings.theme, 'dark');
