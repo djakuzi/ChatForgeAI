@@ -2,11 +2,15 @@ import { createPinia } from 'pinia';
 import { createApp } from 'vue';
 import { mountOptions } from '../../../src/app/options/options-controller';
 import OptionsAppearance from './OptionsAppearance.vue';
+import OptionsContinuation from './OptionsContinuation.vue';
+import OptionsDiagnostics from './OptionsDiagnostics.vue';
+import OptionsLimits from './OptionsLimits.vue';
 import OptionsMarkers from './OptionsMarkers.vue';
 import OptionsNavigation from './OptionsNavigation.vue';
 import OptionsPrompts from './OptionsPrompts.vue';
 import OptionsRecovery from './OptionsRecovery.vue';
 import OptionsSmartTask from './OptionsSmartTask.vue';
+import OptionsStop from './OptionsStop.vue';
 import { useOptionsAppearanceStore } from './appearance-store';
 import { useOptionsDraftStore } from './draft-store';
 import { useOptionsNavigationStore } from './navigation-store';
@@ -24,6 +28,16 @@ if (!recovery) throw Error('Missing Options recovery mount point');
 const markers = document.querySelector('[aria-labelledby="markers-title"] .section-fields');
 if (!markers) throw Error('Missing Options markers mount point');
 const pinia = createPinia();
+for (const [selector, component] of [
+  ['[aria-labelledby="continuation-title"] .section-fields', OptionsContinuation],
+  ['[aria-labelledby="limits-title"] .section-fields', OptionsLimits],
+  ['[aria-labelledby="stop-title"] .section-fields', OptionsStop],
+  ['.advanced-content', OptionsDiagnostics],
+] as const) {
+  const section = document.querySelector(selector);
+  if (!section) throw Error('Missing Options mount point: ' + selector);
+  createApp(component).use(pinia).mount(section);
+}
 createApp(OptionsRecovery).use(pinia).mount(recovery);
 createApp(OptionsMarkers).use(pinia).mount(markers);
 createApp(OptionsSmartTask).use(pinia).mount(smart);

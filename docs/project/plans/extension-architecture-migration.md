@@ -839,3 +839,9 @@ ad0763d: TypeScript contracts и module candidate прошли, Verify оста�
 
 - Visual и Documentation success; Verify остановился на Prettier, diff включён в dfd1308. Vue probe 49291545175: сборка, ZIP audit, navigation и preview success, но timeout waitTheme('dark') после теста дублирования маркера. Возможная причина — расширенный fixed footer с сообщением валидации при узком viewport; теперь тест закрывает уведомление штатной кнопкой после подтверждения ошибки и добавляет диагностику hit-test, checked, theme и privacy access. Критерии сохранения и timeout не ослаблены. Причина конкретного timeout ещё не доказана.
 - Vite Probe 49291545221: timeout RPC consent после перезапуска Worker (`orchestrator-protected-check.cjs:426`), UI mounted, reply null. Запущен повтор failed jobs; этот сценарий не использует Vue Options probe. Production Worker и runtime не менялись.
+
+### Этап 4.4i — remaining Options form sections
+
+- Vite Probe 49291545221 attempt 2 success; restart timeout не воспроизвёлся. dfd1308 и 6ed6466 включены в refactor branch.
+- В изолированном Vue probe перенесены continuation, limits, stop и diagnostics. Сохранены native attributes, units, labels, error targets и порядок полей. Footer, sections visibility, consent и revision-bound RPC остаются в общем adapter; новый production cutover не производится.
+- Browser gate дополнен проверками mount всех оставшихся секций, порядка полей, преобразования секунд в миллисекунды, сохранения лимита и match mode, отсутствия записи черновика и восстановления после reaccept. Новый CI и полная DOM/visual parity ещё не подтверждены.

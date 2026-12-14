@@ -380,6 +380,52 @@ async function main() {
       await options.select('#smartMissingStatus', 'pause');
       console.log('VUE_OPTIONS_PROMPTS constraints=true variables=true reset=true');
 
+      const classicSections = [
+        ['#continuation-title', ['automationMode', 'message', 'delay']],
+        ['#limits-title', ['maxIterations', 'maxRunMinutes']],
+        ['#stop-title', ['stopWord', 'matchMode', 'caseSensitive']],
+        ['#diagnostics-title', ['debug', 'uiTimeout', 'logLimit']],
+      ];
+      for (const [hash, names] of classicSections) {
+        await options.click('a[href="' + hash + '"]');
+        await waitSection(hash, hash);
+        const observed = await options.evaluate((heading) => {
+          const section = document.querySelector(heading).closest('.settings-section, .advanced');
+          const fields = section.querySelector('.section-fields, .advanced-content');
+          return {
+            mounted: fields.hasAttribute('data-v-app'),
+            names: [...fields.querySelectorAll('[name]')].map((node) => node.name),
+          };
+        }, hash);
+        assert.deepEqual(observed, { mounted: true, names });
+      }
+      await options.click('a[href="#continuation-title"]');
+      await waitSection('#continuation-title', '#continuation-title');
+      assert.deepEqual(
+        await options.$eval('#delay', (node) => [node.min, node.max, node.step, node.required]),
+        ['0', '3600', '0.1', true],
+      );
+      await options.$eval('#delay', (node) => {
+        node.value = '2.5';
+        node.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+      await options.click('a[href="#limits-title"]');
+      await waitSection('#limits-title', '#limits-title');
+      await options.$eval('#maxIterations', (node) => {
+        node.value = '42';
+        node.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+      await options.click('a[href="#stop-title"]');
+      await waitSection('#stop-title', '#stop-title');
+      await options.select('#matchMode', 'equals');
+      await options.click('a[href="#diagnostics-title"]');
+      await waitSection('#diagnostics-title', '#diagnostics-title');
+      await options.$eval('#uiTimeout', (node) => {
+        node.value = '15';
+        node.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+      assert.equal((await getSettings(2)).revision, migrated.revision);
+
       await options.click('a[href="#appearance-title"]');
       await waitSection('#appearance-title', '#appearance-title');
       assert.equal(
@@ -428,6 +474,10 @@ async function main() {
       );
       const savedTheme = await getSettings(2);
       assert.equal(savedTheme.settings.theme, 'dark');
+      assert.equal(savedTheme.settings.delay, 2500);
+      assert.equal(savedTheme.settings.maxIterations, 42);
+      assert.equal(savedTheme.settings.matchMode, 'equals');
+      assert.equal(savedTheme.settings.uiTimeout, 15000);
       assert.equal(savedTheme.settings.smartStrategy, 'contextual');
       assert.equal(savedTheme.settings.smartMissingStatus, 'pause');
       assert.equal(savedTheme.settings.smartGuidance, 'Vue preview fixture');
@@ -486,6 +536,11 @@ async function main() {
       );
       const restored = await getSettings(4);
       assert.equal(restored.settings.theme, 'dark');
+      assert.equal(restored.settings.delay, 2500);
+      assert.equal(restored.settings.maxIterations, 42);
+      assert.equal(restored.settings.matchMode, 'equals');
+      assert.equal(restored.settings.uiTimeout, 15000);
+      console.log('VUE_OPTIONS_CLASSIC_LIMITS_DIAGNOSTICS mount=true units=true save=true');
       assert.equal(restored.settings.smartStrategy, 'contextual');
       assert.equal(restored.settings.smartMissingStatus, 'pause');
       assert.equal(restored.settings.smartGuidance, 'Vue preview fixture');
