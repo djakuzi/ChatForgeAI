@@ -52,6 +52,9 @@ async function prepare() {
     'PopupEditorMain',
     'PopupEditorLimits',
     'PopupEditorProtection',
+    'PopupEditorMarkers',
+    'PopupEditorPrompts',
+    'PopupEditorProfiles',
   ])
     assert.ok(page.inputs.some((file) => file.endsWith('/popup/' + component + '.vue')));
   for (const file of page.inputs)
@@ -232,7 +235,14 @@ async function capture(browser, kind) {
         document.querySelector('#phase').textContent.trim() === 'Готов к запуску' &&
         !document.querySelector('#start').disabled,
     );
-    for (const selector of ['#quick-main', '#quick-limits', '#quick-protection']) {
+    for (const selector of [
+      '#quick-main',
+      '#quick-limits',
+      '#quick-protection',
+      '#quick-markers',
+      '#quick-prompts',
+      '#quick-profiles',
+    ]) {
       assert.equal(
         await page.$eval(selector, (node) => node.hasAttribute('data-v-app')),
         kind === 'vue',
@@ -277,6 +287,47 @@ async function capture(browser, kind) {
     const recovery = await page.$eval('#quick-recovery', (node) => node.checked);
     await page.click('#quick-recovery');
     assert.equal(await page.$eval('#quick-recovery', (node) => node.checked), !recovery);
+    await page.evaluate(() => window.showPopupEditorSection('markers'));
+    assert.equal(await page.$eval('#quick-marker-list', (node) => node.children.length), 0);
+    assert.deepEqual(
+      await page.$eval('#quick-markers', (node) =>
+        [...node.querySelectorAll('button')].map((button) => [button.id, button.type]),
+      ),
+      [
+        ['quick-markers-all', 'button'],
+        ['quick-markers-none', 'button'],
+      ],
+    );
+    await page.evaluate(() => window.showPopupEditorSection('prompts'));
+    assert.deepEqual(
+      await page.$eval('#quick-prompt-select', (node) =>
+        [...node.options].map((option) => option.value),
+      ),
+      [
+        'smartStartTemplate',
+        'smartContinuePrompt',
+        'smartWaitPrompt',
+        'smartErrorPrompt',
+        'smartClarifyPrompt',
+      ],
+    );
+    assert.deepEqual(
+      await page.$eval('#quick-prompt-text', (node) => [node.rows, node.required]),
+      [6, true],
+    );
+    assert.equal(await page.$eval('#quick-guidance', (node) => node.maxLength), 4000);
+    await page.select('#quick-variable', 'statusRule');
+    assert.equal(await page.$eval('#quick-variable', (node) => node.value), 'statusRule');
+    await page.evaluate(() => window.showPopupEditorSection('profiles'));
+    assert.equal(await page.$eval('#quick-preset', (node) => node.options.length), 0);
+    assert.equal(await page.$eval('#quick-preset-name', (node) => node.maxLength), 80);
+    assert.equal(await page.$eval('#quick-rename', (node) => node.maxLength), 80);
+    await page.$eval('#quick-preset-manage', (node) => {
+      node.open = true;
+    });
+    assert.equal(await page.$eval('#quick-preset-manage', (node) => node.open), true);
+    for (const selector of ['#quick-preset-load', '#quick-preset-save', '#quick-preset-delete'])
+      assert.equal(await page.$eval(selector, (node) => node.type), 'button');
     assert.deepEqual(errors, [], kind + ' page errors');
     return snapshots;
   } finally {
@@ -319,6 +370,7 @@ async function main() {
     console.log('VUE_POPUP_LISTS bounded=true filter=true copy=true empty=true');
     console.log('VUE_POPUP_STATUS review=true busy=true hold=true restore=true failure=true');
     console.log('VUE_POPUP_EDITOR_FIELDS native=true units=true validation=true protection=true');
+    console.log('VUE_POPUP_EDITOR_SECTIONS markers=true prompts=true profiles=true');
   } finally {
     await browser.close();
   }

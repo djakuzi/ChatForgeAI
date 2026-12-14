@@ -943,3 +943,8 @@ ad0763d: TypeScript contracts и module candidate прошли, Verify оста�
 - Main, Limits and Protection section contents relocated to isolated SFCs by preserving original HTML controls, IDs, labels, required, bounds and steps. Production editor, profile RPC and command handlers unchanged. No v-model duplication: native inputs remain draft authority.
 - Browser fixture checks mount, Classic/Smart visibility, native constraints, exact milliseconds conversion, invalid empty number routing through shared editor-model, and protection checkbox interaction. These are isolated synthetic fixture assertions, not a real profile save or full editor parity. Remaining sections (Markers, Prompts, Profiles), real controller integration and full editor parity still required.
 - Verify 49311884152 reported only two formatter diffs before tests; exact diff applied. New CI pending.
+
+### Этап 4.5h — complete editor section templates
+
+- Markers, Prompts and Profiles contents relocated to isolated Vue SFCs; all six editor sections now have Vue templates with original native IDs and attributes. Dynamic marker list, prompt switching and profile options remain owned by existing controller. No v-model duplication or RPC changes.
+- Browser fixture asserts mounts, marker container and toggle buttons, template choices, textarea constraints and variable selection, profile controls and native disclosure. These are structural/native checks only: actual marker fill, prompt edit, profile persistence and full editor parity require controller integration. Applied exact fixture formatter diff from 49312373639. New CI pending.

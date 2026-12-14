@@ -108,7 +108,9 @@ export function mountFixture(view: ReturnType<typeof createPopupView>) {
   function showEditorSection(section: string) {
     for (const id of ['main', 'markers', 'prompts', 'limits', 'protection', 'profiles']) {
       document.querySelector<HTMLElement>('#quick-' + id)!.hidden = id !== section;
-      document.querySelector('#quick-tab-' + id)!.setAttribute('aria-pressed', String(id === section));
+      document
+        .querySelector('#quick-tab-' + id)!
+        .setAttribute('aria-pressed', String(id === section));
     }
   }
   Object.assign(globalThis, {
