@@ -890,3 +890,9 @@ ad0763d: TypeScript contracts и module candidate прошли, Verify оста�
 
 - Production options.html сохраняет workspace shell, notice center, empty settings form и navigation Teleport target. Содержимое подразделов и footer теперь существуют только в OptionsApp.vue и дочерних SFC. Удалён лишний navigation.replaceChildren().
 - Frozen Vanilla fixture остаётся без изменений. Добавлена проверка пустых production mount targets и наличия оригинальных контролов в fixture. Повторный functional/DOM parity, SFC typecheck и полный CI обязательны. Cutover по-прежнему только в refactor branch.
+
+### Этап 4.5a — Popup parameter presentation
+
+- 529e019: Verify и Vite Probe success, включая byte equality двух Vue UI bundles. Остальные workflows ещё проверяются.
+- Popup разделён на command/editor composition (popup.ts, 913 lines), DOM view (view.ts, 394 lines) и чистые UI projections. Первый шаг: вынесены PopupStatus/PopupLog/PopupSettings в view.type.ts и projection параметров в parameters-presenter.ts. Active snapshot, maxIterations, Smart contextual continuation, disabled completion marker и units сохранены. Существующий DOM adapter использует projection; новые Vue компоненты ещё не монтируются.
+- Добавлены unit tests Classic, active Smart snapshot и disabled marker. Privacy gate, polling, stale reply admission, Start/Stop/Restore, editor и RPC не изменены. Следом — status/checks/log projections и изолированный Vue Popup probe. Новый CI обязателен.

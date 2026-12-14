@@ -1,22 +1,11 @@
 import type { DiagnosticCheck } from '../../core/integrations/chatgpt/type';
-import { smartTaskContinuationPrompt } from '../domain/automation/smart/prompts';
-import type { PublicControllerStatus } from '../domain/automation/runtime/controller-status.type';
-import type { LogEntry } from '../domain/automation/runtime/log.type';
 import type { AutomationSettings } from '../domain/automation/runtime/type';
 import { runDuration, runStateLabel, validateSettings } from '../domain/settings/settings';
 
-type PopupSettings = AutomationSettings & { smartContinuation?: string | null };
-type PopupLog = Omit<LogEntry, 'level'> & { level?: LogEntry['level'] };
-type RequiredStatusFields = 'mode' | 'reason' | 'checks' | 'iterations' | 'maxIterations';
-export type PopupStatus = Pick<PublicControllerStatus, RequiredStatusFields> &
-  Partial<Omit<PublicControllerStatus, RequiredStatusFields | 'settings' | 'logs' | 'rejected'>> & {
-    settings?: Partial<PopupSettings>;
-    logs?: PopupLog[];
-    canRestore?: boolean;
-    editing?: boolean;
-    settingsSource?: string;
-    smartReview?: boolean;
-  };
+import type { PopupLog, PopupStatus } from './view.type';
+import { popupParameters } from './parameters-presenter';
+
+export type { PopupStatus } from './view.type';
 
 type PopupElements = {
   '#progress': HTMLProgressElement;
@@ -206,33 +195,17 @@ export function createPopupView() {
   }
 
   function renderParameters(status: PopupStatus, settings: AutomationSettings) {
-    const active = status.mode !== 'stopped';
-    const shown: PopupSettings = active
-      ? { ...settings, ...status.settings, maxIterations: status.maxIterations }
-      : settings;
-    const smart = shown.automationMode === 'smart';
-    const message =
-      smart && shown.smartStrategy === 'contextual'
-        ? shown.smartContinuation || smartTaskContinuationPrompt('TASK_CONTINUE', shown)
-        : shown.message;
-    const stop = smart
-      ? shown.smartDisabledMarkers?.includes('TASK_COMPLETED')
-        ? 'Отключён'
-        : shown.smartCompletedMarker
-      : shown.stopWord;
+    const parameters = popupParameters(status, settings);
     setText('#param-message-label', 'Сообщение');
-    setText('#param-stop-label', smart ? 'Маркер завершения' : 'Стоп-слово');
-    $('#param-message').textContent = message;
-    $('#param-message').title = message as string;
-    $('#param-delay').textContent = `${shown.delay / 1000} сек.`;
-    $('#param-stop').textContent = stop;
-    $('#param-stop').title = stop;
-    $('#param-limit').textContent = `${shown.maxIterations} отправок`;
-    $('#time-limit-field').hidden = !shown.maxRunMinutes;
-    setText(
-      '#param-time-limit',
-      shown.maxRunMinutes ? shown.maxRunMinutes + ' мин.' : 'Без ограничения',
-    );
+    setText('#param-stop-label', parameters.stopLabel);
+    $('#param-message').textContent = parameters.message;
+    $('#param-message').title = parameters.message as string;
+    $('#param-delay').textContent = parameters.delay;
+    $('#param-stop').textContent = parameters.stop;
+    $('#param-stop').title = parameters.stop;
+    $('#param-limit').textContent = parameters.limit;
+    $('#time-limit-field').hidden = parameters.timeHidden;
+    setText('#param-time-limit', parameters.timeLimit);
   }
 
   function renderChecks(checks: DiagnosticCheck[]) {
