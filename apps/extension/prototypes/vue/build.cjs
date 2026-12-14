@@ -66,7 +66,10 @@ async function main() {
   const html = original.get('privacy.html').toString('utf8');
   const main = /<main\b[\s\S]*?<\/main>/g;
   assert.equal([...html.matchAll(main)].length, 1);
-  fs.writeFileSync(path.join(extension, 'privacy.html'), html.replace(main, '<div id="app"></div>'));
+  fs.writeFileSync(
+    path.join(extension, 'privacy.html'),
+    html.replace(main, '<div id="app"></div>'),
+  );
   const bytes = verifySize(extension, expectedFiles);
   for (const [file, content] of original) {
     assert.deepEqual(fs.readFileSync(path.join(baseline, file)), content, file);
