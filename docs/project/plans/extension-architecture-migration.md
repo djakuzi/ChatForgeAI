@@ -663,3 +663,10 @@ Vue, TypeScript, Vite и Pinia — целевые решения, а не уже
 - Исходные Popup, Options, Dashboard и Orchestrator HTML подключают только собственные entrypoints; Privacy уже имела один deferred entry. Packager копирует HTML без преобразований и отвергает лишние скрипты, включая прежние shared scripts. Проверка готового HTML дополнительно сравнивает его с исходником.
 - Удалён временный build-classic.cjs. Исторический visual baseline 4.0.0 остаётся независимым worktree; classic VM reader, catalog и тестовые fixtures пока сохранены. Обновлены регрессии, CLI и документация размера пакета.
 - Полный gate нового изменения требуется до удаления оставшегося classic test adapter.
+
+
+### Этап 3.97 — Удаление переходного classic source graph
+
+- Runtime coverage определяется обнаружением TypeScript-исходников и сверкой с esbuild metafile; type-контракты остаются в tsc. Проверки владения entrypoints, worker-only RPC/stop state, content controller, Popup View, Migration Runner и явных dependency edges выполняются на настоящем графе.
+- Удалены runtime-source.cjs, bundle-sources.cjs, lease-runtime-sources.cjs и тесты прежнего classic-каталога. Сценарии регистрации worker и реальные browser/VM fixtures сохраняются. Production entrypoints, manifest, permissions и версия неизменны.
+- Подготовленный этап требует полного CI, включая Vault browser и performance comparison; далее удаление неиспользуемого uglify-js и compatibility cleanup.

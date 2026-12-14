@@ -2,37 +2,38 @@
 
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 const { test } = require('node:test');
-const { bundles } = require('../scripts/bundle-sources.cjs');
-const { entries, verifyModuleGraph } = require('../scripts/module-graph-check.cjs');
+const { buildBrowserEntries } = require('../scripts/module-bundler.cjs');
+const { entries, runtimeSources, verifyModuleGraph } = require('../scripts/module-graph-check.cjs');
+
+const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'chatforge-graph-test-'));
+let graph;
+try {
+  graph = buildBrowserEntries(entries, directory);
+} finally {
+  fs.rmSync(directory, { recursive: true, force: true });
+}
 
 function metadata() {
-  return {
-    inputs: Object.fromEntries(
-      [...new Set([...Object.values(bundles).flat(), ...Object.values(entries)])].map((file) => [
-        file,
-        { imports: [] },
-      ]),
-    ),
-    outputs: Object.fromEntries(
-      Object.entries(entries).map(([name, entryPoint]) => [
-        'output/' + name + '.js',
-        { entryPoint, imports: [], inputs: {} },
-      ]),
-    ),
-  };
+  return structuredClone(graph);
+}
+
+function output(meta, name) {
+  return Object.entries(meta.outputs).find(([file]) => path.basename(file) === name + '.js')[1];
 }
 
 test('module graph covers runtime sources and isolated entries', () => {
   verifyModuleGraph(metadata());
+  assert.deepEqual(runtimeSources(), Object.keys(graph.inputs).sort());
   for (const entry of Object.values(entries))
     assert.ok(fs.existsSync(path.resolve(__dirname, '..', entry)), entry);
 });
 
 test('module graph rejects missing modules, external imports and split runtime outputs', () => {
   const missing = metadata();
-  delete missing.inputs[bundles['content.js'][0]];
+  delete missing.inputs['src/core/integrations/chatgpt/adapter.ts'];
   assert.throws(() => verifyModuleGraph(missing), /Runtime sources missing/);
 
   const external = metadata();
@@ -40,7 +41,7 @@ test('module graph rejects missing modules, external imports and split runtime o
   assert.throws(() => verifyModuleGraph(external), /External runtime dependency/);
 
   const split = metadata();
-  split.outputs['output/content.js'].imports.push({ path: './chunk.js' });
+  output(split, 'content').imports.push({ path: './chunk.js' });
   assert.throws(() => verifyModuleGraph(split), /self-contained/);
 });
 
@@ -48,8 +49,8 @@ test('module graph enforces Core direction and trusted runtime boundaries', () =
   const valid = metadata();
   const vault = 'src/core/platform/storage/vault/vault-crypto.ts';
   const chatgpt = 'src/core/integrations/chatgpt/adapter.ts';
-  valid.outputs['output/background.js'].inputs[vault] = { bytesInOutput: 1 };
-  valid.outputs['output/content.js'].inputs[chatgpt] = { bytesInOutput: 1 };
+  output(valid, 'background').inputs[vault] = { bytesInOutput: 1 };
+  output(valid, 'content').inputs[chatgpt] = { bytesInOutput: 1 };
   assert.doesNotThrow(() => verifyModuleGraph(valid));
 
   const reversed = metadata();
@@ -57,11 +58,11 @@ test('module graph enforces Core direction and trusted runtime boundaries', () =
   assert.throws(() => verifyModuleGraph(reversed), /Core must not depend on App/);
 
   const exposedVault = metadata();
-  exposedVault.outputs['output/popup.js'].inputs[vault] = { bytesInOutput: 1 };
+  output(exposedVault, 'popup').inputs[vault] = { bytesInOutput: 1 };
   assert.throws(() => verifyModuleGraph(exposedVault), /Vault must remain worker-only/);
 
   const exposedDom = metadata();
-  exposedDom.outputs['output/background.js'].inputs[chatgpt] = { bytesInOutput: 1 };
+  output(exposedDom, 'background').inputs[chatgpt] = { bytesInOutput: 1 };
   assert.throws(() => verifyModuleGraph(exposedDom), /ChatGPT DOM must remain content-only/);
 });
 
@@ -77,4 +78,38 @@ test('worker entry preserves bootstrap, lease registration, shutdown and manager
       '../../domain/sessions/runtime/manager',
     ],
   );
+});
+
+test('module graph rejects privileged runtime code in another entry', () => {
+  const exposed = metadata();
+  const lease = 'src/app/domain/sessions/runtime/lease-rpc.ts';
+  output(exposed, 'popup').inputs[lease] = { bytesInOutput: 1 };
+  assert.throws(() => verifyModuleGraph(exposed), /Unexpected runtime ownership/);
+});
+
+test('lease, journal and shutdown import the same serialization and stop-state modules', () => {
+  const lease = 'src/app/domain/sessions/runtime/lease-context.ts';
+  const stop = 'src/app/domain/privacy/runtime/stop-state.ts';
+  for (const file of [
+    'src/app/domain/sessions/runtime/lease-rpc.ts',
+    'src/app/domain/automation/smart/journal-rpc.ts',
+    'src/app/domain/privacy/runtime/shutdown.ts',
+  ]) {
+    const imports = graph.inputs[file].imports.map((item) => item.path);
+    assert.ok(imports.includes(lease), file);
+    assert.ok(imports.includes(stop), file);
+  }
+});
+
+test('orchestrator business and repository boundaries use explicit dependency edges', () => {
+  const domain = 'src/app/domain/orchestrator/';
+  const edges = [
+    [domain + 'model.ts', domain + 'release-model.ts'],
+    [domain + 'api/github-verification.ts', 'src/core/integrations/github/index.ts'],
+    [domain + 'repository/business-api.ts', domain + 'api/github-verification.ts'],
+    [domain + 'repository/orchestrator.ts', domain + 'repository/business-api.ts'],
+  ];
+  for (const [from, to] of edges) {
+    assert.ok(graph.inputs[from].imports.some((item) => item.path === to), from + ' -> ' + to);
+  }
 });
