@@ -1,19 +1,19 @@
-import { smartTaskStartPrompt } from '../domain/automation/smart/prompts';
 import type { AutomationSettings } from '../domain/automation/runtime/type';
 import {
   DEFAULTS,
-  SMART_TASK_MARKER_FIELDS,
   SMART_TASK_TEMPLATE_FIELDS,
   validateSettings,
 } from '../domain/settings/settings';
 import { createPrivacyPage, requestGlobalSettings } from '../privacy/page-gate';
 import { applyTheme, showUiNotice } from '../theme';
+import { optionsFieldValues, optionsSmartPreview, readOptionsSettings } from './settings-form';
+import type { OptionsFields } from './settings-form';
 
 // The options markup provides named controls, including the theme RadioNodeList.
 // Values read from these controls still require the existing runtime validation.
 type FormControl = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement | HTMLButtonElement;
 type SettingsForm = HTMLFormElement & {
-  elements: HTMLFormControlsCollection & Record<string, HTMLInputElement>;
+  elements: HTMLFormControlsCollection & Record<string, HTMLInputElement> & OptionsFields;
 };
 
 const form = document.querySelector('#settings') as SettingsForm;
@@ -39,68 +39,22 @@ let preservedDisabledMarkers: AutomationSettings['smartDisabledMarkers'] = [];
 let settingsRevision: number | null = null;
 function fill(settings: Readonly<AutomationSettings>) {
   preservedDisabledMarkers = settings.smartDisabledMarkers || [];
-  for (const [key, value] of Object.entries(settings)) {
+  for (const [key, value] of optionsFieldValues(settings)) {
     const field = form.elements[key];
     if (!field) continue;
-    if (key === 'theme') {
-      field.value = ['light', 'dark', 'system'].includes(value as string)
-        ? (value as string)
-        : DEFAULTS.theme;
-      continue;
-    }
     if (field.type === 'checkbox') field.checked = value as boolean;
-    else
-      field.value = String(['delay', 'uiTimeout'].includes(key) ? (value as number) / 1000 : value);
+    else field.value = value as string;
   }
   applyTheme(form.elements.theme.value);
   updateSmartPreview();
 }
 function read(): AutomationSettings {
-  return {
-    smartDisabledMarkers: preservedDisabledMarkers,
-    automationMode: form.elements.automationMode.value as AutomationSettings['automationMode'],
-    smartGuidance: form.elements.smartGuidance.value,
-    smartStartEnabled: form.elements.smartStartEnabled.checked,
-    ...Object.fromEntries(
-      [...SMART_TASK_TEMPLATE_FIELDS, 'smartStrategy', 'smartMissingStatus'].map((key) => [
-        key,
-        form.elements[key].value,
-      ]),
-    ),
-    ...Object.fromEntries(
-      Object.values(SMART_TASK_MARKER_FIELDS).map((key) => [key, form.elements[key].value]),
-    ),
-    smartWaitInitial: Number(form.elements.smartWaitInitial.value),
-    smartWaitMax: Number(form.elements.smartWaitMax.value),
-    smartWaitChecks: Number(form.elements.smartWaitChecks.value),
-    smartWaitMinutes: Number(form.elements.smartWaitMinutes.value),
-    smartErrorRetries: Number(form.elements.smartErrorRetries.value),
-    smartRecoveryEnabled: form.elements.smartRecoveryEnabled.checked,
-    smartRecoveryChecks: Number(form.elements.smartRecoveryChecks.value),
-    smartRecoveryDelay: Number(form.elements.smartRecoveryDelay.value),
-    smartRecoveryBackoff: form.elements.smartRecoveryBackoff.checked,
-    smartClarifications: Number(form.elements.smartClarifications.value),
-    message: form.elements.message.value,
-    delay: Math.round(Number(form.elements.delay.value) * 1000),
-    stopWord: form.elements.stopWord.value,
-    maxIterations: Number(form.elements.maxIterations.value),
-    maxRunMinutes: Number(form.elements.maxRunMinutes.value),
-    debug: form.elements.debug.checked,
-    caseSensitive: form.elements.caseSensitive.checked,
-    matchMode: form.elements.matchMode.value as AutomationSettings['matchMode'],
-    uiTimeout: Number(form.elements.uiTimeout.value) * 1000,
-    logLimit: Number(form.elements.logLimit.value),
-    theme: form.elements.theme.value,
-  } as AutomationSettings;
+  return readOptionsSettings(form.elements, preservedDisabledMarkers);
 }
 function updateSmartPreview() {
-  const settings = read();
-  const error = validateSettings(settings);
-  document.querySelector<HTMLTextAreaElement>('#smart-start-preview')!.value =
-    error ||
-    (settings.smartStartEnabled
-      ? smartTaskStartPrompt(settings.smartGuidance, settings)
-      : 'Стартовые инструкции не будут отправлены.');
+  document.querySelector<HTMLTextAreaElement>('#smart-start-preview')!.value = optionsSmartPreview(
+    read(),
+  );
 }
 function fieldIsInvalid(field: FormControl) {
   return (

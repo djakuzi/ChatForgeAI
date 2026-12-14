@@ -771,3 +771,9 @@ Vue Privacy Probe полностью success, VUE_PRIVACY_PARITY cases=16, maxGe
 #### Gate предыдущего этапа
 
 054a4b2: Verify, Vue Privacy Probe, Vite Probe и Documentation success; Visual failed в native-popup-check.cjs:128 (ожидание доступности new-project после restart legacy Orchestrator fixture, job 151325614022). Остальные три Visual jobs success. Запрошен повтор только failed jobs workflow 49190921927 без изменения критериев. Причина timeout неизвестна; cutover подготовлен отдельным commit, включение после полного gate.
+
+### Этап 4.4a — Options form model
+
+- Выделен `src/app/options/settings-form.ts`: преобразование типизированных настроек в значения полей, обратное преобразование, миллисекунды/секунды, сохранение скрытого smartDisabledMarkers и preview стартовых инструкций. Vanilla Options продолжает использовать прежние HTML, validation, focus/navigation, theme, privacy gate и revision-bound save RPC.
+- Добавлены четыре регрессии: полный round-trip defaults, единицы/boolean/disabled markers, invalid input без нормализации, preview. Vue Options пока не подключён.
+- Production Privacy cutover 65a6851: Verify success; Vite Probe 49191625805 failed на restart legacy Orchestrator fixture (native-popup-check.cjs:128), не на Vue build. Остальные gates требуют завершения. Новый commit не меняет Worker, manifest, permissions или version.
