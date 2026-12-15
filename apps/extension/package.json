@@ -10,13 +10,14 @@
     "build": "node scripts/build.cjs",
     "check": "node scripts/verify.cjs",
     "check:module-graph": "node scripts/module-graph-check.cjs",
+    "check:source-graph": "node scripts/source-graph-check.cjs",
     "build:module-candidate": "node scripts/module-candidate.cjs",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "typecheck:contracts": "npm exec --yes --package=typescript@5.8.3 -- tsc -p tsconfig.contracts.json",
+    "typecheck:contracts": "tsc -p tsconfig.contracts.json",
     "test": "node --expose-gc --test tests/*.test.cjs",
-    "verify": "npm run format:check && npm run lint && npm run build && npm run check && npm test && npm run check:skills",
+    "verify": "npm run format:check && npm run lint && npm run check:source-graph && npm run build && npm run check && npm test && npm run check:skills",
     "visual:check": "node scripts/visual-check.cjs",
     "check:skills": "node scripts/verify-skills.cjs"
   },
@@ -31,6 +32,7 @@
     "eslint": "^10.16.0",
     "globals": "^17.15.0",
     "prettier": "^3.10.2",
+    "typescript": "5.8.3",
     "vite": "7.3.8"
   }
 }

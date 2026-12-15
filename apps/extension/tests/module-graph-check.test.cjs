@@ -110,7 +110,10 @@ test('Core cannot depend on Vue or Pinia even when the import emits no bytes', (
     'node_modules/pinia/dist/pinia.js',
   ]) {
     const exposed = metadata();
-    exposed.inputs['src/core/platform/tool/locking/index.ts'].imports.push({ path, external: false });
+    exposed.inputs['src/core/platform/tool/locking/index.ts'].imports.push({
+      path,
+      external: false,
+    });
     assert.throws(() => verifyModuleGraph(exposed), /Core must not depend on UI libraries/);
   }
 });

@@ -7,6 +7,7 @@ const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const { buildBrowserEntries } = require('./module-bundler.cjs');
 const { buildVuePage } = require('./vue-page-bundler.cjs');
+const { verifyDependency } = require('./source-boundaries.cjs');
 
 const entries = Object.freeze({
   background: 'src/entrypoints/background.ts',
@@ -371,10 +372,6 @@ function mergeModuleInputs(target, incoming) {
   }
 }
 
-function viewPage(file) {
-  return /^src\/app\/view\/([^/]+)\//.exec(file)?.[1];
-}
-
 function verifyModuleGraph(meta) {
   const inputs = new Set(Object.keys(meta.inputs));
   const missing = runtimeSources().filter((file) => !inputs.has(file));
@@ -385,28 +382,7 @@ function verifyModuleGraph(meta) {
       input.imports.every((item) => !item.external),
       'External runtime dependency: ' + file,
     );
-    if (file.startsWith('src/app/')) {
-      assert.ok(
-        input.imports.every((item) => !item.path.startsWith('src/entrypoints/')),
-        'App must not depend on entrypoints: ' + file,
-      );
-      for (const item of input.imports) {
-        const page = viewPage(item.path);
-        if (page) {
-          assert.equal(viewPage(file), page, 'Page dependency outside its view: ' + file);
-        }
-      }
-    }
-    if (file.startsWith('src/core/')) {
-      assert.ok(
-        input.imports.every((item) => !/^src\/(?:app|entrypoints)\//.test(item.path)),
-        'Core must not depend on App: ' + file,
-      );
-      assert.ok(
-        input.imports.every((item) => !/^node_modules\/(?:vue\/|@vue\/|pinia\/)/.test(item.path)),
-        'Core must not depend on UI libraries: ' + file,
-      );
-    }
+    for (const item of input.imports) verifyDependency(file, item.path);
   }
   const outputs = Object.entries(meta.outputs);
   assert.equal(outputs.length, Object.keys(entries).length, 'Unexpected output count');

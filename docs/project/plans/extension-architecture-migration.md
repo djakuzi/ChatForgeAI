@@ -1289,3 +1289,8 @@ ad0763d: TypeScript contracts и module candidate прошли, Verify оста�
 
 - 02f7048: Verify reached its formatting gate after passing TypeScript contracts and module candidate. Apply the exact formatter diff in project-editor-model.ts. Other workflows were still running at audit time.
 - The source inventory contains 241 files across app, core and entrypoints; app contains only domain, setup, shared and view. All five pages are relocated. Merge import edges from independently compiled contexts without overwriting shared source dependencies. Reject page-local imports from another page, domain, setup or shared, and Vue/Pinia dependencies from Core. Add regression tests for edge merging and forbidden imports that emit no bytes. Preserve existing per-entrypoint output allowlists, Vault and ChatGPT isolation. No production runtime changes. Type-only dependencies and full CI remain to be verified.
+
+### Этап 6.2 — static source dependency boundaries
+
+- 28e51a5: Verify stopped on formatting in the new graph regression; apply its exact diff.
+- Pin the existing TypeScript 5.8.3 compiler as a development dependency, with registry integrity in the lockfile. Share boundary rules between runtime metadata and a source checker using the TypeScript AST and Vue SFC parser. Scan all src TypeScript files, declarations and Vue script/script setup blocks, including import/export, import types, literal dynamic imports and reference directives. Use current relative paths and package names; no new aliases. Add negative and positive regression fixtures. Run the source check from npm run verify. No production runtime changes. Full CI pending.
