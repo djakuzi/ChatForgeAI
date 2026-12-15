@@ -11,9 +11,7 @@ export const mountVueSummary: SummaryMount = (onSelect, onAction) => {
   }).mount(document.querySelector('.manager-metrics[aria-label="Сводка"]')!);
   createApp({
     render: () =>
-      controls.value
-        ? h(DashboardToolbar, { controls: controls.value, onSelect, onAction })
-        : null,
+      controls.value ? h(DashboardToolbar, { controls: controls.value, onSelect, onAction }) : null,
   }).mount(document.querySelector('.manager-toolbar')!);
   return (nextMetrics, nextControls) => {
     metrics.value = nextMetrics;

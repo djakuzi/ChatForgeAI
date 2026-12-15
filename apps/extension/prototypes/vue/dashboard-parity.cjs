@@ -45,7 +45,10 @@ async function prepare() {
   });
   const inputs = page.inputs.map((file) => file.split(path.sep).join('/'));
   for (const file of ['DashboardMetrics.vue', 'DashboardToolbar.vue', 'mount-summary.ts'])
-    assert.ok(inputs.some((input) => input.endsWith('/dashboard/' + file)), file);
+    assert.ok(
+      inputs.some((input) => input.endsWith('/dashboard/' + file)),
+      file,
+    );
   const preview = inputs
     .map((file) => path.relative(root, file).split(path.sep).join('/').split('?')[0])
     .filter((file) => file.startsWith('src/app/dashboard/ui/'));
