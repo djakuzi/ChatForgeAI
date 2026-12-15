@@ -253,6 +253,10 @@ async function check(kind, source) {
     await page.click('.chat-card .chat-footer button:nth-child(3)');
     await page.waitForFunction(() => document.querySelector('#profile-dialog').open);
     assert.equal(await page.$eval('#chat-delay', (node) => node.value), '3600');
+    await fill('#chat-delay', '12');
+    await page.select('#preset', 'Dashboard preset');
+    assert.equal(await page.$eval('#chat-delay', (node) => node.value), '3600');
+    assert.equal(await page.$eval('#chat-limit', (node) => node.value), '42');
     await page.screenshot({ path: path.join(evidence, kind + '-editor.png') });
     assert.equal(await first.evaluate(() => document.body.dataset.submits), '0');
     await privacy.bringToFront();

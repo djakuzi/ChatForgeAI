@@ -1127,3 +1127,8 @@ ad0763d: TypeScript contracts и module candidate прошли, Verify оста�
 ### Этап 4.8c — remove duplicated Dashboard editor markup
 
 - Freeze the original Dashboard HTML as tests/browser/dashboard-vanilla.html. Production HTML retains the native dialog shell; the verified Vue SFC is the sole source of editor form markup. The isolated parity harness uses the frozen HTML only for Vanilla. The installed reference replaces only dashboard.html and dashboard.js; production-copy byte equality and all other package file equality assertions remain in place. No controller, CSS, worker, storage, permissions or RPC changes. CI pending.
+
+### Этап 4.8d — isolate Dashboard editor controller
+
+- Extract native editor event handlers, draft mapping, preview, profile and preset operations into dashboard-editor-controller.ts. Scope field lookup to the dialog; inject current state, typed profile/preset operations and the existing awaitable refresh. Dashboard retains privacy-checked RPC and card actions. No form, CSS, storage, worker or permission change.
+- Extend the installed controller regression to change the delay, apply the persisted preset and verify restored delay and iteration limit for both Vanilla and Vue. Existing lifecycle and revocation tests remain. New CI pending.

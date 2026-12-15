@@ -1,12 +1,11 @@
 import { ToolPermissions } from '../../core/platform/tool/permissions';
 import { managerConfig, runOutcome } from '../domain/sessions/model';
-import { DEFAULTS, SMART_TASK_TEMPLATE_FIELDS, runStateLabel } from '../domain/settings/settings';
+import { DEFAULTS, runStateLabel } from '../domain/settings/settings';
 import { createPrivacyPage, requestManagerData } from '../privacy/page-gate';
 import { applyTheme, resetUiFieldErrors, showUiNotice } from '../theme';
 import type { PermissionsPlatform } from '../../core/platform/tool/permissions/type';
 import type { RuntimePort } from '../../core/platform/tool/messaging/type';
 import type { LogEntry } from '../domain/automation/runtime/log.type';
-import type { AutomationSettings } from '../domain/automation/runtime/type';
 import type { ManagedChatTab } from '../domain/chat/runtime/type';
 import type {
   ManagerCommand,
@@ -23,18 +22,11 @@ import {
   dashboardMetrics,
   dashboardMode,
   dashboardName,
-  dashboardProfile,
   dashboardSavedChats,
   dashboardSettings,
 } from './dashboard-presenter';
 import type { DashboardState } from './dashboard-presenter';
-import {
-  dashboardEditorDraft,
-  dashboardEditorPreview,
-  dashboardEditorSettings,
-  dashboardProfileError,
-  dashboardSmartFields,
-} from './dashboard-editor-model';
+import { mountDashboardEditorController } from './dashboard-editor-controller';
 import { createDashboardRefresh } from './dashboard-refresh';
 import type { CardAction } from './ui/card.type';
 import type { DashboardGroupAction, DashboardViewMount } from './ui/dashboard-view.type';
@@ -67,38 +59,8 @@ declare const chrome: PermissionsPlatform & {
   };
 };
 
-type DashboardControls = Record<
-  | '#parallel-limit'
-  | '#start-delay'
-  | '#smartStartEnabled'
-  | '#chat-wait-initial'
-  | '#chat-wait-max'
-  | '#chat-wait-checks'
-  | '#chat-wait-minutes'
-  | '#chat-error-retries'
-  | '#smartRecoveryEnabled'
-  | '#smartRecoveryChecks'
-  | '#smartRecoveryDelay'
-  | '#smartRecoveryBackoff'
-  | '#chat-clarifications'
-  | '#chat-message'
-  | '#chat-delay'
-  | '#chat-limit'
-  | '#chat-time-limit'
-  | '#chat-stop'
-  | '#chat-case'
-  | '#chat-name'
-  | '#inherit'
-  | '#preset-name',
-  HTMLInputElement
-> &
-  Record<'#chat-mode' | '#chat-match' | '#preset', HTMLSelectElement> &
-  Record<'#chat-guidance' | '#smart-start-preview', HTMLTextAreaElement> &
-  Record<'#delete-preset', HTMLButtonElement> & {
-    '#profile-fields': HTMLFieldSetElement;
-    '#profile-dialog': HTMLDialogElement;
-    '#log-dialog': HTMLDialogElement;
-  };
+type DashboardControls = Record<'#parallel-limit' | '#start-delay', HTMLInputElement> &
+  Record<'#profile-dialog' | '#log-dialog', HTMLDialogElement>;
 
 export function mountDashboard(mountView: DashboardViewMount) {
   const $ = <K extends string>(selector: K) =>
@@ -120,7 +82,6 @@ export function mountDashboard(mountView: DashboardViewMount) {
     settings: {},
     config: managerConfig(),
   };
-  let editing: ManagedChatTab | null = null;
   let permission = false;
   let busy = false;
   let timer: number | null = null;
@@ -159,9 +120,6 @@ export function mountDashboard(mountView: DashboardViewMount) {
     if (!privacyPage.active()) throw Error('Обработка данных недоступна.');
     if (!result || result.error) throw Error(result?.error || 'Нет ответа от менеджера.');
     return result;
-  }
-  function profileFor(tab: ManagedChatTab) {
-    return dashboardProfile(data, tab);
   }
   function effective(tab: ManagedChatTab) {
     return dashboardSettings(data, tab);
@@ -207,7 +165,7 @@ export function mountDashboard(mountView: DashboardViewMount) {
     if (!privacyPage.active()) return;
     const tab = data.tabs.find((item) => item.id === id);
     if (!tab) return;
-    if (type === 'EDIT') return edit(tab);
+    if (type === 'EDIT') return editor.open(tab);
     if (type === 'LOG') return logs(tab);
     if (type === 'OPEN') return openTab(id);
     const view = dashboardCard(mode(tab), effective(tab), data.sessions[id], busy, permission);
@@ -343,134 +301,6 @@ export function mountDashboard(mountView: DashboardViewMount) {
   }
   const refresh = createDashboardRefresh(refreshData);
 
-  function syncSmartFields() {
-    const hidden = $('#chat-mode').value !== 'smart';
-    $('#chat-smart-fields').hidden = hidden;
-    for (const field of $('#chat-smart-fields').querySelectorAll<
-      HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
-    >('input, textarea, select'))
-      field.disabled = hidden;
-  }
-  let preservedDisabledMarkers: AutomationSettings['smartDisabledMarkers'] = [];
-  function fillFields(settings: AutomationSettings) {
-    const draft = dashboardEditorDraft(data.settings, settings);
-    preservedDisabledMarkers = draft.smartDisabledMarkers;
-    $('#chat-mode').value = draft.automationMode;
-    $('#chat-guidance').value = draft.smartGuidance;
-    for (const key of dashboardSmartFields)
-      (document.getElementById(key) as HTMLInputElement).value = draft.smartFields[key];
-    $('#smartStartEnabled').checked = draft.smartStartEnabled;
-    $('#chat-wait-initial').value = draft.smartWaitInitial;
-    $('#chat-wait-max').value = draft.smartWaitMax;
-    $('#chat-wait-checks').value = draft.smartWaitChecks;
-    $('#chat-wait-minutes').value = draft.smartWaitMinutes;
-    $('#chat-error-retries').value = draft.smartErrorRetries;
-    $('#smartRecoveryEnabled').checked = draft.smartRecoveryEnabled;
-    $('#smartRecoveryChecks').value = draft.smartRecoveryChecks;
-    $('#smartRecoveryDelay').value = draft.smartRecoveryDelay;
-    $('#smartRecoveryBackoff').checked = draft.smartRecoveryBackoff;
-    $('#chat-clarifications').value = draft.smartClarifications;
-    syncSmartFields();
-    resetUiFieldErrors($('#profile-fields'));
-    $('#profile-error').textContent = '';
-    $('#chat-message').value = draft.message;
-    $('#chat-delay').value = draft.delay;
-    $('#chat-limit').value = draft.maxIterations;
-    $('#chat-time-limit').value = draft.maxRunMinutes;
-    $('#chat-stop').value = draft.stopWord;
-    $('#chat-match').value = draft.matchMode;
-    $('#chat-case').checked = draft.caseSensitive;
-    updateSmartPreview();
-  }
-  function readFields() {
-    return dashboardEditorSettings(data.settings, {
-      smartDisabledMarkers: preservedDisabledMarkers,
-      automationMode: $('#chat-mode').value,
-      smartGuidance: $('#chat-guidance').value,
-      smartStartEnabled: $('#smartStartEnabled').checked,
-      smartFields: Object.fromEntries(
-        dashboardSmartFields.map((key) => [
-          key,
-          (document.getElementById(key) as HTMLInputElement).value,
-        ]),
-      ),
-      smartWaitInitial: $('#chat-wait-initial').value,
-      smartWaitMax: $('#chat-wait-max').value,
-      smartWaitChecks: $('#chat-wait-checks').value,
-      smartWaitMinutes: $('#chat-wait-minutes').value,
-      smartErrorRetries: $('#chat-error-retries').value,
-      smartRecoveryEnabled: $('#smartRecoveryEnabled').checked,
-      smartRecoveryChecks: $('#smartRecoveryChecks').value,
-      smartRecoveryDelay: $('#smartRecoveryDelay').value,
-      smartRecoveryBackoff: $('#smartRecoveryBackoff').checked,
-      smartClarifications: $('#chat-clarifications').value,
-      message: $('#chat-message').value,
-      delay: $('#chat-delay').value,
-      maxIterations: $('#chat-limit').value,
-      maxRunMinutes: $('#chat-time-limit').value,
-      stopWord: $('#chat-stop').value,
-      matchMode: $('#chat-match').value,
-      caseSensitive: $('#chat-case').checked,
-    });
-  }
-  function updateSmartPreview() {
-    $('#smart-start-preview').value = dashboardEditorPreview(readFields());
-  }
-  function presets() {
-    const names = Object.keys(data.presets);
-    const options = [
-      new Option('Выберите профиль', ''),
-      ...names.map((name) => new Option(name, name)),
-    ];
-    $('#preset').replaceChildren(...options);
-    $('#delete-preset').disabled = true;
-  }
-  function edit(tab: ManagedChatTab) {
-    editing = tab;
-    const profile = profileFor(tab);
-    $('#chat-name').value = profile?.name || '';
-    $('#inherit').checked = !profile?.settings;
-    $('#profile-fields').disabled = $('#inherit').checked;
-    $('#preset-name').value = '';
-    $('#profile-error').textContent = '';
-    fillFields(effective(tab));
-    presets();
-    $('#profile-dialog').showModal();
-  }
-  async function saveProfile(remove = false) {
-    if (!editing) return;
-    const settings = readFields();
-    const inherit = $('#inherit').checked;
-    const error = dashboardProfileError(settings, inherit, remove);
-    if (error) {
-      $('#profile-error').textContent = error;
-      return;
-    }
-    try {
-      await request('PROFILE', {
-        id: editing.id,
-        route: editing.route,
-        name: $('#chat-name').value,
-        inherit,
-        settings,
-        remove,
-      });
-      $('#profile-dialog').close();
-      await refresh();
-    } catch (error) {
-      $('#profile-error').textContent = (error as Error).message;
-    }
-  }
-  async function presetAction(remove: boolean) {
-    try {
-      const name = remove ? $('#preset').value : $('#preset-name').value;
-      await request('PRESET', { name, settings: readFields(), remove });
-      await refresh();
-      presets();
-    } catch (error) {
-      $('#profile-error').textContent = (error as Error).message;
-    }
-  }
   async function logs(tab: ManagedChatTab) {
     $('#chat-log').replaceChildren(element('li', 'Загрузка…'));
     $('#log-dialog').showModal();
@@ -521,45 +351,12 @@ export function mountDashboard(mountView: DashboardViewMount) {
       message((error as Error).message);
     }
   });
-  $('#chat-mode').addEventListener('change', syncSmartFields);
-  $('#profile-fields').addEventListener('input', updateSmartPreview);
-  $('#profile-fields').addEventListener('change', updateSmartPreview);
-  $('#reset-smart-prompts').addEventListener('click', () => {
-    for (const key of [
-      ...SMART_TASK_TEMPLATE_FIELDS,
-      'smartStrategy',
-      'smartMissingStatus',
-    ] as const)
-      (document.getElementById(key) as HTMLInputElement).value = DEFAULTS[key];
-    $('#smartStartEnabled').checked = DEFAULTS.smartStartEnabled;
-    updateSmartPreview();
+  const editor = mountDashboardEditorController($('#profile-dialog'), {
+    readState: () => data,
+    saveProfile: (payload) => request('PROFILE', payload),
+    savePreset: (payload) => request('PRESET', payload),
+    refresh,
   });
-  $('#inherit').addEventListener('change', () => {
-    $('#profile-fields').disabled = $('#inherit').checked;
-    resetUiFieldErrors($('#profile-fields'));
-    $('#profile-error').textContent = '';
-  });
-  $('#preset').addEventListener('change', () => {
-    const key = $('#preset').value;
-    $('#delete-preset').disabled = !Object.hasOwn(data.presets, key);
-    if (Object.hasOwn(data.presets, key)) fillFields(data.presets[key]);
-  });
-  $('#save-preset').addEventListener('click', () => presetAction(false));
-  $('#delete-preset').addEventListener('click', () => presetAction(true));
-  $('#profile-form').addEventListener(
-    'invalid',
-    (event) => {
-      const details = (event.target as HTMLElement).closest('details');
-      if (details) details.open = true;
-    },
-    true,
-  );
-  $('#profile-form').addEventListener('submit', (event) => {
-    event.preventDefault();
-    saveProfile();
-  });
-  $('#forget-profile').addEventListener('click', () => saveProfile(true));
-  $('#close-profile').addEventListener('click', () => $('#profile-dialog').close());
   $('#close-log').addEventListener('click', () => $('#log-dialog').close());
   $('#clear-history').addEventListener('click', async () => {
     try {
