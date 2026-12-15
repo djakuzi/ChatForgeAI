@@ -267,7 +267,7 @@ async function capture(browser, kind) {
     await page.waitForFunction(
       () => document.querySelectorAll('#saved-chats .chat-footer').length === 3,
     );
-    const selectedSavedChat = await page.$eval('#saved-chats .chat-footer', (rows) => {
+    const selectedSavedChat = await page.$$eval('#saved-chats .chat-footer', (rows) => {
       const row = rows.find((item) => item.textContent.includes('Сохранённый рабочий чат'));
       if (!row) return null;
       const buttons = row.querySelectorAll('button');
