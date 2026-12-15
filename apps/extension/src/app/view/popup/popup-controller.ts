@@ -13,8 +13,12 @@ import {
   validSmartCheckpoint,
   validateSettings,
 } from '../../domain/settings/settings';
-import { createPrivacyPage, requestGlobalSettings, requestManagerData } from '../../shared/page-gate';
-import { applyTheme, resetUiFieldErrors, showFieldError } from '../../theme';
+import {
+  createPrivacyPage,
+  requestGlobalSettings,
+  requestManagerData,
+} from '../../shared/page-gate';
+import { applyTheme, resetUiFieldErrors, showFieldError } from '../../shared/theme';
 import { createPopupView } from './view';
 import type {
   AutomationSettings,

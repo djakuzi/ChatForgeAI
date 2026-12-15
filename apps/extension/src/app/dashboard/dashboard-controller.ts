@@ -2,7 +2,7 @@ import { ToolPermissions } from '../../core/platform/tool/permissions';
 import { managerConfig, runOutcome } from '../domain/sessions/model';
 import { DEFAULTS, runStateLabel } from '../domain/settings/settings';
 import { createPrivacyPage, requestManagerData } from '../shared/page-gate';
-import { applyTheme, showUiNotice } from '../theme';
+import { applyTheme, showUiNotice } from '../shared/theme';
 import type { PermissionsPlatform } from '../../core/platform/tool/permissions/type';
 import type { RuntimePort } from '../../core/platform/tool/messaging/type';
 import type { LogEntry } from '../domain/automation/runtime/log.type';

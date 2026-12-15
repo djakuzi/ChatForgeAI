@@ -1,4 +1,6 @@
-import type { PublicControllerStatus } from '../../domain/automation/runtime/controller-status.type';
+import type {
+  PublicControllerStatus,
+} from '../../domain/automation/runtime/controller-status.type';
 import type { LogEntry } from '../../domain/automation/runtime/log.type';
 import type { AutomationSettings } from '../../domain/automation/runtime/type';
 

@@ -3,7 +3,7 @@ import type {
   StoredOrchestratorProject,
   TaskSummary,
 } from '../domain/orchestrator/repository/orchestrator.type';
-import { resetUiFieldErrors } from '../theme';
+import { resetUiFieldErrors } from '../shared/theme';
 import { orchestratorArtifact, orchestratorArtifactList } from './artifact-presenter';
 import { selectOption } from './orchestrator-dom';
 import { orchestratorTaskDetail } from './task-detail-presenter';

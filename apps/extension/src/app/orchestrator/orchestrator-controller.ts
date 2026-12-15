@@ -18,7 +18,7 @@ import {
   resetUiFieldErrors,
   showUiNotice,
   uiFieldError,
-} from '../theme';
+} from '../shared/theme';
 import {
   createOrchestratorMigrationRunner,
   orchestratorMigrationFailure,

@@ -5,7 +5,7 @@ import {
   validateSettings,
 } from '../../domain/settings/settings';
 import { createPrivacyPage, requestGlobalSettings } from '../../shared/page-gate';
-import { applyTheme, showUiNotice } from '../../theme';
+import { applyTheme, showUiNotice } from '../../shared/theme';
 import { createOptionsPresenter } from './options-presenter';
 import {
   firstInvalidOptionsField,

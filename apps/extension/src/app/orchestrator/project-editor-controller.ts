@@ -8,7 +8,7 @@ import type {
   ProjectSaveCandidate,
   StoredOrchestratorProject,
 } from '../domain/orchestrator/repository/orchestrator.type';
-import { resetUiFieldErrors } from '../theme';
+import { resetUiFieldErrors } from '../shared/theme';
 import { button, element, selectOption } from './orchestrator-dom';
 import {
   orchestratorAgentSummary,
