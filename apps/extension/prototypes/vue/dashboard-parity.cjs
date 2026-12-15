@@ -14,12 +14,6 @@ const root = path.resolve(__dirname, '../..');
 const output = path.join(root, 'artifacts/vue-dashboard-probe');
 const dist = path.join(root, 'dist');
 
-function rgbChannels(value) {
-  const match = /^rgb\((\d+),\s*(\d+),\s*(\d+)\)$/.exec(value);
-  assert.ok(match, 'Expected an RGB color, received: ' + value);
-  return match.slice(1).map(Number);
-}
-
 async function prepare() {
   process.env.NODE_ENV = 'production';
   fs.rmSync(output, { recursive: true, force: true });
@@ -166,6 +160,7 @@ async function capture(browser, kind) {
     // Summary and toolbar are compared independently of the card fixture.
     for (const width of [320, 800, 1280]) {
       await page.setViewport({ width, height: 900 });
+      await page.mouse.move(1, 1);
       for (const theme of ['light', 'dark']) {
         await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: theme }]);
         for (const scenario of ['none', 'partial', 'all', 'busy', 'denied', 'held', 'empty']) {
@@ -174,30 +169,25 @@ async function capture(browser, kind) {
             await document.fonts.ready;
             await new Promise((resolve) => window.requestAnimationFrame(resolve));
           });
-          snapshots['summary-' + width + '-' + theme + '-' + scenario] = await page.$$eval(
+          await page.waitForFunction(
+            () =>
+              document
+                .getAnimations()
+                .every((animation) => !animation.pending && animation.playState !== 'running'),
+            { timeout: 5000 },
+          );
+          await page.waitForFunction(() =>
+            [...document.querySelectorAll('.manager-toolbar button')].every(
+              (button) => !button.matches(':hover'),
+            ),
+          );
+          snapshots['summary-' + width + '-' + theme + '-' + scenario] = await page.$eval(
             '.manager-metrics[aria-label="Сводка"] *, .manager-toolbar *',
             (nodes) =>
               nodes.map((node) => {
                 const rect = node.getBoundingClientRect();
                 const style = getComputedStyle(node);
                 const rootStyle = getComputedStyle(document.documentElement);
-                const matchedRules =
-                  node.tagName === 'BUTTON'
-                    ? [...document.styleSheets].flatMap((sheet) => {
-                        try {
-                          return [...sheet.cssRules]
-                            .filter((rule) => rule.selectorText && node.matches(rule.selectorText))
-                            .map((rule) => ({
-                              selector: rule.selectorText,
-                              color: rule.style.getPropertyValue('color'),
-                              background: rule.style.getPropertyValue('background'),
-                              backgroundColor: rule.style.getPropertyValue('background-color'),
-                            }));
-                        } catch {
-                          return [];
-                        }
-                      })
-                    : null;
                 return {
                   tag: node.tagName,
                   id: node.id,
@@ -216,7 +206,6 @@ async function capture(browser, kind) {
                     surface: rootStyle.getPropertyValue('--surface').trim(),
                     muted: rootStyle.getPropertyValue('--muted').trim(),
                   },
-                  matchedRules,
                   style: [style.display, style.color, style.fontSize, style.backgroundColor],
                   rect: [rect.x, rect.y, rect.width, rect.height],
                 };
@@ -286,24 +275,7 @@ async function main() {
       for (const [index, node] of expected.entries()) {
         const { rect, ...semantics } = node;
         const { rect: actualRect, ...actualSemantics } = actual[index];
-        if (node.tag === 'BUTTON' && node.disabled) {
-          const { style: expectedStyle, ...expectedWithoutStyle } = semantics;
-          const { style: actualStyle, ...actualWithoutStyle } = actualSemantics;
-          const expectedColor = rgbChannels(expectedStyle[1]);
-          const actualColor = rgbChannels(actualStyle[1]);
-          assert.deepEqual(actualWithoutStyle, expectedWithoutStyle, key + ' node ' + index);
-          assert.deepEqual(
-            [actualStyle[0], actualStyle[2], actualStyle[3]],
-            [expectedStyle[0], expectedStyle[2], expectedStyle[3]],
-            key + ' node ' + index + ' non-color styles',
-          );
-          assert.ok(
-            expectedColor.every((channel, i) => Math.abs(channel - actualColor[i]) <= 2),
-            key + ' disabled button color delta: ' + actualColor + ' vs ' + expectedColor,
-          );
-        } else {
-          assert.deepEqual(actualSemantics, semantics, key + ' node ' + index);
-        }
+        assert.deepEqual(actualSemantics, semantics, key + ' node ' + index);
         for (const [axis, value] of rect.entries()) {
           const delta = Math.abs(actualRect[axis] - value);
           maxDelta = Math.max(maxDelta, delta);
@@ -316,7 +288,6 @@ async function main() {
       cases: Object.keys(vanilla).length - summaryCases,
       summaryCases,
       maxGeometryDeltaPx: maxDelta,
-      disabledButtonColorTolerance: 2,
     };
     fs.writeFileSync(path.join(output, 'report.json'), JSON.stringify(report, null, 2) + '\n');
     console.log('VUE_DASHBOARD_CARD_PARITY ' + JSON.stringify(report));
