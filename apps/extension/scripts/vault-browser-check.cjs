@@ -8,6 +8,7 @@ const puppeteer = require('puppeteer');
 const { buildSync } = require('esbuild');
 const { buildBrowserEntries } = require('./module-bundler.cjs');
 const { buildPrivacyGraph } = require('./module-graph-check.cjs');
+const { pageDirectories } = require('./module-candidate.cjs');
 
 // Standalone MV3 fixture: no production changes, real IndexedDB and a persistent Chrome profile.
 async function main() {
@@ -17,13 +18,16 @@ async function main() {
   buildBrowserEntries({ 'vault-page': 'tests/browser/vault-page.ts' }, extension);
   await buildPrivacyGraph(extension);
   for (const name of ['privacy.html', 'privacy.css']) {
-    fs.copyFileSync(path.join(__dirname, '../src/app/privacy', name), path.join(extension, name));
+    fs.copyFileSync(
+      path.resolve(__dirname, '..', pageDirectories.privacy, name),
+      path.join(extension, name),
+    );
   }
   fs.writeFileSync(
     path.join(extension, 'ui.css'),
     ['tokens', 'base', 'controls']
       .map((name) =>
-        fs.readFileSync(path.join(__dirname, '../src/app/styles', name + '.css'), 'utf8'),
+        fs.readFileSync(path.join(__dirname, '../src/app/shared/styles', name + '.css'), 'utf8'),
       )
       .join('\n'),
   );

@@ -1262,3 +1262,7 @@ ad0763d: TypeScript contracts и module candidate прошли, Verify оста�
 ### Этап 5.3b — Privacy view relocation
 
 - Relocate the dedicated Privacy page, SFCs, consent presenter/store, HTML and CSS from app/privacy into app/view/privacy. Preserve unchanged blobs for markup and resources; update only relative imports in presenter/store and references in composition root, graph checks, typecheck, fixture and tests. Introduce explicit page directory mapping in the package builder so packaged names and HTML validation remain unchanged. The shared admission page gate stays in its current location until a separate shared-module relocation. No change to privacy policy, worker admission, state or runtime behavior. CI pending.
+
+### Этап 5.3c — repair relocated standalone Vault fixture
+
+- 967abd8: Verify, Vite and Documentation passed. Visual's standalone Vault persistence job stopped on the old source path for privacy.html before the browser scenario. Reuse pageDirectories.privacy and read common CSS from app/shared/styles. Preserve the same fixture HTML/CSS, worker, assertions and privacy behavior. Vue probe still running at time of preparation.
