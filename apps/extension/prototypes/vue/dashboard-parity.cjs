@@ -243,7 +243,7 @@ async function capture(browser, kind) {
                 .every((animation) => !animation.pending && animation.playState !== 'running'),
             { timeout: 5000 },
           );
-          snapshots['history-' + width + '-' + theme + '-' + scenario] = await page.$eval(
+          snapshots['history-' + width + '-' + theme + '-' + scenario] = await page.$$eval(
             '.manager-metrics[aria-label="Статистика сохранённых запусков"] *, #history-summary, #history-summary *, #history-list, #history-list *, #saved-chats, #saved-chats *',
             (nodes) =>
               nodes.map((node) => {

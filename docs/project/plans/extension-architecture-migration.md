@@ -1096,3 +1096,5 @@ ad0763d: TypeScript contracts и module candidate прошли, Verify оста�
 
 - 4.7b production summary cutover: all five workflows passed on d6841e7; 54/54 card+summary cases, 0 px; installed Vue/Vanilla controller lifecycle and zero-send checks passed.
 - Added an isolated Vue history projection mounted through Teleport into existing history metrics, summary, list and saved-chat roots. It reuses `dashboardHistory` and `dashboardSavedChats`; the Vanilla reference remains frozen DOM. Browser parity adds 24 cases (4 states x 3 widths x 2 themes) and checks empty/normal/saved/long history, saved-chat open/delete event routing and empty state. No production controller or RPC changes in this step. CI pending.
+
+- bddc9ca: Verify passed after exact Prettier formatting. Vue probe reached Dashboard history capture; the history multi-element snapshot accidentally used Puppeteer `$eval` rather than `$$eval`. Correct the selector to collect the full node set; no UI behavior or assertion is relaxed. New CI pending.
