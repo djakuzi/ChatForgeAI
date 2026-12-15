@@ -47,10 +47,10 @@ async function prepare() {
     name: 'orchestrator',
   });
   const inputs = result.inputs.map((file) => file.split(path.sep).join('/'));
-  assert.ok(inputs.some((file) => file.endsWith('/orchestrator/OrchestratorTaskList.vue')));
-  assert.ok(inputs.some((file) => file.endsWith('/orchestrator/OrchestratorTaskDetail.vue')));
-  assert.ok(inputs.some((file) => file.endsWith('/orchestrator/OrchestratorProjectEditor.vue')));
-  assert.ok(inputs.some((file) => file.endsWith('/orchestrator/OrchestratorArtifactOptions.vue')));
+  assert.ok(inputs.some((file) => file.endsWith('/orchestrator/ui/OrchestratorTaskList.vue')));
+  assert.ok(inputs.some((file) => file.endsWith('/orchestrator/ui/OrchestratorTaskDetail.vue')));
+  assert.ok(inputs.some((file) => file.endsWith('/orchestrator/ui/OrchestratorProjectEditor.vue')));
+  assert.ok(inputs.some((file) => file.endsWith('/orchestrator/ui/OrchestratorArtifactOptions.vue')));
   for (const file of inputs)
     assert.doesNotMatch(
       file,
