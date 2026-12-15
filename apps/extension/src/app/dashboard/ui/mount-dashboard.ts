@@ -8,7 +8,7 @@ export const mountDashboardView: DashboardViewMount = (targets, handlers): Dashb
     handlers.onCardAction,
     handlers.onCardSelect,
   );
-  let summary;
+  let summary: ReturnType<typeof mountDashboardSummary>;
   try {
     summary = mountDashboardSummary(
       targets.toolbar,

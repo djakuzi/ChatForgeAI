@@ -1,10 +1,17 @@
-import {
-  dashboardControls,
-  dashboardMetrics,
-} from '../../../src/app/dashboard/dashboard-presenter';
 import { DEFAULTS } from '../../../src/app/domain/settings/settings';
 import type { DashboardState } from '../../../src/app/dashboard/dashboard-presenter';
 import type { ManagerSession } from '../../../src/app/domain/sessions/type';
+import type {
+  DashboardControlsData,
+  DashboardGroupAction,
+  DashboardMetricsData,
+} from '../../../src/app/dashboard/ui/dashboard-view.type';
+
+export type SummaryMount = (
+  targets: { metrics: Element; toolbar: Element },
+  onSelect: (checked: boolean) => void,
+  onAction: (action: DashboardGroupAction) => void,
+) => (metrics: DashboardMetricsData, controls: DashboardControlsData) => void;
 
 export type SummaryScenario =
   | 'none'
