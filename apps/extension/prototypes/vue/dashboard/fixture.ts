@@ -1,13 +1,13 @@
-import { dashboardCard } from '../../../src/app/dashboard/dashboard-presenter';
+import { dashboardCard } from '../../../src/app/view/dashboard/dashboard-presenter';
 import { DEFAULTS } from '../../../src/app/domain/settings/settings';
-import type { CardMode } from '../../../src/app/dashboard/dashboard-presenter';
+import type { CardMode } from '../../../src/app/view/dashboard/dashboard-presenter';
 import type { ManagerSession } from '../../../src/app/domain/sessions/type';
-import type { CardRow } from '../../../src/app/dashboard/ui/card.type';
-import type { DashboardViewMount } from '../../../src/app/dashboard/ui/dashboard-view.type';
+import type { CardRow } from '../../../src/app/view/dashboard/ui/card.type';
+import type { DashboardViewMount } from '../../../src/app/view/dashboard/ui/dashboard-view.type';
 import {
   dashboardControls,
   dashboardMetrics,
-} from '../../../src/app/dashboard/dashboard-presenter';
+} from '../../../src/app/view/dashboard/dashboard-presenter';
 import { mountHistoryFixture } from './history-fixture';
 import { createSummaryScenario, type SummaryScenario } from './summary-fixture';
 

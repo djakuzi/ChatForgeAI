@@ -1,8 +1,8 @@
-import { DEFAULTS, SMART_TASK_TEMPLATE_FIELDS } from '../domain/settings/settings';
-import { resetUiFieldErrors } from '../shared/theme';
-import type { AutomationSettings } from '../domain/automation/runtime/type';
-import type { ManagedChatTab } from '../domain/chat/runtime/type';
-import type { ChatProfileRequest, PresetRequest } from '../domain/profile/type';
+import { DEFAULTS, SMART_TASK_TEMPLATE_FIELDS } from '../../domain/settings/settings';
+import { resetUiFieldErrors } from '../../shared/theme';
+import type { AutomationSettings } from '../../domain/automation/runtime/type';
+import type { ManagedChatTab } from '../../domain/chat/runtime/type';
+import type { ChatProfileRequest, PresetRequest } from '../../domain/profile/type';
 import {
   dashboardEditorDraft,
   dashboardEditorPreview,

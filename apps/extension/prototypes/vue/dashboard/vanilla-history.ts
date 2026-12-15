@@ -1,4 +1,4 @@
-import type { HistoryMount } from '../../../src/app/dashboard/ui/dashboard-view.type';
+import type { HistoryMount } from '../../../src/app/view/dashboard/ui/dashboard-view.type';
 
 export const mountVanillaHistory: HistoryMount = (targets, onOpen, onForget) => ({
   render(projection, savedChats) {

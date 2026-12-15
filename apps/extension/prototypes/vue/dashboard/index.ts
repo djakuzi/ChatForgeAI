@@ -1,6 +1,6 @@
-import { mountDashboardAuxiliary } from '../../../src/app/dashboard/ui/mount-auxiliary';
-import { mountDashboardView } from '../../../src/app/dashboard/ui/mount-dashboard';
-import { mountDashboardEditor } from '../../../src/app/dashboard/ui/mount-editor';
+import { mountDashboardAuxiliary } from '../../../src/app/view/dashboard/ui/mount-auxiliary';
+import { mountDashboardView } from '../../../src/app/view/dashboard/ui/mount-dashboard';
+import { mountDashboardEditor } from '../../../src/app/view/dashboard/ui/mount-editor';
 import { mountAuxiliaryFixture } from './auxiliary-fixture';
 import { mountEditorFixture } from './editor-fixture';
 import { mountFixture } from './fixture';

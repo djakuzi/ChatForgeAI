@@ -14,7 +14,7 @@ const {
   dashboardMetrics,
   dashboardHistory,
   dashboardSavedChats,
-} = loadTestModule('src/app/dashboard/dashboard-presenter.ts');
+} = loadTestModule('src/app/view/dashboard/dashboard-presenter.ts');
 
 function fixture() {
   return {

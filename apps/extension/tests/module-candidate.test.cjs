@@ -117,7 +117,7 @@ test('shared styles preserve the original UI stylesheet cascade', () => {
     'shared/styles/controls.css',
     'view/popup/popup.css',
     'view/options/options.css',
-    'styles/dashboard.css',
+    'view/dashboard/dashboard.css',
     'styles/orchestrator.css',
   ];
   const expected = sources

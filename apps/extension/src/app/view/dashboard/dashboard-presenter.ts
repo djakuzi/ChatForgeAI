@@ -1,9 +1,14 @@
-import { activeMode, automationSettings, historyStats, sessionKey } from '../domain/sessions/model';
-import { runDuration, runStateLabel } from '../domain/settings/settings';
-import type { AutomationSettings, RunMode } from '../domain/automation/runtime/type';
-import type { ManagedChatTab } from '../domain/chat/runtime/type';
-import type { ManagerSession } from '../domain/sessions/type';
-import type { ManagerListResult } from '../domain/sessions/api/manager-commands.type';
+import {
+  activeMode,
+  automationSettings,
+  historyStats,
+  sessionKey,
+} from '../../domain/sessions/model';
+import { runDuration, runStateLabel } from '../../domain/settings/settings';
+import type { AutomationSettings, RunMode } from '../../domain/automation/runtime/type';
+import type { ManagedChatTab } from '../../domain/chat/runtime/type';
+import type { ManagerSession } from '../../domain/sessions/type';
+import type { ManagerListResult } from '../../domain/sessions/api/manager-commands.type';
 
 export type DashboardState = Omit<ManagerListResult, 'nextAt'> & { nextAt?: number };
 export type CardMode = RunMode | 'ready' | 'queued' | 'complete';

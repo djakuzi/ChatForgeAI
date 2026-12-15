@@ -13,10 +13,10 @@
     "src/app/view/popup/popup.ts",
     "src/app/view/popup/ui/**/*.vue",
     "prototypes/vue/popup/index.ts",
-    "src/app/dashboard/dashboard.ts",
+    "src/app/view/dashboard/dashboard.ts",
     "prototypes/vue/dashboard/*.ts",
     "prototypes/vue/dashboard/*.vue",
-    "src/app/dashboard/ui/**/*.vue",
+    "src/app/view/dashboard/ui/**/*.vue",
     "prototypes/vue/orchestrator/*.ts",
     "src/app/orchestrator/orchestrator.ts",
     "src/app/orchestrator/ui/**/*.vue"

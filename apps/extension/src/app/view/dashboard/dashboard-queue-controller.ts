@@ -1,5 +1,5 @@
-import type { ManagerConfig } from '../domain/sessions/type';
-import { resetUiFieldErrors } from '../shared/theme';
+import type { ManagerConfig } from '../../domain/sessions/type';
+import { resetUiFieldErrors } from '../../shared/theme';
 
 type QueuePorts = {
   save: (config: ManagerConfig) => Promise<unknown>;

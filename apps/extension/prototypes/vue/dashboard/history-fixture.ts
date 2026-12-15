@@ -2,9 +2,9 @@ import {
   dashboardHistory,
   dashboardSavedChats,
   type DashboardState,
-} from '../../../src/app/dashboard/dashboard-presenter';
+} from '../../../src/app/view/dashboard/dashboard-presenter';
 import type { ManagerSession } from '../../../src/app/domain/sessions/type';
-import type { DashboardView } from '../../../src/app/dashboard/ui/dashboard-view.type';
+import type { DashboardView } from '../../../src/app/view/dashboard/ui/dashboard-view.type';
 import { createSummaryScenario } from './summary-fixture';
 
 export type HistoryScenario = 'empty' | 'normal' | 'saved' | 'long';

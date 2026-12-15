@@ -64,12 +64,12 @@ async function prepare() {
     'mount-summary.ts',
   ])
     assert.ok(
-      inputs.some((input) => input.endsWith('/src/app/dashboard/ui/' + file)),
+      inputs.some((input) => input.endsWith('/src/app/view/dashboard/ui/' + file)),
       file,
     );
   const preview = inputs
     .map((file) => path.relative(root, file).split(path.sep).join('/').split('?')[0])
-    .filter((file) => file.startsWith('src/app/dashboard/ui/'));
+    .filter((file) => file.startsWith('src/app/view/dashboard/ui/'));
   assert.deepEqual([...new Set(preview)].sort(), [...dashboardSources].sort());
   for (const file of inputs)
     assert.doesNotMatch(

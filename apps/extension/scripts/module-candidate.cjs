@@ -12,7 +12,7 @@ const output = path.join(root, 'artifacts/module-candidate');
 const pageDirectories = Object.freeze({
   popup: 'src/app/view/popup',
   options: 'src/app/view/options',
-  dashboard: 'src/app/dashboard',
+  dashboard: 'src/app/view/dashboard',
   orchestrator: 'src/app/orchestrator',
   privacy: 'src/app/view/privacy',
 });
@@ -93,7 +93,7 @@ async function buildCandidate(destination = output) {
         'src/app/shared/styles/controls.css',
         'src/app/view/popup/popup.css',
         'src/app/view/options/options.css',
-        'src/app/styles/dashboard.css',
+        'src/app/view/dashboard/dashboard.css',
         'src/app/styles/orchestrator.css',
       ]
         .map(read)

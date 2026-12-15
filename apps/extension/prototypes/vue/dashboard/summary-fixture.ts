@@ -1,11 +1,11 @@
 import { DEFAULTS } from '../../../src/app/domain/settings/settings';
-import type { DashboardState } from '../../../src/app/dashboard/dashboard-presenter';
+import type { DashboardState } from '../../../src/app/view/dashboard/dashboard-presenter';
 import type { ManagerSession } from '../../../src/app/domain/sessions/type';
 import type {
   DashboardControlsData,
   DashboardGroupAction,
   DashboardMetricsData,
-} from '../../../src/app/dashboard/ui/dashboard-view.type';
+} from '../../../src/app/view/dashboard/ui/dashboard-view.type';
 
 export type SummaryMount = (
   targets: { metrics: Element; toolbar: Element },

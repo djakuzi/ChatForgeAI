@@ -1,11 +1,11 @@
-import { smartTaskStartPrompt } from '../domain/automation/smart/prompts';
-import { automationSettings } from '../domain/sessions/model';
+import { smartTaskStartPrompt } from '../../domain/automation/smart/prompts';
+import { automationSettings } from '../../domain/sessions/model';
 import {
   SMART_TASK_MARKER_FIELDS,
   SMART_TASK_TEMPLATE_FIELDS,
   validateSettings,
-} from '../domain/settings/settings';
-import type { AutomationSettings } from '../domain/automation/runtime/type';
+} from '../../domain/settings/settings';
+import type { AutomationSettings } from '../../domain/automation/runtime/type';
 
 export const dashboardSmartFields = [
   ...Object.values(SMART_TASK_MARKER_FIELDS),

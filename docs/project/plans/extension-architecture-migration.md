@@ -1276,3 +1276,7 @@ ad0763d: TypeScript contracts и module candidate прошли, Verify оста�
 
 - 661020c: Vite, Vue Privacy and Documentation passed. Verify found three stale page-gate declarations and a formatting difference; fix both. Visual native fixture timed out after Chrome restart while privacy access was checking; no page errors. Preserve the admission gate, timeout and assertions. The restart issue is not resolved.
 - Move Popup to app/view/popup, including page CSS; preserve 19 Git blobs, adjust external relative imports in seven source modules, update entrypoint, explicit graph, test and type contracts. Move theme.ts unchanged to app/shared/theme.ts, updating production and fixture imports. Keep all seven packaged entrypoints, HTML names, stylesheet order, privacy and runtime behavior. Update docs and workflow path filters. Full CI pending.
+
+### Этап 5.6 — Dashboard view relocation
+
+- Relocate Dashboard to app/view/dashboard, including its page stylesheet. Preserve 21 source blobs unchanged and adjust only external relative imports in five page modules. Update entrypoint, explicit page-directory mapping, stylesheet assembly, Vue graph allowlists, type contracts, browser fixtures and unit tests. Keep all seven packaged entrypoints, native form adapters, frozen reference, selection state, RPC, queue and privacy admission behavior unchanged. No CSS rule or worker change. Full CI pending.

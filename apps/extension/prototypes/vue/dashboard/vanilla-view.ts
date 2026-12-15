@@ -1,7 +1,7 @@
 import { mountVanillaCards } from './vanilla-cards';
 import { mountVanillaHistory } from './vanilla-history';
 import { mountVanillaSummary } from './vanilla-summary';
-import type { DashboardViewMount } from '../../../src/app/dashboard/ui/dashboard-view.type';
+import type { DashboardViewMount } from '../../../src/app/view/dashboard/ui/dashboard-view.type';
 
 export const mountVanillaView: DashboardViewMount = (targets, handlers) => {
   const cards = mountVanillaCards(targets.cards, handlers.onCardAction, handlers.onCardSelect);

@@ -1,1 +1,1 @@
-import '../app/dashboard/dashboard';
+import '../app/view/dashboard/dashboard';

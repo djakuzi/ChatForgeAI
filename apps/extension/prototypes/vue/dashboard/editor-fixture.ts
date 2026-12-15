@@ -1,4 +1,4 @@
-import { dashboardEditorDraft } from '../../../src/app/dashboard/dashboard-editor-model';
+import { dashboardEditorDraft } from '../../../src/app/view/dashboard/dashboard-editor-model';
 import { DEFAULTS } from '../../../src/app/domain/settings/settings';
 
 type EditorScenario = 'classic' | 'smart' | 'inherit';

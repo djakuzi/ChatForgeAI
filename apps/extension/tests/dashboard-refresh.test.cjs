@@ -4,7 +4,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { loadTestModule } = require('./helpers/load-test-module.cjs');
 
-const { createDashboardRefresh } = loadTestModule('src/app/dashboard/dashboard-refresh.ts');
+const { createDashboardRefresh } = loadTestModule('src/app/view/dashboard/dashboard-refresh.ts');
 
 function deferred() {
   let resolve;

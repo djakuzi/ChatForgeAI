@@ -10,7 +10,7 @@ const {
   dashboardEditorSettings,
   dashboardEditorPreview,
   dashboardProfileError,
-} = loadTestModule('src/app/dashboard/dashboard-editor-model.ts');
+} = loadTestModule('src/app/view/dashboard/dashboard-editor-model.ts');
 
 test('dashboard editor round trip preserves disabled markers, prompts and units', () => {
   const original = {

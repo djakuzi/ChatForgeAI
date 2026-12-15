@@ -2,7 +2,7 @@ import type {
   CardAction,
   CardRow,
   DashboardCardMount,
-} from '../../../src/app/dashboard/ui/card.type';
+} from '../../../src/app/view/dashboard/ui/card.type';
 
 // Test-only reference. Frozen Vanilla markup and keyed DOM replacement/focus restoration.
 function element<K extends keyof HTMLElementTagNameMap>(

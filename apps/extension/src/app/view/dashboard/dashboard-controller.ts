@@ -1,19 +1,19 @@
-import { ToolPermissions } from '../../core/platform/tool/permissions';
-import { managerConfig, runOutcome } from '../domain/sessions/model';
-import { DEFAULTS, runStateLabel } from '../domain/settings/settings';
-import { createPrivacyPage, requestManagerData } from '../shared/page-gate';
-import { applyTheme, showUiNotice } from '../shared/theme';
-import type { PermissionsPlatform } from '../../core/platform/tool/permissions/type';
-import type { RuntimePort } from '../../core/platform/tool/messaging/type';
-import type { LogEntry } from '../domain/automation/runtime/log.type';
-import type { ManagedChatTab } from '../domain/chat/runtime/type';
+import { ToolPermissions } from '../../../core/platform/tool/permissions';
+import { managerConfig, runOutcome } from '../../domain/sessions/model';
+import { DEFAULTS, runStateLabel } from '../../domain/settings/settings';
+import { createPrivacyPage, requestManagerData } from '../../shared/page-gate';
+import { applyTheme, showUiNotice } from '../../shared/theme';
+import type { PermissionsPlatform } from '../../../core/platform/tool/permissions/type';
+import type { RuntimePort } from '../../../core/platform/tool/messaging/type';
+import type { LogEntry } from '../../domain/automation/runtime/log.type';
+import type { ManagedChatTab } from '../../domain/chat/runtime/type';
 import type {
   ManagerCommand,
   ManagerListResult,
-} from '../domain/sessions/api/manager-commands.type';
-import type { ManagerSession, SessionState } from '../domain/sessions/type';
-import type { ManagerTabChange } from '../domain/sessions/runtime/lifecycle.type';
-import type { ManagerStoredData } from '../domain/sessions/repository/manager-storage.type';
+} from '../../domain/sessions/api/manager-commands.type';
+import type { ManagerSession, SessionState } from '../../domain/sessions/type';
+import type { ManagerTabChange } from '../../domain/sessions/runtime/lifecycle.type';
+import type { ManagerStoredData } from '../../domain/sessions/repository/manager-storage.type';
 
 import {
   dashboardCard,
