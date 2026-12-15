@@ -482,8 +482,7 @@ type OrchestratorControls = Record<
     $('#verification-last-error').textContent = view.lastError;
     const recovery = $('#recovery-action');
     recovery.replaceChildren();
-    for (const option of view.recovery)
-      recovery.append(selectOption(option.value, option.label));
+    for (const option of view.recovery) recovery.append(selectOption(option.value, option.label));
     $('#recovery-panel').hidden = !view.recovery.length;
     $('#release-evidence-field').hidden = view.releaseEvidenceHidden;
     $('#release-evidence').required = view.releaseEvidenceRequired;
@@ -508,8 +507,7 @@ type OrchestratorControls = Record<
     const artifacts = orchestratorArtifactList(task.artifacts, select.value, view.changed);
     $('#artifacts').hidden = artifacts.hidden;
     select.replaceChildren();
-    for (const option of artifacts.options)
-      select.append(selectOption(option.value, option.label));
+    for (const option of artifacts.options) select.append(selectOption(option.value, option.label));
     select.value = artifacts.value;
     renderArtifact();
   }

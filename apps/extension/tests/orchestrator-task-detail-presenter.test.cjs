@@ -67,7 +67,11 @@ test('Orchestrator detail projects recovery, verification and terminal states', 
     blocked.recovery.map((option) => option.value),
     ['resume', 'rotate'],
   );
-  const verifying = orchestratorTaskDetail({ ...task, state: 'awaiting_verification' }, task, false);
+  const verifying = orchestratorTaskDetail(
+    { ...task, state: 'awaiting_verification' },
+    task,
+    false,
+  );
   assert.equal(verifying.verificationHidden, false);
   assert.equal(verifying.recovery[0].value, 'reject_release');
   const complete = orchestratorTaskDetail(

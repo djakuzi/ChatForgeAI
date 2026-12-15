@@ -21,10 +21,7 @@ export function orchestratorArtifactList(
   };
 }
 
-export function orchestratorArtifact(
-  artifacts: TaskArtifact[] | undefined,
-  selectedValue: string,
-) {
+export function orchestratorArtifact(artifacts: TaskArtifact[] | undefined, selectedValue: string) {
   const artifact = artifacts?.[Number(selectedValue)];
   return {
     output: artifact?.output || '',
