@@ -478,9 +478,7 @@ module.exports = async function checkProtectedOrchestrator(dist, expectVue = fal
         }
       });
       // Diagnose only after the assertion failed; do not wake the worker during the test.
-      const targets = browser
-        .targets()
-        .filter((target) => target.type() === 'service_worker');
+      const targets = browser.targets().filter((target) => target.type() === 'service_worker');
       const target = targets.find((item) => item.url() === origin + '/background.js');
       let timer;
       let workerProbe;

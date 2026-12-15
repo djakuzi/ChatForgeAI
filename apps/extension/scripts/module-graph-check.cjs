@@ -9,13 +9,13 @@ const { buildBrowserEntries } = require('./module-bundler.cjs');
 const { buildVuePage } = require('./vue-page-bundler.cjs');
 
 const entries = Object.freeze({
-  background: 'src/app/setup/worker/index.ts',
-  content: 'src/app/setup/content/index.ts',
-  popup: 'src/app/popup/popup.ts',
-  options: 'src/app/options/ui/index.ts',
-  dashboard: 'src/app/dashboard/dashboard.ts',
-  orchestrator: 'src/app/orchestrator/orchestrator.ts',
-  privacy: 'src/app/privacy/ui/index.ts',
+  background: 'src/entrypoints/background.ts',
+  content: 'src/entrypoints/content.ts',
+  popup: 'src/entrypoints/popup.ts',
+  options: 'src/entrypoints/options.ts',
+  dashboard: 'src/entrypoints/dashboard.ts',
+  orchestrator: 'src/entrypoints/orchestrator.ts',
+  privacy: 'src/entrypoints/privacy.ts',
 });
 
 const root = path.resolve(__dirname, '..');
@@ -196,7 +196,7 @@ function verifyOrchestratorUiInputs(inputs) {
   const sources = new Set(
     inputs.filter((file) => file.startsWith('src/')).map((file) => file.split('?')[0]),
   );
-  const required = [...orchestratorSources, ...orchestratorPageSources];
+  const required = [...orchestratorSources, ...orchestratorPageSources, entries.orchestrator];
   const allowed = new Set([...required, ...orchestratorSharedSources]);
   for (const file of required)
     assert.ok(sources.has(file), 'Missing Orchestrator UI source: ' + file);
@@ -222,7 +222,7 @@ function verifyPrivacyUiInputs(inputs) {
   ].sort();
   assert.deepEqual(
     sources,
-    [...privacySources, 'src/app/privacy/consent-presenter.ts'].sort(),
+    [...privacySources, 'src/app/privacy/consent-presenter.ts', entries.privacy].sort(),
     'Unexpected Privacy UI application sources',
   );
   for (const file of privacySources)
@@ -243,7 +243,7 @@ function verifyOptionsUiInputs(inputs) {
   ].sort();
   assert.deepEqual(
     sources,
-    [...optionsSources, ...optionsSharedSources].sort(),
+    [...optionsSources, ...optionsSharedSources, entries.options].sort(),
     'Unexpected Options UI application sources',
   );
   for (const file of inputs) {
@@ -262,7 +262,7 @@ function verifyPopupUiInputs(inputs) {
   ].sort();
   assert.deepEqual(
     sources,
-    [...popupSources, ...popupSharedSources].sort(),
+    [...popupSources, ...popupSharedSources, entries.popup].sort(),
     'Unexpected Popup UI application sources',
   );
   for (const file of inputs) {
@@ -281,7 +281,7 @@ function verifyDashboardUiInputs(inputs) {
   ].sort();
   assert.deepEqual(
     sources,
-    [...dashboardSources, ...dashboardSharedSources].sort(),
+    [...dashboardSources, ...dashboardSharedSources, entries.dashboard].sort(),
     'Unexpected Dashboard UI application sources',
   );
   for (const file of inputs) {
@@ -297,6 +297,8 @@ function verifyDashboardUiInputs(inputs) {
 const isolatedSources = Object.freeze({
   'src/app/domain/automation/runtime/controller.ts': 'content',
   'src/app/setup/worker/privacy-bootstrap.ts': 'background',
+  'src/app/setup/worker/index.ts': 'background',
+  'src/app/setup/content/index.ts': 'content',
   'src/app/domain/sessions/runtime/manager.ts': 'background',
   'src/app/domain/sessions/runtime/lease-context.ts': 'background',
   'src/app/domain/sessions/runtime/lease-rpc.ts': 'background',
@@ -304,6 +306,9 @@ const isolatedSources = Object.freeze({
   'src/app/domain/privacy/runtime/stop-state.ts': 'background',
   'src/app/domain/privacy/runtime/shutdown.ts': 'background',
   'src/app/popup/view.ts': 'popup',
+  'src/app/popup/popup.ts': 'popup',
+  'src/app/dashboard/dashboard.ts': 'dashboard',
+  'src/app/orchestrator/orchestrator.ts': 'orchestrator',
   'src/app/dashboard/dashboard-controller.ts': 'dashboard',
   'src/app/privacy/consent-presenter.ts': 'privacy',
   ...Object.fromEntries(privacySources.map((file) => [file, 'privacy'])),
@@ -333,9 +338,17 @@ function verifyModuleGraph(meta) {
       input.imports.every((item) => !item.external),
       'External runtime dependency: ' + file,
     );
+    if (file.startsWith('src/app/')) {
+      assert.ok(
+        input.imports.every((item) => !item.path.startsWith('src/entrypoints/')),
+        'App must not depend on entrypoints: ' + file,
+      );
+    }
     if (file.startsWith('src/core/')) {
       assert.ok(
-        input.imports.every((item) => !item.path.startsWith('src/app/')),
+        input.imports.every(
+          (item) => !/^src\/(?:app|entrypoints)\//.test(item.path),
+        ),
         'Core must not depend on App: ' + file,
       );
     }

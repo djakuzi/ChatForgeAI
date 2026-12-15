@@ -77,7 +77,10 @@ test('module graph enforces Core direction and trusted runtime boundaries', () =
 });
 
 test('worker entry preserves bootstrap, lease registration, shutdown and manager order', () => {
-  const source = fs.readFileSync(path.resolve(__dirname, '..', entries.background), 'utf8');
+  const source = fs.readFileSync(
+    path.resolve(__dirname, '../src/app/setup/worker/index.ts'),
+    'utf8',
+  );
   assert.deepEqual(
     [...source.matchAll(/^import '([^']+)';$/gm)].map((match) => match[1]),
     [
@@ -88,6 +91,18 @@ test('worker entry preserves bootstrap, lease registration, shutdown and manager
       '../../domain/sessions/runtime/manager',
     ],
   );
+});
+
+test('entrypoints delegate to a single application composition root', () => {
+  for (const [name, entry] of Object.entries(entries)) {
+    assert.equal(entry, 'src/entrypoints/' + name + '.ts');
+    const imports = graph.inputs[entry].imports;
+    assert.equal(imports.length, 1, entry);
+    assert.ok(imports[0].path.startsWith('src/app/'), entry);
+  }
+  const reversed = metadata();
+  reversed.inputs['src/app/theme.ts'].imports.push({ path: entries.popup, external: false });
+  assert.throws(() => verifyModuleGraph(reversed), /App must not depend on entrypoints/);
 });
 
 test('module graph rejects privileged runtime code in another entry', () => {
@@ -133,6 +148,7 @@ test('Privacy UI covers its SFC, store and entry without privileged modules', ()
     'src/app/privacy/ui/PrivacyPage.vue?vue&type=script&setup=true&lang.ts',
     'src/app/privacy/ui/consent-store.ts',
     'src/app/privacy/ui/index.ts',
+    entries.privacy,
     'src/app/privacy/consent-presenter.ts',
     'node_modules/@vue/runtime-core/dist/runtime-core.esm-bundler.js',
     'node_modules/pinia/dist/pinia.js',

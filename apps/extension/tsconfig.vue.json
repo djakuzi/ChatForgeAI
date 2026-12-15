@@ -5,6 +5,7 @@
     "dataAttributes": ["data-state", "data-tone", "data-mode", "data-active"]
   },
   "include": [
+    "src/entrypoints/*.ts",
     "src/app/privacy/ui/index.ts",
     "src/app/privacy/ui/**/*.vue",
     "src/app/options/ui/index.ts",

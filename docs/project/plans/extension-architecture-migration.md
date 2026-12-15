@@ -1245,3 +1245,8 @@ ad0763d: TypeScript contracts и module candidate прошли, Verify оста�
 - Move the three old native render adapters unchanged into the test-only vanilla-view.ts. Require an explicit artifact renderer from both production and fixture composition roots; no default native fallback in runtime. Preserve native form controllers, Vue unmount behavior, the existing independent Vanilla reference and all security checks. Apply exact formatter correction to parity assertion. New CI pending.
 
 - Extend the existing restart failure diagnostic only after the original timeout: record whether the expected worker target exists, whether the worker can answer a bounded read-only probe, whether runtime listeners are registered, and the fixture consent revision/stop marker. No change to restart timing, retry behavior, assertion, runtime code or admission policy. The intermittent failure is not considered resolved until its cause is verified.
+
+### Этап 5.1 — explicit browser entrypoints
+
+- aa53867: Visual, Vite, Vue Privacy and Documentation passed. Orchestrator parity 204/204, 0 px; both installed Vue teardown and protected restart/uninstall checks passed. Package 933724 bytes. Verify stopped on one formatter difference; apply exact diff.
+- Introduce src/entrypoints/{background,content,popup,options,dashboard,orchestrator,privacy}.ts as single-import browser bundle roots. Existing App composition roots remain their sole targets; preserve synchronous worker initialization order. Extend graph allowlists, isolation and reverse-dependency checks (Core and App cannot import entrypoints); typecheck all entrypoints. Seven output filenames and the manifest stay unchanged. No state ownership, UI or storage behavior changes. New CI pending.

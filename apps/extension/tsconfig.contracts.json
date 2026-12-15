@@ -152,6 +152,7 @@
     "prototypes/vue/orchestrator/controller-vanilla-entry.ts",
     "src/app/setup/worker/index.ts",
     "src/app/setup/content/index.ts",
+    "src/entrypoints/*.ts",
     "prototypes/vue/popup/*.ts",
     "prototypes/vue/dashboard/*.ts",
     "tests/browser/*.ts",
