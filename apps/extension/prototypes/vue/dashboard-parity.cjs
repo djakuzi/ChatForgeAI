@@ -180,6 +180,24 @@ async function capture(browser, kind) {
               nodes.map((node) => {
                 const rect = node.getBoundingClientRect();
                 const style = getComputedStyle(node);
+                const rootStyle = getComputedStyle(document.documentElement);
+                const matchedRules =
+                  node.tagName === 'BUTTON'
+                    ? [...document.styleSheets].flatMap((sheet) => {
+                        try {
+                          return [...sheet.cssRules]
+                            .filter((rule) => rule.selectorText && node.matches(rule.selectorText))
+                            .map((rule) => ({
+                              selector: rule.selectorText,
+                              color: rule.style.getPropertyValue('color'),
+                              background: rule.style.getPropertyValue('background'),
+                              backgroundColor: rule.style.getPropertyValue('background-color'),
+                            }));
+                        } catch {
+                          return [];
+                        }
+                      })
+                    : null;
                 return {
                   tag: node.tagName,
                   id: node.id,
@@ -189,7 +207,16 @@ async function capture(browser, kind) {
                   text: node.textContent.trim().replace(/\s+/g, ' '),
                   checked: node.checked ?? null,
                   disabled: node.disabled ?? null,
+                  matchesDisabled: node.matches(':disabled'),
                   indeterminate: node.indeterminate ?? null,
+                  rootTheme: {
+                    dataTheme: document.documentElement.getAttribute('data-theme'),
+                    colorScheme: rootStyle.colorScheme,
+                    panel: rootStyle.getPropertyValue('--panel').trim(),
+                    surface: rootStyle.getPropertyValue('--surface').trim(),
+                    muted: rootStyle.getPropertyValue('--muted').trim(),
+                  },
+                  matchedRules,
                   style: [style.display, style.color, style.fontSize, style.backgroundColor],
                   rect: [rect.x, rect.y, rect.width, rect.height],
                 };
