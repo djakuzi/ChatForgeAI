@@ -26,12 +26,7 @@ defineExpose({ render });
 </script>
 
 <template>
-  <DashboardToolbar
-    v-if="controls"
-    :controls="controls"
-    @select="onSelect"
-    @action="onAction"
-  />
+  <DashboardToolbar v-if="controls" :controls="controls" @select="onSelect" @action="onAction" />
   <Teleport :to="metricsTarget">
     <DashboardMetrics v-if="metrics" :metrics="metrics" />
   </Teleport>

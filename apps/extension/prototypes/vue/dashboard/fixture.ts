@@ -4,7 +4,10 @@ import type { CardMode } from '../../../src/app/dashboard/dashboard-presenter';
 import type { ManagerSession } from '../../../src/app/domain/sessions/type';
 import type { CardRow } from '../../../src/app/dashboard/ui/card.type';
 import type { DashboardViewMount } from '../../../src/app/dashboard/ui/dashboard-view.type';
-import { dashboardControls, dashboardMetrics } from '../../../src/app/dashboard/dashboard-presenter';
+import {
+  dashboardControls,
+  dashboardMetrics,
+} from '../../../src/app/dashboard/dashboard-presenter';
 import { createSummaryScenario, type SummaryScenario } from './summary-fixture';
 
 export function fixtureRows(busy = false, permission = true): CardRow[] {

@@ -93,10 +93,7 @@ type DashboardControls = Record<
 > &
   Record<'#chat-mode' | '#chat-match' | '#preset', HTMLSelectElement> &
   Record<'#chat-guidance' | '#smart-start-preview', HTMLTextAreaElement> &
-  Record<
-    | '#delete-preset',
-    HTMLButtonElement
-  > & {
+  Record<'#delete-preset', HTMLButtonElement> & {
     '#profile-fields': HTMLFieldSetElement;
     '#profile-dialog': HTMLDialogElement;
     '#log-dialog': HTMLDialogElement;

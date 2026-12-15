@@ -12,12 +12,14 @@ export const mountVanillaSummary: SummaryMount = (targets, onSelect, onAction) =
   ] as const;
   select.addEventListener('change', () => onSelect(select.checked));
   for (const [id, action] of buttons)
-    targets.toolbar.querySelector<HTMLButtonElement>('#' + id)!.addEventListener('click', () =>
-      onAction(action),
-    );
+    targets.toolbar
+      .querySelector<HTMLButtonElement>('#' + id)!
+      .addEventListener('click', () => onAction(action));
   return (metrics, controls) => {
     for (const key of ['total', 'running', 'paused', 'queued'] as const)
-      targets.metrics.querySelector<HTMLElement>('#metric-' + key)!.textContent = String(metrics[key]);
+      targets.metrics.querySelector<HTMLElement>('#metric-' + key)!.textContent = String(
+        metrics[key],
+      );
     select.disabled = controls.selectDisabled;
     select.checked = controls.selectChecked;
     select.indeterminate = controls.selectIndeterminate;

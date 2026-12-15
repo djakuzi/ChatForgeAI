@@ -13,14 +13,7 @@ export type SummaryMount = (
   onAction: (action: DashboardGroupAction) => void,
 ) => (metrics: DashboardMetricsData, controls: DashboardControlsData) => void;
 
-export type SummaryScenario =
-  | 'none'
-  | 'partial'
-  | 'all'
-  | 'busy'
-  | 'denied'
-  | 'held'
-  | 'empty';
+export type SummaryScenario = 'none' | 'partial' | 'all' | 'busy' | 'denied' | 'held' | 'empty';
 
 function fixture(empty: boolean): DashboardState {
   const tabs = ['ready', 'running', 'paused', 'queued', 'starting', 'held'].map((title, index) => ({
