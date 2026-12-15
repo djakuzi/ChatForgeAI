@@ -168,7 +168,7 @@ async function capture(browser, kind) {
             await document.fonts.ready;
             await new Promise((resolve) => window.requestAnimationFrame(resolve));
           });
-          snapshots['summary-' + width + '-' + theme + '-' + scenario] = await page.$eval(
+          snapshots['summary-' + width + '-' + theme + '-' + scenario] = await page.$$eval(
             '.manager-metrics[aria-label="Сводка"] *, .manager-toolbar *',
             (nodes) =>
               nodes.map((node) => {
@@ -222,7 +222,7 @@ async function capture(browser, kind) {
     await page.waitForFunction(() => document.querySelector('#select-all').disabled);
     assert.equal(await page.$eval('#metric-total', (node) => node.textContent), '0');
     assert.equal(
-      await page.$eval('.manager-toolbar button', (nodes) => nodes.every((node) => node.disabled)),
+      await page.$$eval('.manager-toolbar button', (nodes) => nodes.every((node) => node.disabled)),
       true,
     );
     assert.deepEqual(errors, [], kind + ' page errors');
