@@ -507,7 +507,13 @@ async function main() {
     const queueCases = Object.keys(vanilla).filter((key) => key.startsWith('queue-')).length;
     const logCases = Object.keys(vanilla).filter((key) => key.startsWith('log-')).length;
     const report = {
-      cases: Object.keys(vanilla).length - summaryCases - historyCases - editorCases - queueCases - logCases,
+      cases:
+        Object.keys(vanilla).length -
+        summaryCases -
+        historyCases -
+        editorCases -
+        queueCases -
+        logCases,
       summaryCases,
       historyCases,
       editorCases,
