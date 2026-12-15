@@ -154,24 +154,24 @@ const dashboardSharedSources = Object.freeze([
 ]);
 
 const orchestratorSources = Object.freeze([
-  'src/app/orchestrator/ui/OrchestratorArtifactOptions.vue',
-  'src/app/orchestrator/ui/OrchestratorProjectEditor.vue',
-  'src/app/orchestrator/ui/OrchestratorTaskDetail.vue',
-  'src/app/orchestrator/ui/OrchestratorTaskList.vue',
-  'src/app/orchestrator/ui/mount-ui.ts',
+  'src/app/view/orchestrator/ui/OrchestratorArtifactOptions.vue',
+  'src/app/view/orchestrator/ui/OrchestratorProjectEditor.vue',
+  'src/app/view/orchestrator/ui/OrchestratorTaskDetail.vue',
+  'src/app/view/orchestrator/ui/OrchestratorTaskList.vue',
+  'src/app/view/orchestrator/ui/mount-ui.ts',
 ]);
 
 const orchestratorPageSources = Object.freeze([
-  'src/app/orchestrator/artifact-presenter.ts',
-  'src/app/orchestrator/migration-runner.ts',
-  'src/app/orchestrator/orchestrator-controller.ts',
-  'src/app/orchestrator/orchestrator-dom.ts',
-  'src/app/orchestrator/orchestrator.ts',
-  'src/app/orchestrator/project-editor-controller.ts',
-  'src/app/orchestrator/project-editor-model.ts',
-  'src/app/orchestrator/task-detail-presenter.ts',
-  'src/app/orchestrator/task-list-presenter.ts',
-  'src/app/orchestrator/task-view.ts',
+  'src/app/view/orchestrator/artifact-presenter.ts',
+  'src/app/view/orchestrator/migration-runner.ts',
+  'src/app/view/orchestrator/orchestrator-controller.ts',
+  'src/app/view/orchestrator/orchestrator-dom.ts',
+  'src/app/view/orchestrator/orchestrator.ts',
+  'src/app/view/orchestrator/project-editor-controller.ts',
+  'src/app/view/orchestrator/project-editor-model.ts',
+  'src/app/view/orchestrator/task-detail-presenter.ts',
+  'src/app/view/orchestrator/task-list-presenter.ts',
+  'src/app/view/orchestrator/task-view.ts',
 ]);
 
 const orchestratorSharedSources = Object.freeze([
@@ -308,7 +308,7 @@ const isolatedSources = Object.freeze({
   'src/app/view/popup/view.ts': 'popup',
   'src/app/view/popup/popup.ts': 'popup',
   'src/app/view/dashboard/dashboard.ts': 'dashboard',
-  'src/app/orchestrator/orchestrator.ts': 'orchestrator',
+  'src/app/view/orchestrator/orchestrator.ts': 'orchestrator',
   'src/app/view/dashboard/dashboard-controller.ts': 'dashboard',
   'src/app/view/privacy/consent-presenter.ts': 'privacy',
   ...Object.fromEntries(privacySources.map((file) => [file, 'privacy'])),
@@ -316,15 +316,15 @@ const isolatedSources = Object.freeze({
   ...Object.fromEntries(popupSources.map((file) => [file, 'popup'])),
   ...Object.fromEntries(dashboardSources.map((file) => [file, 'dashboard'])),
   ...Object.fromEntries(orchestratorSources.map((file) => [file, 'orchestrator'])),
-  'src/app/orchestrator/artifact-presenter.ts': 'orchestrator',
-  'src/app/orchestrator/migration-runner.ts': 'orchestrator',
-  'src/app/orchestrator/orchestrator-controller.ts': 'orchestrator',
-  'src/app/orchestrator/orchestrator-dom.ts': 'orchestrator',
-  'src/app/orchestrator/project-editor-controller.ts': 'orchestrator',
-  'src/app/orchestrator/project-editor-model.ts': 'orchestrator',
-  'src/app/orchestrator/task-detail-presenter.ts': 'orchestrator',
-  'src/app/orchestrator/task-list-presenter.ts': 'orchestrator',
-  'src/app/orchestrator/task-view.ts': 'orchestrator',
+  'src/app/view/orchestrator/artifact-presenter.ts': 'orchestrator',
+  'src/app/view/orchestrator/migration-runner.ts': 'orchestrator',
+  'src/app/view/orchestrator/orchestrator-controller.ts': 'orchestrator',
+  'src/app/view/orchestrator/orchestrator-dom.ts': 'orchestrator',
+  'src/app/view/orchestrator/project-editor-controller.ts': 'orchestrator',
+  'src/app/view/orchestrator/project-editor-model.ts': 'orchestrator',
+  'src/app/view/orchestrator/task-detail-presenter.ts': 'orchestrator',
+  'src/app/view/orchestrator/task-list-presenter.ts': 'orchestrator',
+  'src/app/view/orchestrator/task-view.ts': 'orchestrator',
   ...Object.fromEntries(Object.entries(entries).map(([name, file]) => [file, name])),
 });
 

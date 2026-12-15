@@ -1,10 +1,10 @@
 // Test-only reference for the pre-Vue DOM projection.
-import { button, element, selectOption } from '../../../src/app/orchestrator/orchestrator-dom';
+import { button, element, selectOption } from '../../../src/app/view/orchestrator/orchestrator-dom';
 import type {
   ArtifactOptionsRender,
   TaskHeaderMount,
   TaskRowsMount,
-} from '../../../src/app/orchestrator/task-view';
+} from '../../../src/app/view/orchestrator/task-view';
 
 export const mountNativeTaskRows: TaskRowsMount = (list, onSelect) => {
   return (rows) => {

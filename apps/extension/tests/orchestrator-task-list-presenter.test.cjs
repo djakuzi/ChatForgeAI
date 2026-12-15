@@ -4,7 +4,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { loadTestModule } = require('./helpers/load-test-module.cjs');
 
-const { orchestratorTaskList } = loadTestModule('src/app/orchestrator/task-list-presenter.ts');
+const { orchestratorTaskList } = loadTestModule('src/app/view/orchestrator/task-list-presenter.ts');
 const project = { id: 'p', name: 'Project', queuePaused: false };
 const task = (id, state) => ({ id, projectId: 'p', title: id, state });
 

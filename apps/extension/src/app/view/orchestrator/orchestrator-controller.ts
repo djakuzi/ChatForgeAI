@@ -1,6 +1,6 @@
-import { ToolClipboard } from '../../core/platform/tool/clipboard';
-import { ToolPermissions } from '../../core/platform/tool/permissions';
-import { injectChatContent } from '../domain/chat/runtime/content-script';
+import { ToolClipboard } from '../../../core/platform/tool/clipboard';
+import { ToolPermissions } from '../../../core/platform/tool/permissions';
+import { injectChatContent } from '../../domain/chat/runtime/content-script';
 import {
   orchestratorFindTab,
   orchestratorNeedsPreflight,
@@ -8,17 +8,17 @@ import {
   orchestratorPrompt,
   orchestratorReport,
   orchestratorRotationCandidates,
-} from '../domain/orchestrator/model';
-import { orchestratorTerminal } from '../domain/orchestrator/repository/business-api';
-import { openOrchestratorStore } from '../domain/orchestrator/repository/orchestrator';
-import { createPrivacyPage, requestGlobalSettings } from '../shared/page-gate';
+} from '../../domain/orchestrator/model';
+import { orchestratorTerminal } from '../../domain/orchestrator/repository/business-api';
+import { openOrchestratorStore } from '../../domain/orchestrator/repository/orchestrator';
+import { createPrivacyPage, requestGlobalSettings } from '../../shared/page-gate';
 import {
   applyTheme,
   clearUiNoticeHistory,
   resetUiFieldErrors,
   showUiNotice,
   uiFieldError,
-} from '../shared/theme';
+} from '../../shared/theme';
 import {
   createOrchestratorMigrationRunner,
   orchestratorMigrationFailure,
@@ -27,24 +27,24 @@ import { element, selectOption } from './orchestrator-dom';
 import { mountProjectEditor } from './project-editor-controller';
 import { mountTaskView } from './task-view';
 import type { ArtifactOptionsRender, TaskHeaderMount, TaskRowsMount } from './task-view';
-import type { RuntimePort } from '../../core/platform/tool/messaging/type';
-import type { PermissionsPlatform } from '../../core/platform/tool/permissions/type';
-import type { ChatScriptingPlatform } from '../domain/chat/runtime/type';
+import type { RuntimePort } from '../../../core/platform/tool/messaging/type';
+import type { PermissionsPlatform } from '../../../core/platform/tool/permissions/type';
+import type { ChatScriptingPlatform } from '../../domain/chat/runtime/type';
 import type {
   AccessOperation,
   MigrationStatus,
   OrchestratorDataReply,
-} from '../domain/orchestrator/api/orchestrator-access.type';
+} from '../../domain/orchestrator/api/orchestrator-access.type';
 import type {
   OrchestratorTab,
   RecoveryAction,
   StoredOrchestratorTask,
-} from '../domain/orchestrator/model.type';
+} from '../../domain/orchestrator/model.type';
 import type {
   OrchestratorRepository,
   StoredOrchestratorProject,
   TaskSummary,
-} from '../domain/orchestrator/repository/orchestrator.type';
+} from '../../domain/orchestrator/repository/orchestrator.type';
 
 type WorkerStore = OrchestratorRepository & { migrationAdvance: () => Promise<MigrationStatus> };
 type NativeTab = OrchestratorTab & { windowId?: number; status?: string };

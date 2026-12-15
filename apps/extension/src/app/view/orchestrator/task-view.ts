@@ -1,9 +1,9 @@
-import type { StoredOrchestratorTask } from '../domain/orchestrator/model.type';
+import type { StoredOrchestratorTask } from '../../domain/orchestrator/model.type';
 import type {
   StoredOrchestratorProject,
   TaskSummary,
-} from '../domain/orchestrator/repository/orchestrator.type';
-import { resetUiFieldErrors } from '../shared/theme';
+} from '../../domain/orchestrator/repository/orchestrator.type';
+import { resetUiFieldErrors } from '../../shared/theme';
 import { orchestratorArtifact, orchestratorArtifactList } from './artifact-presenter';
 import { selectOption } from './orchestrator-dom';
 import { orchestratorTaskDetail } from './task-detail-presenter';

@@ -242,6 +242,6 @@ test('Orchestrator UI has a page-specific allowlist and rejects privileged sourc
     /Unexpected Orchestrator UI dependency/,
   );
   const exposed = metadata();
-  output(exposed, 'content').inputs['src/app/orchestrator/ui/OrchestratorTaskList.vue'] = {};
+  output(exposed, 'content').inputs['src/app/view/orchestrator/ui/OrchestratorTaskList.vue'] = {};
   assert.throws(() => verifyModuleGraph(exposed), /Unexpected runtime ownership/);
 });

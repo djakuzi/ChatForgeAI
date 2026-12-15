@@ -1,10 +1,10 @@
-import { orchestratorNext } from '../domain/orchestrator/model';
-import type { TaskState } from '../domain/orchestrator/model.type';
-import { orchestratorTerminal } from '../domain/orchestrator/repository/business-api';
+import { orchestratorNext } from '../../domain/orchestrator/model';
+import type { TaskState } from '../../domain/orchestrator/model.type';
+import { orchestratorTerminal } from '../../domain/orchestrator/repository/business-api';
 import type {
   StoredOrchestratorProject,
   TaskSummary,
-} from '../domain/orchestrator/repository/orchestrator.type';
+} from '../../domain/orchestrator/repository/orchestrator.type';
 
 export const orchestratorTaskStatuses: Record<TaskState, string> = {
   queued: 'В очереди',

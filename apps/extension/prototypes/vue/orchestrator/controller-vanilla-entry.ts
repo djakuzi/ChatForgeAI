@@ -1,4 +1,4 @@
-import { mountOrchestrator } from '../../../src/app/orchestrator/orchestrator-controller';
+import { mountOrchestrator } from '../../../src/app/view/orchestrator/orchestrator-controller';
 import {
   mountNativeTaskHeader,
   mountNativeTaskRows,

@@ -14,7 +14,7 @@ import {
   type ArtifactOptionsRender,
   type TaskHeaderMount,
   type TaskRowsMount,
-} from '../../../src/app/orchestrator/task-view';
+} from '../../../src/app/view/orchestrator/task-view';
 
 import { mountEditorFixture } from './editor-fixture';
 

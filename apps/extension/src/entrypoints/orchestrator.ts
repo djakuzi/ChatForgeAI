@@ -1,1 +1,1 @@
-import '../app/orchestrator/orchestrator';
+import '../app/view/orchestrator/orchestrator';

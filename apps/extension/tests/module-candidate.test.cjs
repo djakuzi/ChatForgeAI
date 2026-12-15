@@ -95,7 +95,7 @@ test('Popup production HTML delegates its UI fragments to Vue', () => {
 
 test('Orchestrator production HTML uses Vue mount targets and keeps the frozen native reference', () => {
   const html = fs.readFileSync(
-    path.resolve(__dirname, '../src/app/orchestrator/orchestrator.html'),
+    path.resolve(__dirname, '../src/app/view/orchestrator/orchestrator.html'),
     'utf8',
   );
   const reference = fs.readFileSync(
@@ -118,7 +118,7 @@ test('shared styles preserve the original UI stylesheet cascade', () => {
     'view/popup/popup.css',
     'view/options/options.css',
     'view/dashboard/dashboard.css',
-    'styles/orchestrator.css',
+    'view/orchestrator/orchestrator.css',
   ];
   const expected = sources
     .map((file) => fs.readFileSync(path.resolve(__dirname, '../src/app', file), 'utf8'))

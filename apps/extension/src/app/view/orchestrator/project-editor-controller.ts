@@ -1,14 +1,14 @@
-import { ORCHESTRATOR_LIMITS } from '../domain/orchestrator/model';
+import { ORCHESTRATOR_LIMITS } from '../../domain/orchestrator/model';
 import type {
   OrchestratorLimits,
   OrchestratorTab,
   TransitionStatus,
-} from '../domain/orchestrator/model.type';
+} from '../../domain/orchestrator/model.type';
 import type {
   ProjectSaveCandidate,
   StoredOrchestratorProject,
-} from '../domain/orchestrator/repository/orchestrator.type';
-import { resetUiFieldErrors } from '../shared/theme';
+} from '../../domain/orchestrator/repository/orchestrator.type';
+import { resetUiFieldErrors } from '../../shared/theme';
 import { button, element, selectOption } from './orchestrator-dom';
 import {
   orchestratorAgentSummary,

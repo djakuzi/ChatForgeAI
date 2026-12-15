@@ -1,6 +1,8 @@
-import { orchestratorDefaultWorkflow } from '../domain/orchestrator/model';
-import type { WorkflowTemplate } from '../domain/orchestrator/model.type';
-import type { StoredOrchestratorProject } from '../domain/orchestrator/repository/orchestrator.type';
+import { orchestratorDefaultWorkflow } from '../../domain/orchestrator/model';
+import type { WorkflowTemplate } from '../../domain/orchestrator/model.type';
+import type {
+  StoredOrchestratorProject,
+} from '../../domain/orchestrator/repository/orchestrator.type';
 
 export type DraftNode = WorkflowTemplate & { chatUrl?: string };
 

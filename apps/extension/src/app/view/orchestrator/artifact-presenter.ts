@@ -1,4 +1,4 @@
-import type { TaskArtifact } from '../domain/orchestrator/model.type';
+import type { TaskArtifact } from '../../domain/orchestrator/model.type';
 
 export function orchestratorArtifactList(
   artifacts: TaskArtifact[],

@@ -1,5 +1,5 @@
 // Test-only composition root. Never include this entry in an extension package.
-import '../../src/app/orchestrator/orchestrator';
+import '../../src/app/view/orchestrator/orchestrator';
 import { orchestratorVerifyGitHub } from '../../src/app/domain/orchestrator/api/github-verification';
 import { orchestratorDefaultWorkflow } from '../../src/app/domain/orchestrator/model';
 import { orchestratorSummary } from '../../src/app/domain/orchestrator/repository/business-api';

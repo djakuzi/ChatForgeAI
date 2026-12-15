@@ -5,7 +5,7 @@ const { loadTestModule } = require('./helpers/load-test-module.cjs');
 const { test } = require('node:test');
 
 const { createOrchestratorMigrationRunner: create, orchestratorMigrationFailure: failure } =
-  loadTestModule('src/app/orchestrator/migration-runner.ts', { setTimeout });
+  loadTestModule('src/app/view/orchestrator/migration-runner.ts', { setTimeout });
 const phase = (value) => ({ phase: value, ready: value === 'ready' });
 
 function fixture(responses, options = {}) {

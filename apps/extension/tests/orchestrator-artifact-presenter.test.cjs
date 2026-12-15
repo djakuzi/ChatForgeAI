@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const { loadTestModule } = require('./helpers/load-test-module.cjs');
 
 const { orchestratorArtifact, orchestratorArtifactList } = loadTestModule(
-  'src/app/orchestrator/artifact-presenter.ts',
+  'src/app/view/orchestrator/artifact-presenter.ts',
 );
 
 const artifacts = [

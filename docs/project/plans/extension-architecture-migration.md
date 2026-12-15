@@ -1280,3 +1280,7 @@ ad0763d: TypeScript contracts и module candidate прошли, Verify оста�
 ### Этап 5.6 — Dashboard view relocation
 
 - Relocate Dashboard to app/view/dashboard, including its page stylesheet. Preserve 21 source blobs unchanged and adjust only external relative imports in five page modules. Update entrypoint, explicit page-directory mapping, stylesheet assembly, Vue graph allowlists, type contracts, browser fixtures and unit tests. Keep all seven packaged entrypoints, native form adapters, frozen reference, selection state, RPC, queue and privacy admission behavior unchanged. No CSS rule or worker change. Full CI pending.
+
+### Этап 5.7 — Orchestrator view relocation
+
+- Relocate Orchestrator to app/view/orchestrator, including its page stylesheet. Preserve nine source blobs and change only external relative imports in eight page modules. Update entrypoint, explicit page-directory mapping, stylesheet assembly, Vue graph allowlists, type contracts, browser fixtures, unit tests and documentation. Remove the now-empty legacy app/styles directory. All five pages now live under app/view. Preserve packaged filenames, native editor adapters, frozen reference, workflow, privacy and worker boundaries. Full CI pending.

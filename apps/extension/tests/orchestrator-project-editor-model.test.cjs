@@ -9,7 +9,7 @@ const {
   orchestratorDraftNodes,
   orchestratorTransitionOptions,
   orchestratorWorkflowFiles,
-} = loadTestModule('src/app/orchestrator/project-editor-model.ts', { structuredClone });
+} = loadTestModule('src/app/view/orchestrator/project-editor-model.ts', { structuredClone });
 
 test('Orchestrator editor clones the workflow and preserves its start role', () => {
   const workflow = orchestratorDraftNodes();

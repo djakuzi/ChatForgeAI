@@ -13,7 +13,7 @@ const pageDirectories = Object.freeze({
   popup: 'src/app/view/popup',
   options: 'src/app/view/options',
   dashboard: 'src/app/view/dashboard',
-  orchestrator: 'src/app/orchestrator',
+  orchestrator: 'src/app/view/orchestrator',
   privacy: 'src/app/view/privacy',
 });
 const pages = Object.keys(pageDirectories);
@@ -94,7 +94,7 @@ async function buildCandidate(destination = output) {
         'src/app/view/popup/popup.css',
         'src/app/view/options/options.css',
         'src/app/view/dashboard/dashboard.css',
-        'src/app/styles/orchestrator.css',
+        'src/app/view/orchestrator/orchestrator.css',
       ]
         .map(read)
         .join('\n')

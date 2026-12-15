@@ -5,7 +5,9 @@ const assert = require('node:assert/strict');
 const { loadTestModule } = require('./helpers/load-test-module.cjs');
 
 const model = loadTestModule('src/app/domain/orchestrator/model.ts');
-const { orchestratorTaskDetail } = loadTestModule('src/app/orchestrator/task-detail-presenter.ts');
+const { orchestratorTaskDetail } = loadTestModule(
+  'src/app/view/orchestrator/task-detail-presenter.ts',
+);
 
 function fixture() {
   const workflow = model.orchestratorDefaultWorkflow().map((node) => ({

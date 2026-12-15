@@ -8,7 +8,6 @@ on:
       - 'apps/extension/src/app/view/**'
       - 'apps/extension/src/app/shared/**'
       - 'apps/extension/src/entrypoints/**'
-      - 'apps/extension/src/app/orchestrator/**'
       - 'apps/extension/scripts/privacy-cutover-check.cjs'
       - 'apps/extension/tests/browser/privacy-vanilla.*'
       - 'apps/extension/tests/browser/options-vanilla.*'

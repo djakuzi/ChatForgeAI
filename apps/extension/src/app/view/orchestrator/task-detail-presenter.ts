@@ -2,9 +2,9 @@ import {
   orchestratorNeedsPreflight,
   orchestratorNode,
   orchestratorPrompt,
-} from '../domain/orchestrator/model';
-import type { RecoveryAction, StoredOrchestratorTask } from '../domain/orchestrator/model.type';
-import { orchestratorTerminal } from '../domain/orchestrator/repository/business-api';
+} from '../../domain/orchestrator/model';
+import type { RecoveryAction, StoredOrchestratorTask } from '../../domain/orchestrator/model.type';
+import { orchestratorTerminal } from '../../domain/orchestrator/repository/business-api';
 import { orchestratorTaskStatuses } from './task-list-presenter';
 
 export function orchestratorTaskDetail(

@@ -1,5 +1,5 @@
 import type { StoredOrchestratorProject } from '../../../src/app/domain/orchestrator/repository/orchestrator.type';
-import { mountProjectEditor } from '../../../src/app/orchestrator/project-editor-controller';
+import { mountProjectEditor } from '../../../src/app/view/orchestrator/project-editor-controller';
 
 export function mountEditorFixture(project: StoredOrchestratorProject) {
   const root = document.querySelector<HTMLElement>('#project-editor')!;
