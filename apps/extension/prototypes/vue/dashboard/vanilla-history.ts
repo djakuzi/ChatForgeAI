@@ -5,7 +5,7 @@ export const mountVanillaHistory: HistoryMount = (targets, onOpen, onForget) => 
     const stats = [
       ['total', 'Запусков'],
       ['completed', 'Завершено'],
-      ['limit', 'По лимиту'],
+      ['limit', 'Достигнут лимит'],
       ['attention', 'Требуют внимания'],
     ] as const;
     targets.historyMetrics.replaceChildren(

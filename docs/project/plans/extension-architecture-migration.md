@@ -1102,3 +1102,5 @@ ad0763d: TypeScript contracts и module candidate прошли, Verify оста�
 - 912eaaf: all 24 history layout scenarios compared without geometry or semantic differences. Interaction assertion assumed the first rendered saved-chat row was saved-1; the actual stable presenter order placed saved-3 first. Select the fixture row by its unique name before exercising open/delete; keep exact URL/key assertions and do not alter production ordering.
 
 - b1fca03: saved-chat interaction locator must use Puppeteer's multi-element `$$eval` (not `$eval`); keep the lookup result/assertion in Node context because page callbacks cannot access Node `assert`. Preserve selection by unique fixture name and exact open URL/forget key assertions.
+
+- 3110ce6: history capture reached semantic comparison. Vue retained the original static metric children underneath Teleport output, producing duplicate stats; clear the metrics/summary/saved-chat targets before mounting. Also align the history limit label with the existing HTML (`Достигнут лимит`) in both views. Keep exact DOM and geometry comparison.

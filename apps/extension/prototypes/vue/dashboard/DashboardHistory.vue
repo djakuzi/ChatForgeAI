@@ -33,7 +33,7 @@ defineExpose({ render });
         ><strong id="history-completed">{{ projection.stats.completed }}</strong>
       </div>
       <div>
-        <span>По лимиту</span><strong id="history-limit">{{ projection.stats.limit }}</strong>
+        <span>Достигнут лимит</span><strong id="history-limit">{{ projection.stats.limit }}</strong>
       </div>
       <div>
         <span>Требуют внимания</span
