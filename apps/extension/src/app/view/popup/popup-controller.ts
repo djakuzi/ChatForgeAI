@@ -1,10 +1,10 @@
-import { ToolClipboard } from '../../core/platform/tool/clipboard';
+import { ToolClipboard } from '../../../core/platform/tool/clipboard';
 import {
   smartTaskContinuationPrompt,
   smartTaskStartPrompt,
-} from '../domain/automation/smart/prompts';
-import { injectChatContent } from '../domain/chat/runtime/content-script';
-import { automationSettings, chatRoute, sessionKey } from '../domain/sessions/model';
+} from '../../domain/automation/smart/prompts';
+import { injectChatContent } from '../../domain/chat/runtime/content-script';
+import { automationSettings, chatRoute, sessionKey } from '../../domain/sessions/model';
 import {
   DEFAULTS,
   SMART_TASK_MARKER_FIELDS,
@@ -12,23 +12,23 @@ import {
   smartMissingPolicy,
   validSmartCheckpoint,
   validateSettings,
-} from '../domain/settings/settings';
-import { createPrivacyPage, requestGlobalSettings, requestManagerData } from '../shared/page-gate';
-import { applyTheme, resetUiFieldErrors, showFieldError } from '../theme';
+} from '../../domain/settings/settings';
+import { createPrivacyPage, requestGlobalSettings, requestManagerData } from '../../shared/page-gate';
+import { applyTheme, resetUiFieldErrors, showFieldError } from '../../theme';
 import { createPopupView } from './view';
 import type {
   AutomationSettings,
   SmartCheckpoint,
   SmartMarker,
-} from '../domain/automation/runtime/type';
+} from '../../domain/automation/runtime/type';
 import type {
   JournalRpcReply,
   JournalViewRecord,
-} from '../domain/automation/smart/journal-rpc.type';
-import type { ChatScriptingPlatform, NativeChatTab } from '../domain/chat/runtime/type';
-import type { ChatProfile, SessionState } from '../domain/sessions/type';
-import type { ManagerStoredData } from '../domain/sessions/repository/manager-storage.type';
-import type { RuntimePort } from '../../core/platform/tool/messaging/type';
+} from '../../domain/automation/smart/journal-rpc.type';
+import type { ChatScriptingPlatform, NativeChatTab } from '../../domain/chat/runtime/type';
+import type { ChatProfile, SessionState } from '../../domain/sessions/type';
+import type { ManagerStoredData } from '../../domain/sessions/repository/manager-storage.type';
+import type { RuntimePort } from '../../../core/platform/tool/messaging/type';
 import type { PopupStatus } from './view';
 
 import { popupEditorError, readPopupEditor } from './editor-model';

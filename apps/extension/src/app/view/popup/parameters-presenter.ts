@@ -1,5 +1,5 @@
-import { smartTaskContinuationPrompt } from '../domain/automation/smart/prompts';
-import type { AutomationSettings } from '../domain/automation/runtime/type';
+import { smartTaskContinuationPrompt } from '../../domain/automation/smart/prompts';
+import type { AutomationSettings } from '../../domain/automation/runtime/type';
 import type { PopupSettings, PopupStatus } from './view.type';
 
 export function popupParameters(status: PopupStatus, settings: AutomationSettings) {

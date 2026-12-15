@@ -1,4 +1,4 @@
-import type { DiagnosticCheck } from '../../core/integrations/chatgpt/type';
+import type { DiagnosticCheck } from '../../../core/integrations/chatgpt/type';
 
 export function popupChecks(checks: DiagnosticCheck[]) {
   const bad = checks.filter((check) => check.state === 'bad').length;

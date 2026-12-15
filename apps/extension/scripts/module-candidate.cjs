@@ -10,7 +10,7 @@ const { verifySize, verifyZip } = require('./size-budget.cjs');
 const root = path.resolve(__dirname, '..');
 const output = path.join(root, 'artifacts/module-candidate');
 const pageDirectories = Object.freeze({
-  popup: 'src/app/popup',
+  popup: 'src/app/view/popup',
   options: 'src/app/view/options',
   dashboard: 'src/app/dashboard',
   orchestrator: 'src/app/orchestrator',
@@ -91,7 +91,7 @@ async function buildCandidate(destination = output) {
         'src/app/shared/styles/tokens.css',
         'src/app/shared/styles/base.css',
         'src/app/shared/styles/controls.css',
-        'src/app/styles/popup.css',
+        'src/app/view/popup/popup.css',
         'src/app/view/options/options.css',
         'src/app/styles/dashboard.css',
         'src/app/styles/orchestrator.css',

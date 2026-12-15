@@ -3,8 +3,8 @@ import {
   SMART_TASK_TEMPLATE_FIELDS,
   invalidSmartMarker,
   validateSettings,
-} from '../domain/settings/settings';
-import type { AutomationSettings, SmartMarker } from '../domain/automation/runtime/type';
+} from '../../domain/settings/settings';
+import type { AutomationSettings, SmartMarker } from '../../domain/automation/runtime/type';
 
 export type PromptKey = (typeof SMART_TASK_TEMPLATE_FIELDS)[number];
 

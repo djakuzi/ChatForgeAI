@@ -1,1 +1,1 @@
-import '../app/popup/popup';
+import '../app/view/popup/popup';

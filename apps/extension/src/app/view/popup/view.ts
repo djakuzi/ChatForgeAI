@@ -1,5 +1,5 @@
-import type { DiagnosticCheck } from '../../core/integrations/chatgpt/type';
-import type { AutomationSettings } from '../domain/automation/runtime/type';
+import type { DiagnosticCheck } from '../../../core/integrations/chatgpt/type';
+import type { AutomationSettings } from '../../domain/automation/runtime/type';
 import { popupChecks } from './diagnostics-presenter';
 import { popupLogRow, popupLogText, popupVisibleLogs } from './journal-presenter';
 import { popupParameters } from './parameters-presenter';
