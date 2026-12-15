@@ -141,35 +141,50 @@ async function capture(browser, kind) {
             await document.fonts.ready;
             await new Promise((resolve) => window.requestAnimationFrame(resolve));
           });
-          const key = 'detail-' + width + '-' + theme + '-' + scenario;
-          snapshots[key] = await page.$$eval('#task-detail, #task-detail *', (nodes) =>
-            nodes.map((node) => {
-              const style = getComputedStyle(node);
-              const rect = node.getBoundingClientRect();
-              return {
-                tag: node.tagName,
-                id: node.id,
-                className: node.className,
-                text: [...node.childNodes]
-                  .filter((child) => child.nodeType === 3)
-                  .map((child) => child.textContent.trim().replace(/\s+/g, ' '))
-                  .filter(Boolean)
-                  .join(' '),
-                active: node.getAttribute('data-active'),
-                role: node.getAttribute('role'),
-                type: node.getAttribute('type'),
-                hidden: node.hidden,
-                disabled: node.disabled ?? null,
-                required: node.required ?? null,
-                readOnly: node.readOnly ?? null,
-                open: node.open ?? null,
-                checked: node.checked ?? null,
-                value: node.value ?? null,
-                style: [style.display, style.color, style.backgroundColor, style.fontSize],
-                rect: [rect.x, rect.y, rect.width, rect.height],
-              };
-            }),
-          );
+          // Closed details can retain stale layout boxes for unpainted descendants.
+          // Compare their content and visibility when closed, and exact geometry when open.
+          for (const mode of ['closed', 'open']) {
+            await page.evaluate((open) => {
+              const original = document.querySelector('.orchestrator-original');
+              const recovery = document.querySelector('#recovery-panel');
+              original.open = open;
+              recovery.open = open && !recovery.hidden;
+            }, mode === 'open');
+            await page.evaluate(
+              () => new Promise((resolve) => window.requestAnimationFrame(resolve)),
+            );
+            const key = 'detail-' + width + '-' + theme + '-' + scenario + '-' + mode;
+            snapshots[key] = await page.$$eval('#task-detail, #task-detail *', (nodes) =>
+              nodes.map((node) => {
+                const style = getComputedStyle(node);
+                const visible = node.checkVisibility();
+                const rect = visible ? node.getBoundingClientRect() : null;
+                return {
+                  tag: node.tagName,
+                  id: node.id,
+                  className: node.className,
+                  text: [...node.childNodes]
+                    .filter((child) => child.nodeType === 3)
+                    .map((child) => child.textContent.trim().replace(/\s+/g, ' '))
+                    .filter(Boolean)
+                    .join(' '),
+                  active: node.getAttribute('data-active'),
+                  role: node.getAttribute('role'),
+                  type: node.getAttribute('type'),
+                  hidden: node.hidden,
+                  disabled: node.disabled ?? null,
+                  required: node.required ?? null,
+                  readOnly: node.readOnly ?? null,
+                  open: node.open ?? null,
+                  checked: node.checked ?? null,
+                  value: node.value ?? null,
+                  style: [style.display, style.color, style.backgroundColor, style.fontSize],
+                  visible,
+                  rect: rect ? [rect.x, rect.y, rect.width, rect.height] : null,
+                };
+              }),
+            );
+          }
         }
       }
     }
