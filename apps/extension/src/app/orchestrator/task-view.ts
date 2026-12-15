@@ -53,10 +53,46 @@ export const mountNativeTaskRows: TaskRowsMount = (list, onSelect) => {
   };
 };
 
+export type TaskHeader = Pick<
+  ReturnType<typeof orchestratorTaskDetail>,
+  | 'heading'
+  | 'status'
+  | 'reason'
+  | 'prompt'
+  | 'metrics'
+  | 'revision'
+  | 'releasePlanHidden'
+  | 'releasePlan'
+  | 'workflow'
+>;
+export type TaskHeaderMount = (root: HTMLElement) => (view: TaskHeader) => void;
+
+export const mountNativeTaskHeader: TaskHeaderMount = (root) => {
+  const $ = (selector: string) => root.querySelector<HTMLElement>(selector)!;
+  return (view) => {
+    $('#task-heading').textContent = view.heading;
+    $('#task-state').textContent = view.status;
+    $('#task-reason').textContent = view.reason;
+    $('#original-task').textContent = view.prompt;
+    $('#task-metrics').textContent = view.metrics;
+    $('#task-revision').textContent = view.revision;
+    $('#task-release-plan').hidden = view.releasePlanHidden;
+    $('#task-release-plan').textContent = view.releasePlan;
+    const workflow = $('#task-workflow');
+    workflow.replaceChildren();
+    for (const agent of view.workflow) {
+      const item = element('span', agent.name);
+      if (agent.active) item.dataset.active = 'true';
+      workflow.append(item);
+    }
+  };
+};
+
 export function mountTaskView(
   root: HTMLElement,
   onSelect: (id: string) => void,
   mountRows: TaskRowsMount,
+  mountHeader: TaskHeaderMount,
 ) {
   const $ = <K extends string>(selector: K) =>
     root.querySelector<HTMLElement>(selector) as K extends keyof TaskControls
@@ -64,6 +100,7 @@ export function mountTaskView(
       : HTMLElement;
 
   const renderRows = mountRows($('#task-list'), onSelect);
+  const renderHeader = mountHeader($('#task-detail'));
 
   function renderList(
     current: StoredOrchestratorProject | undefined,
@@ -111,21 +148,17 @@ export function mountTaskView(
     }
     const view = orchestratorTaskDetail(task, previous, autoRunning);
     $('#task-detail').dataset.state = view.state;
-    $('#task-heading').textContent = view.heading;
-    $('#task-state').textContent = view.status;
-    $('#task-reason').textContent = view.reason;
-    $('#original-task').textContent = view.prompt;
-    $('#task-metrics').textContent = view.metrics;
-    $('#task-revision').textContent = view.revision;
-    $('#task-release-plan').hidden = view.releasePlanHidden;
-    $('#task-release-plan').textContent = view.releasePlan;
-    const workflow = $('#task-workflow');
-    workflow.replaceChildren();
-    for (const agent of view.workflow) {
-      const item = element('span', agent.name);
-      if (agent.active) item.dataset.active = 'true';
-      workflow.append(item);
-    }
+    renderHeader({
+      heading: view.heading,
+      status: view.status,
+      reason: view.reason,
+      prompt: view.prompt,
+      metrics: view.metrics,
+      revision: view.revision,
+      releasePlanHidden: view.releasePlanHidden,
+      releasePlan: view.releasePlan,
+      workflow: view.workflow,
+    });
     $('#preflight-panel').hidden = view.preflightHidden;
     $('#auto-panel').hidden = view.autoHidden;
     $('#auto-run').disabled = view.autoRunDisabled;

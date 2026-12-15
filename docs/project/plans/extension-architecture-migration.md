@@ -1196,3 +1196,9 @@ ad0763d: TypeScript contracts и module candidate прошли, Verify оста�
 
 - ffad8ea: Vite, Vue Privacy, Visual and Documentation passed; Verify stopped at formatting in the two extracted controllers. Exact diff applied in 0ab411a.
 - Introduce an explicit TaskRowsMount port with the unchanged native row renderer still used in production. Add isolated Vue task-list SFC and native/Vue fixture with real task projections and production HTML/CSS. Compare 42 cases (three widths, two themes, seven queue/history/selection scenarios), page bounds, DOM attributes, style and exact geometry, and selection callbacks. Check the SFC with vue-tsc. No Vue production cutover or worker/automation change. CI pending.
+
+### Этап 4.13b — isolated Orchestrator task detail (prepared)
+
+- 0ab411a: all five workflows passed, 578/578 unit tests including the extracted Orchestrator models; 6019b94 task-list probe activated.
+- Introduce TaskHeaderMount, preserve native production header renderer, and add prototype OrchestratorTaskDetail.vue using original detail markup (no extra layout wrapper). Vue owns the heading, status, metrics, revision/release text, prompt and workflow projection; remaining native form controls keep their current controller, validation and draft-reset semantics.
+- Extend the isolated browser fixture with 60 detail cases across widths/themes, including preflight, claimed auto step, manual/auto handoff visibility, blocked/rotation, verification and terminal states. Assert unchanged drafts on same step and reset on next step; original task disclosure remains open on same-step refresh. No production Vue cutover or runtime/worker/storage changes. New CI pending.

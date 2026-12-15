@@ -44,6 +44,7 @@ async function prepare() {
   });
   const inputs = result.inputs.map((file) => file.split(path.sep).join('/'));
   assert.ok(inputs.some((file) => file.endsWith('/orchestrator/OrchestratorTaskList.vue')));
+  assert.ok(inputs.some((file) => file.endsWith('/orchestrator/OrchestratorTaskDetail.vue')));
   for (const file of inputs)
     assert.doesNotMatch(
       file,
@@ -106,6 +107,70 @@ async function capture(browser, kind) {
     await page.waitForFunction(() => document.querySelectorAll('#task-list button').length === 2);
     await page.$$eval('#task-list button', (nodes) => nodes.forEach((node) => node.click()));
     assert.deepEqual(await page.evaluate(() => window.orchestratorFixtureEvents()), ['q1', 'q2']);
+    for (const width of [320, 800, 1280]) {
+      await page.setViewport({ width, height: 900 });
+      for (const theme of ['light', 'dark']) {
+        await page.emulateMediaFeatures([
+          { name: 'prefers-color-scheme', value: theme },
+          { name: 'prefers-reduced-motion', value: 'reduce' },
+        ]);
+        for (const scenario of [
+          'queued',
+          'running',
+          'auto',
+          'claimed',
+          'preflight',
+          'blocked',
+          'rotation',
+          'verification',
+          'completed',
+          'failed',
+        ]) {
+          await page.evaluate((value) => window.renderOrchestratorDetail(value), scenario);
+          await page.evaluate(async () => {
+            await document.fonts.ready;
+            await new Promise((resolve) => window.requestAnimationFrame(resolve));
+          });
+          const key = 'detail-' + width + '-' + theme + '-' + scenario;
+          snapshots[key] = await page.$$eval('#task-detail, #task-detail *', (nodes) =>
+            nodes.map((node) => {
+              const style = getComputedStyle(node);
+              const rect = node.getBoundingClientRect();
+              return {
+                tag: node.tagName,
+                id: node.id,
+                className: node.className,
+                text: [...node.childNodes]
+                  .filter((child) => child.nodeType === 3)
+                  .map((child) => child.textContent.trim().replace(/\s+/g, ' '))
+                  .filter(Boolean)
+                  .join(' '),
+                active: node.getAttribute('data-active'),
+                role: node.getAttribute('role'),
+                type: node.getAttribute('type'),
+                hidden: node.hidden,
+                disabled: node.disabled ?? null,
+                required: node.required ?? null,
+                readOnly: node.readOnly ?? null,
+                open: node.open ?? null,
+                checked: node.checked ?? null,
+                value: node.value ?? null,
+                style: [style.display, style.color, style.backgroundColor, style.fontSize],
+                rect: [rect.x, rect.y, rect.width, rect.height],
+              };
+            }),
+          );
+        }
+      }
+    }
+    await page.evaluate(() => window.renderOrchestratorDetail('running'));
+    await page.$eval('#handoff-result', (node) => (node.value = 'draft'));
+    await page.$eval('.orchestrator-original', (node) => (node.open = true));
+    await page.evaluate(() => window.renderOrchestratorDetail('running'));
+    assert.equal(await page.$eval('#handoff-result', (node) => node.value), 'draft');
+    assert.equal(await page.$eval('.orchestrator-original', (node) => node.open), true);
+    await page.evaluate(() => window.renderOrchestratorDetail('next'));
+    assert.equal(await page.$eval('#handoff-result', (node) => node.value), '');
     assert.deepEqual(errors, []);
     return snapshots;
   } finally {
@@ -120,7 +185,15 @@ async function main() {
     const vanilla = await capture(browser, 'vanilla');
     const vue = await capture(browser, 'vue');
     assert.deepEqual(vue, vanilla);
-    const report = { cases: Object.keys(vue).length, maxGeometryDeltaPx: 0, selection: true };
+    const keys = Object.keys(vue);
+    const detailCases = keys.filter((key) => key.startsWith('detail-')).length;
+    const report = {
+      cases: keys.length - detailCases,
+      detailCases,
+      maxGeometryDeltaPx: 0,
+      selection: true,
+      draft: true,
+    };
     fs.writeFileSync(path.join(output, 'report.json'), JSON.stringify(report, null, 2));
     console.log('VUE_ORCHESTRATOR_TASK_LIST_PARITY ' + JSON.stringify(report));
   } finally {

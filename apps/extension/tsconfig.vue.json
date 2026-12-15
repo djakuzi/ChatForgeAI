@@ -2,7 +2,7 @@
   "extends": "./tsconfig.contracts.json",
   "vueCompilerOptions": {
     "strictTemplates": true,
-    "dataAttributes": ["data-state", "data-tone", "data-mode"]
+    "dataAttributes": ["data-state", "data-tone", "data-mode", "data-active"]
   },
   "include": [
     "src/app/privacy/ui/index.ts",

@@ -25,7 +25,7 @@ import {
 } from './migration-runner';
 import { element, selectOption } from './orchestrator-dom';
 import { mountProjectEditor } from './project-editor-controller';
-import { mountNativeTaskRows, mountTaskView } from './task-view';
+import { mountNativeTaskHeader, mountNativeTaskRows, mountTaskView } from './task-view';
 import type { RuntimePort } from '../../core/platform/tool/messaging/type';
 import type { PermissionsPlatform } from '../../core/platform/tool/permissions/type';
 import type { ChatScriptingPlatform } from '../domain/chat/runtime/type';
@@ -126,7 +126,12 @@ type OrchestratorControls = Record<
   let autoPort: AutoPort | null = null;
   let abortAutoResponse: (() => void) | null = null;
   const autoLock = 'auto-continue-orchestrator-run';
-  const taskView = mountTaskView($('main'), (id) => run(() => selectTask(id)), mountNativeTaskRows);
+  const taskView = mountTaskView(
+    $('main'),
+    (id) => run(() => selectTask(id)),
+    mountNativeTaskRows,
+    mountNativeTaskHeader,
+  );
   const editor = mountProjectEditor($('#project-editor'), {
     listTabs: () => chrome.tabs.query({ url: 'https://chatgpt.com/*' }),
   });

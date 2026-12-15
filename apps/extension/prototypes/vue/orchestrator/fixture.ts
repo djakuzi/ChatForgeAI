@@ -1,12 +1,18 @@
 import {
   orchestratorDefaultWorkflow,
   orchestratorProject,
+  orchestratorStart,
+  orchestratorTask,
 } from '../../../src/app/domain/orchestrator/model';
-import type { TaskState } from '../../../src/app/domain/orchestrator/model.type';
+import type { StoredOrchestratorTask, TaskState } from '../../../src/app/domain/orchestrator/model.type';
 import type { TaskSummary } from '../../../src/app/domain/orchestrator/repository/orchestrator.type';
-import { mountTaskView, type TaskRowsMount } from '../../../src/app/orchestrator/task-view';
+import {
+  mountTaskView,
+  type TaskHeaderMount,
+  type TaskRowsMount,
+} from '../../../src/app/orchestrator/task-view';
 
-export function mountOrchestratorFixture(mountRows: TaskRowsMount) {
+export function mountOrchestratorFixture(mountRows: TaskRowsMount, mountHeader: TaskHeaderMount) {
   const events: string[] = [];
   const project = orchestratorProject({
     id: 'p',
@@ -28,7 +34,12 @@ export function mountOrchestratorFixture(mountRows: TaskRowsMount) {
     agentId: 'manager',
     step: 1,
   });
-  const view = mountTaskView(document.querySelector('main')!, (id) => events.push(id), mountRows);
+  const view = mountTaskView(
+    document.querySelector('main')!,
+    (id) => events.push(id),
+    mountRows,
+    mountHeader,
+  );
 
   function render(scenario: string) {
     events.length = 0;
@@ -52,7 +63,49 @@ export function mountOrchestratorFixture(mountRows: TaskRowsMount) {
     );
   }
 
+  let previous: StoredOrchestratorTask | null = null;
+
+  function renderDetail(scenario: string) {
+    const base = orchestratorTask(project, 'detail', 'Проверить задачу и сохранить артефакты.');
+    const current: StoredOrchestratorTask = {
+      ...(scenario === 'queued' ? base : orchestratorStart(base)),
+      order: 2,
+      createdAt: 0,
+    };
+    if (scenario === 'next') current.step = 2;
+    if (scenario === 'claimed')
+      current.autoTurn = { step: current.step, token: 'fixture', active: true, startedAt: 0 };
+    if (scenario === 'preflight') {
+      current.agentId = 'release';
+      current.config.githubRepo = 'owner/repo';
+      current.config.githubWorkflows = ['verify.yml'];
+      current.config.semver = true;
+      current.releasePlan = { baseTag: 'v1.0.0', bump: 'patch', targetTag: 'v1.0.1' };
+      current.revision = 'approved-revision';
+    }
+    if (scenario === 'blocked' || scenario === 'failed') {
+      current.state = scenario;
+      current.reason = 'Требуется подтверждение результата.';
+    }
+    if (scenario === 'rotation') current.state = 'awaiting_session';
+    if (scenario === 'verification') current.state = 'awaiting_verification';
+    if (scenario === 'completed') {
+      current.state = 'completed';
+      current.verification = { method: 'manual', evidence: 'Проверено', at: 0 };
+      current.artifacts.push({
+        step: 1,
+        agentId: 'manager',
+        status: 'COMPLETE',
+        output: 'Результат',
+        source: 'agent',
+      });
+    }
+    view.renderTask(current, previous, scenario === 'auto');
+    previous = current;
+  }
+
   Object.assign(globalThis, {
+    renderOrchestratorDetail: renderDetail,
     renderOrchestratorFixture: render,
     orchestratorFixtureEvents: () => [...events],
   });
