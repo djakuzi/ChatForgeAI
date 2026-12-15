@@ -1091,3 +1091,8 @@ ad0763d: TypeScript contracts и module candidate прошли, Verify оста�
 - The isolated parity fixture and installed-controller reference now use one composite view contract: production Vue view vs frozen test-only Vanilla view. Installed tests additionally assert the Vue toolbar mount, metric count and unmount cleanup. New CI pending.
 
 - 463291a: TypeScript rejected direct `h(Teleport)` in the summary render adapter. Encapsulated the fragment and Teleport in `DashboardSummary.vue`; the adapter now mounts the SFC and updates its exposed projection method. This keeps the same target roots and avoids casts around Vue's built-in Teleport type. New CI pending.
+
+### Этап 4.7c — isolated Dashboard history and saved chats
+
+- 4.7b production summary cutover: all five workflows passed on d6841e7; 54/54 card+summary cases, 0 px; installed Vue/Vanilla controller lifecycle and zero-send checks passed.
+- Added an isolated Vue history projection mounted through Teleport into existing history metrics, summary, list and saved-chat roots. It reuses `dashboardHistory` and `dashboardSavedChats`; the Vanilla reference remains frozen DOM. Browser parity adds 24 cases (4 states x 3 widths x 2 themes) and checks empty/normal/saved/long history, saved-chat open/delete event routing and empty state. No production controller or RPC changes in this step. CI pending.

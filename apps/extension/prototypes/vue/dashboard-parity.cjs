@@ -44,6 +44,10 @@ async function prepare() {
     name: 'dashboard',
   });
   const inputs = page.inputs.map((file) => file.split(path.sep).join('/'));
+  assert.ok(
+    inputs.some((input) => input.endsWith('/prototypes/vue/dashboard/DashboardHistory.vue')),
+    'DashboardHistory.vue',
+  );
   for (const file of [
     'DashboardMetrics.vue',
     'DashboardSummary.vue',
@@ -220,6 +224,60 @@ async function capture(browser, kind) {
         }
       }
     }
+    // History and saved-chat projections share the same controller models in both views.
+    for (const width of [320, 800, 1280]) {
+      await page.setViewport({ width, height: 900 });
+      await page.mouse.move(1, 1);
+      for (const theme of ['light', 'dark']) {
+        await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: theme }]);
+        for (const scenario of ['empty', 'normal', 'saved', 'long']) {
+          await page.evaluate((value) => window.renderDashboardHistory(value), scenario);
+          await page.evaluate(async () => {
+            await document.fonts.ready;
+            await new Promise((resolve) => window.requestAnimationFrame(resolve));
+          });
+          await page.waitForFunction(
+            () =>
+              document
+                .getAnimations()
+                .every((animation) => !animation.pending && animation.playState !== 'running'),
+            { timeout: 5000 },
+          );
+          snapshots['history-' + width + '-' + theme + '-' + scenario] = await page.$eval(
+            '.manager-metrics[aria-label="Статистика сохранённых запусков"] *, #history-summary, #history-summary *, #history-list, #history-list *, #saved-chats, #saved-chats *',
+            (nodes) =>
+              nodes.map((node) => {
+                const rect = node.getBoundingClientRect();
+                const style = getComputedStyle(node);
+                return {
+                  tag: node.tagName,
+                  id: node.id,
+                  className: node.className,
+                  text: node.textContent.trim().replace(/\s+/g, ' '),
+                  disabled: node.disabled ?? null,
+                  style: [style.display, style.color, style.fontSize, style.backgroundColor],
+                  rect: [rect.x, rect.y, rect.width, rect.height],
+                };
+              }),
+          );
+        }
+      }
+    }
+    await page.evaluate(() => window.renderDashboardHistory('saved'));
+    await page.waitForFunction(
+      () => document.querySelectorAll('#saved-chats .chat-footer').length === 3,
+    );
+    await page.click('#saved-chats .chat-footer:first-child button:nth-of-type(1)');
+    await page.click('#saved-chats .chat-footer:first-child button:nth-of-type(2)');
+    assert.deepEqual(await page.evaluate(() => window.dashboardHistoryEvents()), [
+      'open:https://chatgpt.com/c/saved-1',
+      'forget:chat:saved-1',
+    ]);
+    await page.evaluate(() => window.renderDashboardHistory('empty'));
+    await page.waitForFunction(() => document.querySelector('#history-total').textContent === '0');
+    await page.waitForFunction(() =>
+      document.querySelector('#saved-chats').textContent.includes('Нет сохранённых настроек чатов.'),
+    );
     await page.evaluate(() => window.renderDashboardSummary('partial'));
     await page.waitForFunction(() => document.querySelector('#select-all').indeterminate);
     await page.click('#select-all');
@@ -290,9 +348,11 @@ async function main() {
       }
     }
     const summaryCases = Object.keys(vanilla).filter((key) => key.startsWith('summary-')).length;
+    const historyCases = Object.keys(vanilla).filter((key) => key.startsWith('history-')).length;
     const report = {
-      cases: Object.keys(vanilla).length - summaryCases,
+      cases: Object.keys(vanilla).length - summaryCases - historyCases,
       summaryCases,
+      historyCases,
       maxGeometryDeltaPx: maxDelta,
     };
     fs.writeFileSync(path.join(output, 'report.json'), JSON.stringify(report, null, 2) + '\n');
