@@ -323,7 +323,17 @@ async function main() {
   try {
     const vanilla = await capture(browser, 'vanilla');
     const vue = await capture(browser, 'vue');
-    assert.deepEqual(vue, vanilla);
+    fs.writeFileSync(
+      path.join(output, 'snapshots.json'),
+      JSON.stringify({ vanilla, vue }, null, 2),
+    );
+    assert.deepEqual(Object.keys(vue), Object.keys(vanilla), 'Scenario keys');
+    for (const [key, expected] of Object.entries(vanilla)) {
+      const actual = vue[key];
+      assert.equal(actual.length, expected.length, key + ' node count');
+      for (let index = 0; index < expected.length; index++)
+        assert.deepEqual(actual[index], expected[index], key + ' node ' + index);
+    }
     const keys = Object.keys(vue);
     const detailCases = keys.filter((key) => key.startsWith('detail-')).length;
     const editorCases = keys.filter((key) => key.startsWith('editor-')).length;

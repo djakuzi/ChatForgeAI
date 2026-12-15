@@ -132,4 +132,5 @@ jobs:
             apps/extension/artifacts/vue-dashboard-controller-probe/zip-audit.json
             apps/extension/artifacts/vue-dashboard-controller-probe/controller/
             apps/extension/artifacts/vue-orchestrator-probe/report.json
+            apps/extension/artifacts/vue-orchestrator-probe/snapshots.json
           if-no-files-found: ignore
