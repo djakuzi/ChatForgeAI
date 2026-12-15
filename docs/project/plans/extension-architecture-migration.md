@@ -1136,3 +1136,5 @@ ad0763d: TypeScript contracts и module candidate прошли, Verify оста�
 ### Этап 4.9a — isolated Dashboard queue and journal
 
 - Add test-only Vue queue form and journal projection using the existing markup and CSS. Native form constraints and submit conversion remain unchanged; the journal renderer receives display strings only. Extend the frozen Vanilla comparison by 18 queue and 24 journal scenarios, plus valid/invalid submit and close interactions. No production code change; CI pending.
+
+- Installed Dashboard controller regression additionally saves queue limit 3 and stagger 2.5 s, checks persisted MANAGER LIST values (3 / 2500 ms), and verifies invalid limit 0 is rejected by native validation without changing the saved configuration. Applies to both Vanilla and Vue packages. No runtime changes; CI pending.

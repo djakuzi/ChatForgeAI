@@ -250,6 +250,28 @@ async function check(kind, source) {
     );
     assert.match(await page.$eval('#chat-log', (node) => node.textContent), /Запуск/);
     await page.click('#close-log');
+    await fill('#parallel-limit', '3');
+    await fill('#start-delay', '2.5');
+    await page.click('#scheduler button[type="submit"]');
+    await page.waitForFunction(
+      async (revision) => {
+        const reply = await chrome.runtime.sendMessage({
+          type: 'MANAGER',
+          action: 'LIST',
+          privacyRevision: revision,
+        });
+        return reply?.config?.limit === 3 && reply.config.stagger === 2500;
+      },
+      {},
+      revision,
+    );
+    await fill('#parallel-limit', '0');
+    await page.$eval('#scheduler', (form) => form.requestSubmit());
+    assert.equal(await page.$eval('#parallel-limit', (node) => node.validity.rangeUnderflow), true);
+    const queue = await list();
+    assert.equal(queue.config.limit, 3);
+    assert.equal(queue.config.stagger, 2500);
+    await fill('#parallel-limit', '3');
     await page.click('.chat-card .chat-footer button:nth-child(3)');
     await page.waitForFunction(() => document.querySelector('#profile-dialog').open);
     assert.equal(await page.$eval('#chat-delay', (node) => node.value), '3600');
@@ -290,7 +312,7 @@ async function check(kind, source) {
     console.log(
       'DASHBOARD_CONTROLLER ' +
         kind +
-        ' selection=true focus=true profile=true preset=true lifecycle=true log=true revoked=true sends=0',
+        ' selection=true focus=true profile=true preset=true lifecycle=true log=true queue=true revoked=true sends=0',
     );
   } finally {
     if (browser) await browser.close();
