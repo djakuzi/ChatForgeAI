@@ -1160,3 +1160,8 @@ ad0763d: TypeScript contracts и module candidate прошли, Verify оста�
 
 - c803023: Verify, Vite, Vue Privacy, Visual and Documentation succeeded. Dashboard parity 12/42/24/18/18/24 (138 total), maxGeometryDeltaPx=0; installed Vanilla/Vue controller passed selection, focus, profile, preset, lifecycle, log, queue, revoke and zero-send checks. Production copy byte equality confirmed (893107 bytes). The earlier Orchestrator restart timeout did not recur; no root cause established.
 - 76642c5: Extension Verify passed; final installed editor cleanup and queue controller gate still pending at this checkpoint. The remaining native Dashboard shell and native form adapters are intentional; Vue owns the migrated markup and projections, the page controller owns privacy-checked RPC. Do not mark the entire UI migration complete: Orchestrator still has a native DOM controller.
+
+### Этап 4.11a — Orchestrator task-list projection (prepared)
+
+- Inventory: the native Orchestrator page has a 1279-line controller and a 377-line HTML shell. Separate UI projections first (queue/history, selected task, artifacts, project editor); preserve existing workflow transitions, migration, repository admission, auto-run and verification. Only after parity, introduce Vue components and production adapters.
+- Extract task-list projection: pending/terminal order, project lock, next-task admission, labels, selected row and page bounds. Existing native DOM rendering and callbacks are retained. Add three unit tests covering order, failed task blocking, pause label, empty state and page shrink. No Vue cutover, storage, worker or automation changes in this commit. CI pending.

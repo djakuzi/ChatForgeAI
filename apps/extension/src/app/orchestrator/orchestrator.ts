@@ -6,7 +6,6 @@ import {
   orchestratorDefaultWorkflow,
   orchestratorFindTab,
   orchestratorNeedsPreflight,
-  orchestratorNext,
   orchestratorNode,
   orchestratorPrompt,
   orchestratorReport,
@@ -26,6 +25,7 @@ import {
   createOrchestratorMigrationRunner,
   orchestratorMigrationFailure,
 } from './migration-runner';
+import { orchestratorTaskList, orchestratorTaskStatuses } from './task-list-presenter';
 import type { RuntimePort } from '../../core/platform/tool/messaging/type';
 import type { PermissionsPlatform } from '../../core/platform/tool/permissions/type';
 import type { ChatScriptingPlatform } from '../domain/chat/runtime/type';
@@ -40,7 +40,6 @@ import type {
   OrchestratorTab,
   RecoveryAction,
   StoredOrchestratorTask,
-  TaskState,
   TransitionStatus,
   WorkflowTemplate,
 } from '../domain/orchestrator/model.type';
@@ -127,16 +126,6 @@ type OrchestratorControls = Record<
     document.querySelector<HTMLElement>(selector) as K extends keyof OrchestratorControls
       ? OrchestratorControls[K]
       : HTMLElement;
-  const statuses: Record<TaskState, string> = {
-    queued: 'В очереди',
-    running: 'Ожидает результат агента',
-    awaiting_session: 'Требуется новый чат',
-    awaiting_verification: 'Релиз заявлен, не проверен',
-    blocked: 'Заблокирована',
-    failed: 'Ошибка',
-    completed: 'Завершена',
-    cancelled: 'Остановлена',
-  };
   const limitLabels: Record<keyof OrchestratorLimits, string> = {
     retries: 'Повторы',
     reviews: 'Циклы исправлений',
@@ -144,7 +133,6 @@ type OrchestratorControls = Record<
     rotations: 'Ротации',
     steps: 'Всего шагов',
   };
-  const pageSize = 20;
   let store: OrchestratorRepository | undefined;
   let migrationRunner: ReturnType<typeof createOrchestratorMigrationRunner> | undefined;
   let migrationStore: WorkerStore | undefined;
@@ -425,39 +413,26 @@ type OrchestratorControls = Record<
     $('#edit-project').disabled = !current;
     $('#delete-project').disabled = !current;
     if (!current) return;
-    const pending = summaries.filter((item) => !orchestratorTerminal(item.state));
-    $('#edit-project').disabled = pending.length > 0;
-    $('#delete-project').disabled = pending.length > 0;
-    $('#project-locked-hint').hidden = pending.length === 0;
-    $('#project-title').textContent = current.name;
-    $('#queue-summary').textContent =
-      'В очереди: ' +
-      summaries.filter((item) => item.state === 'queued').length +
-      ' · Всего задач: ' +
-      summaries.length +
-      (current.queuePaused ? ' · Очередь приостановлена' : '');
-    $('#start-next').textContent = current.queuePaused ? 'Возобновить очередь' : 'Начать следующую';
-    $('#start-next').disabled = !orchestratorNext(summaries, current.id);
-    const ordered = [
-      ...pending,
-      ...summaries.filter((item) => orchestratorTerminal(item.state)).reverse(),
-    ];
-    const count = Math.max(1, Math.ceil(ordered.length / pageSize));
-    page = Math.min(page, count - 1);
-    $('#page-number').textContent = page + 1 + ' / ' + count;
-    $('#prev-page').disabled = page === 0;
-    $('#next-page').disabled = page + 1 >= count;
+    const view = orchestratorTaskList(current, summaries, page, selectedTask?.id);
+    $('#edit-project').disabled = view.locked;
+    $('#delete-project').disabled = view.locked;
+    $('#project-locked-hint').hidden = !view.locked;
+    $('#project-title').textContent = view.title;
+    $('#queue-summary').textContent = view.summary;
+    $('#start-next').textContent = view.startLabel;
+    $('#start-next').disabled = view.startDisabled;
+    page = view.page;
+    $('#page-number').textContent = view.pageLabel;
+    $('#prev-page').disabled = view.previousDisabled;
+    $('#next-page').disabled = view.nextDisabled;
     const list = $('#task-list');
     list.replaceChildren();
-    if (!ordered.length) list.append(element('p', 'Задач пока нет.', 'manager-empty'));
-    for (const task of ordered.slice(page * pageSize, (page + 1) * pageSize)) {
+    if (!view.rows.length) list.append(element('p', 'Задач пока нет.', 'manager-empty'));
+    for (const task of view.rows) {
       const item = button('', () => run(() => selectTask(task.id)));
       item.classList.add('orchestrator-task');
-      item.setAttribute('aria-pressed', String(selectedTask?.id === task.id));
-      item.append(
-        element('strong', task.title),
-        element('span', statuses[task.state] || task.state),
-      );
+      item.setAttribute('aria-pressed', String(task.selected));
+      item.append(element('strong', task.title), element('span', task.status));
       list.append(item);
     }
   }
@@ -481,7 +456,7 @@ type OrchestratorControls = Record<
     const changed =
       previous?.id !== task.id || previous?.step !== task.step || previous?.state !== task.state;
     $('#task-heading').textContent = 'Задача ' + task.order;
-    $('#task-state').textContent = statuses[task.state] + ' · ' + node.name + ' · Шаг ' + task.step;
+    $('#task-state').textContent = orchestratorTaskStatuses[task.state] + ' · ' + node.name + ' · Шаг ' + task.step;
     $('#task-reason').textContent = task.reason || '';
     $('#original-task').textContent = task.prompt;
     $('#task-metrics').textContent =
