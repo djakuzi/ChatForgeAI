@@ -1,1 +1,1 @@
-import '../app/options/ui/index';
+import '../app/view/options/ui/index';

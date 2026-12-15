@@ -131,7 +131,7 @@
     "src/app/popup/editor-model.ts",
     "src/app/popup/popup.ts",
     "src/app/popup/ui/*.ts",
-    "src/app/options/ui/*.ts",
+    "src/app/view/options/ui/*.ts",
     "src/app/dashboard/dashboard-presenter.ts",
     "src/app/dashboard/dashboard-editor-controller.ts",
     "src/app/dashboard/dashboard-editor-model.ts",

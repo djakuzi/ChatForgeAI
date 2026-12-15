@@ -1,6 +1,6 @@
-import type { AutomationSettings } from '../domain/automation/runtime/type';
-import type { SettingsOperation, SettingsValue } from '../domain/settings/type';
-import type { PrivacyPage } from '../privacy/page-gate';
+import type { AutomationSettings } from '../../domain/automation/runtime/type';
+import type { SettingsOperation, SettingsValue } from '../../domain/settings/type';
+import type { PrivacyPage } from '../../privacy/page-gate';
 import { optionsFieldValues, readOptionsSettings } from './settings-form';
 import type { OptionsFields } from './settings-form';
 

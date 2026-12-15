@@ -1,3 +1,3 @@
-import { mountOptions } from '../../src/app/options/options-controller';
+import { mountOptions } from '../../src/app/view/options/options-controller';
 
 mountOptions();

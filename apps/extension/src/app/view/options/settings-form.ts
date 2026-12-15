@@ -1,11 +1,11 @@
-import { smartTaskStartPrompt } from '../domain/automation/smart/prompts';
-import type { AutomationSettings } from '../domain/automation/runtime/type';
+import { smartTaskStartPrompt } from '../../domain/automation/smart/prompts';
+import type { AutomationSettings } from '../../domain/automation/runtime/type';
 import {
   DEFAULTS,
   SMART_TASK_MARKER_FIELDS,
   SMART_TASK_TEMPLATE_FIELDS,
   validateSettings,
-} from '../domain/settings/settings';
+} from '../../domain/settings/settings';
 
 type OptionsField = { value: string; checked: boolean };
 type OptionsFieldName = Exclude<keyof AutomationSettings, 'smartDisabledMarkers'>;

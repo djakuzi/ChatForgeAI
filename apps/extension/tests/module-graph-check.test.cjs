@@ -210,7 +210,7 @@ test('Options UI has its own allowlist and cannot import privileged sources', ()
     /Unexpected Options UI dependency/,
   );
   const exposed = metadata();
-  output(exposed, 'content').inputs['src/app/options/ui/index.ts'] = {};
+  output(exposed, 'content').inputs['src/app/view/options/ui/index.ts'] = {};
   assert.throws(() => verifyModuleGraph(exposed), /Unexpected runtime ownership/);
 });
 

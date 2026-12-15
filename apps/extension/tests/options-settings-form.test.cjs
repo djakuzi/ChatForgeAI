@@ -6,7 +6,7 @@ const { loadTestModule } = require('./helpers/load-test-module.cjs');
 
 const { DEFAULTS, validateSettings } = loadTestModule('src/app/domain/settings/settings.ts');
 const { optionsFieldValues, readOptionsSettings, optionsSmartPreview } = loadTestModule(
-  'src/app/options/settings-form.ts',
+  'src/app/view/options/settings-form.ts',
 );
 
 const plain = (value) => JSON.parse(JSON.stringify(value));

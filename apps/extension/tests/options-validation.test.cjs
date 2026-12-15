@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const { loadTestModule } = require('./helpers/load-test-module.cjs');
 
 const { firstInvalidOptionsField, optionsFieldIsInvalid, optionsFieldError, optionsErrorSection } =
-  loadTestModule('src/app/options/options-validation.ts');
+  loadTestModule('src/app/view/options/options-validation.ts');
 
 function field(name, overrides = {}) {
   return {

@@ -55,7 +55,10 @@ test('production dist uses the same verified module package contract', () => {
 });
 
 test('Options production HTML contains only Vue mount targets, not legacy fields', () => {
-  const html = fs.readFileSync(path.resolve(__dirname, '../src/app/options/options.html'), 'utf8');
+  const html = fs.readFileSync(
+    path.resolve(__dirname, '..', pageDirectories.options, 'options.html'),
+    'utf8',
+  );
   const reference = fs.readFileSync(
     path.resolve(__dirname, 'browser/options-vanilla.html'),
     'utf8',
@@ -110,7 +113,7 @@ test('shared styles preserve the original UI stylesheet cascade', () => {
     'shared/styles/base.css',
     'shared/styles/controls.css',
     'styles/popup.css',
-    'styles/options.css',
+    'view/options/options.css',
     'styles/dashboard.css',
     'styles/orchestrator.css',
   ];

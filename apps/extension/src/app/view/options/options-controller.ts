@@ -1,11 +1,11 @@
-import type { AutomationSettings } from '../domain/automation/runtime/type';
+import type { AutomationSettings } from '../../domain/automation/runtime/type';
 import {
   DEFAULTS,
   SMART_TASK_TEMPLATE_FIELDS,
   validateSettings,
-} from '../domain/settings/settings';
-import { createPrivacyPage, requestGlobalSettings } from '../privacy/page-gate';
-import { applyTheme, showUiNotice } from '../theme';
+} from '../../domain/settings/settings';
+import { createPrivacyPage, requestGlobalSettings } from '../../privacy/page-gate';
+import { applyTheme, showUiNotice } from '../../theme';
 import { createOptionsPresenter } from './options-presenter';
 import {
   firstInvalidOptionsField,
