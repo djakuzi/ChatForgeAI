@@ -105,6 +105,16 @@ jobs:
       - name: Compare Orchestrator task list in isolated browser fixture
         if: ${{ !cancelled() && steps.browser.conclusion == 'success' }}
         run: NODE_PATH="$RUNNER_TEMP/popup-smoke/node_modules" node prototypes/vue/orchestrator-parity.cjs
+      - name: Build and audit isolated Vue Orchestrator controller package
+        id: orchestrator-build
+        if: ${{ !cancelled() && steps.browser.conclusion == 'success' }}
+        run: |
+          node prototypes/vue/orchestrator-controller-build.cjs
+          (cd artifacts/vue-orchestrator-controller-probe/package && zip -9 -X -D -q -r "$RUNNER_TEMP/vue-orchestrator-controller-probe.zip" .)
+          python3 prototypes/vite/audit.py "$RUNNER_TEMP/vue-orchestrator-controller-probe.zip" --revision "$GITHUB_SHA" --probe vue-orchestrator-controller
+      - name: Test installed Vue Orchestrator controller and protected runtime
+        if: ${{ !cancelled() && steps.orchestrator-build.conclusion == 'success' }}
+        run: NODE_PATH="$RUNNER_TEMP/popup-smoke/node_modules" xvfb-run -a node scripts/native-popup-check.cjs --vue-orchestrator-probe
       - name: Check Vue SFC templates
         if: ${{ !cancelled() && steps.options-build.conclusion == 'success' }}
         run: npm exec --yes --package=typescript@5.8.3 --package=vue-tsc@2.2.12 -- vue-tsc -p tsconfig.vue.json
@@ -133,4 +143,7 @@ jobs:
             apps/extension/artifacts/vue-dashboard-controller-probe/controller/
             apps/extension/artifacts/vue-orchestrator-probe/report.json
             apps/extension/artifacts/vue-orchestrator-probe/snapshots.json
+            apps/extension/artifacts/vue-orchestrator-controller-probe/report.json
+            apps/extension/artifacts/vue-orchestrator-controller-probe/zip-audit.json
+            apps/extension/artifacts/vue-orchestrator-controller-probe/controller/
           if-no-files-found: ignore

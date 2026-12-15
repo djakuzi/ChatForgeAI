@@ -4,7 +4,7 @@
 const assert = require('node:assert/strict');
 const path = require('node:path');
 
-module.exports = async function checkOrchestrator(browser, origin, output) {
+module.exports = async function checkOrchestrator(browser, origin, output, expectVue = false) {
   const page = await browser.newPage();
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
@@ -19,6 +19,9 @@ module.exports = async function checkOrchestrator(browser, origin, output) {
     await client.send('Log.enable');
     await page.goto(origin + '/orchestrator.html');
     await page.waitForFunction(() => !document.querySelector('#new-project').disabled);
+    if (expectVue)
+      for (const selector of ['#project-editor', '#task-list', '#task-detail'])
+        assert.equal(await page.$eval(selector, (node) => node.hasAttribute('data-v-app')), true);
     assert.equal(await page.$eval('#project-empty', (hint) => hint.hidden), false);
     assert.equal(await page.$eval('.project-selection', (selection) => selection.hidden), true);
     assert.equal(await page.$eval('#project-view', (view) => view.hidden), true);

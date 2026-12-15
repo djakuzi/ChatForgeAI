@@ -7,7 +7,7 @@ const os = require('node:os');
 const path = require('node:path');
 const puppeteer = require('puppeteer');
 
-module.exports = async function checkProtectedOrchestrator(dist) {
+module.exports = async function checkProtectedOrchestrator(dist, expectVue = false) {
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'auto-continue-protected-orchestrator-'));
   const extension = path.join(temp, 'extension');
   let browser;
@@ -284,6 +284,9 @@ module.exports = async function checkProtectedOrchestrator(dist) {
     await page.waitForFunction(
       () => document.querySelector('#project-title').textContent === 'Private migrated project',
     );
+    if (expectVue)
+      for (const selector of ['#project-editor', '#task-list', '#task-detail'])
+        assert.equal(await page.$eval(selector, (node) => node.hasAttribute('data-v-app')), true);
     const call = (operation, args, privacyRevision = 3) =>
       page.evaluate((message) => chrome.runtime.sendMessage(message), {
         type: 'ORCHESTRATOR_DATA',

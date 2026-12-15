@@ -253,6 +253,7 @@ const isolatedSources = Object.freeze({
   ...Object.fromEntries(dashboardSources.map((file) => [file, 'dashboard'])),
   'src/app/orchestrator/artifact-presenter.ts': 'orchestrator',
   'src/app/orchestrator/migration-runner.ts': 'orchestrator',
+  'src/app/orchestrator/orchestrator-controller.ts': 'orchestrator',
   'src/app/orchestrator/orchestrator-dom.ts': 'orchestrator',
   'src/app/orchestrator/project-editor-controller.ts': 'orchestrator',
   'src/app/orchestrator/project-editor-model.ts': 'orchestrator',

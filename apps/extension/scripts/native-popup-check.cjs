@@ -7,7 +7,10 @@ const os = require('node:os');
 const path = require('node:path');
 const puppeteer = require('puppeteer');
 const { prepareDraftRegression } = require('./privacy-regression-fixture.cjs');
-const { prepareModuleBrowserFixture } = require('./module-browser-fixture.cjs');
+const {
+  prepareModuleBrowserFixture,
+  prepareVueOrchestratorFixture,
+} = require('./module-browser-fixture.cjs');
 const checkOrchestrator = require('./orchestrator-check.cjs');
 const checkDraft = require('./orchestrator-draft-check.cjs');
 const checkDraftTransport = require('./orchestrator-transport-check.cjs');
@@ -16,18 +19,31 @@ const checkProtectedOrchestrator = require('./orchestrator-protected-check.cjs')
 
 async function main() {
   const candidate = process.argv[2] === '--module-candidate';
-  const source = path.resolve(__dirname, candidate ? '../artifacts/module-candidate' : '../dist');
+  const vueOrchestrator = process.argv[2] === '--vue-orchestrator-probe';
+  const source = path.resolve(
+    __dirname,
+    vueOrchestrator
+      ? '../artifacts/vue-orchestrator-controller-probe/package'
+      : candidate
+        ? '../artifacts/module-candidate'
+        : '../dist',
+  );
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'auto-continue-native-'));
   const profile = path.join(temp, 'profile');
   const output = path.resolve(
     __dirname,
-    candidate ? '../artifacts/module-visual' : '../artifacts/visual',
+    vueOrchestrator
+      ? '../artifacts/vue-orchestrator-controller-probe/controller'
+      : candidate
+        ? '../artifacts/module-visual'
+        : '../artifacts/visual',
   );
   fs.mkdirSync(output, { recursive: true });
   let browser;
   try {
     const dist = prepareDraftRegression(source, temp);
-    prepareModuleBrowserFixture(source, dist, temp);
+    if (vueOrchestrator) await prepareVueOrchestratorFixture(source, dist, temp);
+    else prepareModuleBrowserFixture(source, dist, temp);
     const options = {
       headless: false,
       userDataDir: profile,
@@ -111,7 +127,7 @@ async function main() {
       await popup.screenshot({ path: path.join(output, 'native-popup-' + theme + '.png') });
       await popup.close();
     }
-    await checkOrchestrator(browser, origin, output);
+    await checkOrchestrator(browser, origin, output, vueOrchestrator);
     await checkDraft(browser, origin, dist);
     await browser.close();
     browser = null;
@@ -212,7 +228,7 @@ async function main() {
     browser = null;
     await checkDraftTransport(dist);
     await checkSmartTask(dist);
-    await checkProtectedOrchestrator(dist);
+    await checkProtectedOrchestrator(dist, vueOrchestrator);
   } finally {
     if (browser) await browser.close();
     fs.rmSync(temp, { recursive: true, force: true });
