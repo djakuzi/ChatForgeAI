@@ -55,7 +55,9 @@ export function mountDashboardEditorController(root: HTMLDialogElement, ports: E
       ? EditorControls[K]
       : HTMLElement;
   let editing: ManagedChatTab | null = null;
+  let halted = false;
   function syncSmartFields() {
+    if (halted) return;
     const hidden = $('#chat-mode').value !== 'smart';
     $('#chat-smart-fields').hidden = hidden;
     for (const field of $('#chat-smart-fields').querySelectorAll<
@@ -126,9 +128,11 @@ export function mountDashboardEditorController(root: HTMLDialogElement, ports: E
     });
   }
   function updateSmartPreview() {
+    if (halted) return;
     $('#smart-start-preview').value = dashboardEditorPreview(readFields());
   }
   function presets() {
+    if (halted) return;
     const names = Object.keys(ports.readState().presets);
     const options = [
       new Option('Выберите профиль', ''),
@@ -138,6 +142,7 @@ export function mountDashboardEditorController(root: HTMLDialogElement, ports: E
     $('#delete-preset').disabled = true;
   }
   function edit(tab: ManagedChatTab) {
+    if (halted) return;
     editing = tab;
     const state = ports.readState();
     const profile = dashboardProfile(state, tab);
@@ -151,7 +156,7 @@ export function mountDashboardEditorController(root: HTMLDialogElement, ports: E
     root.showModal();
   }
   async function saveProfile(remove = false) {
-    if (!editing) return;
+    if (halted || !editing) return;
     const settings = readFields();
     const inherit = $('#inherit').checked;
     const error = dashboardProfileError(settings, inherit, remove);
@@ -168,20 +173,23 @@ export function mountDashboardEditorController(root: HTMLDialogElement, ports: E
         settings,
         remove,
       });
+      if (halted) return;
       root.close();
       await ports.refresh();
     } catch (error) {
-      $('#profile-error').textContent = (error as Error).message;
+      if (!halted) $('#profile-error').textContent = (error as Error).message;
     }
   }
   async function presetAction(remove: boolean) {
+    if (halted) return;
     try {
       const name = remove ? $('#preset').value : $('#preset-name').value;
       await ports.savePreset({ name, settings: readFields(), remove });
+      if (halted) return;
       await ports.refresh();
       presets();
     } catch (error) {
-      $('#profile-error').textContent = (error as Error).message;
+      if (!halted) $('#profile-error').textContent = (error as Error).message;
     }
   }
 
@@ -189,6 +197,7 @@ export function mountDashboardEditorController(root: HTMLDialogElement, ports: E
   $('#profile-fields').addEventListener('input', updateSmartPreview);
   $('#profile-fields').addEventListener('change', updateSmartPreview);
   $('#reset-smart-prompts').addEventListener('click', () => {
+    if (halted) return;
     for (const key of [
       ...SMART_TASK_TEMPLATE_FIELDS,
       'smartStrategy',
@@ -199,11 +208,13 @@ export function mountDashboardEditorController(root: HTMLDialogElement, ports: E
     updateSmartPreview();
   });
   $('#inherit').addEventListener('change', () => {
+    if (halted) return;
     $('#profile-fields').disabled = $('#inherit').checked;
     resetUiFieldErrors($('#profile-fields'));
     $('#profile-error').textContent = '';
   });
   $('#preset').addEventListener('change', () => {
+    if (halted) return;
     const key = $('#preset').value;
     const presets = ports.readState().presets;
     $('#delete-preset').disabled = !Object.hasOwn(presets, key);
@@ -226,5 +237,24 @@ export function mountDashboardEditorController(root: HTMLDialogElement, ports: E
   $('#forget-profile').addEventListener('click', () => saveProfile(true));
   $('#close-profile').addEventListener('click', () => root.close());
 
-  return { open: edit };
+  function halt() {
+    halted = true;
+    editing = null;
+    preservedDisabledMarkers = [];
+    if (root.open) root.close();
+    root.inert = true;
+    resetUiFieldErrors(root);
+    for (const field of root.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(
+      'input, textarea',
+    )) {
+      field.value = '';
+      if (field instanceof HTMLInputElement) field.checked = false;
+    }
+    for (const field of root.querySelectorAll('select')) field.selectedIndex = -1;
+    $('#preset').replaceChildren();
+    $('#profile-error').textContent = '';
+    $('#profile-fields').disabled = true;
+  }
+
+  return { open: edit, halt };
 }

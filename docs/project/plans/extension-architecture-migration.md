@@ -1142,3 +1142,8 @@ ad0763d: TypeScript contracts и module candidate прошли, Verify оста�
 ### Этап 4.9b — production Dashboard queue and journal cutover (prepared)
 
 - Move queue and journal SFCs into production UI and use the same mount adapter for parity. Remove duplicated production HTML while retaining native form/dialog shells and the frozen test reference. Inject a string-only journal renderer into the shared controller; keep request admission, time formatting and scheduler submission unchanged. Clear journal projection on privacy halt and do not render late results after halt. Assert mounted roots and cleared journal in both installed controller paths. New CI pending; do not activate before prototype parity succeeds.
+
+### Этап 4.10a — Dashboard lifecycle audit
+
+- Audit found that closing the profile dialog on privacy halt did not erase the native draft or saved preset labels. Add a terminal editor halt method: clear field values and selections, preset options, preview, validation errors and editor references; make the dialog inert and ignore subsequent editor actions and late save results. Dashboard also clears the selection set. Existing manager request admission remains unchanged.
+- Installed Vanilla/Vue regression now checks cleared editor fields and preset options after revocation, including synthetic input and reset events that must not restore the preview or template. No changes to admitted editing behavior or storage. CI pending.

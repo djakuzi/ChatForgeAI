@@ -72,6 +72,7 @@ export function mountDashboard(
       : HTMLElement;
   const selected = new Set<number>();
   let dashboardView: ReturnType<DashboardViewMount> | undefined;
+  let editor: ReturnType<typeof mountDashboardEditorController> | undefined;
   let cardOrder: number[] = [];
   let data: DashboardState = {
     tabs: [],
@@ -93,6 +94,8 @@ export function mountDashboard(
     dashboardView?.unmount();
     dashboardView = undefined;
     cardOrder = [];
+    selected.clear();
+    editor?.halt();
     renderLog([]);
   });
   const origins = ['https://chatgpt.com/*'];
@@ -159,7 +162,7 @@ export function mountDashboard(
     if (!privacyPage.active()) return;
     const tab = data.tabs.find((item) => item.id === id);
     if (!tab) return;
-    if (type === 'EDIT') return editor.open(tab);
+    if (type === 'EDIT') return editor?.open(tab);
     if (type === 'LOG') return logs(tab);
     if (type === 'OPEN') return openTab(id);
     const view = dashboardCard(mode(tab), effective(tab), data.sessions[id], busy, permission);
@@ -344,7 +347,7 @@ export function mountDashboard(
       message((error as Error).message);
     }
   });
-  const editor = mountDashboardEditorController($('#profile-dialog'), {
+  editor = mountDashboardEditorController($('#profile-dialog'), {
     readState: () => data,
     saveProfile: (payload) => request('PROFILE', payload),
     savePreset: (payload) => request('PRESET', payload),

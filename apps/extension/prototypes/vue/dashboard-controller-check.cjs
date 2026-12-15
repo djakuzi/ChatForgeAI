@@ -294,6 +294,16 @@ async function check(kind, source) {
     await page.bringToFront();
     await page.waitForSelector('.privacy-block', { visible: true });
     assert.equal(await page.$eval('#profile-dialog', (node) => node.open), false);
+    assert.equal(await page.$eval('#profile-dialog', (node) => node.inert), true);
+    for (const selector of ['#chat-name', '#chat-message', '#smart-start-preview', '#preset-name'])
+      assert.equal(await page.$eval(selector, (node) => node.value), '', selector);
+    assert.equal(await page.$eval('#preset', (node) => node.options.length), 0);
+    await page.$eval('#profile-fields', (node) =>
+      node.dispatchEvent(new Event('input', { bubbles: true })),
+    );
+    await page.$eval('#reset-smart-prompts', (node) => node.click());
+    assert.equal(await page.$eval('#smart-start-preview', (node) => node.value), '');
+    assert.equal(await page.$eval('#smartStartTemplate', (node) => node.value), '');
     assert.equal(await page.$eval('main', (node) => node.getClientRects().length), 0);
     await page.waitForFunction(() => document.querySelector('#chat-log').childElementCount === 0);
     if (kind === 'vue') {
