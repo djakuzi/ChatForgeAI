@@ -80,9 +80,7 @@ declare const chrome: PermissionsPlatform &
   };
 
 type OrchestratorControls = Record<
-  | '#replacement-chat'
-  | '#rotation-membership'
-  | '#recovery-confirm',
+  '#replacement-chat' | '#rotation-membership' | '#recovery-confirm',
   HTMLInputElement
 > &
   Record<

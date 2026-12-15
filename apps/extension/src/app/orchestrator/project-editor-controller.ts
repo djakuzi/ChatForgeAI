@@ -224,7 +224,11 @@ export function mountProjectEditor(root: HTMLElement, ports: EditorPorts) {
     renderRoles();
   });
 
-  function read(): { id: string; version: number | null | undefined; payload: ProjectSaveCandidate } {
+  function read(): {
+    id: string;
+    version: number | null | undefined;
+    payload: ProjectSaveCandidate;
+  } {
     const limits = Object.fromEntries(
       [...root.querySelectorAll<HTMLInputElement>('[data-limit]')].map((input) => [
         input.dataset.limit,
