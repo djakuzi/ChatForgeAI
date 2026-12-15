@@ -1079,3 +1079,5 @@ ad0763d: TypeScript contracts и module candidate прошли, Verify оста�
 - b134b1f: Verify, Vite, Visual and Documentation passed; Vue probe still failed at the disabled-button comparison. The normalization-based comparison was unnecessarily indirect and did not isolate the style channel in the runner output. Replaced it with explicit comparisons of all non-style fields and the three non-color style entries, then a 2-unit RGB bound for the color entry only. All other comparisons remain exact. New Vue Probe pending.
 
 - b548d78: disabled-button parity now compares all non-color fields and non-color style entries exactly, applying the 2-channel bound only to the text color. Browser CI rerun pending.
+
+- 8204ee7: the isolated Dashboard parity fixture now captures root theme variables, color-scheme, disabled pseudo-class matching and CSS rules matching toolbar buttons. This diagnostic is to identify the 320px/light/none background mismatch; no tolerance was added for background color and production CSS remains unchanged.
