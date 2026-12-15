@@ -22,19 +22,24 @@ function main() {
   fs.mkdirSync(output, { recursive: true });
   fs.cpSync(baseline, extension, { recursive: true });
   fs.cpSync(baseline, vanilla, { recursive: true });
+  const vanillaHtml = fs.readFileSync(path.join(root, 'tests/browser/dashboard-vanilla.html'));
+  fs.writeFileSync(path.join(vanilla, 'dashboard.html'), vanillaHtml);
   buildBrowserEntries({ dashboard: 'prototypes/vue/dashboard/controller-entry.ts' }, vanilla);
   const bytes = verifySize(extension, expectedFiles);
   const vanillaBytes = verifySize(vanilla, expectedFiles);
   for (const [file, content] of original) {
     assert.deepEqual(fs.readFileSync(path.join(baseline, file)), content, file);
     assert.deepEqual(fs.readFileSync(path.join(extension, file)), content, file);
-    if (file !== 'dashboard.js')
+    if (file === 'dashboard.html')
+      assert.deepEqual(fs.readFileSync(path.join(vanilla, file)), vanillaHtml, file);
+    else if (file !== 'dashboard.js')
       assert.deepEqual(fs.readFileSync(path.join(vanilla, file)), content, file);
   }
   assert.notDeepEqual(
     fs.readFileSync(path.join(vanilla, 'dashboard.js')),
     original.get('dashboard.js'),
   );
+  assert.notDeepEqual(vanillaHtml, original.get('dashboard.html'));
   const report = {
     baselineBytes,
     probeBytes: bytes,

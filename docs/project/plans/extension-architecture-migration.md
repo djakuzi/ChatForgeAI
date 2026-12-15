@@ -1123,3 +1123,7 @@ ad0763d: TypeScript contracts и module candidate прошли, Verify оста�
 
 - 0a0e9fc: all five workflows passed. Dashboard parity 12/42/24/18 cases (96 total), 0 px; installed Vanilla/Vue controller lifecycle and zero-send checks passed. Production bundle 895650 bytes.
 - Move verified editor SFC to src/app/dashboard/ui and mount it before controller registers native form events. Both production and isolated parity use the same editor mount adapter. Keep native form controller, draft conversions, profile/preset operations, privacy dialog behavior and static HTML reference unchanged in this step. Installed gate asserts the Vue editor mount and unique form. Extend production dependency allowlist; no worker, CSS, storage or permission changes. Static HTML reference cleanup and controller separation remain follow-up work. New CI pending.
+
+### Этап 4.8c — remove duplicated Dashboard editor markup
+
+- Freeze the original Dashboard HTML as tests/browser/dashboard-vanilla.html. Production HTML retains the native dialog shell; the verified Vue SFC is the sole source of editor form markup. The isolated parity harness uses the frozen HTML only for Vanilla. The installed reference replaces only dashboard.html and dashboard.js; production-copy byte equality and all other package file equality assertions remain in place. No controller, CSS, worker, storage, permissions or RPC changes. CI pending.
