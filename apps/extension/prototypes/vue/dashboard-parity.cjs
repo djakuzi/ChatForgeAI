@@ -64,6 +64,11 @@ async function prepare() {
       inputs.some((input) => input.endsWith('/src/app/dashboard/ui/' + file)),
       file,
     );
+  for (const file of ['DashboardQueue.vue', 'DashboardLog.vue'])
+    assert.ok(
+      inputs.some((input) => input.endsWith('/prototypes/vue/dashboard/' + file)),
+      file,
+    );
   const preview = inputs
     .map((file) => path.relative(root, file).split(path.sep).join('/').split('?')[0])
     .filter((file) => file.startsWith('src/app/dashboard/ui/'));
@@ -385,6 +390,81 @@ async function capture(browser, kind) {
     await page.click('#inherit');
     assert.equal(await page.$eval('#chat-limit', (node) => node.matches(':disabled')), true);
     await page.evaluate(() => window.closeDashboardEditor());
+    // The queue and journal use the same frozen HTML reference and production CSS.
+    for (const width of [320, 800, 1280]) {
+      await page.setViewport({ width, height: 900 });
+      await page.mouse.move(1, 1);
+      for (const theme of ['light', 'dark']) {
+        await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: theme }]);
+        for (const [section, scenarios] of [
+          ['queue', ['default', 'boundary', 'invalid']],
+          ['log', ['loading', 'empty', 'entries', 'error']],
+        ]) {
+          for (const scenario of scenarios) {
+            await page.evaluate(
+              (section, scenario) => {
+                if (section === 'queue') window.renderDashboardQueue(scenario);
+                else window.renderDashboardLog(scenario);
+              },
+              section,
+              scenario,
+            );
+            await page.evaluate(async () => {
+              await document.fonts.ready;
+              await new Promise((resolve) => window.requestAnimationFrame(resolve));
+            });
+            await page.waitForFunction(
+              () =>
+                document
+                  .getAnimations()
+                  .every((animation) => !animation.pending && animation.playState !== 'running'),
+              { timeout: 5000 },
+            );
+            snapshots[section + '-' + width + '-' + theme + '-' + scenario] = await page.$$eval(
+              section === 'queue' ? '#scheduler-section *' : '#log-dialog *',
+              (nodes) =>
+                nodes.map((node) => {
+                  const rect = node.getBoundingClientRect();
+                  const style = getComputedStyle(node);
+                  return {
+                    tag: node.tagName,
+                    attributes: [...node.attributes]
+                      .map((attribute) => [attribute.name, attribute.value])
+                      .sort((a, b) => a[0].localeCompare(b[0])),
+                    text: [...node.childNodes]
+                      .filter((child) => child.nodeType === 3)
+                      .map((child) => child.textContent.replace(/\s+/g, ' ').trim())
+                      .filter(Boolean)
+                      .join(' '),
+                    value: node.value ?? null,
+                    valid: node.validity?.valid ?? null,
+                    style: [style.display, style.color, style.fontSize, style.backgroundColor],
+                    rect: [rect.x, rect.y, rect.width, rect.height],
+                  };
+                }),
+            );
+            if (section === 'log') await page.evaluate(() => window.closeDashboardLog());
+          }
+        }
+      }
+    }
+    await page.evaluate(() => {
+      window.renderDashboardQueue('default');
+      document.querySelector('#scheduler').requestSubmit();
+    });
+    assert.deepEqual(await page.evaluate(() => window.dashboardQueueEvents()), [
+      { limit: 3, stagger: 2500 },
+    ]);
+    await page.evaluate(() => {
+      window.renderDashboardQueue('invalid');
+      document.querySelector('#scheduler').requestSubmit();
+    });
+    assert.deepEqual(await page.evaluate(() => window.dashboardQueueEvents()), []);
+    assert.equal(await page.$eval('#parallel-limit', (node) => node.validity.rangeUnderflow), true);
+    await page.evaluate(() => window.renderDashboardLog('entries'));
+    await page.waitForFunction(() => document.querySelectorAll('#chat-log li').length === 3);
+    await page.click('#close-log');
+    assert.equal(await page.$eval('#log-dialog', (node) => node.open), false);
     assert.deepEqual(errors, [], kind + ' page errors');
     return snapshots;
   } finally {
@@ -424,11 +504,15 @@ async function main() {
     const summaryCases = Object.keys(vanilla).filter((key) => key.startsWith('summary-')).length;
     const historyCases = Object.keys(vanilla).filter((key) => key.startsWith('history-')).length;
     const editorCases = Object.keys(vanilla).filter((key) => key.startsWith('editor-')).length;
+    const queueCases = Object.keys(vanilla).filter((key) => key.startsWith('queue-')).length;
+    const logCases = Object.keys(vanilla).filter((key) => key.startsWith('log-')).length;
     const report = {
-      cases: Object.keys(vanilla).length - summaryCases - historyCases - editorCases,
+      cases: Object.keys(vanilla).length - summaryCases - historyCases - editorCases - queueCases - logCases,
       summaryCases,
       historyCases,
       editorCases,
+      queueCases,
+      logCases,
       maxGeometryDeltaPx: maxDelta,
     };
     fs.writeFileSync(path.join(output, 'report.json'), JSON.stringify(report, null, 2) + '\n');

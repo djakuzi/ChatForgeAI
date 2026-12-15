@@ -1132,3 +1132,7 @@ ad0763d: TypeScript contracts и module candidate прошли, Verify оста�
 
 - Extract native editor event handlers, draft mapping, preview, profile and preset operations into dashboard-editor-controller.ts. Scope field lookup to the dialog; inject current state, typed profile/preset operations and the existing awaitable refresh. Dashboard retains privacy-checked RPC and card actions. No form, CSS, storage, worker or permission change.
 - Extend the installed controller regression to change the delay, apply the persisted preset and verify restored delay and iteration limit for both Vanilla and Vue. Existing lifecycle and revocation tests remain. New CI pending.
+
+### Этап 4.9a — isolated Dashboard queue and journal
+
+- Add test-only Vue queue form and journal projection using the existing markup and CSS. Native form constraints and submit conversion remain unchanged; the journal renderer receives display strings only. Extend the frozen Vanilla comparison by 18 queue and 24 journal scenarios, plus valid/invalid submit and close interactions. No production code change; CI pending.
