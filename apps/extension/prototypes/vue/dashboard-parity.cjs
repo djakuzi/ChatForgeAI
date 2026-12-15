@@ -276,7 +276,9 @@ async function capture(browser, kind) {
     await page.evaluate(() => window.renderDashboardHistory('empty'));
     await page.waitForFunction(() => document.querySelector('#history-total').textContent === '0');
     await page.waitForFunction(() =>
-      document.querySelector('#saved-chats').textContent.includes('Нет сохранённых настроек чатов.'),
+      document
+        .querySelector('#saved-chats')
+        .textContent.includes('Нет сохранённых настроек чатов.'),
     );
     await page.evaluate(() => window.renderDashboardSummary('partial'));
     await page.waitForFunction(() => document.querySelector('#select-all').indeterminate);

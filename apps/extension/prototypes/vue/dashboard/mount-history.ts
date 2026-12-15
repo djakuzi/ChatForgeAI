@@ -1,6 +1,6 @@
 import { createApp } from 'vue';
 import DashboardHistory from './DashboardHistory.vue';
-import type { HistoryMount } from './history-fixture';
+import type { HistoryMount, HistoryProjection, SavedChatProjection } from './history-fixture';
 
 export const mountVueHistory: HistoryMount = (targets, onOpen, onForget) => {
   const app = createApp(DashboardHistory, {
@@ -11,10 +11,7 @@ export const mountVueHistory: HistoryMount = (targets, onOpen, onForget) => {
     onForget,
   });
   const instance = app.mount(targets.historyList) as unknown as {
-    render: Parameters<HistoryMount>[0] extends never
-      ? never
-      : (projection: import('./history-fixture').HistoryProjection,
-        savedChats: import('./history-fixture').SavedChatProjection[]) => void;
+    render: (projection: HistoryProjection, savedChats: SavedChatProjection[]) => void;
   };
   return {
     render: instance.render,

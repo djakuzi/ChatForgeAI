@@ -30,12 +30,13 @@ export type HistoryMount = (
 
 function entry(id: number, outcome: 'completed' | 'limit' | 'attention'): ManagerSession {
   const startedAt = Date.UTC(2025, 0, 1, 12, 0) + id * 60000;
-  const duration = (id % 4 + 1) * 60000;
+  const duration = ((id % 4) + 1) * 60000;
   return {
     mode: 'stopped',
     phase: 'finished',
     stateCode: outcome,
-    stopCode: outcome === 'completed' ? 'completed' : outcome === 'limit' ? 'iteration_limit' : null,
+    stopCode:
+      outcome === 'completed' ? 'completed' : outcome === 'limit' ? 'iteration_limit' : null,
     startedAt,
     endedAt: startedAt + duration,
     deadlineAt: null,
@@ -48,7 +49,7 @@ function entry(id: number, outcome: 'completed' | 'limit' | 'attention'): Manage
           ? 'Достигнут лимит итераций'
           : 'Требуется проверка результата',
     route: '/c/history-' + id,
-    iterations: id % 5 + 1,
+    iterations: (id % 5) + 1,
     maxIterations: 20,
     attemptUncertain: outcome === 'attention',
     instanceId: 'history-fixture-' + id,

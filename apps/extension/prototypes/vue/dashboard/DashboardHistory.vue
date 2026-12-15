@@ -29,13 +29,15 @@ defineExpose({ render });
         <span>Запусков</span><strong id="history-total">{{ projection.stats.total }}</strong>
       </div>
       <div>
-        <span>Завершено</span><strong id="history-completed">{{ projection.stats.completed }}</strong>
+        <span>Завершено</span
+        ><strong id="history-completed">{{ projection.stats.completed }}</strong>
       </div>
       <div>
         <span>По лимиту</span><strong id="history-limit">{{ projection.stats.limit }}</strong>
       </div>
       <div>
-        <span>Требуют внимания</span><strong id="history-attention">{{ projection.stats.attention }}</strong>
+        <span>Требуют внимания</span
+        ><strong id="history-attention">{{ projection.stats.attention }}</strong>
       </div>
     </template>
   </Teleport>
