@@ -181,7 +181,7 @@ async function capture(browser, kind) {
               (button) => !button.matches(':hover'),
             ),
           );
-          snapshots['summary-' + width + '-' + theme + '-' + scenario] = await page.$eval(
+          snapshots['summary-' + width + '-' + theme + '-' + scenario] = await page.$$eval(
             '.manager-metrics[aria-label="Сводка"] *, .manager-toolbar *',
             (nodes) =>
               nodes.map((node) => {
