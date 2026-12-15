@@ -98,7 +98,7 @@ function fixture(admitted = true) {
       },
     },
   };
-  const { mountPopup } = loadTestModule('src/app/popup/popup-controller.ts', {
+  const { mountPopup } = loadTestModule('src/app/view/popup/popup-controller.ts', {
     chrome,
     document,
     URL,

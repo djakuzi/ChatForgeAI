@@ -1,3 +1,3 @@
-import { mountPopup } from '../../src/app/popup/popup-controller';
+import { mountPopup } from '../../src/app/view/popup/popup-controller';
 
 mountPopup();

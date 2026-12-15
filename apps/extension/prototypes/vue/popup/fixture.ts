@@ -1,7 +1,7 @@
 import { DEFAULTS } from '../../../src/app/domain/settings/settings';
 import type { AutomationSettings } from '../../../src/app/domain/automation/runtime/type';
-import type { createPopupView, PopupStatus } from '../../../src/app/popup/view';
-import { popupEditorError, readPopupEditor } from '../../../src/app/popup/editor-model';
+import type { createPopupView, PopupStatus } from '../../../src/app/view/popup/view';
+import { popupEditorError, readPopupEditor } from '../../../src/app/view/popup/editor-model';
 
 function status(overrides: Partial<PopupStatus> = {}): PopupStatus {
   return {

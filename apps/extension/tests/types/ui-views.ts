@@ -1,5 +1,5 @@
 import type { AutomationSettings } from '../../src/app/domain/automation/runtime/type';
-import { createPopupView, type PopupStatus } from '../../src/app/popup/view';
+import { createPopupView, type PopupStatus } from '../../src/app/view/popup/view';
 
 declare const status: PopupStatus;
 declare const settings: AutomationSettings;

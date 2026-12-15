@@ -4,10 +4,10 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { loadTestModule } = require('./helpers/load-test-module.cjs');
 
-const { popupRunStatus } = loadTestModule('src/app/popup/status-presenter.ts', { Date });
-const { popupChecks } = loadTestModule('src/app/popup/diagnostics-presenter.ts');
+const { popupRunStatus } = loadTestModule('src/app/view/popup/status-presenter.ts', { Date });
+const { popupChecks } = loadTestModule('src/app/view/popup/diagnostics-presenter.ts');
 const { popupVisibleLogs, popupLogRow, popupLogText } = loadTestModule(
-  'src/app/popup/journal-presenter.ts',
+  'src/app/view/popup/journal-presenter.ts',
   { Date },
 );
 const { DEFAULTS } = loadTestModule('src/app/domain/settings/settings.ts');

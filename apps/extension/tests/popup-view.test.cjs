@@ -26,7 +26,7 @@ function setup() {
     createElement: element,
     createTextNode: (text) => ({ textContent: text }),
   };
-  const { createPopupView } = loadTestModule('src/app/popup/view.ts', { document, Date });
+  const { createPopupView } = loadTestModule('src/app/view/popup/view.ts', { document, Date });
   return { view: createPopupView(), get: (name) => elements.get(`#${name}`) };
 }
 const settings = { message: 'Дальше', delay: 3000, stopWord: 'TASK_COMPLETED', maxIterations: 20 };

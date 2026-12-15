@@ -226,7 +226,7 @@ test('Popup UI has its own allowlist and cannot import privileged sources', () =
     /Unexpected Popup UI dependency/,
   );
   const exposed = metadata();
-  output(exposed, 'content').inputs['src/app/popup/ui/PopupApp.vue'] = {};
+  output(exposed, 'content').inputs['src/app/view/popup/ui/PopupApp.vue'] = {};
   assert.throws(() => verifyModuleGraph(exposed), /Unexpected runtime ownership/);
 });
 

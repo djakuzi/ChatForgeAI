@@ -4,7 +4,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { loadTestModule } = require('./helpers/load-test-module.cjs');
 
-const { popupParameters } = loadTestModule('src/app/popup/parameters-presenter.ts');
+const { popupParameters } = loadTestModule('src/app/view/popup/parameters-presenter.ts');
 const { DEFAULTS } = loadTestModule('src/app/domain/settings/settings.ts');
 
 function status(overrides = {}) {

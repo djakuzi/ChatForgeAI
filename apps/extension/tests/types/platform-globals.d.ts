@@ -192,6 +192,6 @@ declare const requestGlobalSettings: typeof import('../../src/app/shared/page-ga
 declare const requestManagerData: typeof import('../../src/app/shared/page-gate').requestManagerData;
 declare const orchestratorMigrationFailure: typeof import('../../src/app/orchestrator/migration-runner').orchestratorMigrationFailure;
 declare const createOrchestratorMigrationRunner: typeof import('../../src/app/orchestrator/migration-runner').createOrchestratorMigrationRunner;
-declare const createPopupView: typeof import('../../src/app/popup/view').createPopupView;
+declare const createPopupView: typeof import('../../src/app/view/popup/view').createPopupView;
 declare const showFieldError: typeof import('../../src/app/theme').showFieldError;
 declare const uiFieldError: typeof import('../../src/app/theme').uiFieldError;
