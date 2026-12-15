@@ -54,7 +54,11 @@ Vue, TypeScript, Vite и Pinia — целевые решения, а не уже
 
 ## Актуальное состояние TypeScript/ESM этапа
 
-Production использует TypeScript + esbuild, а не Vite: 91 runtime-модуль, семь автономных entrypoints. Восемь Core Tools имеют публичные TypeScript API; classic builder, reader, catalogs и переходные globals удалены. UI пока сохраняет существующую DOM-реализацию. Vue 3/Pinia, Vite-прототип и дальнейшая декомпозиция UI — отдельные незавершённые этапы первоначального плана, не часть подтверждённого TypeScript/ESM результата.
+Production в рабочей refactor-ветке использует TypeScript/ESM и семь автономных entrypoints: worker, content и Orchestrator собираются через esbuild, Privacy, Options, Popup и Dashboard — через Vite/Vue SFC toolchain. Восемь Core Tools имеют публичные TypeScript API; classic builder, reader, catalogs и переходные globals удалены. Vue и Pinia подключены; Pinia используется для UI-проекций, а не для владения runtime-сессиями.
+
+На ревизии c803023 все пять CI workflows прошли; Dashboard Vue production cutover подтверждён 138 сценариями Vanilla/Vue, 0 px максимального расхождения и установленными функциональными тестами (включая queue, log, revoke и zero sends). Production package — 893107 bytes. Ревизия 76642c5 дополнительно разделяет контроллер очереди и очищает черновик редактора при отзыве согласия; её полный CI ещё не подтверждён. Финальное закрытие этапа Dashboard зависит от этого gate.
+
+Оставшийся UI-этап — Orchestrator: пока сохраняется DOM-controller. После его миграции необходим итоговый аудит структуры и границ импортов, технической документации и временных мостов. Это состояние рабочей ветки, не новый опубликованный релиз.
 
 ## История: аудит границ и перенос доменов
 
@@ -1151,3 +1155,8 @@ ad0763d: TypeScript contracts и module candidate прошли, Verify оста�
 ### Этап 4.10b — Dashboard queue controller boundary
 
 - Extract the native queue form controller into dashboard-queue-controller.ts with ManagerConfig and injected save/refresh/error ports. Preserve the active-field refresh guard, native validation, conversion between seconds and milliseconds and existing privacy-checked CONFIG request. The main controller retains page composition and admission. Existing isolated and installed queue regression gates cover this behavior. No CSS, markup, storage, worker or permissions change. CI pending.
+
+### Этап 4.10c — Dashboard audit checkpoint
+
+- c803023: Verify, Vite, Vue Privacy, Visual and Documentation succeeded. Dashboard parity 12/42/24/18/18/24 (138 total), maxGeometryDeltaPx=0; installed Vanilla/Vue controller passed selection, focus, profile, preset, lifecycle, log, queue, revoke and zero-send checks. Production copy byte equality confirmed (893107 bytes). The earlier Orchestrator restart timeout did not recur; no root cause established.
+- 76642c5: Extension Verify passed; final installed editor cleanup and queue controller gate still pending at this checkpoint. The remaining native Dashboard shell and native form adapters are intentional; Vue owns the migrated markup and projections, the page controller owns privacy-checked RPC. Do not mark the entire UI migration complete: Orchestrator still has a native DOM controller.
