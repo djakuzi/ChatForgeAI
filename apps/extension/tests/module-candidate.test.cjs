@@ -102,3 +102,20 @@ test('Orchestrator production HTML uses Vue mount targets and keeps the frozen n
   assert.match(reference, /id="handoff-form"/);
   assert.match(reference, /id="artifact-select"/);
 });
+
+test('shared styles preserve the original UI stylesheet cascade', () => {
+  const sources = [
+    'shared/styles/tokens.css',
+    'shared/styles/base.css',
+    'shared/styles/controls.css',
+    'styles/popup.css',
+    'styles/options.css',
+    'styles/dashboard.css',
+    'styles/orchestrator.css',
+  ];
+  const expected = sources
+    .map((file) => fs.readFileSync(path.resolve(__dirname, '../src/app', file), 'utf8'))
+    .join('\n')
+    .replace(/^[ \t]*\/\*[^\r\n]*?\*\/[ \t]*$/gm, '');
+  assert.equal(fs.readFileSync(path.resolve(__dirname, '../dist/ui.css'), 'utf8'), expected);
+});

@@ -1254,3 +1254,7 @@ ad0763d: TypeScript contracts и module candidate прошли, Verify оста�
 ### Этап 5.2 — tree-shaken entrypoint ownership
 
 - f6ed92b: Documentation passed; four extension workflows stopped before browser tests at the same emitted-ownership assertion for the import-only worker composition root. The source remains in the input graph but esbuild emits no bytes for that file. Keep explicit entrypoints. Verify source reachability/ownership for the four import-only worker/content delegation modules, with no emitted ownership exemption for other modules and no allowance for cross-context emission. Add regression cases for folded roots, missing edges, cross-context imports and missing executable bootstrap. New CI pending.
+
+### Этап 5.3a — shared UI styles
+
+- Move tokens.css, base.css and controls.css unchanged to app/shared/styles, preserving the original Git blob IDs. Keep page-specific styles separate until their page relocation. Update the explicit stylesheet assembly list without changing cascade order, comment filtering or packaged resource paths; test exact equality of dist/ui.css to the ordered source files. Update layer documentation and AGENTS. No CSS rule, manifest or runtime changes. CI pending.

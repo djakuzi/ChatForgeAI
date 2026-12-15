@@ -77,8 +77,16 @@ async function buildCandidate(destination = output) {
     write('privacy.css', read('src/app/privacy/privacy.css'));
     write(
       'ui.css',
-      ['tokens', 'base', 'controls', 'popup', 'options', 'dashboard', 'orchestrator']
-        .map((name) => read('src/app/styles/' + name + '.css'))
+      [
+        'src/app/shared/styles/tokens.css',
+        'src/app/shared/styles/base.css',
+        'src/app/shared/styles/controls.css',
+        'src/app/styles/popup.css',
+        'src/app/styles/options.css',
+        'src/app/styles/dashboard.css',
+        'src/app/styles/orchestrator.css',
+      ]
+        .map(read)
         .join('\n')
         .replace(/^[ \t]*\/\*[^\r\n]*?\*\/[ \t]*$/gm, ''),
     );
