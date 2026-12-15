@@ -260,16 +260,15 @@ async function main() {
         const { rect, ...semantics } = node;
         const { rect: actualRect, ...actualSemantics } = actual[index];
         if (node.tag === 'BUTTON' && node.disabled) {
-          const expectedStyle = [...semantics.style];
-          const actualStyle = [...actualSemantics.style];
+          const { style: expectedStyle, ...expectedWithoutStyle } = semantics;
+          const { style: actualStyle, ...actualWithoutStyle } = actualSemantics;
           const expectedColor = rgbChannels(expectedStyle[1]);
           const actualColor = rgbChannels(actualStyle[1]);
-          expectedStyle[1] = null;
-          actualStyle[1] = null;
+          assert.deepEqual(actualWithoutStyle, expectedWithoutStyle, key + ' node ' + index);
           assert.deepEqual(
-            { ...actualSemantics, style: actualStyle },
-            { ...semantics, style: expectedStyle },
-            key + ' node ' + index,
+            [actualStyle[0], actualStyle[2], actualStyle[3]],
+            [expectedStyle[0], expectedStyle[2], expectedStyle[3]],
+            key + ' node ' + index + ' non-color styles',
           );
           assert.ok(
             expectedColor.every((channel, i) => Math.abs(channel - actualColor[i]) <= 2),
