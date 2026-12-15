@@ -1147,3 +1147,7 @@ ad0763d: TypeScript contracts и module candidate прошли, Verify оста�
 
 - Audit found that closing the profile dialog on privacy halt did not erase the native draft or saved preset labels. Add a terminal editor halt method: clear field values and selections, preset options, preview, validation errors and editor references; make the dialog inert and ignore subsequent editor actions and late save results. Dashboard also clears the selection set. Existing manager request admission remains unchanged.
 - Installed Vanilla/Vue regression now checks cleared editor fields and preset options after revocation, including synthetic input and reset events that must not restore the preview or template. No changes to admitted editing behavior or storage. CI pending.
+
+### Этап 4.10b — Dashboard queue controller boundary
+
+- Extract the native queue form controller into dashboard-queue-controller.ts with ManagerConfig and injected save/refresh/error ports. Preserve the active-field refresh guard, native validation, conversion between seconds and milliseconds and existing privacy-checked CONFIG request. The main controller retains page composition and admission. Existing isolated and installed queue regression gates cover this behavior. No CSS, markup, storage, worker or permissions change. CI pending.

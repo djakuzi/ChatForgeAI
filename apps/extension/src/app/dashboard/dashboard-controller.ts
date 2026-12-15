@@ -2,7 +2,7 @@ import { ToolPermissions } from '../../core/platform/tool/permissions';
 import { managerConfig, runOutcome } from '../domain/sessions/model';
 import { DEFAULTS, runStateLabel } from '../domain/settings/settings';
 import { createPrivacyPage, requestManagerData } from '../privacy/page-gate';
-import { applyTheme, resetUiFieldErrors, showUiNotice } from '../theme';
+import { applyTheme, showUiNotice } from '../theme';
 import type { PermissionsPlatform } from '../../core/platform/tool/permissions/type';
 import type { RuntimePort } from '../../core/platform/tool/messaging/type';
 import type { LogEntry } from '../domain/automation/runtime/log.type';
@@ -27,6 +27,7 @@ import {
 } from './dashboard-presenter';
 import type { DashboardState } from './dashboard-presenter';
 import { mountDashboardEditorController } from './dashboard-editor-controller';
+import { mountDashboardQueueController } from './dashboard-queue-controller';
 import { createDashboardRefresh } from './dashboard-refresh';
 import type { CardAction } from './ui/card.type';
 import type { DashboardGroupAction, DashboardViewMount } from './ui/dashboard-view.type';
@@ -59,8 +60,9 @@ declare const chrome: PermissionsPlatform & {
   };
 };
 
-type DashboardControls = Record<'#parallel-limit' | '#start-delay', HTMLInputElement> &
-  Record<'#profile-dialog' | '#log-dialog', HTMLDialogElement>;
+type DashboardControls = Record<'#profile-dialog' | '#log-dialog', HTMLDialogElement> & {
+  '#scheduler': HTMLFormElement;
+};
 
 export function mountDashboard(
   mountView: DashboardViewMount,
@@ -285,11 +287,7 @@ export function mountDashboard(
       }
       data = incoming;
       applyTheme(data.settings.theme || DEFAULTS.theme);
-      if (!$('#scheduler').contains(document.activeElement)) {
-        $('#parallel-limit').value = String(data.config.limit);
-        $('#start-delay').value = String(data.config.stagger / 1000);
-        resetUiFieldErrors($('#scheduler'));
-      }
+      queue.render(data.config);
       render();
       renderHistory();
     } catch (error) {
@@ -333,19 +331,10 @@ export function mountDashboard(
   });
   $('#orchestrator').addEventListener('click', () => (location.href = 'orchestrator.html'));
   $('#global-settings').addEventListener('click', () => chrome.runtime.openOptionsPage());
-  $('#scheduler').addEventListener('submit', async (event) => {
-    event.preventDefault();
-    try {
-      await request('CONFIG', {
-        config: {
-          limit: Number($('#parallel-limit').value),
-          stagger: Math.round(Number($('#start-delay').value) * 1000),
-        },
-      });
-      await refresh();
-    } catch (error) {
-      message((error as Error).message);
-    }
+  const queue = mountDashboardQueueController($('#scheduler'), {
+    save: (config) => request('CONFIG', { config }),
+    refresh,
+    onError: message,
   });
   editor = mountDashboardEditorController($('#profile-dialog'), {
     readState: () => data,
