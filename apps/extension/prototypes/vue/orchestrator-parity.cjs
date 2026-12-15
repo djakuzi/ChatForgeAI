@@ -217,7 +217,11 @@ async function capture(browser, kind) {
               return {
                 tag: node.tagName,
                 id: node.id,
-                text: node.textContent.trim().replace(/\s+/g, ' '),
+                text: [...node.childNodes]
+                  .filter((child) => child.nodeType === 3)
+                  .map((child) => child.textContent.trim().replace(/\s+/g, ' '))
+                  .filter(Boolean)
+                  .join(' '),
                 hidden: node.hidden,
                 disabled: node.disabled ?? null,
                 selected: node.selected ?? null,
