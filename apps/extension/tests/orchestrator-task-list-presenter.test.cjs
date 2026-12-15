@@ -17,11 +17,11 @@ test('Orchestrator task list keeps pending order and reverses terminal history',
   ];
   const view = orchestratorTaskList(project, tasks, 0, 'queued');
   assert.deepEqual(
-    view.rows.map((row) => row.id),
+    Array.from(view.rows, (row) => row.id),
     ['queued', 'failed', 'new', 'old'],
   );
   assert.deepEqual(
-    view.rows.filter((row) => row.selected).map((row) => row.id),
+    Array.from(view.rows.filter((row) => row.selected), (row) => row.id),
     ['queued'],
   );
   assert.equal(view.rows[1].status, 'Ошибка');
@@ -48,7 +48,7 @@ test('Orchestrator task list preserves resume label and start admission', () => 
   assert.equal(empty.pageLabel, '1 / 1');
   assert.equal(empty.previousDisabled, true);
   assert.equal(empty.nextDisabled, true);
-  assert.deepEqual(empty.rows, []);
+  assert.deepEqual(Array.from(empty.rows), []);
 });
 
 test('Orchestrator task list clamps the page after the history shrinks', () => {
@@ -59,7 +59,7 @@ test('Orchestrator task list clamps the page after the history shrinks', () => {
   assert.equal(view.previousDisabled, false);
   assert.equal(view.nextDisabled, true);
   assert.deepEqual(
-    view.rows.map((row) => row.id),
+    Array.from(view.rows, (row) => row.id),
     ['0'],
   );
   assert.equal(orchestratorTaskList(project, tasks.slice(0, 20), 1).page, 0);

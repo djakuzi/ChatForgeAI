@@ -1179,3 +1179,5 @@ ad0763d: TypeScript contracts и module candidate прошли, Verify оста�
 ### Этап 4.12a — Orchestrator project editor model (prepared)
 
 - Extract cloned workflow drafts and start-role ordering, agent summary, transition choices and workflow filename normalization into project-editor-model.ts. Native form fields and handlers remain in the controller. Preserve the existing correction-target restriction and display labels. Three new unit tests cover cloning, live summaries and workflow choices. No repository, workflow execution or permission change; CI pending.
+
+- e81e926 Verify reached unit tests after successful formatting/build checks. Ten new Orchestrator assertions failed: VM-created arrays/records have different prototypes, and the isolated editor fixture lacks the browser structuredClone global. Keep strict value comparisons by cloning returned records into the host realm (as in Dashboard tests), use host Array.from for primitive lists, and inject the native structuredClone only into the editor-model fixture. No production changes or assertion removal. Rerun pending.

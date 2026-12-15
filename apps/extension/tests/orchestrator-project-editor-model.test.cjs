@@ -9,7 +9,7 @@ const {
   orchestratorDraftNodes,
   orchestratorTransitionOptions,
   orchestratorWorkflowFiles,
-} = loadTestModule('src/app/orchestrator/project-editor-model.ts');
+} = loadTestModule('src/app/orchestrator/project-editor-model.ts', { structuredClone });
 
 test('Orchestrator editor clones the workflow and preserves its start role', () => {
   const workflow = orchestratorDraftNodes();
@@ -37,12 +37,12 @@ test('Orchestrator editor summaries follow role names and assigned chats', () =>
 
 test('Orchestrator editor restricts correction targets and normalizes workflow files', () => {
   const nodes = orchestratorDraftNodes();
-  assert.deepEqual(orchestratorTransitionOptions('CHANGES_REQUIRED', nodes), [
+  assert.deepEqual(structuredClone(orchestratorTransitionOptions('CHANGES_REQUIRED', nodes)), [
     { value: 'developer', label: 'Developer' },
   ]);
   assert.equal(orchestratorTransitionOptions('COMPLETE', nodes).length, nodes.length);
-  assert.deepEqual(orchestratorWorkflowFiles(' verify.yml\r\n\n release.yml '), [
-    'verify.yml',
-    'release.yml',
-  ]);
+  assert.deepEqual(
+    structuredClone(orchestratorWorkflowFiles(' verify.yml\r\n\n release.yml ')),
+    ['verify.yml', 'release.yml'],
+  );
 });

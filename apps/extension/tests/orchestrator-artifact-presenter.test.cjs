@@ -17,7 +17,7 @@ test('Orchestrator artifact list selects the latest only on task or step changes
   const changed = orchestratorArtifactList(artifacts, '0', true);
   assert.equal(changed.value, '1');
   assert.equal(changed.hidden, false);
-  assert.deepEqual(changed.options, [
+  assert.deepEqual(structuredClone(changed.options), [
     { value: '0', label: '1 · manager · COMPLETE' },
     { value: '1', label: '2 · developer · RECOVERY · оператор' },
   ]);
@@ -26,35 +26,35 @@ test('Orchestrator artifact list selects the latest only on task or step changes
 });
 
 test('Orchestrator artifact projection preserves output and copy state', () => {
-  assert.deepEqual(orchestratorArtifact(artifacts, '1'), {
+  assert.deepEqual(structuredClone(orchestratorArtifact(artifacts, '1')), {
     output: 'Recovery',
     copyDisabled: false,
   });
-  assert.deepEqual(orchestratorArtifact(artifacts, ''), {
+  assert.deepEqual(structuredClone(orchestratorArtifact(artifacts, '')), {
     output: 'Plan',
     copyDisabled: false,
   });
-  assert.deepEqual(orchestratorArtifact(artifacts, '9'), {
+  assert.deepEqual(structuredClone(orchestratorArtifact(artifacts, '9')), {
     output: '',
     copyDisabled: true,
   });
-  assert.deepEqual(orchestratorArtifact([{ ...artifacts[0], output: '' }], '0'), {
+  assert.deepEqual(structuredClone(orchestratorArtifact([{ ...artifacts[0], output: '' }], '0')), {
     output: '',
     copyDisabled: false,
   });
 });
 
 test('Orchestrator empty artifacts hide the list and disable copy', () => {
-  assert.deepEqual(orchestratorArtifactList([], '', true), {
+  assert.deepEqual(structuredClone(orchestratorArtifactList([], '', true)), {
     hidden: true,
     value: '-1',
     options: [],
   });
-  assert.deepEqual(orchestratorArtifact(undefined, ''), {
+  assert.deepEqual(structuredClone(orchestratorArtifact(undefined, '')), {
     output: '',
     copyDisabled: true,
   });
-  assert.deepEqual(orchestratorArtifact([], '0'), {
+  assert.deepEqual(structuredClone(orchestratorArtifact([], '0')), {
     output: '',
     copyDisabled: true,
   });

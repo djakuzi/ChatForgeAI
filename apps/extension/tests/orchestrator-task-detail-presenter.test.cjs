@@ -64,7 +64,7 @@ test('Orchestrator detail projects recovery, verification and terminal states', 
   const task = fixture();
   const blocked = orchestratorTaskDetail({ ...task, state: 'blocked' }, task, false);
   assert.deepEqual(
-    blocked.recovery.map((option) => option.value),
+    Array.from(blocked.recovery, (option) => option.value),
     ['resume', 'rotate'],
   );
   const verifying = orchestratorTaskDetail(
