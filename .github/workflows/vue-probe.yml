@@ -52,7 +52,7 @@ jobs:
         run: |
           test ! -e artifacts/module-candidate
           cp -a artifacts/vue-probe/package artifacts/module-candidate
-          npm install --prefix "$RUNNER_TEMP/popup-smoke" --no-save puppeteer@24.31.0
+          npm install --prefix "$RUNNER_TEMP/popup-smoke" --no-save puppeteer@24.31.0 netmask@2.1.2
       - name: Test installed Vue privacy cutover
         if: ${{ !cancelled() && steps.browser.conclusion == 'success' }}
         run: NODE_PATH="$RUNNER_TEMP/popup-smoke/node_modules" xvfb-run -a node scripts/privacy-cutover-check.cjs --module-candidate
