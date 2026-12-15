@@ -1,7 +1,7 @@
 import { createApp, h, render } from 'vue';
 import type { App } from 'vue';
-import type { OrchestratorUi } from '../../../src/app/orchestrator/orchestrator-controller';
-import type { TaskHeader, TaskRows } from '../../../src/app/orchestrator/task-view';
+import type { OrchestratorUi } from '../orchestrator-controller';
+import type { TaskHeader, TaskRows } from '../task-view';
 import OrchestratorArtifactOptions from './OrchestratorArtifactOptions.vue';
 import OrchestratorProjectEditor from './OrchestratorProjectEditor.vue';
 import OrchestratorTaskDetail from './OrchestratorTaskDetail.vue';

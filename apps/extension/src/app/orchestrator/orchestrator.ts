@@ -1,7 +1,4 @@
 import { mountOrchestrator } from './orchestrator-controller';
-import { mountNativeTaskHeader, mountNativeTaskRows } from './task-view';
+import { mountVueOrchestratorUi } from './ui/mount-ui';
 
-mountOrchestrator({
-  mountRows: mountNativeTaskRows,
-  mountHeader: mountNativeTaskHeader,
-});
+mountOrchestrator(mountVueOrchestratorUi());

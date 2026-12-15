@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { shallowRef } from 'vue';
-import type { TaskHeader } from '../../../src/app/orchestrator/task-view';
+import type { TaskHeader } from '../task-view';
 
 const header = shallowRef<TaskHeader>();
 

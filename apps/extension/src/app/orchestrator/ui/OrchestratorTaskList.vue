@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { shallowRef } from 'vue';
-import type { TaskRows } from '../../../src/app/orchestrator/task-view';
+import type { TaskRows } from '../task-view';
 
 const emit = defineEmits<{ select: [id: string] }>();
 const rows = shallowRef<TaskRows>([]);

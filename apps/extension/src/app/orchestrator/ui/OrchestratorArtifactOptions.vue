@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { ArtifactOptions } from '../../../src/app/orchestrator/task-view';
+import type { ArtifactOptions } from '../task-view';
 
 defineProps<{ options: ArtifactOptions }>();
 </script>
