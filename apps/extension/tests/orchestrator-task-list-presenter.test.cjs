@@ -21,7 +21,10 @@ test('Orchestrator task list keeps pending order and reverses terminal history',
     ['queued', 'failed', 'new', 'old'],
   );
   assert.deepEqual(
-    Array.from(view.rows.filter((row) => row.selected), (row) => row.id),
+    Array.from(
+      view.rows.filter((row) => row.selected),
+      (row) => row.id,
+    ),
     ['queued'],
   );
   assert.equal(view.rows[1].status, 'Ошибка');

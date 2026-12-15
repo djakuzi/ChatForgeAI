@@ -41,8 +41,8 @@ test('Orchestrator editor restricts correction targets and normalizes workflow f
     { value: 'developer', label: 'Developer' },
   ]);
   assert.equal(orchestratorTransitionOptions('COMPLETE', nodes).length, nodes.length);
-  assert.deepEqual(
-    structuredClone(orchestratorWorkflowFiles(' verify.yml\r\n\n release.yml ')),
-    ['verify.yml', 'release.yml'],
-  );
+  assert.deepEqual(structuredClone(orchestratorWorkflowFiles(' verify.yml\r\n\n release.yml ')), [
+    'verify.yml',
+    'release.yml',
+  ]);
 });

@@ -1189,3 +1189,5 @@ ad0763d: TypeScript contracts и module candidate прошли, Verify оста�
 ### Этап 4.12c — Orchestrator task view boundary (prepared)
 
 - Extract native task list, detail and artifact DOM projection to task-view.ts. Root-scoped rendering and selection callback are separate from repository reads, pagination ownership, auto execution and privacy admission. Preserve existing labels, visibility, draft-reset decision and native selection semantics. The main page still imports the element helper for the migration report link. No workflow, storage, worker or permissions change. This adapter is the migration boundary for Vue task components; installed native and module candidate checks remain required.
+
+- b216ef6: Verify stopped at two Prettier differences in the corrected test assertions; Vite Probe passed. Apply the exact formatter diff. Editor and task-view boundaries are prepared on top of the test fixes, with all assertions retained. The next Verify must confirm the actual unit-test results.
