@@ -45,6 +45,7 @@ async function prepare() {
   const inputs = result.inputs.map((file) => file.split(path.sep).join('/'));
   assert.ok(inputs.some((file) => file.endsWith('/orchestrator/OrchestratorTaskList.vue')));
   assert.ok(inputs.some((file) => file.endsWith('/orchestrator/OrchestratorTaskDetail.vue')));
+  assert.ok(inputs.some((file) => file.endsWith('/orchestrator/OrchestratorProjectEditor.vue')));
   for (const file of inputs)
     assert.doesNotMatch(
       file,
@@ -70,7 +71,15 @@ async function capture(browser, kind) {
           { name: 'prefers-color-scheme', value: theme },
           { name: 'prefers-reduced-motion', value: 'reduce' },
         ]);
-        for (const scenario of ['empty', 'queued', 'selected', 'paused', 'mixed', 'history', 'last']) {
+        for (const scenario of [
+          'empty',
+          'queued',
+          'selected',
+          'paused',
+          'mixed',
+          'history',
+          'last',
+        ]) {
           const selectedPage = await page.evaluate(
             (value) => window.renderOrchestratorFixture(value),
             scenario,
@@ -171,6 +180,85 @@ async function capture(browser, kind) {
     assert.equal(await page.$eval('.orchestrator-original', (node) => node.open), true);
     await page.evaluate(() => window.renderOrchestratorDetail('next'));
     assert.equal(await page.$eval('#handoff-result', (node) => node.value), '');
+    for (const width of [320, 800, 1280]) {
+      await page.setViewport({ width, height: 900 });
+      for (const theme of ['light', 'dark']) {
+        await page.emulateMediaFeatures([
+          { name: 'prefers-color-scheme', value: theme },
+          { name: 'prefers-reduced-motion', value: 'reduce' },
+        ]);
+        for (const scenario of ['new', 'existing', 'assigned']) {
+          await page.evaluate((value) => window.renderOrchestratorEditor(value), scenario);
+          assert.equal(
+            await page.evaluate(() => window.orchestratorEditorValid()),
+            scenario === 'assigned',
+          );
+          await page.evaluate(async () => {
+            await document.fonts.ready;
+            await new Promise((resolve) => window.requestAnimationFrame(resolve));
+          });
+          const key = 'editor-' + width + '-' + theme + '-' + scenario;
+          snapshots[key] = await page.$$eval('#project-editor *', (nodes) =>
+            nodes.map((node) => {
+              const style = getComputedStyle(node);
+              const rect = node.getBoundingClientRect();
+              return {
+                tag: node.tagName,
+                id: node.id,
+                className: node.className,
+                text: [...node.childNodes]
+                  .filter((child) => child.nodeType === 3)
+                  .map((child) => child.textContent.trim().replace(/\s+/g, ' '))
+                  .filter(Boolean)
+                  .join(' '),
+                type: node.getAttribute('type'),
+                min: node.getAttribute('min'),
+                max: node.getAttribute('max'),
+                maxLength: node.maxLength ?? null,
+                agent: node.getAttribute('data-agent-id'),
+                disabled: node.disabled ?? null,
+                required: node.required ?? null,
+                checked: node.checked ?? null,
+                open: node.open ?? null,
+                value: node.value ?? null,
+                valid: node.validity?.valid ?? null,
+                style: [style.display, style.color, style.backgroundColor, style.fontSize],
+                rect: [rect.x, rect.y, rect.width, rect.height],
+              };
+            }),
+          );
+        }
+      }
+    }
+    await page.evaluate(() => window.renderOrchestratorEditor('assigned'));
+    await page.$eval('#project-name', (node) => (node.value = 'Updated project'));
+    await page.$eval('[data-agent-id="developer"]', (node) => (node.open = true));
+    await page.$eval('[data-agent-id="developer"] input', (node) => {
+      node.value = 'Implementation';
+      node.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await page.$eval('[data-agent-id="developer"] .manager-actions button', (node) => node.click());
+    const draft = await page.evaluate(() => window.orchestratorEditorDraft());
+    assert.equal(draft.id, 'p');
+    assert.equal(draft.version, 7);
+    assert.equal(draft.payload.name, 'Updated project');
+    assert.equal(draft.payload.workflow[1].id, 'developer');
+    assert.equal(draft.payload.workflow[1].name, 'Implementation');
+    assert.equal(draft.payload.confirmedMembership, true);
+    assert.deepEqual(draft.payload.githubWorkflows, ['verify.yml', 'release.yml']);
+    assert.equal(
+      await page.$eval('[data-agent-id="developer"]', (node) => node.open),
+      true,
+    );
+    await page.$eval('#add-agent', (node) => node.click());
+    assert.equal(await page.$$eval('.orchestrator-agent', (nodes) => nodes.length), 6);
+    await page.$eval('.orchestrator-agent:last-child .manager-actions button:last-child', (node) =>
+      node.click(),
+    );
+    assert.equal(await page.$$eval('.orchestrator-agent', (nodes) => nodes.length), 5);
+    assert.equal(await page.evaluate(() => window.orchestratorEditorValid()), true);
+    await page.evaluate(() => window.cancelOrchestratorEditor());
+    assert.equal(await page.$eval('#project-editor', (node) => node.hidden), true);
     assert.deepEqual(errors, []);
     return snapshots;
   } finally {
@@ -187,12 +275,15 @@ async function main() {
     assert.deepEqual(vue, vanilla);
     const keys = Object.keys(vue);
     const detailCases = keys.filter((key) => key.startsWith('detail-')).length;
+    const editorCases = keys.filter((key) => key.startsWith('editor-')).length;
     const report = {
-      cases: keys.length - detailCases,
+      cases: keys.length - detailCases - editorCases,
       detailCases,
+      editorCases,
       maxGeometryDeltaPx: 0,
       selection: true,
       draft: true,
+      editor: true,
     };
     fs.writeFileSync(path.join(output, 'report.json'), JSON.stringify(report, null, 2));
     console.log('VUE_ORCHESTRATOR_TASK_LIST_PARITY ' + JSON.stringify(report));

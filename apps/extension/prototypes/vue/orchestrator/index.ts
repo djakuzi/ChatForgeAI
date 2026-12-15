@@ -1,8 +1,11 @@
 import { createApp } from 'vue';
 import type { TaskHeader, TaskRows } from '../../../src/app/orchestrator/task-view';
 import { mountOrchestratorFixture } from './fixture';
+import OrchestratorProjectEditor from './OrchestratorProjectEditor.vue';
 import OrchestratorTaskDetail from './OrchestratorTaskDetail.vue';
 import OrchestratorTaskList from './OrchestratorTaskList.vue';
+
+createApp(OrchestratorProjectEditor).mount(document.querySelector('#project-editor')!);
 
 mountOrchestratorFixture(
   (root, onSelect) => {

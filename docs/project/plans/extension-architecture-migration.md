@@ -1202,3 +1202,8 @@ ad0763d: TypeScript contracts и module candidate прошли, Verify оста�
 - 0ab411a: all five workflows passed, 578/578 unit tests including the extracted Orchestrator models; 6019b94 task-list probe activated.
 - Introduce TaskHeaderMount, preserve native production header renderer, and add prototype OrchestratorTaskDetail.vue using original detail markup (no extra layout wrapper). Vue owns the heading, status, metrics, revision/release text, prompt and workflow projection; remaining native form controls keep their current controller, validation and draft-reset semantics.
 - Extend the isolated browser fixture with 60 detail cases across widths/themes, including preflight, claimed auto step, manual/auto handoff visibility, blocked/rotation, verification and terminal states. Assert unchanged drafts on same step and reset on next step; original task disclosure remains open on same-step refresh. No production Vue cutover or runtime/worker/storage changes. New CI pending.
+
+### Этап 4.13c — isolated Orchestrator project editor shell (prepared)
+
+- Apply exact formatter diff for the list scenario loop from 6019b94. Add static OrchestratorProjectEditor.vue, preserving the original native form, field constraints and layout. The existing root-scoped controller owns agent cards and draft state; do not introduce a second reactive owner yet.
+- Extend the shared isolated fixture with 18 editor snapshots (new, existing, membership-confirmed across three widths and two themes), plus edit/reorder/add/remove/cancel, persisted payload shape, version, native validity and open-role retention assertions. Stub tab discovery; no real repository write or ChatGPT access. Production remains native. CI pending.

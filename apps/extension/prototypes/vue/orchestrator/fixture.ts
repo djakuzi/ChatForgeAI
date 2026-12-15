@@ -12,6 +12,8 @@ import {
   type TaskRowsMount,
 } from '../../../src/app/orchestrator/task-view';
 
+import { mountEditorFixture } from './editor-fixture';
+
 export function mountOrchestratorFixture(mountRows: TaskRowsMount, mountHeader: TaskHeaderMount) {
   const events: string[] = [];
   const project = orchestratorProject({
@@ -110,4 +112,5 @@ export function mountOrchestratorFixture(mountRows: TaskRowsMount, mountHeader: 
     orchestratorFixtureEvents: () => [...events],
   });
   render('queued');
+  mountEditorFixture(project);
 }
