@@ -105,6 +105,29 @@ test('entrypoints delegate to a single application composition root', () => {
   assert.throws(() => verifyModuleGraph(reversed), /App must not depend on entrypoints/);
 });
 
+test('import-only runtime roots retain source ownership without emitted bytes', () => {
+  const folded = metadata();
+  const worker = 'src/app/setup/worker/index.ts';
+  const content = 'src/app/setup/content/index.ts';
+  delete output(folded, 'background').inputs[worker];
+  delete output(folded, 'background').inputs[entries.background];
+  delete output(folded, 'content').inputs[content];
+  delete output(folded, 'content').inputs[entries.content];
+  assert.doesNotThrow(() => verifyModuleGraph(folded));
+
+  const missingEdge = structuredClone(folded);
+  missingEdge.inputs[entries.background].imports = [];
+  assert.throws(() => verifyModuleGraph(missingEdge), /Unexpected source ownership/);
+
+  const exposed = structuredClone(folded);
+  exposed.inputs[entries.popup].imports.push({ path: worker, external: false });
+  assert.throws(() => verifyModuleGraph(exposed), /Unexpected source ownership/);
+
+  const missingRuntime = structuredClone(folded);
+  delete output(missingRuntime, 'background').inputs['src/app/setup/worker/privacy-bootstrap.ts'];
+  assert.throws(() => verifyModuleGraph(missingRuntime), /Unexpected runtime ownership/);
+});
+
 test('module graph rejects privileged runtime code in another entry', () => {
   const exposed = metadata();
   const lease = 'src/app/domain/sessions/runtime/lease-rpc.ts';

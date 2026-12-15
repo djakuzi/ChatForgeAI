@@ -328,6 +328,30 @@ const isolatedSources = Object.freeze({
   ...Object.fromEntries(Object.entries(entries).map(([name, file]) => [file, name])),
 });
 
+// Import-only roots can have no emitted bytes after esbuild or Rollup tree shaking.
+// Keep their ownership in the source graph; all executable modules still require
+// the original emitted-output ownership checks.
+const forwardingSources = new Set([
+  entries.background,
+  entries.content,
+  'src/app/setup/worker/index.ts',
+  'src/app/setup/content/index.ts',
+]);
+
+function reachableSources(inputs, entry) {
+  const reachable = new Set();
+  const pending = [entry];
+  while (pending.length) {
+    const file = pending.pop();
+    if (reachable.has(file) || !Object.hasOwn(inputs, file)) continue;
+    reachable.add(file);
+    for (const dependency of inputs[file].imports) {
+      if (!dependency.external) pending.push(dependency.path);
+    }
+  }
+  return reachable;
+}
+
 function verifyModuleGraph(meta) {
   const inputs = new Set(Object.keys(meta.inputs));
   const missing = runtimeSources().filter((file) => !inputs.has(file));
@@ -359,7 +383,16 @@ function verifyModuleGraph(meta) {
     const [, output] = matches[0];
     assert.equal(output.entryPoint, entry, 'Wrong composition root for ' + name);
     assert.deepEqual(output.imports, [], 'Entry must be self-contained: ' + name);
+    const reachable = reachableSources(meta.inputs, entry);
     for (const [file, owner] of Object.entries(isolatedSources)) {
+      if (forwardingSources.has(file)) {
+        assert.equal(
+          reachable.has(file),
+          name === owner,
+          'Unexpected source ownership: ' + file + ' in ' + name,
+        );
+        if (name === owner) continue;
+      }
       assert.equal(
         Object.hasOwn(output.inputs, file),
         name === owner,

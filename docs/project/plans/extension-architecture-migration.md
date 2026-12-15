@@ -1250,3 +1250,7 @@ ad0763d: TypeScript contracts и module candidate прошли, Verify оста�
 
 - aa53867: Visual, Vite, Vue Privacy and Documentation passed. Orchestrator parity 204/204, 0 px; both installed Vue teardown and protected restart/uninstall checks passed. Package 933724 bytes. Verify stopped on one formatter difference; apply exact diff.
 - Introduce src/entrypoints/{background,content,popup,options,dashboard,orchestrator,privacy}.ts as single-import browser bundle roots. Existing App composition roots remain their sole targets; preserve synchronous worker initialization order. Extend graph allowlists, isolation and reverse-dependency checks (Core and App cannot import entrypoints); typecheck all entrypoints. Seven output filenames and the manifest stay unchanged. No state ownership, UI or storage behavior changes. New CI pending.
+
+### Этап 5.2 — tree-shaken entrypoint ownership
+
+- f6ed92b: Documentation passed; four extension workflows stopped before browser tests at the same emitted-ownership assertion for the import-only worker composition root. The source remains in the input graph but esbuild emits no bytes for that file. Keep explicit entrypoints. Verify source reachability/ownership for the four import-only worker/content delegation modules, with no emitted ownership exemption for other modules and no allowance for cross-context emission. Add regression cases for folded roots, missing edges, cross-context imports and missing executable bootstrap. New CI pending.
