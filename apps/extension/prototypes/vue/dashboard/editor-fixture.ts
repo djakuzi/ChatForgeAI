@@ -13,9 +13,9 @@ export function mountEditorFixture() {
     const hidden = field('chat-mode').value !== 'smart';
     const smart = dialog.querySelector<HTMLElement>('#chat-smart-fields')!;
     smart.hidden = hidden;
-    for (const node of smart.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>(
-      'input, select, textarea',
-    ))
+    for (const node of smart.querySelectorAll<
+      HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
+    >('input, select, textarea'))
       node.disabled = hidden;
     fields.disabled = input('inherit').checked;
   }

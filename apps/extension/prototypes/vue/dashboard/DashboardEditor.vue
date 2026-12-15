@@ -5,9 +5,7 @@
       <label for="chat-name">Название задачи</label>
       <input id="chat-name" maxlength="100" />
     </div>
-    <label class="check"
-      ><input id="inherit" type="checkbox" />Использовать общие настройки</label
-    >
+    <label class="check"><input id="inherit" type="checkbox" />Использовать общие настройки</label>
     <fieldset id="profile-fields">
       <div class="field">
         <label for="preset">Профиль автоматизации</label>
@@ -102,8 +100,8 @@
             Отправлять стартовые инструкции
           </label>
           <p class="field-help">
-            Минимальная стратегия использует обычное сообщение продолжения. Без стартовых
-            инструкций предполагается, что задача и маркеры уже согласованы в чате.
+            Минимальная стратегия использует обычное сообщение продолжения. Без стартовых инструкций
+            предполагается, что задача и маркеры уже согласованы в чате.
           </p>
           <div class="field">
             <label for="smartStartTemplate">Стартовый промпт</label>
@@ -125,6 +123,7 @@
             <label for="smartClarifyPrompt">Уточнение статуса</label>
             <textarea id="smartClarifyPrompt" rows="2" maxlength="2000" required></textarea>
           </div>
+          <!-- prettier-ignore -->
           <p v-pre class="field-help">
             Переменные: {{statusRule}}, {{continue}}, {{completed}}, {{waiting}},
             {{confirmation}}, {{input}}, {{error}}, {{blocked}}. Все обязательны в стартовом
