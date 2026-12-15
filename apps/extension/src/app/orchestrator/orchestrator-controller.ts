@@ -11,7 +11,7 @@ import {
 } from '../domain/orchestrator/model';
 import { orchestratorTerminal } from '../domain/orchestrator/repository/business-api';
 import { openOrchestratorStore } from '../domain/orchestrator/repository/orchestrator';
-import { createPrivacyPage, requestGlobalSettings } from '../privacy/page-gate';
+import { createPrivacyPage, requestGlobalSettings } from '../shared/page-gate';
 import {
   applyTheme,
   clearUiNoticeHistory,

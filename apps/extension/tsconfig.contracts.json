@@ -119,7 +119,7 @@
     "src/app/setup/worker/type.ts",
     "src/app/setup/worker/privacy-bootstrap.ts",
     "src/app/theme.ts",
-    "src/app/privacy/page-gate.ts",
+    "src/app/shared/page-gate.ts",
     "src/app/orchestrator/artifact-presenter.ts",
     "src/app/orchestrator/migration-runner.ts",
     "src/app/view/privacy/ui/*.ts",

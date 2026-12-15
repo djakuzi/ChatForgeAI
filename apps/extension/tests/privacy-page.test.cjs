@@ -31,7 +31,7 @@ function fixture() {
     },
     storage: { onChanged: { addListener: (fn) => (listener = fn) } },
   };
-  const { createPrivacyPage } = loadTestModule('src/app/privacy/page-gate.ts', {
+  const { createPrivacyPage } = loadTestModule('src/app/shared/page-gate.ts', {
     document,
     chrome,
   });

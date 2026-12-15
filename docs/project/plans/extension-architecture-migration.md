@@ -1266,3 +1266,8 @@ ad0763d: TypeScript contracts и module candidate прошли, Verify оста�
 ### Этап 5.3c — repair relocated standalone Vault fixture
 
 - 967abd8: Verify, Vite and Documentation passed. Visual's standalone Vault persistence job stopped on the old source path for privacy.html before the browser scenario. Reuse pageDirectories.privacy and read common CSS from app/shared/styles. Preserve the same fixture HTML/CSS, worker, assertions and privacy behavior. Vue probe still running at time of preparation.
+
+### Этап 5.4 — Options view and shared admission gate
+
+- Relocate Options to app/view/options, including its page stylesheet. Preserve 19 source blobs unchanged and adjust only external relative imports in options-controller, presenter, settings-form and draft-store; update entrypoint, explicit page-directory mapping, stylesheet assembly, test fixtures, typecheck and graph allowlists. No reactive-state or form behavior change.
+- Move the shared admission page gate to app/shared/page-gate.ts with the identical Git blob; update consumers across Options, Popup, Dashboard and Orchestrator, test paths and source ownership rules. Keep consent protocol, stop behavior, privacy revisions and all worker-only boundaries unchanged. Update workflow path filters, AGENTS and layers documentation. Full CI pending.

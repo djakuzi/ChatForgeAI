@@ -13,7 +13,7 @@ import {
   validSmartCheckpoint,
   validateSettings,
 } from '../domain/settings/settings';
-import { createPrivacyPage, requestGlobalSettings, requestManagerData } from '../privacy/page-gate';
+import { createPrivacyPage, requestGlobalSettings, requestManagerData } from '../shared/page-gate';
 import { applyTheme, resetUiFieldErrors, showFieldError } from '../theme';
 import { createPopupView } from './view';
 import type {

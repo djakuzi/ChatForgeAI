@@ -1,5 +1,5 @@
 import type { MigrationStatus } from '../domain/orchestrator/api/orchestrator-access.type';
-import type { PrivacyPage } from '../privacy/page-gate';
+import type { PrivacyPage } from '../shared/page-gate';
 
 export type MigrationRunnerOptions = {
   privacyPage: Pick<PrivacyPage, 'check' | 'revision'>;

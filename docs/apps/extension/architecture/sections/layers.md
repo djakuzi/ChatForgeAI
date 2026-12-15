@@ -6,13 +6,13 @@
 | --- | --- |
 | `entrypoints` | семь независимых точек входа сборщика, каждая делегирует одному App composition root; App и Core не импортируют entrypoints |
 | `app/popup` | Vue UI активной вкладки, модели представления, native editor adapter, команды, проверки и журнал |
-| `app/options` | Vue UI общих настроек, presenter, native form adapter и сохранение по ревизии |
+| `app/view/options` | Vue UI общих настроек, presenter, native form adapter и сохранение по ревизии |
 | `app/dashboard` | Dashboard controller с обязательным card view (Vue production, Vanilla только в тестовом адаптере), чистые модели карточек, групповых действий, метрик, истории, сохранённых профилей и редактора настроек; RPC и выбор вкладок остаются в контроллере; `ui/` — production Vue/Pinia карточки, метрики и групповые действия |
 | `app/orchestrator` | Vue-компоненты списка, деталей, редактора и артефактов; модели представления, native form adapters и контроллер Orchestrator |
 | `app/view/privacy` | Vue UI согласия, presenter и Pinia store; решения и защищённые данные остаются у worker |
-| `app/privacy/page-gate.ts` | общий page gate для прикладных страниц; следующий перенос — `app/shared` |
+| `app/shared/page-gate.ts` | общий admission gate, защищённые запросы и необратимая остановка страницы при отзыве согласия |
 | `app/shared/styles` | общие токены, база и контролы |
-| `app/styles` | стили отдельных страниц до переноса в `app/view` |
+| `app/styles` | стили Popup, Dashboard и Orchestrator до переноса в `app/view`; Options и Privacy хранят CSS рядом со страницей |
 | `app/domain/settings` | значения по умолчанию, валидация и проверка последней строки |
 | `app/domain/automation` | состояние запуска, правила продолжения и координация отправки |
 | `app/domain/automation/runtime/log.ts`, `reporter.ts` | ограниченный диагностический журнал, инкрементальная выдача и дедупликация SESSION_REPORT |

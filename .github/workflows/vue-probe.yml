@@ -5,9 +5,9 @@ on:
     paths:
       - 'apps/extension/prototypes/vue/**'
       - 'apps/extension/prototypes/vite/audit.py'
-      - 'apps/extension/src/app/privacy/**'
       - 'apps/extension/src/app/view/**'
-      - 'apps/extension/src/app/options/**'
+      - 'apps/extension/src/app/shared/**'
+      - 'apps/extension/src/entrypoints/**'
       - 'apps/extension/src/app/popup/**'
       - 'apps/extension/src/app/dashboard/**'
       - 'apps/extension/src/app/orchestrator/**'

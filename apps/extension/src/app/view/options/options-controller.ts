@@ -4,7 +4,7 @@ import {
   SMART_TASK_TEMPLATE_FIELDS,
   validateSettings,
 } from '../../domain/settings/settings';
-import { createPrivacyPage, requestGlobalSettings } from '../../privacy/page-gate';
+import { createPrivacyPage, requestGlobalSettings } from '../../shared/page-gate';
 import { applyTheme, showUiNotice } from '../../theme';
 import { createOptionsPresenter } from './options-presenter';
 import {
