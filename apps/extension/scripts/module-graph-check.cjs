@@ -346,9 +346,7 @@ function verifyModuleGraph(meta) {
     }
     if (file.startsWith('src/core/')) {
       assert.ok(
-        input.imports.every(
-          (item) => !/^src\/(?:app|entrypoints)\//.test(item.path),
-        ),
+        input.imports.every((item) => !/^src\/(?:app|entrypoints)\//.test(item.path)),
         'Core must not depend on App: ' + file,
       );
     }
