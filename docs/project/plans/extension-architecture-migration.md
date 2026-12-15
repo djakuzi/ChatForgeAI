@@ -1104,3 +1104,5 @@ ad0763d: TypeScript contracts и module candidate прошли, Verify оста�
 - b1fca03: saved-chat interaction locator must use Puppeteer's multi-element `$$eval` (not `$eval`); keep the lookup result/assertion in Node context because page callbacks cannot access Node `assert`. Preserve selection by unique fixture name and exact open URL/forget key assertions.
 
 - 3110ce6: history capture reached semantic comparison. Vue retained the original static metric children underneath Teleport output, producing duplicate stats; clear the metrics/summary/saved-chat targets before mounting. Also align the history limit label with the existing HTML (`Достигнут лимит`) in both views. Keep exact DOM and geometry comparison.
+
+- b020610: clearing history Teleport targets fixed the duplicate native/ Vue stats and the label was aligned with HTML. The remaining saved-chat parity diff is whitespace text nodes inserted between inline elements by the multiline SFC template; render each row's span and buttons contiguously to preserve the original DOM textContent exactly.
