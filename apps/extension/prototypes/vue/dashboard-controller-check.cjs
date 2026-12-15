@@ -107,6 +107,11 @@ async function check(kind, source) {
     );
     assert.equal(await page.$eval('#metric-total', (node) => node.textContent), '2');
     assert.equal(
+      await page.$eval('#profile-dialog', (node) => node.hasAttribute('data-v-app')),
+      kind === 'vue',
+    );
+    assert.equal(await page.$$eval('#profile-form', (nodes) => nodes.length), 1);
+    assert.equal(
       await page.$eval('#history-list', (node) => node.hasAttribute('data-v-app')),
       kind === 'vue',
     );

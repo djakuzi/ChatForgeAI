@@ -119,6 +119,7 @@ function applicationSources(directory = path.join(root, 'src')) {
 
 const dashboardSources = Object.freeze([
   'src/app/dashboard/ui/DashboardCards.vue',
+  'src/app/dashboard/ui/DashboardEditor.vue',
   'src/app/dashboard/ui/DashboardHistory.vue',
   'src/app/dashboard/ui/DashboardMetrics.vue',
   'src/app/dashboard/ui/DashboardSummary.vue',
@@ -126,6 +127,7 @@ const dashboardSources = Object.freeze([
   'src/app/dashboard/ui/card-store.ts',
   'src/app/dashboard/ui/mount-cards.ts',
   'src/app/dashboard/ui/mount-dashboard.ts',
+  'src/app/dashboard/ui/mount-editor.ts',
   'src/app/dashboard/ui/mount-history.ts',
   'src/app/dashboard/ui/mount-summary.ts',
 ]);

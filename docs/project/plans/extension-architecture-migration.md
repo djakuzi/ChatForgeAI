@@ -1118,3 +1118,8 @@ ad0763d: TypeScript contracts и module candidate прошли, Verify оста�
 
 - 8a1587c updates the history parity source assertion to the production path. Verify passed; remaining CI results pending at the start of this independent prototype step.
 - Added a test-only Vue form with the existing Dashboard dialog markup, preserving native field constraints and literal prompt variables. The fixture uses dashboardEditorDraft for Classic/Smart/inherited states and compares 18 editor scenarios at three widths and two themes. Includes mode switching, numeric validation and inherited field disabling. This is a markup and native-control parity step, not a production controller migration; no runtime, CSS, permissions or worker changes. New CI pending.
+
+### Этап 4.8b — Dashboard editor markup production cutover
+
+- 0a0e9fc: all five workflows passed. Dashboard parity 12/42/24/18 cases (96 total), 0 px; installed Vanilla/Vue controller lifecycle and zero-send checks passed. Production bundle 895650 bytes.
+- Move verified editor SFC to src/app/dashboard/ui and mount it before controller registers native form events. Both production and isolated parity use the same editor mount adapter. Keep native form controller, draft conversions, profile/preset operations, privacy dialog behavior and static HTML reference unchanged in this step. Installed gate asserts the Vue editor mount and unique form. Extend production dependency allowlist; no worker, CSS, storage or permission changes. Static HTML reference cleanup and controller separation remain follow-up work. New CI pending.

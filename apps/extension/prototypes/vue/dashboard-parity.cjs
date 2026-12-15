@@ -45,11 +45,13 @@ async function prepare() {
   });
   const inputs = page.inputs.map((file) => file.split(path.sep).join('/'));
   for (const file of [
+    'DashboardEditor.vue',
     'DashboardHistory.vue',
     'DashboardMetrics.vue',
     'DashboardSummary.vue',
     'DashboardToolbar.vue',
     'mount-dashboard.ts',
+    'mount-editor.ts',
     'mount-history.ts',
     'mount-summary.ts',
   ])
@@ -57,10 +59,6 @@ async function prepare() {
       inputs.some((input) => input.endsWith('/src/app/dashboard/ui/' + file)),
       file,
     );
-  assert.ok(
-    inputs.some((input) => input.endsWith('/prototypes/vue/dashboard/DashboardEditor.vue')),
-    'DashboardEditor.vue',
-  );
   const preview = inputs
     .map((file) => path.relative(root, file).split(path.sep).join('/').split('?')[0])
     .filter((file) => file.startsWith('src/app/dashboard/ui/'));
