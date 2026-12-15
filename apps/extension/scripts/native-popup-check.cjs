@@ -7,10 +7,7 @@ const os = require('node:os');
 const path = require('node:path');
 const puppeteer = require('puppeteer');
 const { prepareDraftRegression } = require('./privacy-regression-fixture.cjs');
-const {
-  prepareModuleBrowserFixture,
-  prepareVueOrchestratorFixture,
-} = require('./module-browser-fixture.cjs');
+const { prepareModuleBrowserFixture } = require('./module-browser-fixture.cjs');
 const checkOrchestrator = require('./orchestrator-check.cjs');
 const checkDraft = require('./orchestrator-draft-check.cjs');
 const checkDraftTransport = require('./orchestrator-transport-check.cjs');
@@ -42,8 +39,7 @@ async function main() {
   let browser;
   try {
     const dist = prepareDraftRegression(source, temp);
-    if (vueOrchestrator) await prepareVueOrchestratorFixture(source, dist, temp);
-    else prepareModuleBrowserFixture(source, dist, temp);
+    await prepareModuleBrowserFixture(source, dist, temp);
     const options = {
       headless: false,
       userDataDir: profile,
@@ -127,7 +123,7 @@ async function main() {
       await popup.screenshot({ path: path.join(output, 'native-popup-' + theme + '.png') });
       await popup.close();
     }
-    await checkOrchestrator(browser, origin, output, vueOrchestrator);
+    await checkOrchestrator(browser, origin, output, true);
     await checkDraft(browser, origin, dist);
     await browser.close();
     browser = null;
@@ -228,7 +224,7 @@ async function main() {
     browser = null;
     await checkDraftTransport(dist);
     await checkSmartTask(dist);
-    await checkProtectedOrchestrator(dist, vueOrchestrator);
+    await checkProtectedOrchestrator(dist, true);
   } finally {
     if (browser) await browser.close();
     fs.rmSync(temp, { recursive: true, force: true });

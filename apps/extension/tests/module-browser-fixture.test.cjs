@@ -31,8 +31,8 @@ test('native fixtures select the content injection layout of the installed copy'
     assert.deepEqual(contentScripts(temp), ['content.js']);
     fs.writeFileSync(path.join(temp, 'settings.js'), '');
     assert.deepEqual(contentScripts(temp), ['settings.js', 'content.js']);
-    assert.throws(() => prepareModuleBrowserFixture(temp, temp, temp));
-    assert.throws(() => prepareModuleBrowserFixture(temp, path.join(temp, 'dist'), temp));
+    await assert.rejects(() => prepareModuleBrowserFixture(temp, temp, temp));
+    await assert.rejects(() => prepareModuleBrowserFixture(temp, path.join(temp, 'dist'), temp));
     await assert.rejects(() => prepareModuleVisualFixture(temp, temp, temp));
     await assert.rejects(() => prepareModuleVisualFixture(temp, path.join(temp, 'dist'), temp));
   } finally {

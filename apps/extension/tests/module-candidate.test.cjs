@@ -85,3 +85,20 @@ test('Popup production HTML delegates its UI fragments to Vue', () => {
   assert.match(reference, /id="quick-message"/);
   assert.match(reference, /id="quick-preset-name"/);
 });
+
+test('Orchestrator production HTML uses Vue mount targets and keeps the frozen native reference', () => {
+  const html = fs.readFileSync(
+    path.resolve(__dirname, '../src/app/orchestrator/orchestrator.html'),
+    'utf8',
+  );
+  const reference = fs.readFileSync(
+    path.resolve(__dirname, 'browser/orchestrator-vanilla.html'),
+    'utf8',
+  );
+  assert.match(html, /<section id="project-editor"[^>]*><\/section>/);
+  assert.match(html, /<section id="task-detail"[^>]*><\/section>/);
+  assert.doesNotMatch(html, /id="project-form"|id="handoff-form"|id="artifact-select"/);
+  assert.match(reference, /id="project-form"/);
+  assert.match(reference, /id="handoff-form"/);
+  assert.match(reference, /id="artifact-select"/);
+});

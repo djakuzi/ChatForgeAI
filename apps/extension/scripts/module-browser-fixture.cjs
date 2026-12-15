@@ -20,16 +20,12 @@ const visualEntries = Object.freeze({
 
 // The caller supplies the disposable copy created by prepareDraftRegression.
 // Never overwrite the candidate or production package with test-only globals.
-function prepareModuleBrowserFixture(source, target, temp) {
+async function prepareModuleBrowserFixture(source, target, temp) {
   assert.notEqual(path.resolve(source), path.resolve(target));
   assert.equal(path.resolve(target), path.resolve(temp, 'draft-regression-extension'));
   assert.ok(!fs.existsSync(path.join(target, 'settings.js')), 'Expected a module package');
-  buildFixtureEntries(entries, target);
-}
-
-// The installed Vue probe uses its own test-only composition root and diagnostics.
-async function prepareVueOrchestratorFixture(source, target, temp) {
-  prepareModuleBrowserFixture(source, target, temp);
+  const { orchestrator: orchestratorEntry, ...plainEntries } = entries;
+  buildFixtureEntries(plainEntries, target);
   process.env.NODE_ENV = 'production';
   const { build } = await import('vite');
   const { default: vue } = await import('@vitejs/plugin-vue');
@@ -37,7 +33,7 @@ async function prepareVueOrchestratorFixture(source, target, temp) {
     build,
     vue,
     root: path.resolve(__dirname, '..'),
-    entry: 'prototypes/vue/orchestrator/controller-fixture.ts',
+    entry: orchestratorEntry,
     name: 'orchestrator',
   });
   fs.writeFileSync(path.join(target, 'orchestrator.js'), page.code);
@@ -88,6 +84,5 @@ module.exports = {
   visualEntries,
   prepareModuleBrowserFixture,
   prepareModuleVisualFixture,
-  prepareVueOrchestratorFixture,
   contentScripts,
 };
