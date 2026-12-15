@@ -1191,3 +1191,8 @@ ad0763d: TypeScript contracts и module candidate прошли, Verify оста�
 - Extract native task list, detail and artifact DOM projection to task-view.ts. Root-scoped rendering and selection callback are separate from repository reads, pagination ownership, auto execution and privacy admission. Preserve existing labels, visibility, draft-reset decision and native selection semantics. The main page still imports the element helper for the migration report link. No workflow, storage, worker or permissions change. This adapter is the migration boundary for Vue task components; installed native and module candidate checks remain required.
 
 - b216ef6: Verify stopped at two Prettier differences in the corrected test assertions; Vite Probe passed. Apply the exact formatter diff. Editor and task-view boundaries are prepared on top of the test fixes, with all assertions retained. The next Verify must confirm the actual unit-test results.
+
+### Этап 4.13a — isolated Orchestrator task-list Vue parity (prepared)
+
+- ffad8ea: Vite, Vue Privacy, Visual and Documentation passed; Verify stopped at formatting in the two extracted controllers. Exact diff applied in 0ab411a.
+- Introduce an explicit TaskRowsMount port with the unchanged native row renderer still used in production. Add isolated Vue task-list SFC and native/Vue fixture with real task projections and production HTML/CSS. Compare 42 cases (three widths, two themes, seven queue/history/selection scenarios), page bounds, DOM attributes, style and exact geometry, and selection callbacks. Check the SFC with vue-tsc. No Vue production cutover or worker/automation change. CI pending.

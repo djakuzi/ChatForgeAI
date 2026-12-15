@@ -33,11 +33,37 @@ type TaskControls = Record<
     HTMLButtonElement
   >;
 
-export function mountTaskView(root: HTMLElement, onSelect: (id: string) => void) {
+export type TaskRows = ReturnType<typeof orchestratorTaskList>['rows'];
+export type TaskRowsMount = (
+  root: HTMLElement,
+  onSelect: (id: string) => void,
+) => (rows: TaskRows) => void;
+
+export const mountNativeTaskRows: TaskRowsMount = (list, onSelect) => {
+  return (rows) => {
+    list.replaceChildren();
+    if (!rows.length) list.append(element('p', 'Задач пока нет.', 'manager-empty'));
+    for (const task of rows) {
+      const item = button('', () => onSelect(task.id));
+      item.classList.add('orchestrator-task');
+      item.setAttribute('aria-pressed', String(task.selected));
+      item.append(element('strong', task.title), element('span', task.status));
+      list.append(item);
+    }
+  };
+};
+
+export function mountTaskView(
+  root: HTMLElement,
+  onSelect: (id: string) => void,
+  mountRows: TaskRowsMount,
+) {
   const $ = <K extends string>(selector: K) =>
     root.querySelector<HTMLElement>(selector) as K extends keyof TaskControls
       ? TaskControls[K]
       : HTMLElement;
+
+  const renderRows = mountRows($('#task-list'), onSelect);
 
   function renderList(
     current: StoredOrchestratorProject | undefined,
@@ -63,16 +89,7 @@ export function mountTaskView(root: HTMLElement, onSelect: (id: string) => void)
     $('#page-number').textContent = view.pageLabel;
     $('#prev-page').disabled = view.previousDisabled;
     $('#next-page').disabled = view.nextDisabled;
-    const list = $('#task-list');
-    list.replaceChildren();
-    if (!view.rows.length) list.append(element('p', 'Задач пока нет.', 'manager-empty'));
-    for (const task of view.rows) {
-      const item = button('', () => onSelect(task.id));
-      item.classList.add('orchestrator-task');
-      item.setAttribute('aria-pressed', String(task.selected));
-      item.append(element('strong', task.title), element('span', task.status));
-      list.append(item);
-    }
+    renderRows(view.rows);
     return view.page;
   }
 

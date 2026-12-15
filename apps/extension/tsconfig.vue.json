@@ -15,7 +15,9 @@
     "src/app/dashboard/dashboard.ts",
     "prototypes/vue/dashboard/*.ts",
     "prototypes/vue/dashboard/*.vue",
-    "src/app/dashboard/ui/**/*.vue"
+    "src/app/dashboard/ui/**/*.vue",
+    "prototypes/vue/orchestrator/*.ts",
+    "prototypes/vue/orchestrator/*.vue"
   ],
   "exclude": ["src/app/privacy/ui/vue.d.ts"]
 }

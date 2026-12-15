@@ -9,6 +9,7 @@ on:
       - 'apps/extension/src/app/options/**'
       - 'apps/extension/src/app/popup/**'
       - 'apps/extension/src/app/dashboard/**'
+      - 'apps/extension/src/app/orchestrator/**'
       - 'apps/extension/scripts/privacy-cutover-check.cjs'
       - 'apps/extension/tests/browser/privacy-vanilla.*'
       - 'apps/extension/tests/browser/options-vanilla.*'
@@ -101,6 +102,9 @@ jobs:
       - name: Test installed Dashboard controller and editor RPC
         if: ${{ !cancelled() && steps.dashboard-build.conclusion == 'success' }}
         run: NODE_PATH="$RUNNER_TEMP/popup-smoke/node_modules" xvfb-run -a node prototypes/vue/dashboard-controller-check.cjs
+      - name: Compare Orchestrator task list in isolated browser fixture
+        if: ${{ !cancelled() && steps.browser.conclusion == 'success' }}
+        run: NODE_PATH="$RUNNER_TEMP/popup-smoke/node_modules" node prototypes/vue/orchestrator-parity.cjs
       - name: Check Vue SFC templates
         if: ${{ !cancelled() && steps.options-build.conclusion == 'success' }}
         run: npm exec --yes --package=typescript@5.8.3 --package=vue-tsc@2.2.12 -- vue-tsc -p tsconfig.vue.json
@@ -127,4 +131,5 @@ jobs:
             apps/extension/artifacts/vue-dashboard-controller-probe/report.json
             apps/extension/artifacts/vue-dashboard-controller-probe/zip-audit.json
             apps/extension/artifacts/vue-dashboard-controller-probe/controller/
+            apps/extension/artifacts/vue-orchestrator-probe/report.json
           if-no-files-found: ignore
