@@ -35,6 +35,7 @@ import {
   dashboardProfileError,
   dashboardSmartFields,
 } from './dashboard-editor-model';
+import { createDashboardRefresh } from './dashboard-refresh';
 import type { CardAction } from './ui/card.type';
 import type { DashboardGroupAction, DashboardViewMount } from './ui/dashboard-view.type';
 
@@ -122,12 +123,9 @@ export function mountDashboard(mountView: DashboardViewMount) {
   let editing: ManagedChatTab | null = null;
   let permission = false;
   let busy = false;
-  let loading = false;
-  let dirty = false;
   let timer: number | null = null;
   const privacyPage = createPrivacyPage(() => {
     clearTimeout(timer as number);
-    dirty = false;
     dashboardView?.unmount();
     dashboardView = undefined;
     cardOrder = [];
@@ -331,12 +329,7 @@ export function mountDashboard(mountView: DashboardViewMount) {
     clearTimeout(timer as number);
     timer = setTimeout(refresh, 200);
   }
-  async function refresh() {
-    if (loading) {
-      dirty = true;
-      return;
-    }
-    loading = true;
+  async function refreshData() {
     try {
       if (!(await privacyPage.check())) return;
       permission = await permissionTool.contains({ origins });
@@ -360,14 +353,10 @@ export function mountDashboard(mountView: DashboardViewMount) {
       renderHistory();
     } catch (error) {
       message((error as Error).message);
-    } finally {
-      loading = false;
-      if (dirty) {
-        dirty = false;
-        refreshLater();
-      }
     }
   }
+  const refresh = createDashboardRefresh(refreshData);
+
   function syncSmartFields() {
     const hidden = $('#chat-mode').value !== 'smart';
     $('#chat-smart-fields').hidden = hidden;

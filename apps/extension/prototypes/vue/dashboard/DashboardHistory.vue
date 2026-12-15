@@ -46,7 +46,14 @@ defineExpose({ render });
   </Teleport>
   <Teleport :to="savedChatsTarget">
     <template v-if="savedChats.length">
-      <div v-for="chat in savedChats" :key="chat.key" class="chat-footer"><span>{{ chat.name }}</span><button class="button button-secondary" type="button" @click="onOpen(chat.url)">Открыть</button><button class="button button-secondary" type="button" @click="onForget(chat.key)">Удалить</button></div>
+      <div v-for="chat in savedChats" :key="chat.key" class="chat-footer">
+        <span>{{ chat.name }}</span
+        ><button class="button button-secondary" type="button" @click="onOpen(chat.url)">
+          Открыть</button
+        ><button class="button button-secondary" type="button" @click="onForget(chat.key)">
+          Удалить
+        </button>
+      </div>
     </template>
     <template v-else>Нет сохранённых настроек чатов.</template>
   </Teleport>

@@ -151,9 +151,20 @@ async function check(kind, source) {
     await fill('#chat-limit', '42');
     await fill('#preset-name', 'Dashboard preset');
     await page.click('#save-preset');
-    await page.waitForFunction(() =>
-      [...document.querySelector('#preset').options].some((o) => o.value === 'Dashboard preset'),
-    );
+    try {
+      await page.waitForFunction(() =>
+        [...document.querySelector('#preset').options].some((o) => o.value === 'Dashboard preset'),
+      );
+    } catch (error) {
+      const observed = await page.evaluate(() => ({
+        access: document.documentElement.dataset.privacyAccess,
+        error: document.querySelector('#profile-error')?.textContent,
+        disabled: document.querySelector('#save-preset')?.matches(':disabled'),
+        presets: [...document.querySelector('#preset').options].map((option) => option.value),
+      }));
+      console.error('DASHBOARD_PRESET_FAILURE', JSON.stringify({ observed, errors }));
+      throw error;
+    }
     await page.click('#profile-form button[type="submit"]');
     await page.waitForFunction(
       () =>

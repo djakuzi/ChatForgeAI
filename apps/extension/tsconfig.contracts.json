@@ -133,6 +133,7 @@
     "src/app/options/ui/*.ts",
     "src/app/dashboard/dashboard-presenter.ts",
     "src/app/dashboard/dashboard-editor-model.ts",
+    "src/app/dashboard/dashboard-refresh.ts",
     "src/app/dashboard/ui/*.ts",
     "src/app/dashboard/dashboard.ts",
     "src/app/dashboard/dashboard-controller.ts",

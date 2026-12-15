@@ -132,6 +132,7 @@ const dashboardSharedSources = Object.freeze([
   'src/app/dashboard/dashboard-controller.ts',
   'src/app/dashboard/dashboard-editor-model.ts',
   'src/app/dashboard/dashboard-presenter.ts',
+  'src/app/dashboard/dashboard-refresh.ts',
   'src/app/dashboard/dashboard.ts',
   'src/app/domain/automation/smart/prompts.ts',
   'src/app/domain/privacy/api/privacy-client.ts',
