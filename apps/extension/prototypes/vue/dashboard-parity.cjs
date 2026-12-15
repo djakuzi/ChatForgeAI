@@ -15,7 +15,7 @@ const output = path.join(root, 'artifacts/vue-dashboard-probe');
 const dist = path.join(root, 'dist');
 
 function rgbChannels(value) {
-  const match = /^rgb\\((\\d+),\\s*(\\d+),\\s*(\\d+)\\)$/.exec(value);
+  const match = /^rgb\((\d+),\s*(\d+),\s*(\d+)\)$/.exec(value);
   assert.ok(match, 'Expected an RGB color, received: ' + value);
   return match.slice(1).map(Number);
 }
