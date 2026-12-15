@@ -25,7 +25,8 @@ import {
   createOrchestratorMigrationRunner,
   orchestratorMigrationFailure,
 } from './migration-runner';
-import { orchestratorTaskList, orchestratorTaskStatuses } from './task-list-presenter';
+import { orchestratorTaskDetail } from './task-detail-presenter';
+import { orchestratorTaskList } from './task-list-presenter';
 import type { RuntimePort } from '../../core/platform/tool/messaging/type';
 import type { PermissionsPlatform } from '../../core/platform/tool/permissions/type';
 import type { ChatScriptingPlatform } from '../domain/chat/runtime/type';
@@ -34,7 +35,6 @@ import type {
   MigrationStatus,
   OrchestratorDataReply,
 } from '../domain/orchestrator/api/orchestrator-access.type';
-import type { ReleaseVerification } from '../domain/orchestrator/api/github-verification.type';
 import type {
   OrchestratorLimits,
   OrchestratorTab,
@@ -451,76 +451,45 @@ type OrchestratorControls = Record<
       resetUiFieldErrors($('#task-detail'));
       return;
     }
-    $('#task-detail').dataset.state = task.state;
-    const node = orchestratorNode(task);
-    const changed =
-      previous?.id !== task.id || previous?.step !== task.step || previous?.state !== task.state;
-    $('#task-heading').textContent = 'Задача ' + task.order;
-    $('#task-state').textContent =
-      orchestratorTaskStatuses[task.state] + ' · ' + node.name + ' · Шаг ' + task.step;
-    $('#task-reason').textContent = task.reason || '';
-    $('#original-task').textContent = task.prompt;
-    $('#task-metrics').textContent =
-      'Артефактов: ' +
-      task.artifacts.length +
-      ' · Исправлений: ' +
-      task.reviews +
-      ' · Ротаций: ' +
-      task.rotations;
-    $('#task-revision').textContent = task.revision ? 'Ревизия: ' + task.revision : '';
-    $('#task-release-plan').hidden = !task.config.semver;
-    $('#task-release-plan').textContent = task.releasePlan
-      ? 'Релиз: ' +
-        (task.releasePlan.baseTag ?? 'Первый релиз') +
-        ' → ' +
-        task.releasePlan.targetTag +
-        ' (' +
-        task.releasePlan.bump +
-        ')'
-      : 'План релиза ожидает решения Manager.';
+    const view = orchestratorTaskDetail(task, previous, autoRunning);
+    $('#task-detail').dataset.state = view.state;
+    $('#task-heading').textContent = view.heading;
+    $('#task-state').textContent = view.status;
+    $('#task-reason').textContent = view.reason;
+    $('#original-task').textContent = view.prompt;
+    $('#task-metrics').textContent = view.metrics;
+    $('#task-revision').textContent = view.revision;
+    $('#task-release-plan').hidden = view.releasePlanHidden;
+    $('#task-release-plan').textContent = view.releasePlan;
     const workflow = $('#task-workflow');
     workflow.replaceChildren();
-    for (const agent of task.config.workflow) {
+    for (const agent of view.workflow) {
       const item = element('span', agent.name);
-      if (agent.id === task.agentId) item.dataset.active = 'true';
+      if (agent.active) item.dataset.active = 'true';
       workflow.append(item);
     }
-    const needsPreflight = orchestratorNeedsPreflight(task);
-    $('#preflight-panel').hidden = !needsPreflight;
-    $('#auto-panel').hidden = task.state !== 'running' && !autoRunning;
-    $('#auto-run').disabled = autoRunning || needsPreflight || task.autoTurn?.step === task.step;
-    $('#auto-stop').hidden = !autoRunning;
-    $('#auto-recover').hidden = !task.autoTurn?.active || autoRunning;
-    $('#auto-hint').textContent =
-      task.autoTurn?.step === task.step
-        ? 'Шаг уже запускался. Повторная отправка запрещена; проверьте чат.'
-        : 'Один запуск передаёт результаты между назначенными чатами.';
-    $('#handoff-form').hidden = task.state !== 'running' || needsPreflight || autoRunning;
-    $('#rotation-form').hidden = task.state !== 'awaiting_session';
-    $('#verification-form').hidden = task.state !== 'awaiting_verification';
-    const attempts = (task.verificationAttempts || []).filter(
-      (attempt) => attempt.step === task.step,
-    );
-    $('#verification-attempts').hidden = !task.config.githubRepo;
-    $('#verification-attempts').textContent =
-      'Попытки проверки: ' + attempts.length + ' / ' + task.config.limits.retries;
-    $('#verification-last-error').textContent = attempts.at(-1)?.message || '';
+    $('#preflight-panel').hidden = view.preflightHidden;
+    $('#auto-panel').hidden = view.autoHidden;
+    $('#auto-run').disabled = view.autoRunDisabled;
+    $('#auto-stop').hidden = view.autoStopHidden;
+    $('#auto-recover').hidden = view.autoRecoverHidden;
+    $('#auto-hint').textContent = view.autoHint;
+    $('#handoff-form').hidden = view.handoffHidden;
+    $('#rotation-form').hidden = view.rotationHidden;
+    $('#verification-form').hidden = view.verificationHidden;
+    $('#verification-attempts').hidden = view.attemptsHidden;
+    $('#verification-attempts').textContent = view.attempts;
+    $('#verification-last-error').textContent = view.lastError;
     const recovery = $('#recovery-action');
     recovery.replaceChildren();
-    if (task.state === 'blocked') recovery.append(selectOption('resume', 'Продолжить этап'));
-    if (['running', 'blocked'].includes(task.state))
-      recovery.append(selectOption('rotate', 'Запросить замену чата'));
-    if (task.state === 'awaiting_verification')
-      recovery.append(selectOption('reject_release', 'Вернуть на исправление'));
-    $('#recovery-panel').hidden = !recovery.options.length;
-    $('#release-evidence-field').hidden = Boolean(task.config.githubRepo);
-    $('#release-evidence').required = !task.config.githubRepo;
-    $('#verify-release').textContent = task.config.githubRepo
-      ? 'Проверить GitHub Release'
-      : 'Отметить проверенным';
-    $('#prepared-prompt').value =
-      task.state === 'running' && !needsPreflight ? orchestratorPrompt(task) : '';
-    if (changed) {
+    for (const option of view.recovery)
+      recovery.append(selectOption(option.value, option.label));
+    $('#recovery-panel').hidden = !view.recovery.length;
+    $('#release-evidence-field').hidden = view.releaseEvidenceHidden;
+    $('#release-evidence').required = view.releaseEvidenceRequired;
+    $('#verify-release').textContent = view.verifyLabel;
+    $('#prepared-prompt').value = view.preparedPrompt;
+    if (view.changed) {
       resetUiFieldErrors($('#task-detail'));
       $('#handoff-result').value = '';
       $('#replacement-chat').value = '';
@@ -531,17 +500,10 @@ type OrchestratorControls = Record<
       $('#recovery-reason').value = '';
       $('#recovery-confirm').checked = false;
     }
-    $('#cancel-task').hidden = orchestratorTerminal(task.state);
-    $('#delete-task').hidden = !orchestratorTerminal(task.state);
-    $('#verification-report').hidden = !task.verification;
-    $('#verification-report').textContent = task.verification
-      ? (task.verification.method === 'github' ? 'GitHub: ' : 'Ручная проверка: ') +
-        task.verification.evidence +
-        ((task.verification as ReleaseVerification).checks?.length
-          ? ' · CI: ' +
-            (task.verification as ReleaseVerification).checks.map((check) => check.file).join(', ')
-          : '')
-      : '';
+    $('#cancel-task').hidden = view.cancelHidden;
+    $('#delete-task').hidden = view.deleteHidden;
+    $('#verification-report').hidden = view.reportHidden;
+    $('#verification-report').textContent = view.report;
     $('#artifacts').hidden = !task.artifacts.length;
     const select = $('#artifact-select');
     const before = select.value;
@@ -559,7 +521,7 @@ type OrchestratorControls = Record<
         ),
       );
     }
-    select.value = changed ? String(task.artifacts.length - 1) : before;
+    select.value = view.changed ? String(task.artifacts.length - 1) : before;
     renderArtifact();
   }
 

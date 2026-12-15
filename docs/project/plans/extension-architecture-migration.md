@@ -1165,3 +1165,8 @@ ad0763d: TypeScript contracts и module candidate прошли, Verify оста�
 
 - Inventory: the native Orchestrator page has a 1279-line controller and a 377-line HTML shell. Separate UI projections first (queue/history, selected task, artifacts, project editor); preserve existing workflow transitions, migration, repository admission, auto-run and verification. Only after parity, introduce Vue components and production adapters.
 - Extract task-list projection: pending/terminal order, project lock, next-task admission, labels, selected row and page bounds. Existing native DOM rendering and callbacks are retained. Add three unit tests covering order, failed task blocking, pause label, empty state and page shrink. No Vue cutover, storage, worker or automation changes in this commit. CI pending.
+
+### Этап 4.11b — Orchestrator task-detail projection (prepared)
+
+- Apply exact formatter diff for fdf92cb in 7f90960. No changes to list behavior.
+- Extract task-detail presentation: heading, status, workflow, release plan, preflight, auto-run restrictions, recovery choices, verification report, draft-reset decision and manual handoff visibility. Keep DOM rendering and all effects in the original controller; artifacts remain a separate follow-up. Add four unit tests covering draft retention, claimed-step replay restriction, release preflight and terminal/recovery presentation. No storage, worker or transition changes. CI pending.

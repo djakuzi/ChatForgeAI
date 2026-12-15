@@ -252,6 +252,7 @@ const isolatedSources = Object.freeze({
   ...Object.fromEntries(popupSources.map((file) => [file, 'popup'])),
   ...Object.fromEntries(dashboardSources.map((file) => [file, 'dashboard'])),
   'src/app/orchestrator/migration-runner.ts': 'orchestrator',
+  'src/app/orchestrator/task-detail-presenter.ts': 'orchestrator',
   'src/app/orchestrator/task-list-presenter.ts': 'orchestrator',
   ...Object.fromEntries(Object.entries(entries).map(([name, file]) => [file, name])),
 });
