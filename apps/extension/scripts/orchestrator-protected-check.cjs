@@ -477,9 +477,49 @@ module.exports = async function checkProtectedOrchestrator(dist, expectVue = fal
           clearTimeout(timer);
         }
       });
+      // Diagnose only after the assertion failed; do not wake the worker during the test.
+      const targets = browser
+        .targets()
+        .filter((target) => target.type() === 'service_worker');
+      const target = targets.find((item) => item.url() === origin + '/background.js');
+      let timer;
+      let workerProbe;
+      try {
+        workerProbe = await Promise.race([
+          (async () => {
+            const worker = await target?.worker();
+            if (!worker) return { reachable: false };
+            return worker.evaluate(async () => {
+              const local = await chrome.storage.local.get([
+                'privacyConsent',
+                'privacyStopPending',
+              ]);
+              return {
+                reachable: true,
+                hasListeners: chrome.runtime.onMessage.hasListeners(),
+                consentRevision: local.privacyConsent?.revision ?? null,
+                stopPending: local.privacyStopPending !== undefined,
+              };
+            });
+          })(),
+          new Promise((resolve) => {
+            timer = setTimeout(() => resolve({ timedOut: true }), 3000);
+          }),
+        ]);
+      } catch (probeError) {
+        workerProbe = { error: String(probeError) };
+      } finally {
+        clearTimeout(timer);
+      }
       console.error(
         'ORCHESTRATOR_RESTART_PRIVACY_FAILURE ' +
-          JSON.stringify({ observed, pageErrors: restartErrors }),
+          JSON.stringify({
+            observed,
+            workerTargets: targets.length,
+            expectedTarget: Boolean(target),
+            workerProbe,
+            pageErrors: restartErrors,
+          }),
       );
       throw error;
     }
