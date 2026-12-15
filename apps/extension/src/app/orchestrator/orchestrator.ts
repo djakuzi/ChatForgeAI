@@ -25,6 +25,7 @@ import {
   createOrchestratorMigrationRunner,
   orchestratorMigrationFailure,
 } from './migration-runner';
+import { orchestratorArtifact, orchestratorArtifactList } from './artifact-presenter';
 import { orchestratorTaskDetail } from './task-detail-presenter';
 import { orchestratorTaskList } from './task-list-presenter';
 import type { RuntimePort } from '../../core/platform/tool/messaging/type';
@@ -438,10 +439,9 @@ type OrchestratorControls = Record<
   }
 
   function renderArtifact() {
-    const index = Number($('#artifact-select').value);
-    const artifact = selectedTask?.artifacts[index];
-    $('#artifact-output').value = artifact?.output || '';
-    $('#copy-artifact').disabled = !artifact;
+    const view = orchestratorArtifact(selectedTask?.artifacts, $('#artifact-select').value);
+    $('#artifact-output').value = view.output;
+    $('#copy-artifact').disabled = view.copyDisabled;
   }
 
   function renderTask(previous?: StoredOrchestratorTask | null) {
@@ -504,24 +504,13 @@ type OrchestratorControls = Record<
     $('#delete-task').hidden = view.deleteHidden;
     $('#verification-report').hidden = view.reportHidden;
     $('#verification-report').textContent = view.report;
-    $('#artifacts').hidden = !task.artifacts.length;
     const select = $('#artifact-select');
-    const before = select.value;
+    const artifacts = orchestratorArtifactList(task.artifacts, select.value, view.changed);
+    $('#artifacts').hidden = artifacts.hidden;
     select.replaceChildren();
-    for (const [index, artifact] of task.artifacts.entries()) {
-      select.append(
-        selectOption(
-          index,
-          artifact.step +
-            ' · ' +
-            artifact.agentId +
-            ' · ' +
-            artifact.status +
-            (artifact.source === 'operator' ? ' · оператор' : ''),
-        ),
-      );
-    }
-    select.value = view.changed ? String(task.artifacts.length - 1) : before;
+    for (const option of artifacts.options)
+      select.append(selectOption(option.value, option.label));
+    select.value = artifacts.value;
     renderArtifact();
   }
 

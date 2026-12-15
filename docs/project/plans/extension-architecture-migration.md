@@ -1170,3 +1170,8 @@ ad0763d: TypeScript contracts и module candidate прошли, Verify оста�
 
 - Apply exact formatter diff for fdf92cb in 7f90960. No changes to list behavior.
 - Extract task-detail presentation: heading, status, workflow, release plan, preflight, auto-run restrictions, recovery choices, verification report, draft-reset decision and manual handoff visibility. Keep DOM rendering and all effects in the original controller; artifacts remain a separate follow-up. Add four unit tests covering draft retention, claimed-step replay restriction, release preflight and terminal/recovery presentation. No storage, worker or transition changes. CI pending.
+
+### Этап 4.11c — Orchestrator artifact projection (prepared)
+
+- fdf92cb: Vite, Vue Privacy, Visual and Documentation passed; Verify failed on formatting. Formatting fix 7f90960 and task-detail presenter 9f8ec7d are now on the refactor branch.
+- Extract artifact list, selection and copy-state projections in artifact-presenter.ts. Preserve the existing native select coercion, latest selection on task/step/state change, current selection on refresh, operator labels, empty output and copy availability. DOM adapter retains selected option assignment and clipboard handler. Add three unit tests; no workflow, storage, worker or permissions changes. New CI pending.
