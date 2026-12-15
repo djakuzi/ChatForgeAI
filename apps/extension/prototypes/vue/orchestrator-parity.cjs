@@ -50,7 +50,9 @@ async function prepare() {
   assert.ok(inputs.some((file) => file.endsWith('/orchestrator/ui/OrchestratorTaskList.vue')));
   assert.ok(inputs.some((file) => file.endsWith('/orchestrator/ui/OrchestratorTaskDetail.vue')));
   assert.ok(inputs.some((file) => file.endsWith('/orchestrator/ui/OrchestratorProjectEditor.vue')));
-  assert.ok(inputs.some((file) => file.endsWith('/orchestrator/ui/OrchestratorArtifactOptions.vue')));
+  assert.ok(
+    inputs.some((file) => file.endsWith('/orchestrator/ui/OrchestratorArtifactOptions.vue')),
+  );
   for (const file of inputs)
     assert.doesNotMatch(
       file,

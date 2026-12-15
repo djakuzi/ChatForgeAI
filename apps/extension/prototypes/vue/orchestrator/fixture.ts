@@ -21,7 +21,7 @@ import { mountEditorFixture } from './editor-fixture';
 export function mountOrchestratorFixture(
   mountRows: TaskRowsMount,
   mountHeader: TaskHeaderMount,
-  renderArtifactOptions?: ArtifactOptionsRender,
+  renderArtifactOptions: ArtifactOptionsRender,
 ) {
   const events: string[] = [];
   const project = orchestratorProject({

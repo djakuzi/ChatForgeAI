@@ -110,7 +110,7 @@ type OrchestratorControls = Record<
 export type OrchestratorUi = {
   mountRows: TaskRowsMount;
   mountHeader: TaskHeaderMount;
-  renderArtifactOptions?: ArtifactOptionsRender;
+  renderArtifactOptions: ArtifactOptionsRender;
   unmount?: () => void;
 };
 

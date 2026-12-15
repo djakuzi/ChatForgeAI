@@ -1,7 +1,12 @@
 import { mountOrchestrator } from '../../../src/app/orchestrator/orchestrator-controller';
-import { mountNativeTaskHeader, mountNativeTaskRows } from '../../../src/app/orchestrator/task-view';
+import {
+  mountNativeTaskHeader,
+  mountNativeTaskRows,
+  renderNativeArtifactOptions,
+} from './vanilla-view';
 
 mountOrchestrator({
   mountRows: mountNativeTaskRows,
   mountHeader: mountNativeTaskHeader,
+  renderArtifactOptions: renderNativeArtifactOptions,
 });

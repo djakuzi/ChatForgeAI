@@ -5,7 +5,7 @@ import type {
 } from '../domain/orchestrator/repository/orchestrator.type';
 import { resetUiFieldErrors } from '../theme';
 import { orchestratorArtifact, orchestratorArtifactList } from './artifact-presenter';
-import { button, element, selectOption } from './orchestrator-dom';
+import { selectOption } from './orchestrator-dom';
 import { orchestratorTaskDetail } from './task-detail-presenter';
 import { orchestratorTaskList } from './task-list-presenter';
 
@@ -39,20 +39,6 @@ export type TaskRowsMount = (
   onSelect: (id: string) => void,
 ) => (rows: TaskRows) => void;
 
-export const mountNativeTaskRows: TaskRowsMount = (list, onSelect) => {
-  return (rows) => {
-    list.replaceChildren();
-    if (!rows.length) list.append(element('p', 'Задач пока нет.', 'manager-empty'));
-    for (const task of rows) {
-      const item = button('', () => onSelect(task.id));
-      item.classList.add('orchestrator-task');
-      item.setAttribute('aria-pressed', String(task.selected));
-      item.append(element('strong', task.title), element('span', task.status));
-      list.append(item);
-    }
-  };
-};
-
 export type TaskHeader = Pick<
   ReturnType<typeof orchestratorTaskDetail>,
   | 'heading'
@@ -67,41 +53,15 @@ export type TaskHeader = Pick<
 >;
 export type TaskHeaderMount = (root: HTMLElement) => (view: TaskHeader) => void;
 
-export const mountNativeTaskHeader: TaskHeaderMount = (root) => {
-  const $ = (selector: string) => root.querySelector<HTMLElement>(selector)!;
-  return (view) => {
-    $('#task-heading').textContent = view.heading;
-    $('#task-state').textContent = view.status;
-    $('#task-reason').textContent = view.reason;
-    $('#original-task').textContent = view.prompt;
-    $('#task-metrics').textContent = view.metrics;
-    $('#task-revision').textContent = view.revision;
-    $('#task-release-plan').hidden = view.releasePlanHidden;
-    $('#task-release-plan').textContent = view.releasePlan;
-    const workflow = $('#task-workflow');
-    workflow.replaceChildren();
-    for (const agent of view.workflow) {
-      const item = element('span', agent.name);
-      if (agent.active) item.dataset.active = 'true';
-      workflow.append(item);
-    }
-  };
-};
-
 export type ArtifactOptions = ReturnType<typeof orchestratorArtifactList>['options'];
 export type ArtifactOptionsRender = (select: HTMLSelectElement, options: ArtifactOptions) => void;
-
-export const renderNativeArtifactOptions: ArtifactOptionsRender = (select, options) => {
-  select.replaceChildren();
-  for (const option of options) select.append(selectOption(option.value, option.label));
-};
 
 export function mountTaskView(
   root: HTMLElement,
   onSelect: (id: string) => void,
   mountRows: TaskRowsMount,
   mountHeader: TaskHeaderMount,
-  renderArtifactOptions: ArtifactOptionsRender = renderNativeArtifactOptions,
+  renderArtifactOptions: ArtifactOptionsRender,
 ) {
   const $ = <K extends string>(selector: K) =>
     root.querySelector<HTMLElement>(selector) as K extends keyof TaskControls

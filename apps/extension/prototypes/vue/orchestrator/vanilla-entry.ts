@@ -1,7 +1,8 @@
+import { mountOrchestratorFixture } from './fixture';
 import {
   mountNativeTaskHeader,
   mountNativeTaskRows,
-} from '../../../src/app/orchestrator/task-view';
-import { mountOrchestratorFixture } from './fixture';
+  renderNativeArtifactOptions,
+} from './vanilla-view';
 
-mountOrchestratorFixture(mountNativeTaskRows, mountNativeTaskHeader);
+mountOrchestratorFixture(mountNativeTaskRows, mountNativeTaskHeader, renderNativeArtifactOptions);
