@@ -1083,3 +1083,9 @@ ad0763d: TypeScript contracts и module candidate прошли, Verify оста�
 - 8204ee7: the isolated Dashboard parity fixture now captures root theme variables, color-scheme, disabled pseudo-class matching and CSS rules matching toolbar buttons. This diagnostic is to identify the 320px/light/none background mismatch; no tolerance was added for background color and production CSS remains unchanged.
 
 - 8204ee7/529250b: diagnostics showed identical root theme variables; the Vue `all` scenario's primary button retained `:hover` while the Vanilla reference did not, and other snapshots could be captured during CSS transitions. Summary parity now moves the pointer to a neutral coordinate, waits for all Web Animations/CSS transitions to settle, asserts no toolbar button remains hovered, and restores exact style comparison. The multi-element snapshot query uses `$$eval`. No color tolerance and no production CSS changes.
+
+### Этап 4.7b — Dashboard metrics and group actions production cutover
+
+- 1ba84ce: all five workflows passed. Summary parity 42/42, card parity 12/12, max geometry delta 0 px; installed Dashboard controller passed Vanilla/Vue lifecycle, profile/preset, selection, journal, revoke and zero-send checks.
+- Moved DashboardMetrics and DashboardToolbar SFCs into `src/app/dashboard/ui`. Added typed DashboardView mount contract and production summary adapter. The controller now injects card/summary targets and event handlers; selection, permission, busy-state and group-action admission remain in the controller. Vue renders the two projections; capacity and empty-state shell remain native. No RPC/worker/storage/manifest changes.
+- The isolated parity fixture and installed-controller reference now use one composite view contract: production Vue view vs frozen test-only Vanilla view. Installed tests additionally assert the Vue toolbar mount, metric count and unmount cleanup. New CI pending.

@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { ref, watchPostEffect } from 'vue';
-import type { Controls, GroupAction } from './summary-fixture';
+import type { DashboardControlsData, DashboardGroupAction } from './dashboard-view.type';
 
-const props = defineProps<{ controls: Controls }>();
-const emit = defineEmits<{ select: [checked: boolean]; action: [action: GroupAction] }>();
+const props = defineProps<{ controls: DashboardControlsData }>();
+const emit = defineEmits<{ select: [checked: boolean]; action: [action: DashboardGroupAction] }>();
 const selectAll = ref<HTMLInputElement | null>(null);
 
 watchPostEffect(() => {

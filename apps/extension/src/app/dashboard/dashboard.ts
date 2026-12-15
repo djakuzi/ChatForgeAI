@@ -1,4 +1,4 @@
 import { mountDashboard } from './dashboard-controller';
-import { mountDashboardCards } from './ui/mount-cards';
+import { mountDashboardView } from './ui/mount-dashboard';
 
-mountDashboard(mountDashboardCards);
+mountDashboard(mountDashboardView);

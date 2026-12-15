@@ -101,6 +101,11 @@ async function check(kind, source) {
       await page.$eval('#chat-list', (node) => node.hasAttribute('data-v-app')),
       kind === 'vue',
     );
+    assert.equal(
+      await page.$eval('.manager-toolbar', (node) => node.hasAttribute('data-v-app')),
+      kind === 'vue',
+    );
+    assert.equal(await page.$eval('#metric-total', (node) => node.textContent), '2');
     await page.click('#select-all');
     await page.waitForFunction(
       () =>
@@ -229,8 +234,11 @@ async function check(kind, source) {
     await page.waitForSelector('.privacy-block', { visible: true });
     assert.equal(await page.$eval('#profile-dialog', (node) => node.open), false);
     assert.equal(await page.$eval('main', (node) => node.getClientRects().length), 0);
-    if (kind === 'vue')
+    if (kind === 'vue') {
       assert.equal(await page.$eval('#chat-list', (node) => node.childElementCount), 0);
+      assert.equal(await page.$eval('.manager-toolbar', (node) => node.childElementCount), 0);
+      assert.equal(await page.$eval('.manager-metrics', (node) => node.childElementCount), 0);
+    }
     const blocked = await history();
     assert.equal(blocked?.ok, false);
     const blockedList = await list();

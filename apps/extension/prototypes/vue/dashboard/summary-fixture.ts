@@ -6,15 +6,14 @@ import { DEFAULTS } from '../../../src/app/domain/settings/settings';
 import type { DashboardState } from '../../../src/app/dashboard/dashboard-presenter';
 import type { ManagerSession } from '../../../src/app/domain/sessions/type';
 
-export type Metrics = ReturnType<typeof dashboardMetrics>;
-export type Controls = ReturnType<typeof dashboardControls>;
-export type GroupAction = 'START' | 'PAUSE' | 'RESUME' | 'STOP' | 'STOP_ALL';
-export type SummaryMount = (
-  onSelect: (checked: boolean) => void,
-  onAction: (action: GroupAction) => void,
-) => (metrics: Metrics, controls: Controls) => void;
-
-type Scenario = 'none' | 'partial' | 'all' | 'busy' | 'denied' | 'held' | 'empty';
+export type SummaryScenario =
+  | 'none'
+  | 'partial'
+  | 'all'
+  | 'busy'
+  | 'denied'
+  | 'held'
+  | 'empty';
 
 function fixture(empty: boolean): DashboardState {
   const tabs = ['ready', 'running', 'paused', 'queued', 'starting', 'held'].map((title, index) => ({
@@ -47,40 +46,17 @@ function fixture(empty: boolean): DashboardState {
   };
 }
 
-export function mountSummaryFixture(mount: SummaryMount) {
-  let scenario: Scenario = 'none';
-  let data = fixture(false);
+export function createSummaryScenario(value: SummaryScenario) {
+  const data = fixture(value === 'empty');
   const selected = new Set<number>();
-  const events: string[] = [];
-  const render = mount(
-    (checked) => {
-      events.push('select:' + checked);
-      selected.clear();
-      if (checked) data.tabs.forEach((tab) => selected.add(tab.id));
-      update();
-    },
-    (action) => events.push(action),
-  );
-  function update() {
-    render(
-      dashboardMetrics(data),
-      dashboardControls(data, selected, scenario === 'busy', scenario !== 'denied'),
-    );
-  }
-  function setScenario(value: Scenario) {
-    scenario = value;
-    data = fixture(value === 'empty');
-    selected.clear();
-    events.length = 0;
-    if (value === 'all' || value === 'busy' || value === 'denied')
-      data.tabs.forEach((tab) => selected.add(tab.id));
-    if (value === 'partial') selected.add(1);
-    if (value === 'held') selected.add(6);
-    update();
-  }
-  Object.assign(globalThis, {
-    renderDashboardSummary: setScenario,
-    dashboardSummaryEvents: () => [...events],
-  });
-  setScenario('none');
+  if (value === 'all' || value === 'busy' || value === 'denied')
+    data.tabs.forEach((tab) => selected.add(tab.id));
+  if (value === 'partial') selected.add(1);
+  if (value === 'held') selected.add(6);
+  return {
+    data,
+    selected,
+    busy: value === 'busy',
+    permission: value !== 'denied',
+  };
 }

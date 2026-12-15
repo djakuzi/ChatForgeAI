@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import type { Metrics } from './summary-fixture';
+import type { DashboardMetricsData } from './dashboard-view.type';
 
-defineProps<{ metrics: Metrics }>();
+defineProps<{ metrics: DashboardMetricsData }>();
 </script>
 
 <template>

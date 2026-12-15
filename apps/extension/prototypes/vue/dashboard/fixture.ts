@@ -2,7 +2,10 @@ import { dashboardCard } from '../../../src/app/dashboard/dashboard-presenter';
 import { DEFAULTS } from '../../../src/app/domain/settings/settings';
 import type { CardMode } from '../../../src/app/dashboard/dashboard-presenter';
 import type { ManagerSession } from '../../../src/app/domain/sessions/type';
-import type { CardRow, DashboardCardView } from '../../../src/app/dashboard/ui/card.type';
+import type { CardRow } from '../../../src/app/dashboard/ui/card.type';
+import type { DashboardViewMount } from '../../../src/app/dashboard/ui/dashboard-view.type';
+import { dashboardControls, dashboardMetrics } from '../../../src/app/dashboard/dashboard-presenter';
+import { createSummaryScenario, type SummaryScenario } from './summary-fixture';
 
 export function fixtureRows(busy = false, permission = true): CardRow[] {
   const modes: CardMode[] = [
@@ -34,17 +37,56 @@ export function fixtureRows(busy = false, permission = true): CardRow[] {
   });
 }
 
-export function mountFixture(createView: (record: (event: string) => void) => DashboardCardView) {
+export function mountFixture(mountView: DashboardViewMount) {
   const events: string[] = [];
-  const view = createView((event) => events.push(event));
+  let scenario = createSummaryScenario('none');
+  let view!: ReturnType<DashboardViewMount>;
+
+  function renderSummary() {
+    view.renderSummary(
+      dashboardMetrics(scenario.data),
+      dashboardControls(scenario.data, scenario.selected, scenario.busy, scenario.permission),
+    );
+  }
+
+  view = mountView(
+    {
+      cards: document.querySelector('#chat-list')!,
+      metrics: document.querySelector('.manager-metrics[aria-label="Сводка"]')!,
+      toolbar: document.querySelector('.manager-toolbar')!,
+    },
+    {
+      onCardAction: (id, action) => events.push(id + ':' + action),
+      onCardSelect: (id, checked) => events.push(id + ':select:' + checked),
+      onSelectAll: (checked) => {
+        events.push('select:' + checked);
+        scenario.selected.clear();
+        if (checked) scenario.data.tabs.forEach((tab) => scenario.selected.add(tab.id));
+        renderSummary();
+      },
+      onGroupAction: (action) => events.push(action),
+    },
+  );
+
+  function setSummaryScenario(value: SummaryScenario) {
+    scenario = createSummaryScenario(value);
+    events.length = 0;
+    renderSummary();
+  }
+
   Object.assign(globalThis, {
     renderDashboardFixture(busy = false, permission = true) {
       events.length = 0;
-      view.render(fixtureRows(busy, permission));
+      view.renderCards(fixtureRows(busy, permission));
     },
     dashboardFixtureEvents() {
       return [...events];
     },
+    renderDashboardSummary: setSummaryScenario,
+    dashboardSummaryEvents() {
+      return [...events];
+    },
   });
-  view.render(fixtureRows());
+  view.renderCards(fixtureRows());
+  setSummaryScenario('none');
 }

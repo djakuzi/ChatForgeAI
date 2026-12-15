@@ -35,7 +35,8 @@ import {
   dashboardProfileError,
   dashboardSmartFields,
 } from './dashboard-editor-model';
-import type { CardAction, DashboardCardMount } from './ui/card.type';
+import type { CardAction } from './ui/card.type';
+import type { DashboardGroupAction, DashboardViewMount } from './ui/dashboard-view.type';
 
 type DashboardReply<A extends ManagerCommand['action']> = A extends 'LIST'
   ? ManagerListResult
@@ -66,7 +67,6 @@ declare const chrome: PermissionsPlatform & {
 };
 
 type DashboardControls = Record<
-  | '#select-all'
   | '#parallel-limit'
   | '#start-delay'
   | '#smartStartEnabled'
@@ -94,11 +94,6 @@ type DashboardControls = Record<
   Record<'#chat-mode' | '#chat-match' | '#preset', HTMLSelectElement> &
   Record<'#chat-guidance' | '#smart-start-preview', HTMLTextAreaElement> &
   Record<
-    | '#start-selected'
-    | '#pause-selected'
-    | '#resume-selected'
-    | '#stop-selected'
-    | '#stop-all'
     | '#delete-preset',
     HTMLButtonElement
   > & {
@@ -107,13 +102,13 @@ type DashboardControls = Record<
     '#log-dialog': HTMLDialogElement;
   };
 
-export function mountDashboard(mountCards: DashboardCardMount) {
+export function mountDashboard(mountView: DashboardViewMount) {
   const $ = <K extends string>(selector: K) =>
     document.querySelector<HTMLElement>(selector) as K extends keyof DashboardControls
       ? DashboardControls[K]
       : HTMLElement;
   const selected = new Set<number>();
-  let cardView: ReturnType<DashboardCardMount> | undefined;
+  let dashboardView: ReturnType<DashboardViewMount> | undefined;
   let cardOrder: number[] = [];
   let data: DashboardState = {
     tabs: [],
@@ -136,8 +131,8 @@ export function mountDashboard(mountCards: DashboardCardMount) {
   const privacyPage = createPrivacyPage(() => {
     clearTimeout(timer as number);
     dirty = false;
-    cardView?.unmount();
-    cardView = undefined;
+    dashboardView?.unmount();
+    dashboardView = undefined;
     cardOrder = [];
   });
   const origins = ['https://chatgpt.com/*'];
@@ -193,15 +188,11 @@ export function mountDashboard(mountCards: DashboardCardMount) {
     return dashboardName(data, tab);
   }
   function controls() {
-    const state = dashboardControls(data, selected, busy, permission);
-    $('#select-all').disabled = state.selectDisabled;
-    $('#select-all').checked = state.selectChecked;
-    $('#select-all').indeterminate = state.selectIndeterminate;
-    $('#start-selected').disabled = state.startDisabled;
-    $('#pause-selected').disabled = state.pauseDisabled;
-    $('#resume-selected').disabled = state.resumeDisabled;
-    $('#stop-selected').disabled = state.stopDisabled;
-    $('#stop-all').disabled = state.stopAllDisabled;
+    if (!dashboardView || !privacyPage.active()) return;
+    dashboardView.renderSummary(
+      dashboardMetrics(data),
+      dashboardControls(data, selected, busy, permission),
+    );
   }
   async function action(type: 'START' | 'PAUSE' | 'RESUME' | 'STOP' | 'STOP_ALL', ids: number[]) {
     if (busy) return;
@@ -245,14 +236,49 @@ export function mountDashboard(mountCards: DashboardCardMount) {
     else selected.delete(id);
     controls();
   }
+  function selectAll(checked: boolean) {
+    if (!privacyPage.active()) return;
+    selected.clear();
+    if (checked) data.tabs.forEach((tab) => selected.add(tab.id));
+    renderCards();
+    controls();
+  }
+  function groupAction(type: DashboardGroupAction) {
+    if (!privacyPage.active()) return;
+    const state = dashboardControls(data, selected, busy, permission);
+    const disabled =
+      type === 'START'
+        ? state.startDisabled
+        : type === 'PAUSE'
+          ? state.pauseDisabled
+          : type === 'RESUME'
+            ? state.resumeDisabled
+            : type === 'STOP'
+              ? state.stopDisabled
+              : state.stopAllDisabled;
+    if (disabled) return;
+    return action(type, type === 'STOP_ALL' ? [] : [...selected]);
+  }
   function renderCards() {
     if (!privacyPage.active()) return;
     const tabs = new Map(data.tabs.map((tab) => [tab.id, tab]));
     for (const id of selected) if (!tabs.has(id)) selected.delete(id);
     cardOrder = cardOrder.filter((id) => tabs.has(id));
     for (const tab of data.tabs) if (!cardOrder.includes(tab.id)) cardOrder.push(tab.id);
-    cardView ??= mountCards($('#chat-list'), cardAction, cardSelection);
-    cardView.render(
+    dashboardView ??= mountView(
+      {
+        cards: $('#chat-list'),
+        metrics: $('.manager-metrics[aria-label="Сводка"]'),
+        toolbar: $('.manager-toolbar'),
+      },
+      {
+        onCardAction: cardAction,
+        onCardSelect: cardSelection,
+        onSelectAll: selectAll,
+        onGroupAction: groupAction,
+      },
+    );
+    dashboardView.renderCards(
       cardOrder.map((id) => {
         const tab = tabs.get(id)!;
         const state = mode(tab);
@@ -270,10 +296,6 @@ export function mountDashboard(mountCards: DashboardCardMount) {
     $('#permission-panel').hidden = permission;
     renderCards();
     const metrics = dashboardMetrics(data);
-    $('#metric-total').textContent = String(metrics.total);
-    $('#metric-running').textContent = String(metrics.running);
-    $('#metric-paused').textContent = String(metrics.paused);
-    $('#metric-queued').textContent = String(metrics.queued);
     $('#capacity').textContent = metrics.capacity;
     $('#empty').hidden = metrics.emptyHidden;
     controls();
@@ -513,19 +535,6 @@ export function mountDashboard(mountCards: DashboardCardMount) {
   });
   $('#orchestrator').addEventListener('click', () => (location.href = 'orchestrator.html'));
   $('#global-settings').addEventListener('click', () => chrome.runtime.openOptionsPage());
-  $('#select-all').addEventListener('change', (event) => {
-    selected.clear();
-    if ((event.target as HTMLInputElement).checked)
-      data.tabs.forEach((tab) => selected.add(tab.id));
-    renderCards();
-    controls();
-  });
-  for (const type of ['START', 'PAUSE', 'RESUME', 'STOP'] as const) {
-    $('#' + type.toLowerCase() + '-selected').addEventListener('click', () =>
-      action(type, [...selected]),
-    );
-  }
-  $('#stop-all').addEventListener('click', () => action('STOP_ALL', []));
   $('#scheduler').addEventListener('submit', async (event) => {
     event.preventDefault();
     try {

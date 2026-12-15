@@ -1,5 +1,5 @@
 import { mountDashboard } from '../../../src/app/dashboard/dashboard-controller';
-import { mountVanillaCards } from './vanilla-cards';
+import { mountVanillaView } from './vanilla-view';
 
 // Test-only Vanilla reference for installed-controller parity.
-mountDashboard(mountVanillaCards);
+mountDashboard(mountVanillaView);
