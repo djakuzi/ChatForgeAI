@@ -456,7 +456,8 @@ type OrchestratorControls = Record<
     const changed =
       previous?.id !== task.id || previous?.step !== task.step || previous?.state !== task.state;
     $('#task-heading').textContent = 'Задача ' + task.order;
-    $('#task-state').textContent = orchestratorTaskStatuses[task.state] + ' · ' + node.name + ' · Шаг ' + task.step;
+    $('#task-state').textContent =
+      orchestratorTaskStatuses[task.state] + ' · ' + node.name + ' · Шаг ' + task.step;
     $('#task-reason').textContent = task.reason || '';
     $('#original-task').textContent = task.prompt;
     $('#task-metrics').textContent =
