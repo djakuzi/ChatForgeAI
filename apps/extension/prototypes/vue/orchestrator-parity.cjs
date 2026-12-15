@@ -46,6 +46,7 @@ async function prepare() {
   assert.ok(inputs.some((file) => file.endsWith('/orchestrator/OrchestratorTaskList.vue')));
   assert.ok(inputs.some((file) => file.endsWith('/orchestrator/OrchestratorTaskDetail.vue')));
   assert.ok(inputs.some((file) => file.endsWith('/orchestrator/OrchestratorProjectEditor.vue')));
+  assert.ok(inputs.some((file) => file.endsWith('/orchestrator/OrchestratorArtifactOptions.vue')));
   for (const file of inputs)
     assert.doesNotMatch(
       file,
@@ -187,6 +188,59 @@ async function capture(browser, kind) {
           { name: 'prefers-color-scheme', value: theme },
           { name: 'prefers-reduced-motion', value: 'reduce' },
         ]);
+        for (const scenario of ['queued', 'completed', 'artifact-many', 'artifact-next']) {
+          await page.evaluate((value) => window.renderOrchestratorDetail(value), scenario);
+          await page.evaluate(async () => {
+            await document.fonts.ready;
+            await new Promise((resolve) => window.requestAnimationFrame(resolve));
+          });
+          const key = 'artifact-' + width + '-' + theme + '-' + scenario;
+          snapshots[key] = await page.$$eval('#artifacts, #artifacts *', (nodes) =>
+            nodes.map((node) => {
+              const style = getComputedStyle(node);
+              const rect = node.getBoundingClientRect();
+              return {
+                tag: node.tagName,
+                id: node.id,
+                text: node.textContent.trim().replace(/\s+/g, ' '),
+                hidden: node.hidden,
+                disabled: node.disabled ?? null,
+                selected: node.selected ?? null,
+                readOnly: node.readOnly ?? null,
+                value: node.value ?? null,
+                style: [style.display, style.color, style.backgroundColor, style.fontSize],
+                rect: [rect.x, rect.y, rect.width, rect.height],
+              };
+            }),
+          );
+        }
+      }
+    }
+    await page.evaluate(() => window.renderOrchestratorDetail('queued'));
+    assert.equal(await page.$eval('#copy-artifact', (node) => node.disabled), true);
+    await page.evaluate(() => window.renderOrchestratorDetail('artifact-many'));
+    assert.equal(await page.$eval('#artifact-select', (node) => node.value), '1');
+    assert.equal(await page.$eval('#artifact-output', (node) => node.value), 'Второй результат');
+    await page.$eval('#artifact-select', (node) => {
+      node.value = '0';
+      node.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    await page.evaluate(() => window.renderOrchestratorDetail('artifact-many'));
+    assert.equal(await page.$eval('#artifact-select', (node) => node.value), '0');
+    assert.equal(await page.$eval('#artifact-output', (node) => node.value), 'Первый результат');
+    await page.evaluate(() => window.renderOrchestratorDetail('artifact-next'));
+    assert.equal(await page.$eval('#artifact-select', (node) => node.value), '1');
+    assert.equal(await page.$eval('#copy-artifact', (node) => node.disabled), false);
+    await page.evaluate(() => window.renderOrchestratorDetail('artifact-shrink'));
+    assert.equal(await page.$eval('#artifact-select', (node) => node.value), '');
+    assert.equal(await page.$eval('#artifact-output', (node) => node.value), 'Первый результат');
+    for (const width of [320, 800, 1280]) {
+      await page.setViewport({ width, height: 900 });
+      for (const theme of ['light', 'dark']) {
+        await page.emulateMediaFeatures([
+          { name: 'prefers-color-scheme', value: theme },
+          { name: 'prefers-reduced-motion', value: 'reduce' },
+        ]);
         for (const scenario of ['new', 'existing', 'assigned']) {
           await page.evaluate((value) => window.renderOrchestratorEditor(value), scenario);
           assert.equal(
@@ -273,14 +327,17 @@ async function main() {
     const keys = Object.keys(vue);
     const detailCases = keys.filter((key) => key.startsWith('detail-')).length;
     const editorCases = keys.filter((key) => key.startsWith('editor-')).length;
+    const artifactCases = keys.filter((key) => key.startsWith('artifact-')).length;
     const report = {
-      cases: keys.length - detailCases - editorCases,
+      cases: keys.length - detailCases - editorCases - artifactCases,
       detailCases,
       editorCases,
+      artifactCases,
       maxGeometryDeltaPx: 0,
       selection: true,
       draft: true,
       editor: true,
+      artifactSelection: true,
     };
     fs.writeFileSync(path.join(output, 'report.json'), JSON.stringify(report, null, 2));
     console.log('VUE_ORCHESTRATOR_TASK_LIST_PARITY ' + JSON.stringify(report));

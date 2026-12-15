@@ -11,13 +11,18 @@ import type {
 import type { TaskSummary } from '../../../src/app/domain/orchestrator/repository/orchestrator.type';
 import {
   mountTaskView,
+  type ArtifactOptionsRender,
   type TaskHeaderMount,
   type TaskRowsMount,
 } from '../../../src/app/orchestrator/task-view';
 
 import { mountEditorFixture } from './editor-fixture';
 
-export function mountOrchestratorFixture(mountRows: TaskRowsMount, mountHeader: TaskHeaderMount) {
+export function mountOrchestratorFixture(
+  mountRows: TaskRowsMount,
+  mountHeader: TaskHeaderMount,
+  renderArtifactOptions?: ArtifactOptionsRender,
+) {
   const events: string[] = [];
   const project = orchestratorProject({
     id: 'p',
@@ -44,6 +49,7 @@ export function mountOrchestratorFixture(mountRows: TaskRowsMount, mountHeader: 
     (id) => events.push(id),
     mountRows,
     mountHeader,
+    renderArtifactOptions,
   );
 
   function render(scenario: string) {
@@ -69,6 +75,9 @@ export function mountOrchestratorFixture(mountRows: TaskRowsMount, mountHeader: 
   }
 
   let previous: StoredOrchestratorTask | null = null;
+  document.querySelector('#artifact-select')!.addEventListener('change', () => {
+    view.renderArtifact(previous);
+  });
 
   function renderDetail(scenario: string) {
     const base = orchestratorTask(project, 'detail', 'Проверить задачу и сохранить артефакты.');
@@ -104,6 +113,25 @@ export function mountOrchestratorFixture(mountRows: TaskRowsMount, mountHeader: 
         output: 'Результат',
         source: 'agent',
       });
+    }
+    if (scenario.startsWith('artifact-')) {
+      current.state = 'completed';
+      current.step = scenario === 'artifact-many' ? 3 : 4;
+      current.artifacts.push({
+        step: 1,
+        agentId: 'manager',
+        status: 'COMPLETE',
+        output: 'Первый результат',
+        source: 'agent',
+      });
+      if (scenario !== 'artifact-shrink')
+        current.artifacts.push({
+          step: 2,
+          agentId: 'planner',
+          status: 'RECOVERY',
+          output: 'Второй результат',
+          source: 'operator',
+        });
     }
     view.renderTask(current, previous, scenario === 'auto');
     previous = current;

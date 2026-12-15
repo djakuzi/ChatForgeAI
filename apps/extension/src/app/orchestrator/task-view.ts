@@ -88,11 +88,20 @@ export const mountNativeTaskHeader: TaskHeaderMount = (root) => {
   };
 };
 
+export type ArtifactOptions = ReturnType<typeof orchestratorArtifactList>['options'];
+export type ArtifactOptionsRender = (select: HTMLSelectElement, options: ArtifactOptions) => void;
+
+export const renderNativeArtifactOptions: ArtifactOptionsRender = (select, options) => {
+  select.replaceChildren();
+  for (const option of options) select.append(selectOption(option.value, option.label));
+};
+
 export function mountTaskView(
   root: HTMLElement,
   onSelect: (id: string) => void,
   mountRows: TaskRowsMount,
   mountHeader: TaskHeaderMount,
+  renderArtifactOptions: ArtifactOptionsRender = renderNativeArtifactOptions,
 ) {
   const $ = <K extends string>(selector: K) =>
     root.querySelector<HTMLElement>(selector) as K extends keyof TaskControls
@@ -197,8 +206,7 @@ export function mountTaskView(
     const select = $('#artifact-select');
     const artifacts = orchestratorArtifactList(task.artifacts, select.value, view.changed);
     $('#artifacts').hidden = artifacts.hidden;
-    select.replaceChildren();
-    for (const option of artifacts.options) select.append(selectOption(option.value, option.label));
+    renderArtifactOptions(select, artifacts.options);
     select.value = artifacts.value;
     renderArtifact(task);
   }

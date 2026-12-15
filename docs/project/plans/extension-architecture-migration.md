@@ -1207,3 +1207,8 @@ ad0763d: TypeScript contracts и module candidate прошли, Verify оста�
 
 - Apply exact formatter diff for the list scenario loop from 6019b94. Add static OrchestratorProjectEditor.vue, preserving the original native form, field constraints and layout. The existing root-scoped controller owns agent cards and draft state; do not introduce a second reactive owner yet.
 - Extend the shared isolated fixture with 18 editor snapshots (new, existing, membership-confirmed across three widths and two themes), plus edit/reorder/add/remove/cancel, persisted payload shape, version, native validity and open-role retention assertions. Stub tab discovery; no real repository write or ChatGPT access. Production remains native. CI pending.
+
+### Этап 4.13d — isolated Orchestrator artifact options (prepared)
+
+- Apply formatter output from 397a68c in 95ec30d. Introduce ArtifactOptionsRender and retain native implementation as the production default. Vue prototype renders only option nodes synchronously into the existing select; selected value, output and copy availability remain controlled by the original native adapter. This preserves DOM coercion and prevents deferred Vue updates from racing value assignment.
+- Add 24 artifact snapshots (empty, single, multiple and next-step, across three widths and two themes), plus selected-value persistence, reset to newest on step change, copy availability and legacy invalid-selection coercion. No runtime, storage, worker or permissions change. CI pending.

@@ -1,6 +1,7 @@
-import { createApp } from 'vue';
+import { createApp, h, render } from 'vue';
 import type { TaskHeader, TaskRows } from '../../../src/app/orchestrator/task-view';
 import { mountOrchestratorFixture } from './fixture';
+import OrchestratorArtifactOptions from './OrchestratorArtifactOptions.vue';
 import OrchestratorProjectEditor from './OrchestratorProjectEditor.vue';
 import OrchestratorTaskDetail from './OrchestratorTaskDetail.vue';
 import OrchestratorTaskList from './OrchestratorTaskList.vue';
@@ -20,4 +21,5 @@ mountOrchestratorFixture(
     };
     return instance.render;
   },
+  (select, options) => render(h(OrchestratorArtifactOptions, { options }), select),
 );
