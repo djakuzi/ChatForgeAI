@@ -258,6 +258,7 @@ const isolatedSources = Object.freeze({
   'src/app/orchestrator/project-editor-model.ts': 'orchestrator',
   'src/app/orchestrator/task-detail-presenter.ts': 'orchestrator',
   'src/app/orchestrator/task-list-presenter.ts': 'orchestrator',
+  'src/app/orchestrator/task-view.ts': 'orchestrator',
   ...Object.fromEntries(Object.entries(entries).map(([name, file]) => [file, name])),
 });
 

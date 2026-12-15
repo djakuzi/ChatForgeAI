@@ -146,6 +146,7 @@
     "src/app/orchestrator/project-editor-model.ts",
     "src/app/orchestrator/task-detail-presenter.ts",
     "src/app/orchestrator/task-list-presenter.ts",
+    "src/app/orchestrator/task-view.ts",
     "src/app/setup/worker/index.ts",
     "src/app/setup/content/index.ts",
     "prototypes/vue/popup/*.ts",
