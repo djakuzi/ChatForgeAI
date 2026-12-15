@@ -352,6 +352,29 @@ function reachableSources(inputs, entry) {
   return reachable;
 }
 
+// The same source can occur in several independently compiled browser contexts.
+// Preserve every observed import edge rather than letting a later page erase it.
+function mergeModuleInputs(target, incoming) {
+  for (const [file, input] of Object.entries(incoming)) {
+    const previous = target[file];
+    if (!previous) {
+      target[file] = input;
+      continue;
+    }
+    const imports = new Map(
+      [...previous.imports, ...input.imports].map((item) => [
+        JSON.stringify([item.path, item.external === true]),
+        item,
+      ]),
+    );
+    target[file] = { ...previous, ...input, imports: [...imports.values()] };
+  }
+}
+
+function viewPage(file) {
+  return /^src\/app\/view\/([^/]+)\//.exec(file)?.[1];
+}
+
 function verifyModuleGraph(meta) {
   const inputs = new Set(Object.keys(meta.inputs));
   const missing = runtimeSources().filter((file) => !inputs.has(file));
@@ -367,11 +390,21 @@ function verifyModuleGraph(meta) {
         input.imports.every((item) => !item.path.startsWith('src/entrypoints/')),
         'App must not depend on entrypoints: ' + file,
       );
+      for (const item of input.imports) {
+        const page = viewPage(item.path);
+        if (page) {
+          assert.equal(viewPage(file), page, 'Page dependency outside its view: ' + file);
+        }
+      }
     }
     if (file.startsWith('src/core/')) {
       assert.ok(
         input.imports.every((item) => !/^src\/(?:app|entrypoints)\//.test(item.path)),
         'Core must not depend on App: ' + file,
+      );
+      assert.ok(
+        input.imports.every((item) => !/^node_modules\/(?:vue\/|@vue\/|pinia\/)/.test(item.path)),
+        'Core must not depend on UI libraries: ' + file,
       );
     }
   }
@@ -517,7 +550,7 @@ async function buildModuleGraph(directory) {
     buildOrchestratorGraph,
   ]) {
     const ui = await build(directory);
-    Object.assign(meta.inputs, ui.inputs);
+    mergeModuleInputs(meta.inputs, ui.inputs);
     Object.assign(meta.outputs, ui.outputs);
   }
   verifyModuleGraph(meta);
@@ -555,6 +588,7 @@ if (require.main === module)
 module.exports = {
   entries,
   runtimeSources,
+  mergeModuleInputs,
   dashboardSources,
   verifyModuleGraph,
   verifyPrivacyUiInputs,

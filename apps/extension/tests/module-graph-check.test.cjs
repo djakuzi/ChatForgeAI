@@ -8,6 +8,7 @@ const { test, before } = require('node:test');
 const {
   entries,
   runtimeSources,
+  mergeModuleInputs,
   verifyModuleGraph,
   verifyPrivacyUiInputs,
   verifyOptionsUiInputs,
@@ -74,6 +75,44 @@ test('module graph enforces Core direction and trusted runtime boundaries', () =
   const exposedDom = metadata();
   output(exposedDom, 'background').inputs[chatgpt] = { bytesInOutput: 1 };
   assert.throws(() => verifyModuleGraph(exposedDom), /ChatGPT DOM must remain content-only/);
+});
+
+test('shared source graph preserves import edges across independently built contexts', () => {
+  const edge = (path, external = false) => ({ path, external });
+  const first = edge('src/core/a.ts');
+  const second = edge('src/core/b.ts');
+  const external = edge('src/core/a.ts', true);
+  const target = { shared: { imports: [first] } };
+  mergeModuleInputs(target, { shared: { imports: [first, second, external] } });
+  assert.deepEqual(target.shared.imports, [first, second, external]);
+  mergeModuleInputs(target, { shared: { imports: [second] }, other: { imports: [] } });
+  assert.deepEqual(target.shared.imports, [first, second, external]);
+  assert.deepEqual(target.other.imports, []);
+});
+
+test('page-local modules cannot be imported from other pages or non-view App layers', () => {
+  const page = 'src/app/view/popup/view.ts';
+  for (const file of [
+    'src/app/domain/settings/settings.ts',
+    'src/app/shared/theme.ts',
+    'src/app/setup/worker/index.ts',
+    'src/app/view/dashboard/dashboard-controller.ts',
+  ]) {
+    const exposed = metadata();
+    exposed.inputs[file].imports.push({ path: page, external: false });
+    assert.throws(() => verifyModuleGraph(exposed), /Page dependency outside its view/);
+  }
+});
+
+test('Core cannot depend on Vue or Pinia even when the import emits no bytes', () => {
+  for (const path of [
+    'node_modules/@vue/shared/dist/shared.esm-bundler.js',
+    'node_modules/pinia/dist/pinia.js',
+  ]) {
+    const exposed = metadata();
+    exposed.inputs['src/core/platform/tool/locking/index.ts'].imports.push({ path, external: false });
+    assert.throws(() => verifyModuleGraph(exposed), /Core must not depend on UI libraries/);
+  }
 });
 
 test('worker entry preserves bootstrap, lease registration, shutdown and manager order', () => {

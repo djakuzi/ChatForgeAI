@@ -9,7 +9,8 @@
 - `src/app/view` — Privacy, Options, Popup, Dashboard и Orchestrator: композиция, Vue UI и page-local состояние.
 - `src/app/shared` — общий admission page gate, тема и уведомления, токены, база и контролы; стили конкретных страниц хранятся рядом с ними.
 - `src/app/domain` — предметные модели, правила автоматизации и runtime-контроллеры.
-- `src/core` — инфраструктура и переиспользуемые инструменты, без зависимости от App.
+- `src/core` — инфраструктура и переиспользуемые инструменты, без зависимости от App, Vue и Pinia.
+- Страница не импортирует другую страницу; domain, setup и shared не импортируют page-local модули. Переиспользуемая UI-логика принадлежит shared.
 - `src/core/integrations/chatgpt` — DOM, composer, события и диагностика.
 - `src/core/integrations/github` — техническая интеграция с GitHub.
 - `src/core/platform/tool` — переиспользуемые инфраструктурные инструменты без предметной логики.
