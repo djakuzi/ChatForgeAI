@@ -12,6 +12,7 @@ const {
   verifyPrivacyUiInputs,
   verifyOptionsUiInputs,
   verifyPopupUiInputs,
+  verifyOrchestratorUiInputs,
   buildModuleGraph,
 } = require('../scripts/module-graph-check.cjs');
 
@@ -187,5 +188,21 @@ test('Popup UI has its own allowlist and cannot import privileged sources', () =
   );
   const exposed = metadata();
   output(exposed, 'content').inputs['src/app/popup/ui/PopupApp.vue'] = {};
+  assert.throws(() => verifyModuleGraph(exposed), /Unexpected runtime ownership/);
+});
+
+test('Orchestrator UI has a page-specific allowlist and rejects privileged sources', () => {
+  const inputs = Object.keys(output(graph, 'orchestrator').inputs);
+  assert.doesNotThrow(() => verifyOrchestratorUiInputs(inputs));
+  assert.throws(
+    () => verifyOrchestratorUiInputs([...inputs, 'src/core/platform/storage/vault/index.ts']),
+    /Unexpected Orchestrator UI/,
+  );
+  assert.throws(
+    () => verifyOrchestratorUiInputs([...inputs, 'node_modules/other/index.js']),
+    /Unexpected Orchestrator UI dependency/,
+  );
+  const exposed = metadata();
+  output(exposed, 'content').inputs['src/app/orchestrator/ui/OrchestratorTaskList.vue'] = {};
   assert.throws(() => verifyModuleGraph(exposed), /Unexpected runtime ownership/);
 });

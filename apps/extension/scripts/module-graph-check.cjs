@@ -153,6 +153,65 @@ const dashboardSharedSources = Object.freeze([
   'src/core/platform/tool/permissions/index.ts',
 ]);
 
+const orchestratorSources = Object.freeze([
+  'src/app/orchestrator/ui/OrchestratorArtifactOptions.vue',
+  'src/app/orchestrator/ui/OrchestratorProjectEditor.vue',
+  'src/app/orchestrator/ui/OrchestratorTaskDetail.vue',
+  'src/app/orchestrator/ui/OrchestratorTaskList.vue',
+  'src/app/orchestrator/ui/mount-ui.ts',
+]);
+
+const orchestratorPageSources = Object.freeze([
+  'src/app/orchestrator/artifact-presenter.ts',
+  'src/app/orchestrator/migration-runner.ts',
+  'src/app/orchestrator/orchestrator-controller.ts',
+  'src/app/orchestrator/orchestrator-dom.ts',
+  'src/app/orchestrator/orchestrator.ts',
+  'src/app/orchestrator/project-editor-controller.ts',
+  'src/app/orchestrator/project-editor-model.ts',
+  'src/app/orchestrator/task-detail-presenter.ts',
+  'src/app/orchestrator/task-list-presenter.ts',
+  'src/app/orchestrator/task-view.ts',
+]);
+
+const orchestratorSharedSources = Object.freeze([
+  'src/app/domain/chat/runtime/content-script.ts',
+  'src/app/domain/orchestrator/api/github-verification.ts',
+  'src/app/domain/orchestrator/model.ts',
+  'src/app/domain/orchestrator/release-model.ts',
+  'src/app/domain/orchestrator/repository/business-api.ts',
+  'src/app/domain/orchestrator/repository/orchestrator.ts',
+  'src/app/domain/privacy/api/privacy-client.ts',
+  'src/app/privacy/page-gate.ts',
+  'src/app/theme.ts',
+  'src/core/integrations/github/client.ts',
+  'src/core/integrations/github/index.ts',
+  'src/core/platform/tool/clipboard/index.ts',
+  'src/core/platform/tool/messaging/index.ts',
+  'src/core/platform/tool/permissions/index.ts',
+  'src/core/platform/tool/scripting/index.ts',
+]);
+
+function verifyOrchestratorUiInputs(inputs) {
+  const sources = new Set(
+    inputs.filter((file) => file.startsWith('src/')).map((file) => file.split('?')[0]),
+  );
+  const required = [...orchestratorSources, ...orchestratorPageSources];
+  const allowed = new Set([...required, ...orchestratorSharedSources]);
+  for (const file of required)
+    assert.ok(sources.has(file), 'Missing Orchestrator UI source: ' + file);
+  for (const file of sources)
+    assert.ok(allowed.has(file), 'Unexpected Orchestrator UI application source: ' + file);
+  for (const file of inputs) {
+    if (file.startsWith('src/') || file === '\0plugin-vue:export-helper') continue;
+    assert.match(
+      file,
+      /^node_modules\/@vue\/(?:reactivity|runtime-core|runtime-dom|shared)\//,
+      'Unexpected Orchestrator UI dependency: ' + file,
+    );
+  }
+}
+
 function runtimeSources() {
   return applicationSources();
 }
@@ -251,6 +310,7 @@ const isolatedSources = Object.freeze({
   ...Object.fromEntries(optionsSources.map((file) => [file, 'options'])),
   ...Object.fromEntries(popupSources.map((file) => [file, 'popup'])),
   ...Object.fromEntries(dashboardSources.map((file) => [file, 'dashboard'])),
+  ...Object.fromEntries(orchestratorSources.map((file) => [file, 'orchestrator'])),
   'src/app/orchestrator/artifact-presenter.ts': 'orchestrator',
   'src/app/orchestrator/migration-runner.ts': 'orchestrator',
   'src/app/orchestrator/orchestrator-controller.ts': 'orchestrator',
@@ -299,8 +359,8 @@ function verifyModuleGraph(meta) {
     for (const file of Object.keys(output.inputs)) {
       if (file.startsWith('node_modules/'))
         assert.ok(
-          name === 'privacy' || name === 'options' || name === 'popup' || name === 'dashboard',
-          'UI dependency outside Privacy, Options, Popup and Dashboard: ' + file,
+          ['privacy', 'options', 'popup', 'dashboard', 'orchestrator'].includes(name),
+          'UI dependency outside Privacy, Options, Popup, Dashboard and Orchestrator: ' + file,
         );
       if (file.startsWith('src/core/platform/storage/vault/'))
         assert.equal(name, 'background', 'Vault must remain worker-only: ' + file);
@@ -310,6 +370,7 @@ function verifyModuleGraph(meta) {
     if (name === 'options') verifyOptionsUiInputs(Object.keys(output.inputs));
     if (name === 'popup') verifyPopupUiInputs(Object.keys(output.inputs));
     if (name === 'dashboard') verifyDashboardUiInputs(Object.keys(output.inputs));
+    if (name === 'orchestrator') verifyOrchestratorUiInputs(Object.keys(output.inputs));
   }
 }
 
@@ -318,6 +379,7 @@ const {
   options: optionsEntry,
   popup: popupEntry,
   dashboard: dashboardEntry,
+  orchestrator: orchestratorEntry,
   ...runtimeEntries
 } = entries;
 
@@ -397,6 +459,10 @@ function buildDashboardGraph(directory) {
   return buildUiGraph(directory, 'dashboard', dashboardEntry, verifyDashboardUiInputs);
 }
 
+function buildOrchestratorGraph(directory) {
+  return buildUiGraph(directory, 'orchestrator', orchestratorEntry, verifyOrchestratorUiInputs);
+}
+
 async function buildModuleGraph(directory) {
   const meta = buildBrowserEntries(runtimeEntries, directory);
   for (const build of [
@@ -404,6 +470,7 @@ async function buildModuleGraph(directory) {
     buildOptionsGraph,
     buildPopupGraph,
     buildDashboardGraph,
+    buildOrchestratorGraph,
   ]) {
     const ui = await build(directory);
     Object.assign(meta.inputs, ui.inputs);
@@ -450,10 +517,12 @@ module.exports = {
   verifyOptionsUiInputs,
   verifyPopupUiInputs,
   verifyDashboardUiInputs,
+  verifyOrchestratorUiInputs,
   runtimeEntries,
   buildPrivacyGraph,
   buildOptionsGraph,
   buildPopupGraph,
   buildDashboardGraph,
+  buildOrchestratorGraph,
   buildModuleGraph,
 };

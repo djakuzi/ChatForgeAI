@@ -11,6 +11,7 @@ const {
   buildOptionsGraph,
   buildPopupGraph,
   buildDashboardGraph,
+  buildOrchestratorGraph,
   verifyModuleGraph,
 } = require('../../scripts/module-graph-check.cjs');
 const { expectedFiles, verifyCandidate } = require('../../scripts/module-candidate.cjs');
@@ -100,6 +101,7 @@ async function main() {
     ['options', buildOptionsGraph],
     ['popup', buildPopupGraph],
     ['dashboard', buildDashboardGraph],
+    ['orchestrator', buildOrchestratorGraph],
   ]) {
     const ui = await buildUi(extension);
     Object.assign(graph.inputs, ui.inputs);
