@@ -3,7 +3,6 @@ import { ToolPermissions } from '../../core/platform/tool/permissions';
 import { injectChatContent } from '../domain/chat/runtime/content-script';
 import {
   ORCHESTRATOR_LIMITS,
-  orchestratorDefaultWorkflow,
   orchestratorFindTab,
   orchestratorNeedsPreflight,
   orchestratorNode,
@@ -26,6 +25,13 @@ import {
   orchestratorMigrationFailure,
 } from './migration-runner';
 import { orchestratorArtifact, orchestratorArtifactList } from './artifact-presenter';
+import {
+  orchestratorAgentSummary,
+  orchestratorDraftNodes,
+  orchestratorTransitionOptions,
+  orchestratorWorkflowFiles,
+} from './project-editor-model';
+import type { DraftNode } from './project-editor-model';
 import { orchestratorTaskDetail } from './task-detail-presenter';
 import { orchestratorTaskList } from './task-list-presenter';
 import type { RuntimePort } from '../../core/platform/tool/messaging/type';
@@ -42,7 +48,6 @@ import type {
   RecoveryAction,
   StoredOrchestratorTask,
   TransitionStatus,
-  WorkflowTemplate,
 } from '../domain/orchestrator/model.type';
 import type {
   OrchestratorRepository,
@@ -50,7 +55,6 @@ import type {
   TaskSummary,
 } from '../domain/orchestrator/repository/orchestrator.type';
 
-type DraftNode = WorkflowTemplate & { chatUrl?: string };
 type WorkerStore = OrchestratorRepository & { migrationAdvance: () => Promise<MigrationStatus> };
 type NativeTab = OrchestratorTab & { windowId?: number; status?: string };
 type AutoReply = { ok?: boolean; response?: string; reason?: string };
@@ -267,19 +271,11 @@ type OrchestratorControls = Record<
       const chevron = element('span', undefined, 'ui-icon icon-chevron chevron');
       chevron.setAttribute('aria-hidden', 'true');
       function updateSummary() {
-        roleName.textContent = agent.name || 'Без названия';
-        chatState.textContent = agent.chatUrl ? 'Чат назначен' : 'Нужен чат';
-        chatState.dataset.assigned = String(Boolean(agent.chatUrl));
-        transition.textContent = Object.entries(agent.transitions)
-          .map(([status, target]) => {
-            if (status === 'RELEASED') return 'Завершение';
-            const next = draftNodes.find((node) => node.id === target);
-            return (
-              (status === 'CHANGES_REQUIRED' ? 'Исправления: ' : 'Далее: ') +
-              (next?.name || 'Не задано')
-            );
-          })
-          .join(' · ');
+        const view = orchestratorAgentSummary(agent, draftNodes);
+        roleName.textContent = view.name;
+        chatState.textContent = view.chat;
+        chatState.dataset.assigned = String(view.assigned);
+        transition.textContent = view.transition;
       }
       updateSummaries.push(updateSummary);
       updateSummary();
@@ -327,10 +323,8 @@ type OrchestratorControls = Record<
         } else {
           select.required = true;
           select.append(selectOption('', 'Выберите этап'));
-          for (const other of draftNodes) {
-            if (status === 'CHANGES_REQUIRED' && other.kind !== 'developer') continue;
-            select.append(selectOption(other.id, other.name || other.id));
-          }
+          for (const option of orchestratorTransitionOptions(status, draftNodes))
+            select.append(selectOption(option.value, option.label));
           select.value = target || '';
           select.addEventListener('change', () => {
             agent.transitions[status as TransitionStatus] = select.value;
@@ -384,11 +378,7 @@ type OrchestratorControls = Record<
     $('#semver-policy').checked = existing?.semver === true;
     $('#github-workflows').value = (existing?.githubWorkflows || []).join('\n');
     $('#membership').checked = false;
-    draftNodes = structuredClone(existing?.workflow || orchestratorDefaultWorkflow());
-    if (existing && existing.start !== draftNodes[0].id) {
-      const index = draftNodes.findIndex((node) => node.id === existing.start);
-      draftNodes.unshift(draftNodes.splice(index, 1)[0]);
-    }
+    draftNodes = orchestratorDraftNodes(existing);
     renderLimits(existing?.limits);
     renderRoles();
     $('#project-editor').hidden = false;
@@ -626,10 +616,7 @@ type OrchestratorControls = Record<
           context: $('#project-context').value,
           githubRepo: $('#github-repo').value.trim(),
           semver: $('#semver-policy').checked,
-          githubWorkflows: $('#github-workflows')
-            .value.split(/\r?\n/)
-            .map((file) => file.trim())
-            .filter(Boolean),
+          githubWorkflows: orchestratorWorkflowFiles($('#github-workflows').value),
           confirmedMembership: $('#membership').checked as true,
           workflow: draftNodes,
           limits,

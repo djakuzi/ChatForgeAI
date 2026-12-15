@@ -141,6 +141,7 @@
     "src/app/dashboard/dashboard.ts",
     "src/app/dashboard/dashboard-controller.ts",
     "src/app/orchestrator/orchestrator.ts",
+    "src/app/orchestrator/project-editor-model.ts",
     "src/app/orchestrator/task-detail-presenter.ts",
     "src/app/orchestrator/task-list-presenter.ts",
     "src/app/setup/worker/index.ts",

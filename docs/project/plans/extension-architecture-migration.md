@@ -1175,3 +1175,7 @@ ad0763d: TypeScript contracts и module candidate прошли, Verify оста�
 
 - fdf92cb: Vite, Vue Privacy, Visual and Documentation passed; Verify failed on formatting. Formatting fix 7f90960 and task-detail presenter 9f8ec7d are now on the refactor branch.
 - Extract artifact list, selection and copy-state projections in artifact-presenter.ts. Preserve the existing native select coercion, latest selection on task/step/state change, current selection on refresh, operator labels, empty output and copy availability. DOM adapter retains selected option assignment and clipboard handler. Add three unit tests; no workflow, storage, worker or permissions changes. New CI pending.
+
+### Этап 4.12a — Orchestrator project editor model (prepared)
+
+- Extract cloned workflow drafts and start-role ordering, agent summary, transition choices and workflow filename normalization into project-editor-model.ts. Native form fields and handlers remain in the controller. Preserve the existing correction-target restriction and display labels. Three new unit tests cover cloning, live summaries and workflow choices. No repository, workflow execution or permission change; CI pending.
