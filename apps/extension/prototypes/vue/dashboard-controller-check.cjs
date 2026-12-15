@@ -111,6 +111,11 @@ async function check(kind, source) {
       kind === 'vue',
     );
     assert.equal(await page.$$eval('#profile-form', (nodes) => nodes.length), 1);
+    for (const selector of ['#scheduler-section', '#log-dialog'])
+      assert.equal(
+        await page.$eval(selector, (node) => node.hasAttribute('data-v-app')),
+        kind === 'vue',
+      );
     assert.equal(
       await page.$eval('#history-list', (node) => node.hasAttribute('data-v-app')),
       kind === 'vue',
@@ -290,6 +295,7 @@ async function check(kind, source) {
     await page.waitForSelector('.privacy-block', { visible: true });
     assert.equal(await page.$eval('#profile-dialog', (node) => node.open), false);
     assert.equal(await page.$eval('main', (node) => node.getClientRects().length), 0);
+    await page.waitForFunction(() => document.querySelector('#chat-log').childElementCount === 0);
     if (kind === 'vue') {
       assert.equal(await page.$eval('#chat-list', (node) => node.childElementCount), 0);
       assert.equal(await page.$eval('.manager-toolbar', (node) => node.childElementCount), 0);

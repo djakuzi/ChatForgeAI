@@ -62,7 +62,10 @@ declare const chrome: PermissionsPlatform & {
 type DashboardControls = Record<'#parallel-limit' | '#start-delay', HTMLInputElement> &
   Record<'#profile-dialog' | '#log-dialog', HTMLDialogElement>;
 
-export function mountDashboard(mountView: DashboardViewMount) {
+export function mountDashboard(
+  mountView: DashboardViewMount,
+  renderLog: (entries: string[]) => void,
+) {
   const $ = <K extends string>(selector: K) =>
     document.querySelector<HTMLElement>(selector) as K extends keyof DashboardControls
       ? DashboardControls[K]
@@ -90,19 +93,10 @@ export function mountDashboard(mountView: DashboardViewMount) {
     dashboardView?.unmount();
     dashboardView = undefined;
     cardOrder = [];
+    renderLog([]);
   });
   const origins = ['https://chatgpt.com/*'];
   const permissionTool = ToolPermissions.create(chrome);
-  function element<K extends keyof HTMLElementTagNameMap>(
-    tag: K,
-    text?: string,
-    className?: string,
-  ): HTMLElementTagNameMap[K] {
-    const node = document.createElement(tag);
-    if (text !== undefined) node.textContent = text;
-    if (className) node.className = className;
-    return node;
-  }
   function message(text = '') {
     showUiNotice($('#manager-notice'), text, 'error', 'Все чаты');
   }
@@ -302,24 +296,23 @@ export function mountDashboard(mountView: DashboardViewMount) {
   const refresh = createDashboardRefresh(refreshData);
 
   async function logs(tab: ManagedChatTab) {
-    $('#chat-log').replaceChildren(element('li', 'Загрузка…'));
+    renderLog(['Загрузка…']);
     $('#log-dialog').showModal();
     try {
       const result = await request('LOG', { id: tab.id, route: tab.route });
-      $('#chat-log').replaceChildren(
-        ...(result.logs.length
-          ? result.logs.map((item) =>
-              element(
-                'li',
+      if (!privacyPage.active()) return;
+      renderLog(
+        result.logs.length
+          ? result.logs.map(
+              (item) =>
                 new Date(item.time).toLocaleTimeString('ru-RU', { hour12: false }) +
-                  ' · ' +
-                  item.message,
-              ),
+                ' · ' +
+                item.message,
             )
-          : [element('li', 'Журнал пуст.')]),
+          : ['Журнал пуст.'],
       );
     } catch (error) {
-      $('#chat-log').replaceChildren(element('li', (error as Error).message));
+      if (privacyPage.active()) renderLog([(error as Error).message]);
     }
   }
   $('#grant').addEventListener('click', async () => {

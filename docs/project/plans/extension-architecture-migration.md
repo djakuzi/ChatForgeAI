@@ -1138,3 +1138,7 @@ ad0763d: TypeScript contracts и module candidate прошли, Verify оста�
 - Add test-only Vue queue form and journal projection using the existing markup and CSS. Native form constraints and submit conversion remain unchanged; the journal renderer receives display strings only. Extend the frozen Vanilla comparison by 18 queue and 24 journal scenarios, plus valid/invalid submit and close interactions. No production code change; CI pending.
 
 - Installed Dashboard controller regression additionally saves queue limit 3 and stagger 2.5 s, checks persisted MANAGER LIST values (3 / 2500 ms), and verifies invalid limit 0 is rejected by native validation without changing the saved configuration. Applies to both Vanilla and Vue packages. No runtime changes; CI pending.
+
+### Этап 4.9b — production Dashboard queue and journal cutover (prepared)
+
+- Move queue and journal SFCs into production UI and use the same mount adapter for parity. Remove duplicated production HTML while retaining native form/dialog shells and the frozen test reference. Inject a string-only journal renderer into the shared controller; keep request admission, time formatting and scheduler submission unchanged. Clear journal projection on privacy halt and do not render late results after halt. Assert mounted roots and cleared journal in both installed controller paths. New CI pending; do not activate before prototype parity succeeds.

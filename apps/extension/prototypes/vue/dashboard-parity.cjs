@@ -52,9 +52,12 @@ async function prepare() {
   for (const file of [
     'DashboardEditor.vue',
     'DashboardHistory.vue',
+    'DashboardLog.vue',
     'DashboardMetrics.vue',
+    'DashboardQueue.vue',
     'DashboardSummary.vue',
     'DashboardToolbar.vue',
+    'mount-auxiliary.ts',
     'mount-dashboard.ts',
     'mount-editor.ts',
     'mount-history.ts',
@@ -62,11 +65,6 @@ async function prepare() {
   ])
     assert.ok(
       inputs.some((input) => input.endsWith('/src/app/dashboard/ui/' + file)),
-      file,
-    );
-  for (const file of ['DashboardQueue.vue', 'DashboardLog.vue'])
-    assert.ok(
-      inputs.some((input) => input.endsWith('/prototypes/vue/dashboard/' + file)),
       file,
     );
   const preview = inputs
