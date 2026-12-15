@@ -1113,3 +1113,8 @@ ad0763d: TypeScript contracts и module candidate прошли, Verify оста�
 
 - 8f85b7e: all five workflows passed after rerunning the failed Vite Probe job (49517387368). Card/summary/history parity 12/42/24 cases, 0 px; installed Dashboard controller passed both implementations. The Orchestrator restart timeout did not recur; its root cause remains unresolved.
 - Move the verified history SFC and mount adapter into the production Dashboard UI. Extend the composite view contract to own history and saved chats, keep callbacks and RPC in the controller, and unmount all roots on privacy halt. The standalone parity fixture now uses the same composite contract; the native reference remains test-only. Extend installed checks for history mount, saved-chat projection and cleanup after revocation. No CSS, storage, worker or manifest changes. New CI pending.
+
+### Этап 4.8a — isolated Dashboard editor template
+
+- 8a1587c updates the history parity source assertion to the production path. Verify passed; remaining CI results pending at the start of this independent prototype step.
+- Added a test-only Vue form with the existing Dashboard dialog markup, preserving native field constraints and literal prompt variables. The fixture uses dashboardEditorDraft for Classic/Smart/inherited states and compares 18 editor scenarios at three widths and two themes. Includes mode switching, numeric validation and inherited field disabling. This is a markup and native-control parity step, not a production controller migration; no runtime, CSS, permissions or worker changes. New CI pending.

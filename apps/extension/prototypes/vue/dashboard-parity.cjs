@@ -57,6 +57,10 @@ async function prepare() {
       inputs.some((input) => input.endsWith('/src/app/dashboard/ui/' + file)),
       file,
     );
+  assert.ok(
+    inputs.some((input) => input.endsWith('/prototypes/vue/dashboard/DashboardEditor.vue')),
+    'DashboardEditor.vue',
+  );
   const preview = inputs
     .map((file) => path.relative(root, file).split(path.sep).join('/').split('?')[0])
     .filter((file) => file.startsWith('src/app/dashboard/ui/'));
@@ -319,6 +323,65 @@ async function capture(browser, kind) {
       await page.$$eval('.manager-toolbar button', (nodes) => nodes.every((node) => node.disabled)),
       true,
     );
+    // The editor probe uses the production dialog shell and native form constraints.
+    for (const width of [320, 800, 1280]) {
+      await page.setViewport({ width, height: 900 });
+      await page.mouse.move(1, 1);
+      for (const theme of ['light', 'dark']) {
+        await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: theme }]);
+        for (const scenario of ['classic', 'smart', 'inherit']) {
+          await page.evaluate((value) => window.renderDashboardEditor(value), scenario);
+          await page.evaluate(async () => {
+            await document.fonts.ready;
+            await new Promise((resolve) => window.requestAnimationFrame(resolve));
+          });
+          await page.waitForFunction(
+            () =>
+              document
+                .getAnimations()
+                .every((animation) => !animation.pending && animation.playState !== 'running'),
+            { timeout: 5000 },
+          );
+          snapshots['editor-' + width + '-' + theme + '-' + scenario] = await page.$$eval(
+            '#profile-form, #profile-form *',
+            (nodes) =>
+              nodes.map((node) => {
+                const rect = node.getBoundingClientRect();
+                const style = getComputedStyle(node);
+                return {
+                  tag: node.tagName,
+                  attributes: [...node.attributes]
+                    .map((attribute) => [attribute.name, attribute.value])
+                    .sort((a, b) => a[0].localeCompare(b[0])),
+                  text: [...node.childNodes]
+                    .filter((child) => child.nodeType === 3)
+                    .map((child) => child.textContent.replace(/\s+/g, ' ').trim())
+                    .filter(Boolean)
+                    .join(' '),
+                  value: node.value ?? null,
+                  checked: node.checked ?? null,
+                  disabled: node.matches(':disabled'),
+                  valid: node.validity?.valid ?? null,
+                  hidden: node.hidden,
+                  style: [style.display, style.color, style.fontSize, style.backgroundColor],
+                  rect: [rect.x, rect.y, rect.width, rect.height],
+                };
+              }),
+          );
+          await page.evaluate(() => window.closeDashboardEditor());
+        }
+      }
+    }
+    await page.evaluate(() => window.renderDashboardEditor('classic'));
+    assert.equal(await page.$eval('#chat-delay', (node) => node.value), '2.5');
+    await page.$eval('#chat-limit', (node) => (node.value = '0'));
+    assert.equal(await page.$eval('#chat-limit', (node) => node.validity.rangeUnderflow), true);
+    await page.select('#chat-mode', 'smart');
+    assert.equal(await page.$eval('#chat-smart-fields', (node) => node.hidden), false);
+    assert.equal(await page.$eval('#smartCompletedMarker', (node) => node.disabled), false);
+    await page.click('#inherit');
+    assert.equal(await page.$eval('#chat-limit', (node) => node.matches(':disabled')), true);
+    await page.evaluate(() => window.closeDashboardEditor());
     assert.deepEqual(errors, [], kind + ' page errors');
     return snapshots;
   } finally {
@@ -357,10 +420,12 @@ async function main() {
     }
     const summaryCases = Object.keys(vanilla).filter((key) => key.startsWith('summary-')).length;
     const historyCases = Object.keys(vanilla).filter((key) => key.startsWith('history-')).length;
+    const editorCases = Object.keys(vanilla).filter((key) => key.startsWith('editor-')).length;
     const report = {
-      cases: Object.keys(vanilla).length - summaryCases - historyCases,
+      cases: Object.keys(vanilla).length - summaryCases - historyCases - editorCases,
       summaryCases,
       historyCases,
+      editorCases,
       maxGeometryDeltaPx: maxDelta,
     };
     fs.writeFileSync(path.join(output, 'report.json'), JSON.stringify(report, null, 2) + '\n');
