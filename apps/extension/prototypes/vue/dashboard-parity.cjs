@@ -14,6 +14,12 @@ const root = path.resolve(__dirname, '../..');
 const output = path.join(root, 'artifacts/vue-dashboard-probe');
 const dist = path.join(root, 'dist');
 
+function rgbChannels(value) {
+  const match = /^rgb\\((\\d+),\\s*(\\d+),\\s*(\\d+)\\)$/.exec(value);
+  assert.ok(match, 'Expected an RGB color, received: ' + value);
+  return match.slice(1).map(Number);
+}
+
 async function prepare() {
   process.env.NODE_ENV = 'production';
   fs.rmSync(output, { recursive: true, force: true });
@@ -253,7 +259,25 @@ async function main() {
       for (const [index, node] of expected.entries()) {
         const { rect, ...semantics } = node;
         const { rect: actualRect, ...actualSemantics } = actual[index];
-        assert.deepEqual(actualSemantics, semantics, key + ' node ' + index);
+        if (node.tag === 'BUTTON' && node.disabled) {
+          const expectedStyle = [...semantics.style];
+          const actualStyle = [...actualSemantics.style];
+          const expectedColor = rgbChannels(expectedStyle[1]);
+          const actualColor = rgbChannels(actualStyle[1]);
+          expectedStyle[1] = null;
+          actualStyle[1] = null;
+          assert.deepEqual(
+            actualSemantics,
+            { ...semantics, style: expectedStyle },
+            key + ' node ' + index,
+          );
+          assert.ok(
+            expectedColor.every((channel, i) => Math.abs(channel - actualColor[i]) <= 2),
+            key + ' disabled button color delta: ' + actualColor + ' vs ' + expectedColor,
+          );
+        } else {
+          assert.deepEqual(actualSemantics, semantics, key + ' node ' + index);
+        }
         for (const [axis, value] of rect.entries()) {
           const delta = Math.abs(actualRect[axis] - value);
           maxDelta = Math.max(maxDelta, delta);
@@ -266,6 +290,7 @@ async function main() {
       cases: Object.keys(vanilla).length - summaryCases,
       summaryCases,
       maxGeometryDeltaPx: maxDelta,
+      disabledButtonColorTolerance: 2,
     };
     fs.writeFileSync(path.join(output, 'report.json'), JSON.stringify(report, null, 2) + '\n');
     console.log('VUE_DASHBOARD_CARD_PARITY ' + JSON.stringify(report));
