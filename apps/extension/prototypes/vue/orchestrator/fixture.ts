@@ -4,7 +4,10 @@ import {
   orchestratorStart,
   orchestratorTask,
 } from '../../../src/app/domain/orchestrator/model';
-import type { StoredOrchestratorTask, TaskState } from '../../../src/app/domain/orchestrator/model.type';
+import type {
+  StoredOrchestratorTask,
+  TaskState,
+} from '../../../src/app/domain/orchestrator/model.type';
 import type { TaskSummary } from '../../../src/app/domain/orchestrator/repository/orchestrator.type';
 import {
   mountTaskView,

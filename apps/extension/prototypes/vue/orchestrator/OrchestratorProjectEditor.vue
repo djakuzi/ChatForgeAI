@@ -19,9 +19,7 @@
         </div>
       </div>
       <div class="field">
-        <label for="project-context"
-          >Контекст проекта, документация, skills и правила</label
-        >
+        <label for="project-context">Контекст проекта, документация, skills и правила</label>
         <textarea id="project-context" rows="5" maxlength="16000" required></textarea>
       </div>
     </section>
@@ -36,29 +34,24 @@
         <label for="github-workflows">Обязательные CI workflows (необязательно)</label>
         <textarea id="github-workflows" rows="3" maxlength="1200"></textarea>
         <p>
-          Имена файлов из .github/workflows, по одному на строку. Проверяются последние
-          push-запуски для одобренного SHA. До 10 файлов.
+          Имена файлов из .github/workflows, по одному на строку. Проверяются последние push-запуски
+          для одобренного SHA. До 10 файлов.
         </p>
       </div>
       <label class="check">
         <input id="semver-policy" type="checkbox" />
         Строгое планирование SemVer (major / minor / patch)
       </label>
-      <p>
-        Manager выбирает базовый тег и тип релиза; целевой тег вычисляется до разработки.
-      </p>
+      <p>Manager выбирает базовый тег и тип релиза; целевой тег вычисляется до разработки.</p>
     </section>
     <section class="project-group" aria-labelledby="project-agents-title">
       <h3 id="project-agents-title">Команда и переходы</h3>
       <p>
-        Выберите роль, чтобы изменить чат, инструкции и переходы. Первый агент — начальный
-        этап.
+        Выберите роль, чтобы изменить чат, инструкции и переходы. Первый агент — начальный этап.
       </p>
       <datalist id="open-chats"></datalist>
       <div id="agent-editor"></div>
-      <button id="add-agent" class="button button-secondary" type="button">
-        Добавить роль
-      </button>
+      <button id="add-agent" class="button button-secondary" type="button">Добавить роль</button>
     </section>
     <section class="project-group" aria-labelledby="project-limits-title">
       <h3 id="project-limits-title">Лимиты выполнения</h3>
@@ -70,9 +63,7 @@
     </section>
     <div class="manager-actions project-save">
       <button class="button button-primary" type="submit">Сохранить проект</button>
-      <button id="cancel-editor" class="button button-secondary" type="button">
-        Отмена
-      </button>
+      <button id="cancel-editor" class="button button-secondary" type="button">Отмена</button>
     </div>
   </form>
 </template>

@@ -246,10 +246,7 @@ async function capture(browser, kind) {
     assert.equal(draft.payload.workflow[1].name, 'Implementation');
     assert.equal(draft.payload.confirmedMembership, true);
     assert.deepEqual(draft.payload.githubWorkflows, ['verify.yml', 'release.yml']);
-    assert.equal(
-      await page.$eval('[data-agent-id="developer"]', (node) => node.open),
-      true,
-    );
+    assert.equal(await page.$eval('[data-agent-id="developer"]', (node) => node.open), true);
     await page.$eval('#add-agent', (node) => node.click());
     assert.equal(await page.$$eval('.orchestrator-agent', (nodes) => nodes.length), 6);
     await page.$eval('.orchestrator-agent:last-child .manager-actions button:last-child', (node) =>

@@ -17,7 +17,9 @@ defineExpose({ render });
   <p id="task-reason">{{ header?.reason }}</p>
   <p id="task-metrics">{{ header?.metrics }}</p>
   <p id="task-revision" class="orchestrator-revision">{{ header?.revision }}</p>
-  <p id="task-release-plan" :hidden="header?.releasePlanHidden ?? true">{{ header?.releasePlan }}</p>
+  <p id="task-release-plan" :hidden="header?.releasePlanHidden ?? true">
+    {{ header?.releasePlan }}
+  </p>
   <details class="orchestrator-original icon-chevron">
     <summary>Исходная задача</summary>
     <pre id="original-task">{{ header?.prompt }}</pre>
@@ -32,9 +34,7 @@ defineExpose({ render });
   </div>
   <div id="preflight-panel" hidden>
     <p>Перед продолжением релиза требуется проверить CI одобренной ревизии.</p>
-    <button id="check-preflight" class="button button-primary" type="button">
-      Проверить CI
-    </button>
+    <button id="check-preflight" class="button button-primary" type="button">Проверить CI</button>
   </div>
   <div id="auto-panel" hidden>
     <p id="auto-hint" role="status"></p>
@@ -59,9 +59,7 @@ defineExpose({ render });
       <button id="copy-prompt" class="button button-secondary" type="button">
         Копировать промпт
       </button>
-      <button id="open-chat" class="button button-secondary" type="button">
-        Открыть чат
-      </button>
+      <button id="open-chat" class="button button-secondary" type="button">Открыть чат</button>
       <button id="prepare-draft" class="button button-secondary" type="button">
         Подготовить черновик
       </button>
@@ -138,20 +136,15 @@ defineExpose({ render });
       <label for="artifact-select">Результат этапа</label>
       <select id="artifact-select"></select>
     </div>
-    <textarea
-      id="artifact-output"
-      aria-label="Полный текст артефакта"
-      rows="8"
-      readonly
-    ></textarea>
+    <textarea id="artifact-output" aria-label="Полный текст артефакта" rows="8" readonly></textarea>
     <button id="copy-artifact" class="button button-secondary" type="button" disabled>
       Копировать полный артефакт
     </button>
   </section>
   <p id="verification-report" hidden></p>
   <p class="orchestrator-export-note">
-    Отчёт содержит исходные инструкции, ссылки на чаты и полные артефакты. Сохраняйте его
-    только в доверенном месте.
+    Отчёт содержит исходные инструкции, ссылки на чаты и полные артефакты. Сохраняйте его только в
+    доверенном месте.
   </p>
   <div class="manager-actions orchestrator-history-heading">
     <button id="export-report" class="button button-secondary" type="button">
@@ -160,8 +153,6 @@ defineExpose({ render });
     <button id="cancel-task" class="button button-secondary" type="button">
       Остановить локально
     </button>
-    <button id="delete-task" class="button button-quiet" type="button">
-      Удалить запись
-    </button>
+    <button id="delete-task" class="button button-quiet" type="button">Удалить запись</button>
   </div>
 </template>
