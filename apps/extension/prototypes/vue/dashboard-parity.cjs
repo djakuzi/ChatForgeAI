@@ -267,7 +267,7 @@ async function main() {
           expectedStyle[1] = null;
           actualStyle[1] = null;
           assert.deepEqual(
-            actualSemantics,
+            { ...actualSemantics, style: actualStyle },
             { ...semantics, style: expectedStyle },
             key + ' node ' + index,
           );
