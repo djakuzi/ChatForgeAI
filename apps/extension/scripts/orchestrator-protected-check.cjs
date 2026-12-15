@@ -352,6 +352,21 @@ module.exports = async function checkProtectedOrchestrator(dist, expectVue = fal
     assert.equal(queued.result.length, 2);
     assert.equal(queued.result.find((row) => row.title === 'Private queued task').state, 'queued');
 
+    // Retain references to the mounted roots to verify teardown, not only page hiding.
+    const mountedRoots = expectVue
+      ? await page.evaluateHandle(() =>
+          ['#project-editor', '#task-list', '#task-detail'].map((selector) =>
+            document.querySelector(selector),
+          ),
+        )
+      : null;
+    if (expectVue) {
+      await page.$eval('#handoff-result', (node) => (node.value = 'Private unsaved fixture'));
+      assert.equal(
+        await page.$eval('#handoff-result', (node) => node.value),
+        'Private unsaved fixture',
+      );
+    }
     const readNetwork = () =>
       privacy.evaluate(async () => {
         const { fixtureNetworkRequests = [] } =
@@ -407,6 +422,14 @@ module.exports = async function checkProtectedOrchestrator(dist, expectVue = fal
     await page.waitForSelector('.privacy-block', { visible: true });
     assert.equal(await page.$eval('main', (node) => node.getClientRects().length), 0);
     assert.equal(await page.$eval('main', (node) => node.childElementCount), 0);
+    if (mountedRoots) {
+      const cleared = await mountedRoots.evaluate((roots) =>
+        roots.every((root) => !root.isConnected && root.childNodes.length === 0),
+      );
+      assert.equal(cleared, true, 'Detached Vue roots must not retain rendered private data');
+      await mountedRoots.dispose();
+      console.log('ORCHESTRATOR_VUE_HALT detached=true cleared=true');
+    }
     assert.equal(await page.evaluate(() => uiNoticeHistory.length), 0);
     assert.equal((await call('task', ['legacy-task'])).ok, false);
     assert.equal((await call('verifyGitHub', ['verify-task', 1])).ok, false);

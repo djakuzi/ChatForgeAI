@@ -1228,3 +1228,8 @@ ad0763d: TypeScript contracts и module candidate прошли, Verify оста�
 
 - df5c6a7: Verify, Vite, Visual and Documentation passed. The strict comparison reached the artifact cases after the 42 list and 120 detail cases, including explicit open/closed geometry. It failed on artifact-320-light-queued node 0: the Vue template removes indentation-only text nodes between child elements, producing a different concatenated section textContent. Compare direct text per element (the same strategy already used by detail/editor snapshots), retaining option labels, values, visibility, selection, read-only state and exact geometry. No CSS or production behavior changes. Rerun pending.
 - The isolated installed Vue controller probe is prepared in fe3fb39; the regular entrypoint remains native. Do not cut over the release package until the parity and installed runtime gates are green.
+
+### Этап 4.14c — freeze Vanilla reference and verify detached Vue roots (prepared)
+
+- Preserve the original Orchestrator HTML byte-for-byte in tests/browser/orchestrator-vanilla.html. Use it for the Vanilla parity fixture independently of subsequent production HTML shell changes; the Vue fixture still uses the built page.
+- Strengthen installed protected Vue regression: retain handles to all three mounted roots, seed an unsaved handoff fixture, and assert after revocation that roots are detached and contain no child nodes, in addition to the existing main-empty, notice-history, denied-RPC and network assertions. Trigger Vue probe on changes to the installed harness and frozen HTML. No runtime changes, no release cutover; CI pending.

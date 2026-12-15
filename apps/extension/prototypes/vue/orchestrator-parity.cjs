@@ -25,8 +25,12 @@ async function prepare() {
   for (const kind of ['vanilla', 'vue']) {
     const folder = path.join(output, kind);
     fs.mkdirSync(folder, { recursive: true });
-    for (const file of ['orchestrator.html', 'ui.css'])
-      fs.copyFileSync(path.join(dist, file), path.join(folder, file));
+    const html =
+      kind === 'vanilla'
+        ? path.join(root, 'tests/browser/orchestrator-vanilla.html')
+        : path.join(dist, 'orchestrator.html');
+    fs.copyFileSync(html, path.join(folder, 'orchestrator.html'));
+    fs.copyFileSync(path.join(dist, 'ui.css'), path.join(folder, 'ui.css'));
     fs.cpSync(path.join(dist, 'icons'), path.join(folder, 'icons'), { recursive: true });
   }
   buildBrowserEntries(
