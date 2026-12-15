@@ -1081,3 +1081,5 @@ ad0763d: TypeScript contracts и module candidate прошли, Verify оста�
 - b548d78: disabled-button parity now compares all non-color fields and non-color style entries exactly, applying the 2-channel bound only to the text color. Browser CI rerun pending.
 
 - 8204ee7: the isolated Dashboard parity fixture now captures root theme variables, color-scheme, disabled pseudo-class matching and CSS rules matching toolbar buttons. This diagnostic is to identify the 320px/light/none background mismatch; no tolerance was added for background color and production CSS remains unchanged.
+
+- 8204ee7/529250b: diagnostics showed identical root theme variables; the Vue `all` scenario's primary button retained `:hover` while the Vanilla reference did not, and other snapshots could be captured during CSS transitions. Summary parity now moves the pointer to a neutral coordinate, waits for all Web Animations/CSS transitions to settle, asserts no toolbar button remains hovered, and restores exact style comparison. The multi-element snapshot query uses `$$eval`. No color tolerance and no production CSS changes.
