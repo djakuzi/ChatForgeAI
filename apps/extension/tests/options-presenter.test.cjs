@@ -5,9 +5,7 @@ const assert = require('node:assert/strict');
 const { loadTestModule } = require('./helpers/load-test-module.cjs');
 
 const { DEFAULTS } = loadTestModule('src/app/domain/settings/settings.ts');
-const { createOptionsPresenter } = loadTestModule(
-  'src/app/view/options/options-presenter.ts',
-);
+const { createOptionsPresenter } = loadTestModule('src/app/view/options/options-presenter.ts');
 
 function fixture() {
   let active = true;

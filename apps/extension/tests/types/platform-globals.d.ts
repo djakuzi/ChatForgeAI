@@ -187,9 +187,9 @@ declare const uiNoticeHistory: typeof import('../../src/app/theme').uiNoticeHist
 declare const clearUiNoticeHistory: typeof import('../../src/app/theme').clearUiNoticeHistory;
 declare const resetUiFieldErrors: typeof import('../../src/app/theme').resetUiFieldErrors;
 declare const showUiNotice: typeof import('../../src/app/theme').showUiNotice;
-declare const createPrivacyPage: typeof import('../../src/app/privacy/page-gate').createPrivacyPage;
-declare const requestGlobalSettings: typeof import('../../src/app/privacy/page-gate').requestGlobalSettings;
-declare const requestManagerData: typeof import('../../src/app/privacy/page-gate').requestManagerData;
+declare const createPrivacyPage: typeof import('../../src/app/shared/page-gate').createPrivacyPage;
+declare const requestGlobalSettings: typeof import('../../src/app/shared/page-gate').requestGlobalSettings;
+declare const requestManagerData: typeof import('../../src/app/shared/page-gate').requestManagerData;
 declare const orchestratorMigrationFailure: typeof import('../../src/app/orchestrator/migration-runner').orchestratorMigrationFailure;
 declare const createOrchestratorMigrationRunner: typeof import('../../src/app/orchestrator/migration-runner').createOrchestratorMigrationRunner;
 declare const createPopupView: typeof import('../../src/app/popup/view').createPopupView;
