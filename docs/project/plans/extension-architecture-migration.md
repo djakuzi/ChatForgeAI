@@ -1077,3 +1077,5 @@ ad0763d: TypeScript contracts и module candidate прошли, Verify оста�
 - 70fe595: Verify, Vite, Visual and Documentation passed. Vue parity reached the disabled-button comparison; the first tolerance implementation normalized the expected color but accidentally compared the unnormalized actual style. Corrected the test to normalize both sides before applying the 2-channel color bound. This was a test assertion bug, not a production UI change. New Vue Probe pending.
 
 - b134b1f: Verify, Vite, Visual and Documentation passed; Vue probe still failed at the disabled-button comparison. The normalization-based comparison was unnecessarily indirect and did not isolate the style channel in the runner output. Replaced it with explicit comparisons of all non-style fields and the three non-color style entries, then a 2-unit RGB bound for the color entry only. All other comparisons remain exact. New Vue Probe pending.
+
+- b548d78: disabled-button parity now compares all non-color fields and non-color style entries exactly, applying the 2-channel bound only to the text color. Browser CI rerun pending.
