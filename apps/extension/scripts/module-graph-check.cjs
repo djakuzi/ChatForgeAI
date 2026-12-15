@@ -21,9 +21,9 @@ const entries = Object.freeze({
 const root = path.resolve(__dirname, '..');
 
 const privacySources = Object.freeze([
-  'src/app/privacy/ui/PrivacyPage.vue',
-  'src/app/privacy/ui/consent-store.ts',
-  'src/app/privacy/ui/index.ts',
+  'src/app/view/privacy/ui/PrivacyPage.vue',
+  'src/app/view/privacy/ui/consent-store.ts',
+  'src/app/view/privacy/ui/index.ts',
 ]);
 
 const optionsSources = Object.freeze([
@@ -222,7 +222,7 @@ function verifyPrivacyUiInputs(inputs) {
   ].sort();
   assert.deepEqual(
     sources,
-    [...privacySources, 'src/app/privacy/consent-presenter.ts', entries.privacy].sort(),
+    [...privacySources, 'src/app/view/privacy/consent-presenter.ts', entries.privacy].sort(),
     'Unexpected Privacy UI application sources',
   );
   for (const file of privacySources)
@@ -310,7 +310,7 @@ const isolatedSources = Object.freeze({
   'src/app/dashboard/dashboard.ts': 'dashboard',
   'src/app/orchestrator/orchestrator.ts': 'orchestrator',
   'src/app/dashboard/dashboard-controller.ts': 'dashboard',
-  'src/app/privacy/consent-presenter.ts': 'privacy',
+  'src/app/view/privacy/consent-presenter.ts': 'privacy',
   ...Object.fromEntries(privacySources.map((file) => [file, 'privacy'])),
   ...Object.fromEntries(optionsSources.map((file) => [file, 'options'])),
   ...Object.fromEntries(popupSources.map((file) => [file, 'popup'])),

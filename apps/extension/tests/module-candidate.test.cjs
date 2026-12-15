@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { test } = require('node:test');
 const {
+  pageDirectories,
   validatePageScripts,
   expectedFiles,
   verifyCandidate,
@@ -13,7 +14,7 @@ const {
 test('module pages contain only their entry and are copied unchanged', () => {
   for (const page of ['popup', 'options', 'dashboard', 'orchestrator', 'privacy']) {
     const source = fs.readFileSync(
-      path.resolve(__dirname, '../src/app', page, page + '.html'),
+      path.resolve(__dirname, '..', pageDirectories[page], page + '.html'),
       'utf8',
     );
     const result = validatePageScripts(source, page);

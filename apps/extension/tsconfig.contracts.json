@@ -122,7 +122,7 @@
     "src/app/privacy/page-gate.ts",
     "src/app/orchestrator/artifact-presenter.ts",
     "src/app/orchestrator/migration-runner.ts",
-    "src/app/privacy/ui/*.ts",
+    "src/app/view/privacy/ui/*.ts",
     "src/app/popup/view.ts",
     "src/app/popup/parameters-presenter.ts",
     "src/app/popup/status-presenter.ts",

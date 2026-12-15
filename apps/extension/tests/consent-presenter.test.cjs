@@ -4,7 +4,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { loadTestModule } = require('./helpers/load-test-module.cjs');
 
-const { createConsentPresenter } = loadTestModule('src/app/privacy/consent-presenter.ts', {
+const { createConsentPresenter } = loadTestModule('src/app/view/privacy/consent-presenter.ts', {
   URL,
 });
 

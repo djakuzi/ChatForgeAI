@@ -1258,3 +1258,7 @@ ad0763d: TypeScript contracts и module candidate прошли, Verify оста�
 ### Этап 5.3a — shared UI styles
 
 - Move tokens.css, base.css and controls.css unchanged to app/shared/styles, preserving the original Git blob IDs. Keep page-specific styles separate until their page relocation. Update the explicit stylesheet assembly list without changing cascade order, comment filtering or packaged resource paths; test exact equality of dist/ui.css to the ordered source files. Update layer documentation and AGENTS. No CSS rule, manifest or runtime changes. CI pending.
+
+### Этап 5.3b — Privacy view relocation
+
+- Relocate the dedicated Privacy page, SFCs, consent presenter/store, HTML and CSS from app/privacy into app/view/privacy. Preserve unchanged blobs for markup and resources; update only relative imports in presenter/store and references in composition root, graph checks, typecheck, fixture and tests. Introduce explicit page directory mapping in the package builder so packaged names and HTML validation remain unchanged. The shared admission page gate stays in its current location until a separate shared-module relocation. No change to privacy policy, worker admission, state or runtime behavior. CI pending.

@@ -1,1 +1,1 @@
-import '../app/privacy/ui/index';
+import '../app/view/privacy/ui/index';

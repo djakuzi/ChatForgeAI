@@ -9,7 +9,14 @@ const { verifySize, verifyZip } = require('./size-budget.cjs');
 
 const root = path.resolve(__dirname, '..');
 const output = path.join(root, 'artifacts/module-candidate');
-const pages = ['popup', 'options', 'dashboard', 'orchestrator', 'privacy'];
+const pageDirectories = Object.freeze({
+  popup: 'src/app/popup',
+  options: 'src/app/options',
+  dashboard: 'src/app/dashboard',
+  orchestrator: 'src/app/orchestrator',
+  privacy: 'src/app/view/privacy',
+});
+const pages = Object.keys(pageDirectories);
 const expectedFiles = new Set([
   'manifest.json',
   ...Object.keys(entries).map((name) => name + '.js'),
@@ -40,7 +47,10 @@ function verifyCandidate(directory) {
   for (const view of pages) {
     const html = fs.readFileSync(path.join(directory, view + '.html'), 'utf8');
     validatePageScripts(html, view);
-    assert.equal(html, fs.readFileSync(path.join(root, 'src/app', view, view + '.html'), 'utf8'));
+    assert.equal(
+      html,
+      fs.readFileSync(path.join(root, pageDirectories[view], view + '.html'), 'utf8'),
+    );
     for (const match of html.matchAll(/(?:src|href)="([^"#]+)"/g))
       assert.ok(
         fs.existsSync(path.join(directory, match[1])),
@@ -71,10 +81,10 @@ async function buildCandidate(destination = output) {
     for (const view of pages) {
       write(
         view + '.html',
-        validatePageScripts(read('src/app/' + view + '/' + view + '.html'), view),
+        validatePageScripts(read(pageDirectories[view] + '/' + view + '.html'), view),
       );
     }
-    write('privacy.css', read('src/app/privacy/privacy.css'));
+    write('privacy.css', read(pageDirectories.privacy + '/privacy.css'));
     write(
       'ui.css',
       [
@@ -116,4 +126,10 @@ if (require.main === module) {
   }
 }
 
-module.exports = { validatePageScripts, expectedFiles, verifyCandidate, buildCandidate };
+module.exports = {
+  pageDirectories,
+  validatePageScripts,
+  expectedFiles,
+  verifyCandidate,
+  buildCandidate,
+};

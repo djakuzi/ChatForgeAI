@@ -167,12 +167,12 @@ test('orchestrator business and repository boundaries use explicit dependency ed
 
 test('Privacy UI covers its SFC, store and entry without privileged modules', () => {
   const inputs = [
-    'src/app/privacy/ui/PrivacyPage.vue',
-    'src/app/privacy/ui/PrivacyPage.vue?vue&type=script&setup=true&lang.ts',
-    'src/app/privacy/ui/consent-store.ts',
-    'src/app/privacy/ui/index.ts',
+    'src/app/view/privacy/ui/PrivacyPage.vue',
+    'src/app/view/privacy/ui/PrivacyPage.vue?vue&type=script&setup=true&lang.ts',
+    'src/app/view/privacy/ui/consent-store.ts',
+    'src/app/view/privacy/ui/index.ts',
     entries.privacy,
-    'src/app/privacy/consent-presenter.ts',
+    'src/app/view/privacy/consent-presenter.ts',
     'node_modules/@vue/runtime-core/dist/runtime-core.esm-bundler.js',
     'node_modules/pinia/dist/pinia.js',
   ];
@@ -190,7 +190,7 @@ test('Privacy UI covers its SFC, store and entry without privileged modules', ()
 
 test('Vue UI and its vendor dependencies cannot enter privileged entries', () => {
   const exposed = metadata();
-  output(exposed, 'background').inputs['src/app/privacy/ui/index.ts'] = {};
+  output(exposed, 'background').inputs['src/app/view/privacy/ui/index.ts'] = {};
   assert.throws(() => verifyModuleGraph(exposed), /Unexpected runtime ownership/);
 
   const vendor = metadata();

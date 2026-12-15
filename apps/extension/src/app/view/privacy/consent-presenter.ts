@@ -1,5 +1,5 @@
-import type { RuntimePort } from '../../core/platform/tool/messaging/type';
-import type { PrivacyConsentReply, PrivacyDecision } from '../domain/privacy/type';
+import type { RuntimePort } from '../../../core/platform/tool/messaging/type';
+import type { PrivacyConsentReply, PrivacyDecision } from '../../domain/privacy/type';
 
 type ConsentState = Extract<PrivacyConsentReply, { ok: true }>['state'];
 type ConsentAction = 'get' | 'decide' | 'recover';

@@ -8,7 +8,7 @@ const { buildVuePage } = require('../scripts/vue-page-bundler.cjs');
 const root = path.resolve(__dirname, '..');
 
 function fixture(overrides = {}) {
-  const entry = 'src/app/privacy/ui/index.ts';
+  const entry = 'src/app/view/privacy/ui/index.ts';
   const moduleId = path.join(root, entry);
   const chunk = {
     type: 'chunk',

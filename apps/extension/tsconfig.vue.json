@@ -6,8 +6,8 @@
   },
   "include": [
     "src/entrypoints/*.ts",
-    "src/app/privacy/ui/index.ts",
-    "src/app/privacy/ui/**/*.vue",
+    "src/app/view/privacy/ui/index.ts",
+    "src/app/view/privacy/ui/**/*.vue",
     "src/app/options/ui/index.ts",
     "src/app/options/ui/**/*.vue",
     "src/app/popup/popup.ts",
@@ -21,5 +21,5 @@
     "src/app/orchestrator/orchestrator.ts",
     "src/app/orchestrator/ui/**/*.vue"
   ],
-  "exclude": ["src/app/privacy/ui/vue.d.ts"]
+  "exclude": ["src/app/view/privacy/ui/vue.d.ts"]
 }

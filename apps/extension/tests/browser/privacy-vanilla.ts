@@ -1,6 +1,6 @@
 import type { RuntimePort } from '../../src/core/platform/tool/messaging/type';
-import { createConsentPresenter } from '../../src/app/privacy/consent-presenter';
-import type { ConsentView } from '../../src/app/privacy/consent-presenter';
+import { createConsentPresenter } from '../../src/app/view/privacy/consent-presenter';
+import type { ConsentView } from '../../src/app/view/privacy/consent-presenter';
 
 declare const chrome: {
   runtime: RuntimePort;
