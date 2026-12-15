@@ -1,8 +1,8 @@
 import { createApp } from 'vue';
 import DashboardHistory from './DashboardHistory.vue';
-import type { HistoryMount, HistoryProjection, SavedChatProjection } from './history-fixture';
+import type { HistoryMount, HistoryProjection, SavedChatProjection } from './dashboard-view.type';
 
-export const mountVueHistory: HistoryMount = (targets, onOpen, onForget) => {
+export const mountDashboardHistory: HistoryMount = (targets, onOpen, onForget) => {
   targets.historyMetrics.replaceChildren();
   targets.historySummary.replaceChildren();
   targets.savedChats.replaceChildren();

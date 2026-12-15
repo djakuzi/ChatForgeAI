@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { shallowRef } from 'vue';
-import type { HistoryProjection, SavedChatProjection } from './history-fixture';
+import type { HistoryProjection, SavedChatProjection } from './dashboard-view.type';
 
 defineProps<{
   metricsTarget: Element;

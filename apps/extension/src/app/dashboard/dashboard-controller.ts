@@ -142,16 +142,6 @@ export function mountDashboard(mountView: DashboardViewMount) {
     if (className) node.className = className;
     return node;
   }
-  function button(label: string, action: () => unknown, primary = false) {
-    const node = element(
-      'button',
-      label,
-      'button ' + (primary ? 'button-primary' : 'button-secondary'),
-    );
-    node.type = 'button';
-    node.addEventListener('click', action);
-    return node;
-  }
   function message(text = '') {
     showUiNotice($('#manager-notice'), text, 'error', 'Все чаты');
   }
@@ -265,12 +255,20 @@ export function mountDashboard(mountView: DashboardViewMount) {
         cards: $('#chat-list'),
         metrics: $('.manager-metrics[aria-label="Сводка"]'),
         toolbar: $('.manager-toolbar'),
+        history: {
+          historyList: $('#history-list'),
+          historyMetrics: $('.manager-metrics[aria-label="Статистика сохранённых запусков"]'),
+          historySummary: $('#history-summary'),
+          savedChats: $('#saved-chats'),
+        },
       },
       {
         onCardAction: cardAction,
         onCardSelect: cardSelection,
         onSelectAll: selectAll,
         onGroupAction: groupAction,
+        onSavedChatOpen: openSavedChat,
+        onSavedChatForget: forgetSavedChat,
       },
     );
     dashboardView.renderCards(
@@ -295,34 +293,22 @@ export function mountDashboard(mountView: DashboardViewMount) {
     $('#empty').hidden = metrics.emptyHidden;
     controls();
   }
+  function openSavedChat(url: string) {
+    if (!privacyPage.active()) return;
+    return chrome.tabs.create({ url });
+  }
+  async function forgetSavedChat(key: string) {
+    if (!privacyPage.active()) return;
+    try {
+      await request('FORGET', { key });
+      await refresh();
+    } catch (error) {
+      message((error as Error).message);
+    }
+  }
   function renderHistory() {
-    const view = dashboardHistory(data.history);
-    for (const key of ['total', 'completed', 'limit', 'attention'] as const)
-      $('#history-' + key).textContent = String(view.stats[key]);
-    $('#history-summary').textContent = view.summary;
-    $('#history-list').replaceChildren(...view.entries.map((entry) => element('li', entry)));
-    const known = dashboardSavedChats(data.profiles);
-    $('#saved-chats').replaceChildren(
-      ...known.map(({ key, name, url }) => {
-        const row = element('div', undefined, 'chat-footer');
-        row.append(
-          element('span', name),
-          button('Открыть', () => chrome.tabs.create({ url })),
-        );
-        row.append(
-          button('Удалить', async () => {
-            try {
-              await request('FORGET', { key });
-              await refresh();
-            } catch (error) {
-              message((error as Error).message);
-            }
-          }),
-        );
-        return row;
-      }),
-    );
-    if (!known.length) $('#saved-chats').textContent = 'Нет сохранённых настроек чатов.';
+    if (!dashboardView || !privacyPage.active()) return;
+    dashboardView.renderHistory(dashboardHistory(data.history), dashboardSavedChats(data.profiles));
   }
   function refreshLater() {
     if (!privacyPage.active()) return;

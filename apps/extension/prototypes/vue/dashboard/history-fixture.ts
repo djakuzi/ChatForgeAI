@@ -4,30 +4,10 @@ import {
   type DashboardState,
 } from '../../../src/app/dashboard/dashboard-presenter';
 import type { ManagerSession } from '../../../src/app/domain/sessions/type';
+import type { DashboardView } from '../../../src/app/dashboard/ui/dashboard-view.type';
 import { createSummaryScenario } from './summary-fixture';
 
 export type HistoryScenario = 'empty' | 'normal' | 'saved' | 'long';
-export type HistoryProjection = ReturnType<typeof dashboardHistory>;
-export type SavedChatProjection = ReturnType<typeof dashboardSavedChats>[number];
-
-export type HistoryTargets = {
-  historyList: Element;
-  historyMetrics: Element;
-  historySummary: Element;
-  savedChats: Element;
-};
-
-export type HistoryView = {
-  render: (projection: HistoryProjection, savedChats: SavedChatProjection[]) => void;
-  unmount: () => void;
-};
-
-export type HistoryMount = (
-  targets: HistoryTargets,
-  onOpen: (url: string) => void,
-  onForget: (key: string) => void,
-) => HistoryView;
-
 function entry(id: number, outcome: 'completed' | 'limit' | 'attention'): ManagerSession {
   const startedAt = Date.UTC(2025, 0, 1, 12, 0) + id * 60000;
   const duration = ((id % 4) + 1) * 60000;
@@ -85,23 +65,10 @@ export function createHistoryScenario(value: HistoryScenario): DashboardState {
   return data;
 }
 
-export function mountHistoryFixture(mountHistory: HistoryMount) {
-  const events: string[] = [];
+export function mountHistoryFixture(view: DashboardView, events: string[]) {
   let data = createHistoryScenario('normal');
-  const view = mountHistory(
-    {
-      historyList: document.querySelector('#history-list')!,
-      historyMetrics: document.querySelector(
-        '.manager-metrics[aria-label="Статистика сохранённых запусков"]',
-      )!,
-      historySummary: document.querySelector('#history-summary')!,
-      savedChats: document.querySelector('#saved-chats')!,
-    },
-    (url) => events.push('open:' + url),
-    (key) => events.push('forget:' + key),
-  );
   function render() {
-    view.render(dashboardHistory(data.history), dashboardSavedChats(data.profiles));
+    view.renderHistory(dashboardHistory(data.history), dashboardSavedChats(data.profiles));
   }
   function setScenario(value: HistoryScenario) {
     data = createHistoryScenario(value);

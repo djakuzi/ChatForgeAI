@@ -106,6 +106,15 @@ async function check(kind, source) {
       kind === 'vue',
     );
     assert.equal(await page.$eval('#metric-total', (node) => node.textContent), '2');
+    assert.equal(
+      await page.$eval('#history-list', (node) => node.hasAttribute('data-v-app')),
+      kind === 'vue',
+    );
+    await page.waitForFunction(
+      () =>
+        document.querySelector('#history-total')?.textContent === '0' &&
+        document.querySelector('#history-list')?.textContent === 'Завершённых запусков пока нет.',
+    );
     await page.click('#select-all');
     await page.waitForFunction(
       () =>
@@ -202,6 +211,11 @@ async function check(kind, source) {
     assert.equal(profile.name, 'Dashboard saved fixture');
     assert.equal(profile.settings.maxIterations, 42);
     assert.equal(profile.settings.delay, 3600000);
+    await page.waitForFunction(() =>
+      [...document.querySelectorAll('#saved-chats .chat-footer span')].some(
+        (node) => node.textContent === 'Dashboard saved fixture',
+      ),
+    );
 
     const waitMode = (mode) =>
       page.waitForFunction(
@@ -249,6 +263,15 @@ async function check(kind, source) {
       assert.equal(await page.$eval('#chat-list', (node) => node.childElementCount), 0);
       assert.equal(await page.$eval('.manager-toolbar', (node) => node.childElementCount), 0);
       assert.equal(await page.$eval('.manager-metrics', (node) => node.childElementCount), 0);
+      for (const selector of [
+        '#history-list',
+        '#history-summary',
+        '#saved-chats',
+        '.manager-metrics[aria-label="Статистика сохранённых запусков"]',
+      ]) {
+        assert.equal(await page.$eval(selector, (node) => node.textContent), '', selector);
+        assert.equal(await page.$eval(selector, (node) => node.childElementCount), 0, selector);
+      }
     }
     const blocked = await history();
     assert.equal(blocked?.ok, false);

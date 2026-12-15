@@ -8,6 +8,7 @@ import {
   dashboardControls,
   dashboardMetrics,
 } from '../../../src/app/dashboard/dashboard-presenter';
+import { mountHistoryFixture } from './history-fixture';
 import { createSummaryScenario, type SummaryScenario } from './summary-fixture';
 
 export function fixtureRows(busy = false, permission = true): CardRow[] {
@@ -42,6 +43,7 @@ export function fixtureRows(busy = false, permission = true): CardRow[] {
 
 export function mountFixture(mountView: DashboardViewMount) {
   const events: string[] = [];
+  const historyEvents: string[] = [];
   let scenario = createSummaryScenario('none');
   let view!: ReturnType<DashboardViewMount>;
 
@@ -57,6 +59,14 @@ export function mountFixture(mountView: DashboardViewMount) {
       cards: document.querySelector('#chat-list')!,
       metrics: document.querySelector('.manager-metrics[aria-label="Сводка"]')!,
       toolbar: document.querySelector('.manager-toolbar')!,
+      history: {
+        historyList: document.querySelector('#history-list')!,
+        historyMetrics: document.querySelector(
+          '.manager-metrics[aria-label="Статистика сохранённых запусков"]',
+        )!,
+        historySummary: document.querySelector('#history-summary')!,
+        savedChats: document.querySelector('#saved-chats')!,
+      },
     },
     {
       onCardAction: (id, action) => events.push(id + ':' + action),
@@ -68,6 +78,8 @@ export function mountFixture(mountView: DashboardViewMount) {
         renderSummary();
       },
       onGroupAction: (action) => events.push(action),
+      onSavedChatOpen: (url) => historyEvents.push('open:' + url),
+      onSavedChatForget: (key) => historyEvents.push('forget:' + key),
     },
   );
 
@@ -92,4 +104,5 @@ export function mountFixture(mountView: DashboardViewMount) {
   });
   view.renderCards(fixtureRows());
   setSummaryScenario('none');
+  mountHistoryFixture(view, historyEvents);
 }
