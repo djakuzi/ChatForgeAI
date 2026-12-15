@@ -55,7 +55,7 @@ const optionsSharedSources = Object.freeze([
   'src/app/view/options/options-validation.ts',
   'src/app/view/options/settings-form.ts',
   'src/app/shared/page-gate.ts',
-  'src/app/theme.ts',
+  'src/app/shared/theme.ts',
   'src/core/platform/tool/messaging/index.ts',
 ]);
 
@@ -92,7 +92,7 @@ const popupSharedSources = Object.freeze([
   'src/app/view/popup/status-presenter.ts',
   'src/app/view/popup/view.ts',
   'src/app/shared/page-gate.ts',
-  'src/app/theme.ts',
+  'src/app/shared/theme.ts',
   'src/core/platform/tool/clipboard/index.ts',
   'src/core/platform/tool/messaging/index.ts',
   'src/core/platform/tool/scripting/index.ts',
@@ -148,7 +148,7 @@ const dashboardSharedSources = Object.freeze([
   'src/app/domain/sessions/model.ts',
   'src/app/domain/settings/settings.ts',
   'src/app/shared/page-gate.ts',
-  'src/app/theme.ts',
+  'src/app/shared/theme.ts',
   'src/core/platform/tool/messaging/index.ts',
   'src/core/platform/tool/permissions/index.ts',
 ]);
@@ -183,7 +183,7 @@ const orchestratorSharedSources = Object.freeze([
   'src/app/domain/orchestrator/repository/orchestrator.ts',
   'src/app/domain/privacy/api/privacy-client.ts',
   'src/app/shared/page-gate.ts',
-  'src/app/theme.ts',
+  'src/app/shared/theme.ts',
   'src/core/integrations/github/client.ts',
   'src/core/integrations/github/index.ts',
   'src/core/platform/tool/clipboard/index.ts',

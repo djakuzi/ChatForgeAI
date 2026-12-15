@@ -101,7 +101,7 @@ test('entrypoints delegate to a single application composition root', () => {
     assert.ok(imports[0].path.startsWith('src/app/'), entry);
   }
   const reversed = metadata();
-  reversed.inputs['src/app/theme.ts'].imports.push({ path: entries.popup, external: false });
+  reversed.inputs['src/app/shared/theme.ts'].imports.push({ path: entries.popup, external: false });
   assert.throws(() => verifyModuleGraph(reversed), /App must not depend on entrypoints/);
 });
 

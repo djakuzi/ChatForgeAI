@@ -5,14 +5,14 @@
 | Область | Ответственность |
 | --- | --- |
 | `entrypoints` | семь независимых точек входа сборщика, каждая делегирует одному App composition root; App и Core не импортируют entrypoints |
-| `app/popup` | Vue UI активной вкладки, модели представления, native editor adapter, команды, проверки и журнал |
+| `app/view/popup` | Vue UI активной вкладки, модели представления, native editor adapter, команды, проверки и журнал |
 | `app/view/options` | Vue UI общих настроек, presenter, native form adapter и сохранение по ревизии |
 | `app/dashboard` | Dashboard controller с обязательным card view (Vue production, Vanilla только в тестовом адаптере), чистые модели карточек, групповых действий, метрик, истории, сохранённых профилей и редактора настроек; RPC и выбор вкладок остаются в контроллере; `ui/` — production Vue/Pinia карточки, метрики и групповые действия |
 | `app/orchestrator` | Vue-компоненты списка, деталей, редактора и артефактов; модели представления, native form adapters и контроллер Orchestrator |
 | `app/view/privacy` | Vue UI согласия, presenter и Pinia store; решения и защищённые данные остаются у worker |
 | `app/shared/page-gate.ts` | общий admission gate, защищённые запросы и необратимая остановка страницы при отзыве согласия |
 | `app/shared/styles` | общие токены, база и контролы |
-| `app/styles` | стили Popup, Dashboard и Orchestrator до переноса в `app/view`; Options и Privacy хранят CSS рядом со страницей |
+| `app/styles` | стили Dashboard и Orchestrator до переноса в `app/view`; Popup, Options и Privacy хранят CSS рядом со страницей |
 | `app/domain/settings` | значения по умолчанию, валидация и проверка последней строки |
 | `app/domain/automation` | состояние запуска, правила продолжения и координация отправки |
 | `app/domain/automation/runtime/log.ts`, `reporter.ts` | ограниченный диагностический журнал, инкрементальная выдача и дедупликация SESSION_REPORT |
@@ -62,6 +62,6 @@
 
 `npm run build` формирует семь автономных runtime-entrypoints: два TypeScript-entrypoints (worker и content) через esbuild и пять Vue UI-entrypoints (Privacy, Options, Popup, Dashboard и Orchestrator) через Vite и копирует ресурсы и манифест. Metafile проверяет полноту графа, отсутствие внешних runtime-зависимостей, направление Core → App (запрещено), изоляцию Vault в worker и DOM-интеграции в content. Полнота графа проверяется относительно обнаруженных runtime TypeScript-исходников; type-контракты проверяются через tsc. Classic reader и каталог удалены, тестовые стенды собираются из реальных модульных импортов. ESLint и Prettier используются только при разработке. `dist` — генерируемая папка, её не редактируют вручную.
 
-Интерфейс использует общую TypeScript-реализацию `app/theme.ts`: установка data-theme на документе без фоновых задач. Производительность адаптера и observer проверяется отдельным браузерным стендом. Контроллер не должен зависеть от темы.
+Интерфейс использует общую TypeScript-реализацию `app/shared/theme.ts`: установка data-theme на документе без фоновых задач. Производительность адаптера и observer проверяется отдельным браузерным стендом. Контроллер не должен зависеть от темы.
 
 Поэтапная миграция к App + Core описана в [плане архитектурного рефакторинга](../../../../project/plans/extension-architecture-migration.md). Фактические пути обновляются по мере переноса.

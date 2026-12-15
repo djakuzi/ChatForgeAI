@@ -14,7 +14,7 @@ test('legacy settings default to system and reject unknown themes', () => {
 
 test('theme changes only the document attribute and defaults safely', () => {
   const document = { documentElement: { dataset: {} } };
-  const { applyTheme } = loadTestModule('src/app/theme.ts', { document });
+  const { applyTheme } = loadTestModule('src/app/shared/theme.ts', { document });
   for (const theme of ['light', 'dark', 'system', undefined, 'invalid']) {
     applyTheme(theme);
     assert.equal(

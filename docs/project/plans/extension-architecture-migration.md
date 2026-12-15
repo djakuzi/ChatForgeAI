@@ -1271,3 +1271,8 @@ ad0763d: TypeScript contracts и module candidate прошли, Verify оста�
 
 - Relocate Options to app/view/options, including its page stylesheet. Preserve 19 source blobs unchanged and adjust only external relative imports in options-controller, presenter, settings-form and draft-store; update entrypoint, explicit page-directory mapping, stylesheet assembly, test fixtures, typecheck and graph allowlists. No reactive-state or form behavior change.
 - Move the shared admission page gate to app/shared/page-gate.ts with the identical Git blob; update consumers across Options, Popup, Dashboard and Orchestrator, test paths and source ownership rules. Keep consent protocol, stop behavior, privacy revisions and all worker-only boundaries unchanged. Update workflow path filters, AGENTS and layers documentation. Full CI pending.
+
+### Этап 5.5 — Popup view and common theme
+
+- 661020c: Vite, Vue Privacy and Documentation passed. Verify found three stale page-gate declarations and a formatting difference; fix both. Visual native fixture timed out after Chrome restart while privacy access was checking; no page errors. Preserve the admission gate, timeout and assertions. The restart issue is not resolved.
+- Move Popup to app/view/popup, including page CSS; preserve 19 Git blobs, adjust external relative imports in seven source modules, update entrypoint, explicit graph, test and type contracts. Move theme.ts unchanged to app/shared/theme.ts, updating production and fixture imports. Keep all seven packaged entrypoints, HTML names, stylesheet order, privacy and runtime behavior. Update docs and workflow path filters. Full CI pending.
