@@ -267,13 +267,16 @@ async function capture(browser, kind) {
     await page.waitForFunction(
       () => document.querySelectorAll('#saved-chats .chat-footer').length === 3,
     );
-    await page.$eval('#saved-chats .chat-footer', (rows) => {
+    const selectedSavedChat = await page.$eval('#saved-chats .chat-footer', (rows) => {
       const row = rows.find((item) => item.textContent.includes('Сохранённый рабочий чат'));
-      assert.ok(row, 'saved-chat fixture row');
+      if (!row) return null;
       const buttons = row.querySelectorAll('button');
+      if (buttons.length !== 2) return null;
       buttons[0].click();
       buttons[1].click();
+      return row.textContent.trim();
     });
+    assert.ok(selectedSavedChat?.includes('Сохранённый рабочий чат'), 'saved-chat fixture row');
     assert.deepEqual(await page.evaluate(() => window.dashboardHistoryEvents()), [
       'open:https://chatgpt.com/c/saved-1',
       'forget:chat:saved-1',

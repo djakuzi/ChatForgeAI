@@ -1100,3 +1100,5 @@ ad0763d: TypeScript contracts и module candidate прошли, Verify оста�
 - bddc9ca: Verify passed after exact Prettier formatting. Vue probe reached Dashboard history capture; the history multi-element snapshot accidentally used Puppeteer `$eval` rather than `$$eval`. Correct the selector to collect the full node set; no UI behavior or assertion is relaxed. New CI pending.
 
 - 912eaaf: all 24 history layout scenarios compared without geometry or semantic differences. Interaction assertion assumed the first rendered saved-chat row was saved-1; the actual stable presenter order placed saved-3 first. Select the fixture row by its unique name before exercising open/delete; keep exact URL/key assertions and do not alter production ordering.
+
+- b1fca03: saved-chat interaction locator must use Puppeteer's multi-element `$$eval` (not `$eval`); keep the lookup result/assertion in Node context because page callbacks cannot access Node `assert`. Preserve selection by unique fixture name and exact open URL/forget key assertions.
