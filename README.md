@@ -2,7 +2,7 @@
 
 Независимое расширение Chrome для управления рабочими процессами в ChatGPT.
 
-[Документация для пользователей](./docs/users/index.md) · [Установка](./docs/users/installation.md) · [GitHub Releases](https://github.com/djakuzi/ChatForgeAI/releases/latest)
+[Установка](./docs/users/installation.md) · [GitHub Releases](https://github.com/djakuzi/ChatForgeAI/releases/latest)
 
 ## Возможности
 
