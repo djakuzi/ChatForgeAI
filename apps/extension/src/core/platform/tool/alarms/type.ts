@@ -1,3 +1,5 @@
+import type { EventPort } from '../../event';
+
 export type AlarmEvent = {
   name: string;
   scheduledTime: number;
@@ -18,10 +20,7 @@ export type AlarmsAdapter = Readonly<{
 
 export type AlarmsPlatform = {
   alarms: Pick<AlarmsAdapter, 'create' | 'clear'> & {
-    onAlarm: {
-      addListener: (listener: (alarm: AlarmEvent) => void) => void;
-      removeListener: (listener: (alarm: AlarmEvent) => void) => void;
-    };
+    onAlarm: EventPort<[AlarmEvent]>;
   };
 };
 

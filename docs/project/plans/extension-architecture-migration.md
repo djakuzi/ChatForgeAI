@@ -1309,3 +1309,8 @@ ad0763d: TypeScript contracts и module candidate прошли, Verify оста�
 
 - 7b0b0fa: Extension Verify and Vite Probe passed; remaining workflows running at audit time.
 - Migrate 34 additional App files to public Platform Tool or ChatGPT/GitHub integration type exports, including Automation Runtime, Smart Task, Sessions, Popup and Orchestrator repository. Require public module entrypoints for cross-module imports, including type-only dependencies, while allowing local implementation imports. Add positive and negative regression coverage. Keep Vault isolation and implementation-specific test fixtures unchanged. No runtime behavior or public signature change. Full CI pending; remaining deep imports, if any, must be resolved from the source graph gate.
+
+### Этап 6.4a — shared platform event subscription
+
+- Extract the identical event subscription primitive and structural EventPort contract from Tabs, Permissions and Alarms into core/platform/event.ts. Preserve synchronous add/remove calls, receiver, original listener identity, event instance, repeated disposal semantics and error propagation. Update only the two UI graph allowlists that include Permissions, TypeScript contracts and documentation. Add focused regression tests; preserve existing tool tests. No permission, automation or RPC behavior change. Full CI pending.
+- 583b889: Verify passed formatting, lint and candidate package but source graph detected a remaining deep messaging type import in Privacy. Update both consent-presenter and consent-store to the public entrypoint; retain type-only semantics and the existing Privacy bundle allowlist.

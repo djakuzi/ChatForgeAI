@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia';
 import { shallowRef } from 'vue';
 import { createConsentPresenter } from '../consent-presenter';
-import type { RuntimePort } from '../../../../core/platform/tool/messaging/type';
+import type { RuntimePort } from '../../../../core/platform/tool/messaging';
 
 type StorageListener = (changes: Record<string, unknown>, area: string) => void;
 

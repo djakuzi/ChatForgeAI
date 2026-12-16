@@ -151,6 +151,7 @@ const dashboardSharedSources = Object.freeze([
   'src/app/shared/page-gate.ts',
   'src/app/shared/theme.ts',
   'src/core/platform/tool/messaging/index.ts',
+  'src/core/platform/event.ts',
   'src/core/platform/tool/permissions/index.ts',
 ]);
 
@@ -189,6 +190,7 @@ const orchestratorSharedSources = Object.freeze([
   'src/core/integrations/github/index.ts',
   'src/core/platform/tool/clipboard/index.ts',
   'src/core/platform/tool/messaging/index.ts',
+  'src/core/platform/event.ts',
   'src/core/platform/tool/permissions/index.ts',
   'src/core/platform/tool/scripting/index.ts',
 ]);

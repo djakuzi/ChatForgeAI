@@ -1,4 +1,6 @@
-// The future Chrome adapter supplies concrete native tab and event types.
+import type { EventPort } from '../../event';
+
+// The Chrome adapter supplies concrete native tab and event types.
 export type TabsTool<TTab, TQuery, TCreate, TUpdate, TRemoved, TChanged> = Readonly<{
   get: (id: number) => Promise<TTab>;
   query: (query: TQuery) => Promise<TTab[]>;
@@ -8,11 +10,6 @@ export type TabsTool<TTab, TQuery, TCreate, TUpdate, TRemoved, TChanged> = Reado
   onRemoved: (listener: (id: number, info: TRemoved) => void) => () => void;
   onUpdated: (listener: (id: number, change: TChanged, tab: TTab) => void) => () => void;
 }>;
-
-type EventPort<TArgs extends unknown[]> = {
-  addListener: (listener: (...args: TArgs) => void) => void;
-  removeListener: (listener: (...args: TArgs) => void) => void;
-};
 
 export type TabsPlatform<TTab, TQuery, TCreate, TUpdate, TRemoved, TChanged> = {
   tabs: Omit<

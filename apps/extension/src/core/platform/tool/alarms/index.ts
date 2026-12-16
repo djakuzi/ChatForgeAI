@@ -1,14 +1,11 @@
+import { subscribe } from '../../event';
 import type { AlarmsAdapter, AlarmsFactory, AlarmsPlatform, AlarmsTool } from './type';
 
 export function createChromeAlarmsAdapter(api: AlarmsPlatform): AlarmsAdapter {
   return {
     create: (name, details) => api.alarms.create(name, details),
     clear: (name) => api.alarms.clear(name),
-    onAlarm(listener) {
-      const event = api.alarms.onAlarm;
-      event.addListener(listener);
-      return () => event.removeListener(listener);
-    },
+    onAlarm: (listener) => subscribe(api.alarms.onAlarm, listener),
   };
 }
 

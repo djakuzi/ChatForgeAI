@@ -1,19 +1,9 @@
+import { subscribe } from '../../event';
 import type { TabsFactory, TabsPlatform, TabsTool } from './type';
 
 export function createChromeTabsAdapter<TTab, TQuery, TCreate, TUpdate, TRemoved, TChanged>(
   api: TabsPlatform<TTab, TQuery, TCreate, TUpdate, TRemoved, TChanged>,
 ): TabsTool<TTab, TQuery, TCreate, TUpdate, TRemoved, TChanged> {
-  function subscribe<TArgs extends unknown[]>(
-    event: {
-      addListener: (listener: (...args: TArgs) => void) => void;
-      removeListener: (listener: (...args: TArgs) => void) => void;
-    },
-    listener: (...args: TArgs) => void,
-  ) {
-    event.addListener(listener);
-    return () => event.removeListener(listener);
-  }
-
   return {
     get: (id) => api.tabs.get(id),
     query: (query) => api.tabs.query(query),

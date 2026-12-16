@@ -1,17 +1,7 @@
+import { subscribe } from '../../event';
 import type { PermissionsFactory, PermissionsPlatform, PermissionsTool } from './type';
 
 export function createChromePermissionsAdapter(api: PermissionsPlatform): PermissionsTool {
-  function subscribe<TArgs extends unknown[]>(
-    event: {
-      addListener: (listener: (...args: TArgs) => void) => void;
-      removeListener: (listener: (...args: TArgs) => void) => void;
-    },
-    listener: (...args: TArgs) => void,
-  ) {
-    event.addListener(listener);
-    return () => event.removeListener(listener);
-  }
-
   return {
     contains: (permissions) => api.permissions.contains(permissions),
     request: (permissions) => api.permissions.request(permissions),
