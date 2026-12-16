@@ -12,7 +12,7 @@ npm run verify
 
 Для сборки без запуска тестов используйте `npm run build`. Папка `dist` генерируется локально и в Git не хранится.
 
-Не выбирайте корень репозитория: node_modules, .git, документация и тесты не нужны браузеру. В готовом ZIP находится только runtime-пакет. CI ограничивает dist 1500 КиБ и ZIP 360 КиБ. Визуальные артефакты находятся в apps/extension/artifacts/visual, а не в dist.
+Не выбирайте корень репозитория: node_modules, .git, документация и тесты не нужны браузеру. В готовом ZIP находится только runtime-пакет. CI проверяет [бюджеты пакета](../../performance/rules/performanceBudgetRule.md). Визуальные артефакты находятся в apps/extension/artifacts/visual, а не в dist.
 
 ## Проверенная сборка CI
 
