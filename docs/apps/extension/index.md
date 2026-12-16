@@ -2,7 +2,9 @@
 
 Обзор технической документации расширения Chrome.
 
+- [Локальная сборка и обновление](./projectSetup/index.md)
 - [Архитектура](./architecture/index.md)
+- [Архитектура Multi-Chat Manager](../../developers/multi-chat/index.md)
 - [Код и проверки](./code/index.md)
 - [Интерфейс и дизайн-система](./interface/index.md)
 - [AI Orchestrator](./orchestrator/index.md)

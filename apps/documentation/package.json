@@ -9,7 +9,8 @@
     "dev": "docusaurus start",
     "build": "docusaurus build",
     "preview": "docusaurus serve",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test:navigation": "node --experimental-strip-types --test tests/navigation.test.mjs"
   },
   "dependencies": {
     "@docusaurus/core": "3.10.2",
