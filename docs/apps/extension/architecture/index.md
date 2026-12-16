@@ -1,10 +1,41 @@
 # Архитектура расширения
 
-Расширение состоит из прикладного слоя App, инфраструктуры Core и независимых браузерных точек входа. Типизированные контракты связывают worker, content script и страницы.
+ChatForge AI — расширение Chrome Manifest V3. Оно управляет продолжением диалогов, координирует несколько вкладок и связывает этапы проекта в AI Orchestrator (Beta).
 
-- [Слои и состав приложения](./sections/layers.md) — каталоги, ответственность и зависимости.
-- [Цикл автоматизации](./sections/automation.md) — жизненный цикл, ответственность и инварианты. [Smart Task](./sections/smartTask.md) · [Отправка и восстановление](./sections/automationRecovery.md).
-- [ChatGPT и Chrome](./sections/integrations.md) — границы внешних интеграций.
-- [Платформа Chrome](./sections/platform.md) — контексты, инструменты и границы доступа. [Tools](./sections/platformTools.md) · [Согласие](./sections/privacyAdmission.md) · [Репозитории](./sections/protectedStorage.md).
-- [Multi-Chat Manager](../multiChat/sections/architecture.md) — сессии, очередь и маршруты.
-- [AI Orchestrator](../orchestrator/index.md) — проекты, задачи и протокол.
+## Карта системы
+
+```text
+Entrypoints
+    │
+    ▼
+App
+ ├─ setup   — композиция Worker и Content
+ ├─ view    — пять интерфейсов Vue / Pinia
+ ├─ shared  — общие UI-механизмы
+ └─ domain  — прикладная логика
+    │
+    ▼
+Core
+ ├─ integrations/chatgpt → DOM ChatGPT
+ ├─ integrations/github  → публичный GitHub API
+ ├─ platform/tool        → Chrome API / clipboard / locks
+ └─ platform/storage     → Vault / IndexedDB
+```
+
+Стрелки показывают направление зависимости между слоями, не единый процесс выполнения. Worker, Content Script и страницы имеют собственные экземпляры состояния; связь между ними — через сообщения и доверенные порты.
+
+Automation управляет отдельным запуском, Sessions — координацией запусков, Orchestrator — этапами проекта. Chat, Settings, Profile и Privacy предоставляют прикладные контракты этим сценариям. Core не определяет, когда продолжать диалог или принимать результат.
+
+## Как читать архитектуру
+
+| Вопрос | Раздел |
+| --- | --- |
+| Из чего состоит код и кто владеет состоянием? | [Слои и состав приложения](./sections/layers.md) |
+| Как проходит команда через контексты? | [Сквозные сценарии](./sections/flows.md) |
+| Как работает отдельный запуск? | [Цикл автоматизации](./sections/automation.md) |
+| Как координируются вкладки? | [Multi-Chat Manager](../multiChat/sections/architecture.md) |
+| Как координируются задачи проекта? | [AI Orchestrator](../orchestrator/index.md) |
+| Как устроены браузерные границы и данные? | [Платформа Chrome](./sections/platform.md), [интеграции](./sections/integrations.md) |
+| Куда добавлять новую логику? | [Расширение архитектуры](./sections/extending.md) |
+
+Подробные контракты доступны из соответствующих обзоров. Для первого знакомства достаточно карты, слоёв и сквозных сценариев.

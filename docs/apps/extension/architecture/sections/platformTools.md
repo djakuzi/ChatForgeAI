@@ -1,21 +1,28 @@
 # Контракты Platform Tools
 
-Инфраструктурные адаптеры сохраняют семантику Chrome API. Прикладные разрешения, проверка маршрутов и правила повторов остаются в App.
+Core предоставляет публичные фабрики через index.ts каждого Tool. Адаптеры сохраняют аргументы, результаты и ошибки платформы, не добавляют скрытых повторов, fallback или прикладных решений. Проверка маршрута, отправителя, ревизии согласия и разрешений принадлежит App.
 
-Service worker сериализует LOCK_ACQUIRE, LOCK_MOVE и LOCK_RELEASE, сохраняет lease в chrome.storage.session и освобождает записи закрытых вкладок. Лимит активных чатов проверяется атомарно при выдаче lease. Отдельная очередь менеджера не держит lease-мьютекс во время отправки команды контроллеру. Обе очереди используют `ToolLocking.createSerialExecutor()` из `core/platform/tool/locking`; каждый вызов создаёт независимый исполнитель. Ошибка операции возвращается вызывающему коду и не блокирует следующую операцию. Это сериализация в памяти одного контекста, а не межконтекстный Web Lock. alarms используется как одноразовый резервный сигнал для очереди, а не для постоянного polling. Обработка Chrome API и права доступа: [Multi-Chat Manager](../../multiChat/index.md).
+| Фабрика | Публичные операции | Особый контракт |
+| --- | --- | --- |
+| ToolMessaging.create(chrome) | sendRuntime, sendTab | Не меняет frameId, не нормализует ошибки |
+| ToolTabs.create(chrome) | get, query, create, update, onCreated/onRemoved/onUpdated | Не открывает вкладку самостоятельно; проверки route, discarded, loading в App |
+| ToolScripting.create(chrome) | executeScript(details) | Не выбирает скрипт, вкладку или момент инъекции |
+| ToolPermissions.create(chrome) | contains, request, onAdded/onRemoved | request передаётся Chrome синхронно, до await, без добавления origin |
+| ToolAlarms.create(chrome) | scheduleOnce(name, when), clear(name), onAlarm | Только одноразовый alarm, без periodInMinutes |
+| ToolClipboard.create(navigator) | writeText(text) | Запись по пользовательскому действию, без чтения или fallback |
+| ToolStorage.createSessionRecord(key) | Чтение и запись одного ключа | Только Storage Session, без local и Vault |
+| ToolLocking.createSerialExecutor() | Последовательное выполнение | Независимый исполнитель на вызов; ошибка не блокирует следующую операцию |
 
-`ToolMessaging.create(chrome)` предоставляет sendRuntime и sendTab. Chrome adapter передаёт исходные аргументы и результат без retry, нормализации ошибок или изменения frameId. Lease, менеджер и клиент допуска используют этот транспорт; схемы RPC, проверка отправителя, ревизии согласия и решение о повторе принадлежат вызывающим модулям.
+Подписки на события вкладок, разрешений и alarms возвращают функцию отписки. Clipboard входит только в bundles Popup и Orchestrator; при отказе UI показывает ошибку и позволяет выделить текст вручную. Storage Tool используется только в Worker, отдельный экземпляр на запись lease и менеджера.
 
-`ToolTabs.create(chrome)` предоставляет get, query, create, update и подписки onCreated, onRemoved, onUpdated с функцией отписки. Адаптер сохраняет аргументы и ошибки Chrome; не запрашивает разрешения и не открывает вкладки сам. Lease и менеджер используют get, query и необходимые события; проверки route, discarded, loading и правила очереди остаются у их владельцев.
+## Прикладные владельцы
 
-`ToolScripting.create(chrome).executeScript(details)` передаёт параметры, результат и ошибки Chrome без изменений и повторов. Прикладная функция `injectChatContent(api, tabId)` в `app/domain/chat/runtime` инжектирует один автономный `content.js`; её используют Popup, Manager и Orchestrator. Tool не знает файлов ChatGPT, не выдаёт разрешения и не решает, когда подключать скрипт. Существующие проверки согласия и условия повторной инъекции сохраняются.
+- Chat runtime: injectChatContent подключает один автономный content.js для Popup, Manager и Orchestrator. Условия инъекции и повторного подключения остаются в App.
+- Dashboard: запрос optional host permission по пользовательскому клику при действующем согласии. Manager и Orchestrator проверяют разрешённый scope, домен обрабатывает отзыв.
+- Manager: одноразовый alarm multi-chat-queue с минимальной задержкой 30 секунд, локальный таймер и сериализация pump. [Планировщик](../../multiChat/sections/scheduler.md).
 
-`ToolPermissions.create(chrome)` предоставляет contains, request и подписки onAdded/onRemoved. Запрос синхронно передаётся Chrome до любого await; Tool не добавляет origin, не запрашивает доступ самостоятельно и не повторяет отказ. Dashboard сохраняет пользовательский click и проверку активного consent перед запросом. Manager и Orchestrator проверяют прежний optional host scope. Обработка отзыва остаётся в прикладном модуле.
+## Сериализация
 
-`ToolAlarms.create(chrome)` предоставляет scheduleOnce(name, when), clear(name) и onAlarm(listener) с функцией отписки. Адаптер создаёт только одноразовый Chrome alarm без periodInMinutes. Manager сохраняет имя multi-chat-queue, минимальную задержку 30 секунд для alarm, локальный таймер, сериализацию pump и отмену при отзыве согласия. Tool не выбирает момент запуска, не повторяет события и не восстанавливает очередь самостоятельно.
+Worker сериализует LOCK_ACQUIRE, LOCK_MOVE и LOCK_RELEASE, проверяет лимит при выдаче lease и освобождает записи закрытых вкладок. Lease и Manager используют независимые исполнители: RPC контроллеру не удерживает lease-мьютекс. Serial Executor работает в памяти одного контекста, а не как межконтекстный Web Lock.
 
-`ToolClipboard.create(navigator).writeText(text)` используется в Popup и Orchestrator только в существующих обработчиках пользовательских действий. Вызов передаётся адаптеру без отложенного запуска, чтения буфера, повторов или fallback. Уведомления и ручное выделение текста при отказе остаются в UI. Tool включён только в bundle этих страниц.
-
-Сессионные записи lease и менеджера используют отдельные экземпляры `ToolStorage.createSessionRecord(key)`; Chrome session adapter выполняет чтение и запись одного ключа. Значения по умолчанию, ревизии, проверки допуска и сериализация принадлежат вызывающим модулям. Tool не экспортирует доступ к local или Vault и подключается только к worker bundle.
-
-[Обзор платформы](./platform.md).
+[Обзор платформы](./platform.md) · [Конкурентный доступ](../../multiChat/rules/concurrencyRule.md).

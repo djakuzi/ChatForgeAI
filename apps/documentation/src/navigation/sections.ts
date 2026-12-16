@@ -15,8 +15,10 @@ interface SectionInfo {
   details?: string;
 }
 
+type SectionDocument = string | { label: string; docId: string; docIds: string[] };
+
 export type Section = SectionInfo & (
-  | { kind: 'category'; directory: string; generated?: boolean; agentInstructions?: boolean; docIds?: string[] }
+  | { kind: 'category'; directory: string; generated?: boolean; agentInstructions?: boolean; docIds?: string[]; sidebarItems?: SectionDocument[] }
   | { kind: 'documents'; directory: string }
   | { kind: 'doc'; docId: string }
 );
@@ -51,11 +53,21 @@ export const sectionGroups: SectionGroup[] = [
       { kind: 'doc', docId: 'README', title: 'О репозитории', description: 'Структура и устройство проекта.', icon: 'about', sidebarClass: 'auto-continue-sidebar-about' },
       { kind: 'doc', docId: 'docs/apps/extension/index', sidebarGroup: 'Расширение', title: 'Расширение', description: 'Техническая документация расширения.', icon: 'client', sidebarClass: 'auto-continue-sidebar-client' },
       { kind: 'category', directory: 'docs/apps/extension/projectSetup', sidebarLabel: 'Локальная сборка', title: 'Локальная сборка и обновление', description: 'Разработка и установка из исходников.', icon: 'code', sidebarClass: 'auto-continue-sidebar-client' },
-      { kind: 'category', directory: 'docs/apps/extension/architecture', title: 'Архитектура', description: 'Слои, интеграции и хранилища.', icon: 'code', sidebarClass: 'auto-continue-sidebar-client' },
+      {
+        kind: 'category', directory: 'docs/apps/extension/architecture', title: 'Архитектура', description: 'Карта системы, сценарии, слои и инфраструктура.', icon: 'code', sidebarClass: 'auto-continue-sidebar-client',
+        sidebarItems: [
+          'docs/apps/extension/architecture/sections/layers',
+          'docs/apps/extension/architecture/sections/flows',
+          { label: 'Автоматизация', docId: 'docs/apps/extension/architecture/sections/automation', docIds: ['docs/apps/extension/architecture/sections/smartTask', 'docs/apps/extension/architecture/sections/automationRecovery'] },
+          { label: 'Платформа', docId: 'docs/apps/extension/architecture/sections/platform', docIds: ['docs/apps/extension/architecture/sections/platformTools', 'docs/apps/extension/architecture/sections/privacyAdmission', 'docs/apps/extension/architecture/sections/protectedStorage'] },
+          'docs/apps/extension/architecture/sections/integrations',
+          'docs/apps/extension/architecture/sections/extending',
+        ],
+      },
       { kind: 'category', directory: 'docs/developers/multi-chat', sidebarLabel: 'Multi-Chat Manager', title: 'Архитектура Multi-Chat Manager', description: 'Контракты, хранение и планировщик.', icon: 'code', sidebarClass: 'auto-continue-sidebar-client', docIds: ['docs/apps/extension/multiChat/sections/architecture', 'docs/apps/extension/multiChat/sections/scheduler', 'docs/apps/extension/multiChat/sections/storage', 'docs/apps/extension/multiChat/rules/sessionRule', 'docs/apps/extension/multiChat/rules/concurrencyRule'] },
+      { kind: 'category', directory: 'docs/apps/extension/orchestrator', sidebarLabel: 'Orchestrator', title: 'Архитектура Orchestrator', description: 'Протокол, хранение и правила выполнения.', icon: 'workflow', sidebarClass: 'auto-continue-sidebar-client' },
       { kind: 'category', directory: 'docs/apps/extension/code', title: 'Код и проверки', description: 'Правила исходного кода.', icon: 'code', sidebarClass: 'auto-continue-sidebar-client' },
       { kind: 'category', directory: 'docs/apps/extension/interface', sidebarLabel: 'Дизайн-система', title: 'Интерфейс и дизайн-система', description: 'Компоненты, состояния и визуальные проверки.', icon: 'client', sidebarClass: 'auto-continue-sidebar-client' },
-      { kind: 'category', directory: 'docs/apps/extension/orchestrator', sidebarLabel: 'Orchestrator', title: 'Архитектура Orchestrator', description: 'Протокол, хранение и правила выполнения.', icon: 'workflow', sidebarClass: 'auto-continue-sidebar-client' },
       { kind: 'category', directory: 'docs/apps/extension/testing', title: 'Тестирование', description: 'Проверки расширения.', icon: 'code', sidebarClass: 'auto-continue-sidebar-client' },
       { kind: 'category', directory: 'docs/apps/extension/performance', title: 'Производительность', description: 'Измерения и бюджеты.', icon: 'code', sidebarClass: 'auto-continue-sidebar-client' },
       { kind: 'doc', docId: 'docs/apps/extension/cli/index', title: 'Команды расширения', description: 'Сборка и проверки.', icon: 'code', sidebarClass: 'auto-continue-sidebar-client' },

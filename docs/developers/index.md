@@ -20,17 +20,15 @@ sidebar_label: Начало разработки
 
 Расширение использует TypeScript, Vue 3, Pinia, esbuild и Vite. Сайт документации использует Docusaurus и React. Node.js применяется при разработке и сборке, не требуется для установки готового расширения.
 
-## Расширение
+## Маршрут изучения расширения
 
-- [Локальная сборка](../apps/extension/projectSetup/index.md)
-- [Архитектура](../apps/extension/architecture/index.md)
-- [Код и проверки](../apps/extension/code/index.md)
-- [Интерфейс](../apps/extension/interface/index.md)
-- [Multi-Chat Manager](./multi-chat/index.md)
-- [Orchestrator](../apps/extension/orchestrator/index.md)
-- [Тестирование](../apps/extension/testing/index.md)
-- [Производительность](../apps/extension/performance/index.md)
-- [Команды](../apps/extension/cli/index.md)
+1. [Обзор архитектуры](../apps/extension/architecture/index.md) и [слои](../apps/extension/architecture/sections/layers.md): состав приложения, семь entrypoints и владельцы состояния.
+2. [Сквозные сценарии](../apps/extension/architecture/sections/flows.md): движение команд между UI, Worker и Content Script.
+3. Прикладные модули: [Automation](../apps/extension/architecture/sections/automation.md), [Multi-Chat Manager](./multi-chat/index.md), [Orchestrator](../apps/extension/orchestrator/index.md).
+4. Инфраструктура: [платформа](../apps/extension/architecture/sections/platform.md), [внешние интеграции](../apps/extension/architecture/sections/integrations.md).
+5. [Расширение архитектуры](../apps/extension/architecture/sections/extending.md), [код и проверки](../apps/extension/code/index.md).
+
+Для запуска проекта используйте [локальную сборку](../apps/extension/projectSetup/index.md) и [команды](../apps/extension/cli/index.md). При изменениях обращайтесь к [дизайн-системе](../apps/extension/interface/index.md), [тестированию](../apps/extension/testing/index.md) и [производительности](../apps/extension/performance/index.md) по необходимости.
 
 ## Проект
 

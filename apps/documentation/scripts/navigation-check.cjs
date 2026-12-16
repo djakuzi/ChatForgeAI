@@ -139,6 +139,37 @@ async function run() {
     await audience('users');
     await go('extension/architecture/');
     await audience('developers');
+    // Architecture groups are linked overviews, not duplicate documents or disk folders.
+    for (const [label, overview, children] of [
+      ['Автоматизация', 'automation', ['smartTask', 'automationRecovery']],
+      ['Платформа', 'platform', ['platformTools', 'privacyAdmission', 'protectedStorage']],
+    ]) {
+      const route = id => 'extension/architecture/sections/' + id + '/';
+      await go(route(children[0]));
+      await audience('developers');
+      const group = await page.evaluate((scope, parentHref, childHrefs) => {
+        const menu = document.querySelector(scope + ' .menu');
+        const links = [...menu.querySelectorAll('a[href]')];
+        const parents = links.filter(a => a.getAttribute('href') === parentHref);
+        const item = parents[0]?.closest('li');
+        return {
+          count: parents.length,
+          label: parents[0]?.textContent.trim(),
+          children: item ? [...item.querySelectorAll('a[href]')]
+            .map(a => a.getAttribute('href')).filter(href => childHrefs.includes(href)) : [],
+          counts: childHrefs.map(href => links.filter(a => a.getAttribute('href') === href).length),
+          active: menu.querySelector('a[aria-current="page"]')?.getAttribute('href'),
+        };
+      }, sidebar, base + route(overview), children.map(id => base + route(id)));
+      assert.equal(group.count, 1, 'Duplicate or missing overview: ' + overview);
+      assert.equal(group.label, label);
+      assert.deepEqual(group.children, children.map(id => base + route(id)));
+      assert.deepEqual(group.counts, children.map(() => 1));
+      assert.equal(group.active, base + route(children[0]));
+      await page.click(selector(sidebar, route(overview)));
+      await waitRoute(route(overview));
+      await audience('developers');
+    }
     await go('extension/multiChat/sections/dashboard/');
     await audience('users');
     await go('extension/multiChat/sections/architecture/');
@@ -241,7 +272,7 @@ async function run() {
     await audience('users', mobile);
     assert.deepEqual(errors, [], 'Browser runtime errors');
     console.log('DOCS_BROWSER_NAVIGATION ' + JSON.stringify({
-      branch, desktop: true, directLinks: true, search: true, mobile: true,
+      branch, desktop: true, directLinks: true, architectureGroups: true, search: true, mobile: true,
     }));
   } finally {
     if (browser) await browser.close();
