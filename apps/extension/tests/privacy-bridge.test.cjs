@@ -1,16 +1,12 @@
 'use strict';
 
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
-const vm = require('node:vm');
+const { loadTestModule } = require('./helpers/load-test-module.cjs');
 const test = require('node:test');
-const context = vm.createContext({});
-vm.runInContext(
-  fs.readFileSync(path.join(__dirname, '../src/platform/chrome/privacy-bridge.js'), 'utf8'),
-  context,
+
+const { registerPrivacyConsentMessages: register } = loadTestModule(
+  'src/app/domain/privacy/api/privacy-bridge.ts',
 );
-const register = vm.runInContext('registerPrivacyConsentMessages', context);
 
 function fixture() {
   let listener;
@@ -104,6 +100,8 @@ test('privacy bridge rejects malformed actions without mutating consent', async 
     { action: 'decide', decision: true, version: '1.0', expectedRevision: 0 },
     { action: 'decide', decision: 'accepted', expectedRevision: 0 },
     { action: 'decide', decision: 'accepted', version: '1.0', expectedRevision: -1 },
+    { action: 'decide', decision: 'accepted', version: '1.0', expectedRevision: '0' },
+    { action: 'recover', version: '1.0', expectedRevision: null },
   ]) {
     assert.equal((await f.send(message)).ok, false);
   }

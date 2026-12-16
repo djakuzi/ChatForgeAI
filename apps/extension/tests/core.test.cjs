@@ -1,34 +1,24 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const vm = require('node:vm');
-const fs = require('node:fs');
-const shared = fs.readFileSync('dist/settings.js', 'utf8');
-const content = fs.readFileSync('dist/content.js', 'utf8');
+const { loadTestModule, loadTestRealm } = require('./helpers/load-test-module.cjs');
+
+const { DEFAULTS, validateSettings, matchesStop } = loadTestModule(
+  'src/app/domain/settings/settings.ts',
+);
 
 test('settings validation and last non-empty line matching', () => {
-  const c = vm.createContext({});
-  vm.runInContext(shared, c);
-  assert.equal(vm.runInContext('validateSettings(DEFAULTS)', c), null);
-  assert.equal(vm.runInContext('DEFAULTS.automationMode', c), 'classic');
-  assert.match(vm.runInContext("validateSettings({automationMode:'invalid'})", c), /режим/);
-  assert.match(vm.runInContext('validateSettings({...DEFAULTS,maxIterations:0})', c), /Лимит/);
-  assert.equal(vm.runInContext("matchesStop('TASK_COMPLETED\\nnot done',DEFAULTS)", c), false);
+  assert.equal(validateSettings(DEFAULTS), null);
+  assert.equal(DEFAULTS.automationMode, 'classic');
+  assert.match(validateSettings({ automationMode: 'invalid' }), /режим/);
+  assert.match(validateSettings({ ...DEFAULTS, maxIterations: 0 }), /Лимит/);
+  assert.equal(matchesStop('TASK_COMPLETED\nnot done', DEFAULTS), false);
+  assert.equal(matchesStop('first\nГотово: TASK_COMPLETED\n', DEFAULTS), true);
   assert.equal(
-    vm.runInContext("matchesStop('first\\nГотово: TASK_COMPLETED\\n',DEFAULTS)", c),
+    matchesStop('task_completed', { ...DEFAULTS, caseSensitive: false, matchMode: 'equals' }),
     true,
   );
-  assert.equal(
-    vm.runInContext(
-      "matchesStop('task_completed',{...DEFAULTS,caseSensitive:false,matchMode:'equals'})",
-      c,
-    ),
-    true,
-  );
-  assert.equal(
-    vm.runInContext("matchesStop('x TASK_COMPLETED',{...DEFAULTS,matchMode:'equals'})", c),
-    false,
-  );
-  assert.doesNotThrow(() => vm.runInContext(shared, c)); // repeated injection
+  assert.equal(matchesStop('x TASK_COMPLETED', { ...DEFAULTS, matchMode: 'equals' }), false);
+  assert.notEqual(loadTestModule('src/app/domain/settings/settings.ts').DEFAULTS, DEFAULTS);
 });
 
 function fixture(fakeClock = false) {
@@ -196,7 +186,7 @@ function fixture(fakeClock = false) {
   let privacyRevision = 0;
   let privacyHandler;
   let privacyChanged;
-  const c = vm.createContext({
+  const globals = {
     console,
     document: doc,
     location: { pathname: '/c/abc', hostname: 'chatgpt.com' },
@@ -251,25 +241,8 @@ function fixture(fakeClock = false) {
       },
       storage: { onChanged: { addListener: (fn) => (privacyChanged = fn) } },
     },
-  });
-  vm.runInContext(shared, c);
-  // Drive the observer throttle with a deterministic clock; controller timers remain real.
-  let observerTimer;
-  c.observerTimeout = (fn) => {
-    observerTimer = fn;
-    return 'observer';
   };
-  c.observerClear = () => {
-    observerTimer = null;
-  };
-  vm.runInContext(content, c);
-  vm.runInContext(
-    fs
-      .readFileSync('src/integrations/chatgpt/observer.js', 'utf8')
-      .replaceAll('setTimeout(', 'observerTimeout(')
-      .replaceAll('clearTimeout(', 'observerClear('),
-    c,
-  );
+  const { context: c } = loadTestRealm('src/app/domain/automation/runtime/controller.ts', globals);
   async function message(type, settings, extra = {}, sender = {}) {
     return new Promise((resolve) => {
       runtime.listener({ type, settings, ...extra }, sender, resolve);
@@ -283,12 +256,9 @@ function fixture(fakeClock = false) {
         if (timer.at <= now && timers.delete(id)) timer.fn();
       }
     },
-    tick: () => {
-      const flush = observerTimer;
-      observerTimer = null;
-      flush?.();
-      tick();
-    },
+    // Deliver an actual state/identity mutation, which the observer handles immediately.
+    // The separate performance suite exercises the text-mutation throttle.
+    tick: () => tick([{ attributeName: 'data-talvt-turn-state' }]),
     setState(v) {
       state = v;
     },
@@ -711,15 +681,10 @@ test('Smart Task checks durable uncertainty after controller recreation', async 
 });
 
 test('continuation policy gives completion priority over the limit', () => {
-  const c = vm.createContext({});
-  vm.runInContext(shared, c);
-  vm.runInContext(fs.readFileSync('src/core/automation/policy.js', 'utf8'), c);
-  assert.match(
-    vm.runInContext("continuationStopReason('TASK_COMPLETED', DEFAULTS, 20)", c),
-    /стоп-слово/,
-  );
-  assert.match(vm.runInContext("continuationStopReason('more', DEFAULTS, 20)", c), /лимит/);
-  assert.equal(vm.runInContext("continuationStopReason('more', DEFAULTS, 19)", c), null);
+  const { continuationStopReason } = loadTestModule('src/app/domain/automation/policy.ts');
+  assert.match(continuationStopReason('TASK_COMPLETED', DEFAULTS, 20), /стоп-слово/);
+  assert.match(continuationStopReason('more', DEFAULTS, 20), /лимит/);
+  assert.equal(continuationStopReason('more', DEFAULTS, 19), null);
 });
 
 test('retains uncertain submission status and never retries on stop', async () => {

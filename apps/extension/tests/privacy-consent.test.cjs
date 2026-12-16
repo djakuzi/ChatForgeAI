@@ -1,16 +1,12 @@
 'use strict';
 
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
-const vm = require('node:vm');
+const { loadTestModule } = require('./helpers/load-test-module.cjs');
 const test = require('node:test');
-const context = vm.createContext({});
-vm.runInContext(
-  fs.readFileSync(path.join(__dirname, '../src/platform/chrome/privacy-consent.js'), 'utf8'),
-  context,
+
+const { createPrivacyConsentRepository: create } = loadTestModule(
+  'src/app/domain/privacy/repository/privacy-consent.ts',
 );
-const create = vm.runInContext('createPrivacyConsentRepository', context);
 
 function fixture() {
   const records = {};
@@ -151,4 +147,17 @@ test('repeating the same decision does not change the stored revision or time', 
   await decide(repo, 'accepted', 1);
   assert.equal(f.records.privacyConsent.revision, 1);
   assert.equal(f.records.privacyConsent.decidedAt, 100);
+});
+
+test('consent record rejects non-numeric revision or time without granting access', async () => {
+  const f = fixture();
+  const repo = f.repository();
+  await decide(repo, 'accepted');
+  f.records.privacyConsent.revision = '1';
+  assert.equal((await repo.get()).status, 'invalid');
+  assert.equal(await repo.authorize(), false);
+  f.records.privacyConsent.revision = 1;
+  f.records.privacyConsent.decidedAt = '100';
+  assert.equal((await repo.get()).status, 'invalid');
+  assert.equal(await repo.authorize(), false);
 });

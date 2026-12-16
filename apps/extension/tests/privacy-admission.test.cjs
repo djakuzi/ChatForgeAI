@@ -2,10 +2,11 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const vm = require('node:vm');
-const source = fs.readFileSync('src/platform/chrome/privacy-admission.js', 'utf8');
-const create = vm.runInNewContext(source + '\ncreatePrivacyAdmission');
+const { loadTestModule } = require('./helpers/load-test-module.cjs');
+
+const { createPrivacyAdmission: create } = loadTestModule(
+  'src/app/domain/privacy/runtime/privacy-admission.ts',
+);
 
 function fixture() {
   let state = { active: true, status: 'required', revision: 0, stopPending: false };
@@ -87,7 +88,10 @@ test('missing or malformed state and storage errors fail closed', async () => {
 test('admission messages accept only own top-level active pages or ChatGPT content scripts', async () => {
   const f = fixture();
   f.set({ status: 'accepted', revision: 3 });
-  const register = vm.runInNewContext(source + '\nregisterPrivacyAdmissionMessages', { URL });
+  const { registerPrivacyAdmissionMessages: register } = loadTestModule(
+    'src/app/domain/privacy/runtime/privacy-admission.ts',
+    { URL },
+  );
   let listener;
   const runtime = {
     id: 'test',
@@ -105,6 +109,8 @@ test('admission messages accept only own top-level active pages or ChatGPT conte
   assert.equal((await ask(chat)).revision, 3);
   assert.equal((await ask(chat, { expectedRevision: 2 })).ok, false);
   assert.equal((await ask(chat, { expectedRevision: '3' })).ok, false);
+  assert.equal((await ask(chat, { expectedRevision: null })).ok, false);
+  assert.equal((await ask(chat, { expectedRevision: 3.5 })).ok, false);
   for (const sender of [
     { ...chat, id: 'other' },
     { ...chat, frameId: 1 },

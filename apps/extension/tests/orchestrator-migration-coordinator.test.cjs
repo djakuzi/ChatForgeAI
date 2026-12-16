@@ -1,15 +1,12 @@
 'use strict';
 
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const vm = require('node:vm');
+const { loadTestModule } = require('./helpers/load-test-module.cjs');
 const { test } = require('node:test');
-const context = vm.createContext({});
-vm.runInContext(
-  fs.readFileSync('src/platform/chrome/orchestrator-migration-coordinator.js', 'utf8'),
-  context,
+
+const { createOrchestratorMigrationCoordinator: create } = loadTestModule(
+  'src/app/domain/orchestrator/migration/orchestrator-migration-coordinator.ts',
 );
-const create = vm.runInContext('createOrchestratorMigrationCoordinator', context);
 const marker = 'orchestratorVaultState';
 const ns = 'orchestrator-migration-v3:';
 const root = { version: 1, generation: 0, projectIds: [] };
@@ -184,6 +181,23 @@ test('mixed protocol state, missing checkpoint and stale consent fail closed', a
   await assert.rejects(f.api().advance(1), /root missing/);
   f.revision(2);
   await assert.rejects(f.api().advance(1), /not authorized/);
+  assert.equal(
+    f.actions.some(([action]) => action === 'begin'),
+    false,
+  );
+});
+
+test('ready marker does not expose a malformed protected catalog', async () => {
+  const f = fixture();
+  f.flags[marker] = 'ready';
+  for (const invalid of [
+    { ...root, generation: '0' },
+    { ...root, projectIds: ['p', 'p'] },
+    { ...root, projectIds: [null] },
+  ]) {
+    f.disk.set('orchestrator-control:root', invalid);
+    await assert.rejects(f.api().advance(1), /root missing or invalid/);
+  }
   assert.equal(
     f.actions.some(([action]) => action === 'begin'),
     false,

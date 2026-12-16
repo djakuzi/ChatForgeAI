@@ -4,10 +4,49 @@ const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
 
+// Build the actual module graph of the measured revision. Historical JS baselines
+// remain independent of the current TypeScript source layout.
+function benchmarkSource(source) {
+  const current = path.join(source, 'core/integrations/chatgpt');
+  const integration = fs.existsSync(current) ? current : path.join(source, 'integrations/chatgpt');
+  const initialize = [
+    'globalThis.benchmarkAdapter = createChatGptAdapter({ localThreads: new Map() });',
+    'globalThis.benchmarkObserve = observeChatGptPage;',
+  ].join('\n');
+  if (!fs.existsSync(path.join(integration, 'adapter.ts'))) {
+    return [
+      fs.readFileSync(path.join(integration, 'adapter.js'), 'utf8'),
+      fs.readFileSync(path.join(integration, 'observer.js'), 'utf8'),
+      initialize,
+    ].join('\n');
+  }
+  const { buildSync } = require('esbuild');
+  const result = buildSync({
+    stdin: {
+      contents: [
+        "import { createChatGptAdapter } from './adapter';",
+        "import { observeChatGptPage } from './observer';",
+        initialize,
+      ].join('\n'),
+      resolveDir: integration,
+      sourcefile: 'performance-fixture.ts',
+      loader: 'ts',
+    },
+    bundle: true,
+    platform: 'browser',
+    format: 'iife',
+    target: 'es2022',
+    write: false,
+    metafile: true,
+    logLevel: 'silent',
+  });
+  assert.equal(result.outputFiles.length, 1);
+  assert.deepEqual(Object.values(result.metafile.outputs)[0].imports, []);
+  return result.outputFiles[0].text;
+}
+
 async function measurePerformance(client, evaluate, source, name) {
   await client.send('Page.navigate', { url: 'about:blank' });
-  const adapter = fs.readFileSync(path.join(source, 'integrations/chatgpt/adapter.js'), 'utf8');
-  const observer = fs.readFileSync(path.join(source, 'integrations/chatgpt/observer.js'), 'utf8');
   const setup = [
     'document.body.replaceChildren();',
     "const thread = document.createElement('main');",
@@ -22,10 +61,7 @@ async function measurePerformance(client, evaluate, source, name) {
     '}',
     'thread.append(fragment); document.body.append(thread);',
     "const location = { pathname: '/c/abc' };",
-    adapter,
-    observer,
-    'globalThis.benchmarkAdapter = createChatGptAdapter({ localThreads: new Map() });',
-    'globalThis.benchmarkObserve = observeChatGptPage;',
+    benchmarkSource(source),
     'true;',
   ].join('\n');
   await evaluate(client, '(function () { ' + setup + ' })()');
@@ -85,4 +121,4 @@ async function measurePerformance(client, evaluate, source, name) {
   return report;
 }
 
-module.exports = { measurePerformance };
+module.exports = { measurePerformance, benchmarkSource };

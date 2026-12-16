@@ -4,10 +4,13 @@
 
 | Команда | Назначение |
 | --- | --- |
-| npm run build | Сборка dist |
+| npm run build | Production-сборка dist через esbuild, семь автономных точек входа |
+| npm run build:module-candidate | Та же модульная сборка в artifacts/module-candidate |
 | npm run check | Манифест, ресурсы, синтаксис и бюджет dist |
 | npm run check:skills | Метаданные плагинов и ссылки skills |
-| npm run lint | ESLint |
+| npm run lint | ESLint для JavaScript-инструментов и тестов |
+| npm run typecheck:contracts | Строгая проверка TypeScript-контрактов |
+| npm run check:module-graph | Покрытие runtime-исходников, направление зависимостей и изоляция entrypoints |
 | npm run format | Prettier, запись |
 | npm run format:check | Prettier, проверка |
 | npm test | Node test runner после build |

@@ -1,14 +1,15 @@
 'use strict';
 
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const vm = require('node:vm');
+const { loadTestModule } = require('./helpers/load-test-module.cjs');
 const { test } = require('node:test');
 const { webcrypto } = require('node:crypto');
 const { TextEncoder } = require('node:util');
-const context = vm.createContext({ crypto: webcrypto, TextEncoder });
-vm.runInContext(fs.readFileSync('src/platform/chrome/orchestrator-migration.js', 'utf8'), context);
-const create = vm.runInContext('createOrchestratorMigration', context);
+
+const { createOrchestratorMigration: create } = loadTestModule(
+  'src/app/domain/orchestrator/migration/orchestrator-migration.ts',
+  { crypto: webcrypto, TextEncoder },
+);
 
 function fixture() {
   const task = {

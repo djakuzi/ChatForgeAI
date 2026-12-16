@@ -8,7 +8,7 @@ const url = 'https://djakuzi.github.io/ChatForgeAI/docs/legal/privacy-policy/';
 const source = `
   policy: { version: '1.0', active: true }
   createPrivacyAdmission(lifecycle, { draftPreview: false })
-  registerPrivacyConsentMessages(chrome.runtime, lifecycle, '${url}');
+  registerPrivacyConsentMessages(platform.runtime, lifecycle, '${url}');
 `;
 const bundle = `version:"1.0",active:!0;draftPreview:!1;url:"${url}"`;
 const policy = '# Политика конфиденциальности\n\nСтатус: действует с 2026-12-11\n';
@@ -19,9 +19,9 @@ test('release privacy guard accepts only the expected approved configuration', (
 
 test('release privacy guard accepts formatted multiline calls and rejects wrong URLs', () => {
   const multiline = source.replace(
-    `registerPrivacyConsentMessages(chrome.runtime, lifecycle, '${url}');`,
+    `registerPrivacyConsentMessages(platform.runtime, lifecycle, '${url}');`,
     `registerPrivacyConsentMessages(
-      chrome.runtime,
+      platform.runtime,
       lifecycle,
       '${url}',
     );`,

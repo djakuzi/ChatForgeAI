@@ -1,0 +1,154 @@
+name: Extension / Vue Privacy Probe
+
+on:
+  pull_request:
+    paths:
+      - 'apps/extension/prototypes/vue/**'
+      - 'apps/extension/prototypes/vite/audit.py'
+      - 'apps/extension/src/app/view/**'
+      - 'apps/extension/src/app/shared/**'
+      - 'apps/extension/src/entrypoints/**'
+      - 'apps/extension/scripts/privacy-cutover-check.cjs'
+      - 'apps/extension/tests/browser/privacy-vanilla.*'
+      - 'apps/extension/tests/browser/options-vanilla.*'
+      - 'apps/extension/tests/browser/orchestrator-vanilla.html'
+      - 'apps/extension/scripts/orchestrator-protected-check.cjs'
+      - 'apps/extension/scripts/orchestrator-check.cjs'
+      - 'apps/extension/scripts/native-popup-check.cjs'
+      - 'apps/extension/scripts/module-browser-fixture.cjs'
+      - 'apps/extension/scripts/module-graph-check.cjs'
+      - 'apps/extension/scripts/vue-page-bundler.cjs'
+      - 'apps/extension/tsconfig.contracts.json'
+      - 'apps/extension/tsconfig.vue.json'
+      - '.github/workflows/vue-probe.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vue-probe-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/extension
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build production Vue Privacy
+        run: |
+          npm ci
+          npm run build
+      - name: Prepare isolated production and Vanilla reference
+        run: node prototypes/vue/build.cjs
+      - name: Audit exact probe ZIP
+        run: |
+          (cd artifacts/vue-probe/package && zip -9 -X -D -q -r "$RUNNER_TEMP/vue-probe.zip" .)
+          python3 prototypes/vite/audit.py "$RUNNER_TEMP/vue-probe.zip" --revision "$GITHUB_SHA" --probe vue
+      - name: Prepare isolated browser harness
+        id: browser
+        run: |
+          test ! -e artifacts/module-candidate
+          cp -a artifacts/vue-probe/package artifacts/module-candidate
+          npm install --prefix "$RUNNER_TEMP/popup-smoke" --no-save puppeteer@24.31.0 netmask@2.1.2
+      - name: Test installed Vue privacy cutover
+        if: ${{ !cancelled() && steps.browser.conclusion == 'success' }}
+        run: NODE_PATH="$RUNNER_TEMP/popup-smoke/node_modules" xvfb-run -a node scripts/privacy-cutover-check.cjs --module-candidate
+      - name: Compare Privacy DOM and visual geometry
+        if: ${{ !cancelled() && steps.browser.conclusion == 'success' }}
+        run: NODE_PATH="$RUNNER_TEMP/popup-smoke/node_modules" xvfb-run -a node prototypes/vue/parity.cjs
+      - name: Verify native and protected runtime regressions
+        if: ${{ !cancelled() && steps.browser.conclusion == 'success' }}
+        run: NODE_PATH="$RUNNER_TEMP/popup-smoke/node_modules" xvfb-run -a node scripts/native-popup-check.cjs --module-candidate
+      - name: Build and audit production Vue Options reference
+        id: options-build
+        if: ${{ !cancelled() && steps.browser.conclusion == 'success' }}
+        run: |
+          node prototypes/vue/options-build.cjs
+          (cd artifacts/vue-options-probe/package && zip -9 -X -D -q -r "$RUNNER_TEMP/vue-options-probe.zip" .)
+          python3 prototypes/vite/audit.py "$RUNNER_TEMP/vue-options-probe.zip" --revision "$GITHUB_SHA" --probe vue-options
+      - name: Test production Options and existing privacy boundaries
+        if: ${{ !cancelled() && steps.options-build.conclusion == 'success' }}
+        run: NODE_PATH="$RUNNER_TEMP/popup-smoke/node_modules" xvfb-run -a node scripts/privacy-cutover-check.cjs --vue-options-probe
+      - name: Compare Options DOM and visual geometry
+        if: ${{ !cancelled() && steps.options-build.conclusion == 'success' }}
+        run: NODE_PATH="$RUNNER_TEMP/popup-smoke/node_modules" xvfb-run -a node prototypes/vue/options-parity.cjs
+      - name: Compare Popup parameter projection in isolated browser fixture
+        if: ${{ !cancelled() && steps.browser.conclusion == 'success' }}
+        run: NODE_PATH="$RUNNER_TEMP/popup-smoke/node_modules" node prototypes/vue/popup-parity.cjs
+      - name: Build and audit isolated Vue Popup controller package
+        id: popup-build
+        if: ${{ !cancelled() && steps.browser.conclusion == 'success' }}
+        run: |
+          node prototypes/vue/popup-build.cjs
+          (cd artifacts/vue-popup-probe/package && zip -9 -X -D -q -r "$RUNNER_TEMP/vue-popup-probe.zip" .)
+          python3 prototypes/vite/audit.py "$RUNNER_TEMP/vue-popup-probe.zip" --revision "$GITHUB_SHA" --probe vue-popup
+      - name: Test installed Popup controller and editor RPC
+        if: ${{ !cancelled() && steps.popup-build.conclusion == 'success' }}
+        run: NODE_PATH="$RUNNER_TEMP/popup-smoke/node_modules" xvfb-run -a node prototypes/vue/popup-controller-check.cjs
+      - name: Compare Dashboard cards in isolated browser fixture
+        if: ${{ !cancelled() && steps.browser.conclusion == 'success' }}
+        run: NODE_PATH="$RUNNER_TEMP/popup-smoke/node_modules" node prototypes/vue/dashboard-parity.cjs
+      - name: Build and audit isolated Vue Dashboard controller package
+        id: dashboard-build
+        if: ${{ !cancelled() && steps.browser.conclusion == 'success' }}
+        run: |
+          node prototypes/vue/dashboard-controller-build.cjs
+          (cd artifacts/vue-dashboard-controller-probe/package && zip -9 -X -D -q -r "$RUNNER_TEMP/vue-dashboard-controller-probe.zip" .)
+          python3 prototypes/vite/audit.py "$RUNNER_TEMP/vue-dashboard-controller-probe.zip" --revision "$GITHUB_SHA" --probe vue-dashboard-controller
+      - name: Test installed Dashboard controller and editor RPC
+        if: ${{ !cancelled() && steps.dashboard-build.conclusion == 'success' }}
+        run: NODE_PATH="$RUNNER_TEMP/popup-smoke/node_modules" xvfb-run -a node prototypes/vue/dashboard-controller-check.cjs
+      - name: Compare Orchestrator task list in isolated browser fixture
+        if: ${{ !cancelled() && steps.browser.conclusion == 'success' }}
+        run: NODE_PATH="$RUNNER_TEMP/popup-smoke/node_modules" node prototypes/vue/orchestrator-parity.cjs
+      - name: Build and audit isolated Vue Orchestrator controller package
+        id: orchestrator-build
+        if: ${{ !cancelled() && steps.browser.conclusion == 'success' }}
+        run: |
+          node prototypes/vue/orchestrator-controller-build.cjs
+          (cd artifacts/vue-orchestrator-controller-probe/package && zip -9 -X -D -q -r "$RUNNER_TEMP/vue-orchestrator-controller-probe.zip" .)
+          python3 prototypes/vite/audit.py "$RUNNER_TEMP/vue-orchestrator-controller-probe.zip" --revision "$GITHUB_SHA" --probe vue-orchestrator-controller
+      - name: Test installed Vue Orchestrator controller and protected runtime
+        if: ${{ !cancelled() && steps.orchestrator-build.conclusion == 'success' }}
+        run: NODE_PATH="$RUNNER_TEMP/popup-smoke/node_modules" xvfb-run -a node scripts/native-popup-check.cjs --vue-orchestrator-probe
+      - name: Check Vue SFC templates
+        if: ${{ !cancelled() && steps.options-build.conclusion == 'success' }}
+        run: |
+          npm install --prefix "$RUNNER_TEMP/vue-typecheck" --no-save --package-lock=false typescript@5.8.3 vue-tsc@2.2.12
+          node "$RUNNER_TEMP/vue-typecheck/node_modules/vue-tsc/bin/vue-tsc.js" -p tsconfig.vue.json
+      - name: Upload evidence only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vue-probe-evidence
+          path: |
+            apps/extension/artifacts/vue-probe/report.json
+            apps/extension/artifacts/vue-probe/zip-audit.json
+            apps/extension/artifacts/vue-probe/parity/
+            apps/extension/artifacts/vue-options-probe/report.json
+            apps/extension/artifacts/vue-options-probe/zip-audit.json
+            apps/extension/artifacts/vue-options-probe/parity/
+            apps/extension/artifacts/vue-popup-probe/report.json
+            apps/extension/artifacts/vue-popup-probe/controller-build.json
+            apps/extension/artifacts/vue-popup-probe/zip-audit.json
+            apps/extension/artifacts/vue-popup-probe/controller/
+            apps/extension/artifacts/vue-popup-probe/parity/
+            apps/extension/artifacts/vue-dashboard-probe/report.json
+            apps/extension/artifacts/vue-dashboard-probe/snapshots.json
+            apps/extension/artifacts/vue-dashboard-probe/*.png
+            apps/extension/artifacts/vue-dashboard-controller-probe/report.json
+            apps/extension/artifacts/vue-dashboard-controller-probe/zip-audit.json
+            apps/extension/artifacts/vue-dashboard-controller-probe/controller/
+            apps/extension/artifacts/vue-orchestrator-probe/report.json
+            apps/extension/artifacts/vue-orchestrator-probe/snapshots.json
+            apps/extension/artifacts/vue-orchestrator-controller-probe/report.json
+            apps/extension/artifacts/vue-orchestrator-controller-probe/zip-audit.json
+            apps/extension/artifacts/vue-orchestrator-controller-probe/controller/
+          if-no-files-found: ignore

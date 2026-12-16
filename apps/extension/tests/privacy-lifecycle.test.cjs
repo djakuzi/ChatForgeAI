@@ -1,19 +1,15 @@
 'use strict';
 
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
-const vm = require('node:vm');
+const { loadTestModule } = require('./helpers/load-test-module.cjs');
 const test = require('node:test');
-const context = vm.createContext({});
-for (const name of ['privacy-consent', 'privacy-lifecycle']) {
-  vm.runInContext(
-    fs.readFileSync(path.join(__dirname, '../src/platform/chrome', name + '.js'), 'utf8'),
-    context,
-  );
-}
-const createRepository = vm.runInContext('createPrivacyConsentRepository', context);
-const createLifecycle = vm.runInContext('createPrivacyLifecycle', context);
+
+const { createPrivacyConsentRepository: createRepository } = loadTestModule(
+  'src/app/domain/privacy/repository/privacy-consent.ts',
+);
+const { createPrivacyLifecycle: createLifecycle } = loadTestModule(
+  'src/app/domain/privacy/runtime/privacy-lifecycle.ts',
+);
 
 function fixture() {
   const records = {};
@@ -244,4 +240,17 @@ test('policy replacement drains the old runtime before any new consent', async (
   f.setStop(async () => true);
   await decide(next, 'accepted', 1, '2.0');
   assert.equal(await next.authorize(2), true);
+});
+
+test('non-numeric pending revision preserves the stop barrier without mutating consent', async () => {
+  const f = fixture();
+  const gate = f.lifecycle();
+  await decide(gate, 'accepted');
+  const marker = { version: '1.0', decision: 'revoked', expectedRevision: '1' };
+  f.records.privacyStopPending = marker;
+  assert.equal(await gate.authorize(), false);
+  await assert.rejects(gate.recover(), /Invalid privacy stop marker/);
+  assert.deepEqual(f.records.privacyStopPending, marker);
+  assert.equal(f.records.privacyConsent.decision, 'accepted');
+  assert.equal(f.stops(), 0);
 });

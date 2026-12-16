@@ -1,16 +1,21 @@
 'use strict';
 
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const vm = require('node:vm');
+const { loadTestModule } = require('./helpers/load-test-module.cjs');
 const { test } = require('node:test');
-const context = vm.createContext({ structuredClone, fetch });
-vm.runInContext(fs.readFileSync('src/platform/chrome/orchestrator-records.js', 'utf8'), context);
-const create = vm.runInContext('createOrchestratorRecords', context);
-for (const file of ['src/core/orchestrator/model.js', 'src/platform/chrome/orchestrator.js'])
-  vm.runInContext(fs.readFileSync(file, 'utf8'), context);
-const openProtected = vm.runInContext('protectedOrchestratorStoreApi', context);
-const workflow = vm.runInContext('orchestratorDefaultWorkflow', context);
+
+const { createOrchestratorRecords: create } = loadTestModule(
+  'src/app/domain/orchestrator/repository/orchestrator-records.ts',
+  { structuredClone, fetch },
+);
+const { protectedOrchestratorStoreApi: openProtected } = loadTestModule(
+  'src/app/domain/orchestrator/repository/orchestrator.ts',
+  { structuredClone, fetch },
+);
+const { orchestratorDefaultWorkflow: workflow } = loadTestModule(
+  'src/app/domain/orchestrator/model.ts',
+  { structuredClone, fetch },
+);
 
 function fixture() {
   let revision = 1;
@@ -164,4 +169,21 @@ test('protected business adapter preserves queue, claims, summaries and project 
   assert.equal((await api.projects()).length, 0);
   api.close();
   await assert.rejects(api.projects(), /not authorized/);
+});
+
+test('malformed protected roots are rejected before invoking transaction actions', async () => {
+  const f = fixture();
+  for (const root of [
+    null,
+    { version: 1, generation: '0', projectIds: [] },
+    { version: 1, generation: 0, projectIds: ['p', 'p'] },
+    { version: 1, generation: 0, projectIds: [null] },
+  ]) {
+    f.disk.set(f.rootKey, root);
+    await assert.rejects(
+      f.storage.read(1, () => assert.fail('Unexpected transaction action')),
+      /root missing or invalid/,
+    );
+  }
+  assert.equal(f.batches(), 0);
 });

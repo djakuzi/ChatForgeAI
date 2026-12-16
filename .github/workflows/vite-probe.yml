@@ -1,0 +1,58 @@
+name: Extension / Vite Probe
+
+on:
+  pull_request:
+    paths:
+      - 'apps/extension/prototypes/vite/**'
+      - '.github/workflows/vite-probe.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vite-probe-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/extension
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build unchanged production baseline
+        run: |
+          npm ci
+          npm run build
+      - name: Install locked probe dependencies
+        working-directory: apps/extension/prototypes/vite
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Build isolated Vite package
+        run: npm --prefix prototypes/vite run build
+      - name: Audit exact probe ZIP
+        run: |
+          (cd artifacts/vite-probe/package && zip -9 -X -D -q -r "$RUNNER_TEMP/vite-probe.zip" .)
+          node scripts/size-budget.cjs "$RUNNER_TEMP/vite-probe.zip"
+          python3 prototypes/vite/audit.py "$RUNNER_TEMP/vite-probe.zip" --revision "$GITHUB_SHA"
+      - name: Test installed probe in isolated browser
+        run: |
+          test ! -e artifacts/module-candidate
+          cp -a artifacts/vite-probe/package artifacts/module-candidate
+          npm install --prefix "$RUNNER_TEMP/popup-smoke" --no-save puppeteer@24.31.0 netmask@2.1.2
+          NODE_PATH="$RUNNER_TEMP/popup-smoke/node_modules" xvfb-run -a node scripts/privacy-cutover-check.cjs --module-candidate
+          NODE_PATH="$RUNNER_TEMP/popup-smoke/node_modules" xvfb-run -a node scripts/native-popup-check.cjs --module-candidate
+      - name: Upload evidence only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vite-probe-evidence
+          path: |
+            apps/extension/prototypes/vite/package-lock.json
+            apps/extension/artifacts/vite-probe/report.json
+            apps/extension/artifacts/vite-probe/zip-audit.json
+          if-no-files-found: ignore

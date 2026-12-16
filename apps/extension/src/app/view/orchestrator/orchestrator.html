@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AI Orchestrator (Beta) · ChatForge AI</title>
+    <link rel="stylesheet" href="ui.css" />
+  </head>
+  <body class="dashboard orchestrator">
+    <main class="manager-shell">
+      <aside class="workspace-sidebar">
+        <div class="settings-brand">
+          <img src="icons/icon-32.png" width="24" height="24" alt="" />
+          <span>ChatForge AI</span>
+        </div>
+        <nav class="workspace-nav" aria-label="Основная навигация">
+          <button id="dashboard" class="button" type="button">
+            <span class="ui-icon icon-dashboard" aria-hidden="true"></span> Все чаты
+          </button>
+          <a href="orchestrator.html" aria-current="page"
+            ><span class="ui-icon icon-activity" aria-hidden="true"></span> AI Orchestrator
+            <span class="feature-beta">Beta</span></a
+          >
+          <a href="options.html"
+            ><span class="ui-icon icon-settings" aria-hidden="true"></span> Настройки</a
+          >
+          <button class="notice-center-button" data-notice-center type="button">
+            <span class="ui-icon icon-alert" aria-hidden="true"></span>
+            Уведомления
+            <span class="notice-count" hidden></span>
+          </button>
+        </nav>
+      </aside>
+      <div class="workspace-content">
+        <header class="manager-header">
+          <div>
+            <h1 class="feature-heading">AI Orchestrator <span class="feature-beta">Beta</span></h1>
+            <p>Проекты, задачи и выполнение</p>
+          </div>
+        </header>
+        <p class="orchestrator-notice">
+          Бета-версия: ручная передача или явный автоматический запуск. Не закрывайте эту страницу
+          во время цепочки. Автоматизация допустима только при наличии разрешения сервиса.
+        </p>
+        <section
+          id="migration-panel"
+          class="manager-panel"
+          hidden
+          aria-labelledby="migration-title"
+        >
+          <h2 id="migration-title">Подготовка защищённого хранилища</h2>
+          <p id="migration-status" role="status" aria-live="polite">
+            Проверяем состояние локальных данных…
+          </p>
+          <p>
+            При закрытии страницы перенос продолжится с сохранённого этапа при следующем открытии.
+          </p>
+          <button id="migration-retry" class="button button-secondary" type="button" hidden>
+            Повторить
+          </button>
+        </section>
+        <section class="manager-panel project-panel" aria-labelledby="projects-title">
+          <div class="manager-section-heading">
+            <div>
+              <h2 id="projects-title">Проекты</h2>
+              <p>Выберите рабочий проект или создайте новый.</p>
+            </div>
+            <div class="manager-actions">
+              <button
+                id="refresh"
+                class="button button-secondary button-icon"
+                type="button"
+                aria-label="Обновить список проектов"
+                title="Обновить список проектов"
+              >
+                <span class="ui-icon icon-refresh" aria-hidden="true"></span>
+              </button>
+              <button
+                id="new-project"
+                class="button button-primary button-with-icon"
+                type="button"
+                disabled
+              >
+                <span class="ui-icon icon-plus" aria-hidden="true"></span> Новый проект
+              </button>
+            </div>
+          </div>
+          <p id="project-empty" class="manager-empty" hidden>
+            Пока нет проектов. Создайте проект и назначьте чаты ролям.
+          </p>
+          <div class="project-selection" hidden>
+            <div class="field">
+              <label for="project-select">Активный проект</label>
+              <select id="project-select" disabled></select>
+            </div>
+            <div class="manager-actions project-selection-actions">
+              <button id="edit-project" class="button button-secondary" type="button" disabled>
+                Настройки проекта
+              </button>
+              <details class="project-overflow">
+                <summary class="button button-secondary button-icon" aria-label="Действия проекта">
+                  <span class="ui-icon icon-more" aria-hidden="true"></span>
+                </summary>
+                <div class="project-overflow-content">
+                  <button
+                    id="delete-project"
+                    class="button button-quiet button-with-icon"
+                    type="button"
+                    disabled
+                  >
+                    <span class="ui-icon icon-trash" aria-hidden="true"></span> Удалить проект
+                  </button>
+                </div>
+              </details>
+            </div>
+          </div>
+          <p id="project-locked-hint" hidden>
+            Настройки и удаление проекта доступны после завершения или отмены его задач.
+          </p>
+          <p id="notice" role="status" aria-live="polite"></p>
+        </section>
+        <section id="project-editor" class="manager-panel" hidden></section>
+        <div id="project-view" class="manager-columns" hidden>
+          <section class="manager-panel">
+            <h2 id="project-title">Задачи</h2>
+            <p id="queue-summary"></p>
+            <form id="task-form">
+              <div class="field">
+                <label for="task-prompt">Новая задача</label>
+                <textarea id="task-prompt" rows="4" maxlength="16000" required></textarea>
+              </div>
+              <button class="button button-primary" type="submit">Добавить в очередь</button>
+            </form>
+            <div class="manager-section-heading orchestrator-history-heading">
+              <h3>Очередь и история</h3>
+              <button id="start-next" class="button button-secondary" type="button">
+                Начать следующую
+              </button>
+            </div>
+            <div id="task-list" class="orchestrator-task-list"></div>
+            <div class="manager-actions">
+              <button id="prev-page" class="button button-secondary" type="button">Назад</button>
+              <span id="page-number"></span>
+              <button id="next-page" class="button button-secondary" type="button">Далее</button>
+            </div>
+          </section>
+          <section id="task-detail" class="manager-panel" hidden></section>
+        </div>
+      </div>
+    </main>
+    <script src="orchestrator.js"></script>
+  </body>
+</html>

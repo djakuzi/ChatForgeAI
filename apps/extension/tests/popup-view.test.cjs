@@ -1,7 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const vm = require('node:vm');
-const fs = require('node:fs');
+const { loadTestModule } = require('./helpers/load-test-module.cjs');
 
 function setup() {
   const elements = new Map();
@@ -27,10 +26,8 @@ function setup() {
     createElement: element,
     createTextNode: (text) => ({ textContent: text }),
   };
-  const context = vm.createContext({ document, Date });
-  vm.runInContext(fs.readFileSync('src/core/settings/settings.js', 'utf8'), context);
-  vm.runInContext(fs.readFileSync('src/app/popup/view.js', 'utf8'), context);
-  return { view: context.createPopupView(), get: (name) => elements.get(`#${name}`) };
+  const { createPopupView } = loadTestModule('src/app/view/popup/view.ts', { document, Date });
+  return { view: createPopupView(), get: (name) => elements.get(`#${name}`) };
 }
 const settings = { message: 'Дальше', delay: 3000, stopWord: 'TASK_COMPLETED', maxIterations: 20 };
 function status(overrides = {}) {

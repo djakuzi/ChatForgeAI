@@ -1,13 +1,13 @@
 'use strict';
 
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const vm = require('node:vm');
+const { loadTestModule } = require('./helpers/load-test-module.cjs');
 const { test } = require('node:test');
-const context = vm.createContext({ AbortController });
-vm.runInContext(fs.readFileSync('src/platform/chrome/orchestrator-access.js', 'utf8'), context);
-const create = vm.runInContext('createOrchestratorAccess', context);
-const register = vm.runInContext('registerOrchestratorMessages', context);
+
+const { createOrchestratorAccess: create, registerOrchestratorMessages: register } = loadTestModule(
+  'src/app/domain/orchestrator/api/orchestrator-access.ts',
+  { AbortController },
+);
 
 function fixture() {
   let revision = 1;
@@ -210,4 +210,19 @@ test('migration errors disclose only fixed resource codes, never raw storage det
       code,
     });
   }
+});
+
+test('non-string operations and malformed arguments are rejected before opening a store', async () => {
+  const f = fixture();
+  for (const request of [
+    { operation: ['projects'], args: [] },
+    { operation: 'projects', args: {} },
+    { operation: 'task', args: [42] },
+    { operation: 'verifyGitHub', args: ['task', '1'] },
+    { operation: 'saveProject', args: [{ confirmedMembership: false }] },
+    { operation: 'replaceSession', args: ['task', 1, 'chat', false] },
+  ]) {
+    assert.equal((await f.ask(request)).ok, false);
+  }
+  assert.equal(f.opened(), 0);
 });

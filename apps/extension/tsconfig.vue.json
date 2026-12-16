@@ -1,0 +1,16 @@
+{
+  "extends": "./tsconfig.contracts.json",
+  "vueCompilerOptions": {
+    "strictTemplates": true,
+    "dataAttributes": ["data-state", "data-tone", "data-mode", "data-active"]
+  },
+  "include": [
+    "src/entrypoints/*.ts",
+    "src/app/view/**/*.vue",
+    "prototypes/vue/popup/index.ts",
+    "prototypes/vue/dashboard/*.ts",
+    "prototypes/vue/dashboard/*.vue",
+    "prototypes/vue/orchestrator/*.ts"
+  ],
+  "exclude": ["src/app/view/privacy/ui/vue.d.ts"]
+}

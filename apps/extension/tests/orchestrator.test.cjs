@@ -1,17 +1,8 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const vm = require('node:vm');
-const fs = require('node:fs');
+const { loadTestModule } = require('./helpers/load-test-module.cjs');
 
-const model = vm.runInNewContext(
-  fs.readFileSync('src/core/orchestrator/model.js', 'utf8') +
-    '\n({' +
-    'orchestratorDefaultWorkflow, orchestratorProject, orchestratorTask, orchestratorNext, ' +
-    'orchestratorStart, orchestratorAccept, orchestratorReplaceSession, orchestratorPrompt, ' +
-    'orchestratorRecover, orchestratorReport, orchestratorFindTab, orchestratorRotationCandidates, ' +
-    'orchestratorNeedsPreflight, orchestratorProjectRoute, orchestratorProjectKey, orchestratorChat' +
-    '})',
-);
+const model = loadTestModule('src/app/domain/orchestrator/model.ts');
 
 function project(limits = {}) {
   const workflow = model.orchestratorDefaultWorkflow().map((node) => ({
@@ -524,4 +515,19 @@ test('accepts escaped JSON over the previous envelope limit and bounds the seria
   assert.equal(context.artifacts[0].originalLength, 32000);
   assert.ok(output.startsWith(context.artifacts[0].output));
   assert.equal(JSON.parse(model.orchestratorReport(task)).task.artifacts[0].output, output);
+});
+
+test('malformed project inputs and agent envelopes fail closed', () => {
+  for (const input of [null, [], { ...project(), limits: { retries: '2' } }]) {
+    assert.throws(() => model.orchestratorProject(input));
+  }
+  const p = project();
+  const workflow = p.workflow.map((node) =>
+    node.id === 'manager' ? { ...node, transitions: { COMPLETE: 1 } } : node,
+  );
+  assert.throws(() => model.orchestratorProject({ ...p, workflow }), /transition target/);
+  const task = start();
+  assert.throws(() => model.orchestratorAccept(task, 'null'), /Stale/);
+  assert.throws(() => advance(task, 'RECOVERY'), /not allowed/);
+  assert.throws(() => advance({ ...task, agentId: 'missing' }, 'COMPLETE'), /active agent/);
 });

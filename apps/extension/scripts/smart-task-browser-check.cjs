@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const { contentScripts } = require('./module-browser-fixture.cjs');
 const puppeteer = require('puppeteer');
 
 module.exports = async function checkSmartTask(dist) {
@@ -89,14 +90,18 @@ module.exports = async function checkSmartTask(dist) {
         { uncertain, initialKey },
       );
       await chat.bringToFront();
-      return worker.evaluate(async (url) => {
-        const [tab] = await chrome.tabs.query({ url });
-        await chrome.scripting.executeScript({
-          target: { tabId: tab.id },
-          files: ['settings.js', 'content.js'],
-        });
-        return tab.id;
-      }, chatUrl);
+      return worker.evaluate(
+        async (url, files) => {
+          const [tab] = await chrome.tabs.query({ url });
+          await chrome.scripting.executeScript({
+            target: { tabId: tab.id },
+            files,
+          });
+          return tab.id;
+        },
+        chatUrl,
+        contentScripts(extension),
+      );
     }
     const start = (id, delay = 0) =>
       worker.evaluate(

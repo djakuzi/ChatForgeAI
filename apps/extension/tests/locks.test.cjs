@@ -1,7 +1,8 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const vm = require('node:vm');
-const fs = require('node:fs');
+const { loadTestRealm } = require('./helpers/load-test-module.cjs');
+
+const workerEntry = 'tests/fixtures/lease-worker.ts';
 
 test('serializes competing tabs, moves and releases leases', async () => {
   let listener,
@@ -38,10 +39,9 @@ test('serializes competing tabs, moves and releases leases', async () => {
       },
     },
   };
-  vm.runInNewContext(fs.readFileSync('src/platform/chrome/background.js', 'utf8'), {
+  loadTestRealm(workerEntry, {
     chrome,
     privacyAdmission: { capture: async () => 0, authorize: async () => true },
-    managerConfig: (input) => input,
     managerStorage: { get: async () => ({ managerConfig: { limit } }) },
     Promise,
     Object,
@@ -101,14 +101,7 @@ test('Smart Task durable journal survives worker restart and forbids replay of a
         get: async (id) => ({ id, active: id === 1, url: 'https://chatgpt.com/c/abc' }),
       },
     };
-    const source = [
-      'src/core/settings/settings.js',
-      'src/core/sessions/model.js',
-      'src/platform/chrome/background.js',
-    ]
-      .map((file) => fs.readFileSync(file, 'utf8'))
-      .join('\n');
-    defaults = vm.runInNewContext(source + '\nDEFAULTS', {
+    const realm = loadTestRealm(workerEntry, {
       chrome,
       URL,
       managerStorage: { get: async () => structuredClone(local) },
@@ -130,6 +123,7 @@ test('Smart Task durable journal survives worker restart and forbids replay of a
         authorize: async (expected) => revision !== null && expected === revision,
       },
     });
+    defaults = realm.exports.DEFAULTS;
   }
   const sender = { tab: { id: 1, url: 'https://chatgpt.com/c/abc' }, frameId: 0 };
   const call = (type, extra = {}, from = sender) =>
@@ -141,6 +135,8 @@ test('Smart Task durable journal survives worker restart and forbids replay of a
   const first = { attemptId: 'attempt-1', turnKey: 'turn-1' };
   boot();
   assert.equal((await call('LOCK_ACQUIRE')).ok, true);
+  assert.equal((await call('SMART_ATTEMPT_RESERVE', { ...first, token: 1 })).ok, false);
+  assert.equal(journal(), undefined);
   assert.equal((await call('SMART_ATTEMPT_RESERVE', first)).ok, true);
   assert.equal(journal()['chat:abc'].state, 'reserved');
   assert.equal((await call('SMART_ATTEMPT_RESERVE', first)).ok, false);
@@ -282,11 +278,12 @@ test('privacy stop requires owner acknowledgement, lease release and idle Orches
   const local = { smartAttempts: { 'chat:x': { state: 'reserved', attemptId: 'a' } } };
   const session = { locks: { 'chat:x': { tabId: 1, token: 'lease' } } };
   let acknowledged = false;
+  let malformedAcknowledgement = false;
   let idle = false;
   let workerIdle = false;
   let listener;
   const calls = [];
-  const context = {
+  const globals = {
     managerStorage: { get: async () => ({ managerConfig: {} }) },
     privacyAdmission: { capture: async () => 0, authorize: async () => true },
     resetPrivacyManager: async () => true,
@@ -312,14 +309,20 @@ test('privacy stop requires owner acknowledgement, lease release and idle Orches
           assert.equal(message.type, 'PRIVACY_STOP');
           assert.equal(calls[0], 'drain');
           if (id === 2) throw Error('Receiving end does not exist');
-          return { ok: acknowledged };
+          return { ok: malformedAcknowledgement ? 'true' : acknowledged };
         },
         onRemoved: { addListener() {} },
       },
     },
   };
-  vm.runInNewContext(fs.readFileSync('src/platform/chrome/background.js', 'utf8'), context);
+  const realm = loadTestRealm(workerEntry, globals);
+  const { context } = realm;
+  const { privacyStopState } = realm.exports;
+  assert.equal(privacyStopState.isStopping(), false);
+  assert.equal(privacyStopState.isConfirmed(), false);
   assert.equal(await context.stopPrivacyRuntime(), false);
+  assert.equal(privacyStopState.isStopping(), true);
+  assert.equal(privacyStopState.isConfirmed(), false);
   assert.equal(await context.resetPrivacyRuntime(), false);
   assert.equal(session.locks['chat:x'].token, 'lease');
   assert.equal(local.smartAttempts['chat:x'].state, 'reserved');
@@ -344,7 +347,15 @@ test('privacy stop requires owner acknowledgement, lease release and idle Orches
   idle = true;
   assert.equal(await context.stopPrivacyRuntime(), false);
   workerIdle = true;
+  malformedAcknowledgement = true;
+  assert.equal(await context.stopPrivacyRuntime(), false);
+  assert.equal(await context.resetPrivacyRuntime(), false);
+  malformedAcknowledgement = false;
   assert.equal(await context.stopPrivacyRuntime(), true);
+  assert.equal(privacyStopState.isStopping(), true);
+  assert.equal(privacyStopState.isConfirmed(), true);
   assert.equal(await context.resetPrivacyRuntime(), true);
+  assert.equal(privacyStopState.isStopping(), false);
+  assert.equal(privacyStopState.isConfirmed(), false);
   assert.equal(local.smartAttempts['chat:x'].state, 'reserved');
 });

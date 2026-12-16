@@ -3,6 +3,7 @@
 
 const assert = require('node:assert/strict');
 const path = require('node:path');
+const { contentScripts } = require('./module-browser-fixture.cjs');
 
 module.exports = async function checkDraft(browser, origin, dist) {
   const page = await browser.newPage();
@@ -49,8 +50,10 @@ module.exports = async function checkDraft(browser, origin, dist) {
         value: runtime,
       });
     }, origin);
-    await page.addScriptTag({ path: path.join(dist, 'settings.js') });
-    await page.addScriptTag({ path: path.join(dist, 'content.js') });
+    const scripts = contentScripts(dist);
+    for (const file of scripts) await page.addScriptTag({ path: path.join(dist, file) });
+    if (scripts.length === 1)
+      await page.addScriptTag({ path: path.join(dist, 'fixture-composer.js') });
     const result = await page.evaluate(async (extensionOrigin) => {
       const fixture = globalThis.draftFixture;
       const editor = document.querySelector('[data-composer-markdown]');

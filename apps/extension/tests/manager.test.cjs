@@ -1,15 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const vm = require('node:vm');
-const fs = require('node:fs');
-
-const sources = [
-  'src/core/settings/settings.js',
-  'src/core/sessions/model.js',
-  'src/platform/chrome/sessions.js',
-]
-  .map((path) => fs.readFileSync(path, 'utf8'))
-  .join('\n');
+const { loadTestModule, loadTestRealm } = require('./helpers/load-test-module.cjs');
 
 function fixture(size, limit = 3) {
   let listener;
@@ -105,7 +96,7 @@ function fixture(size, limit = 3) {
       },
     },
   };
-  const context = {
+  const globals = {
     chrome,
     globalSettingsAccess: { get: async () => ({ settings: clone(local.settings || {}) }) },
     managerStorage: {
@@ -127,7 +118,7 @@ function fixture(size, limit = 3) {
       nextTimer = null;
     },
   };
-  vm.runInNewContext(sources, context);
+  const { context } = loadTestRealm('src/app/domain/sessions/runtime/manager.ts', globals);
   const call = (action, extra = {}) =>
     new Promise((resolve) =>
       listener(
@@ -384,17 +375,15 @@ test('Smart Task profile and preset preserve individual policy snapshots', async
 });
 
 test('history statistics distinguish limits, uncertain stops and legacy outcomes', () => {
-  const stats = vm.runInNewContext(
-    fs.readFileSync('src/core/sessions/model.js', 'utf8') +
-      `\nhistoryStats([
-      { stopCode: 'completed', iterations: 3, startedAt: 1000, endedAt: 4000 },
-      { stopCode: 'time_limit', iterations: 2, startedAt: 5000, endedAt: 9000 },
-      { stateCode: 'completed', attemptUncertain: true, iterations: 1, recoveryChecks: 2 },
-      { stopCode: 'user_stop' },
-      { reason: 'Найдено стоп-слово', iterations: 4 },
-      { stateCode: 'error', recoveryChecks: 1 }
-    ])`,
-  );
+  const { historyStats } = loadTestModule('src/app/domain/sessions/model.ts');
+  const stats = historyStats([
+    { stopCode: 'completed', iterations: 3, startedAt: 1000, endedAt: 4000 },
+    { stopCode: 'time_limit', iterations: 2, startedAt: 5000, endedAt: 9000 },
+    { stateCode: 'completed', attemptUncertain: true, iterations: 1, recoveryChecks: 2 },
+    { stopCode: 'user_stop' },
+    { reason: 'Найдено стоп-слово', iterations: 4 },
+    { stateCode: 'error', recoveryChecks: 1 },
+  ]);
   assert.deepEqual(JSON.parse(JSON.stringify(stats)), {
     total: 6,
     completed: 2,
@@ -495,4 +484,13 @@ test('confirmed privacy reset never replays old starts or accepts old reports', 
   assert.ok((await f.call('START', { ids: [2] })).ok);
   await f.flush();
   assert.equal(f.starts.length, 2);
+});
+
+test('malformed report cannot overwrite a live managed session', async () => {
+  const f = fixture(1);
+  await f.call('START', { ids: [1] });
+  await f.flush();
+  assert.equal(f.session.manager.sessions[1].mode, 'running');
+  assert.equal((await f.report(1, 'stopped')).ok, false);
+  assert.equal(f.session.manager.sessions[1].mode, 'running');
 });

@@ -81,7 +81,7 @@ jobs:
           CHROME_BIN: google-chrome
       - name: Test installed native popup
         run: |
-          npm install --prefix "$RUNNER_TEMP/popup-smoke" --no-save puppeteer@24.31.0
+          npm install --prefix "$RUNNER_TEMP/popup-smoke" --no-save puppeteer@24.31.0 netmask@2.1.2
           NODE_PATH="$RUNNER_TEMP/popup-smoke/node_modules" xvfb-run -a node scripts/native-popup-check.cjs
       - name: Verify installed strict production consent
         run: |

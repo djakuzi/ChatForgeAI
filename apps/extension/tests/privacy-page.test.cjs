@@ -2,8 +2,7 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const vm = require('node:vm');
+const { loadTestModule } = require('./helpers/load-test-module.cjs');
 
 function fixture() {
   let reply = { ok: true, revision: 1 };
@@ -32,10 +31,11 @@ function fixture() {
     },
     storage: { onChanged: { addListener: (fn) => (listener = fn) } },
   };
-  const context = vm.createContext({ document, chrome });
-  for (const path of ['src/platform/chrome/privacy-client.js', 'src/app/privacy/page-gate.js'])
-    vm.runInContext(fs.readFileSync(path, 'utf8'), context);
-  const page = vm.runInContext('createPrivacyPage', context)(() => stops++);
+  const { createPrivacyPage } = loadTestModule('src/app/shared/page-gate.ts', {
+    document,
+    chrome,
+  });
+  const page = createPrivacyPage(() => stops++);
   return {
     page,
     document,

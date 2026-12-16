@@ -20,7 +20,7 @@ function verifyReleasePrivacy(source, bundle, policy) {
   assert.doesNotMatch(source, /draftPreview:\s*true\b/);
   const links = [
     ...source.matchAll(
-      /registerPrivacyConsentMessages\(\s*chrome\.runtime,\s*lifecycle,\s*(['"])([^'"]+)\1\s*,?\s*\)/g,
+      /registerPrivacyConsentMessages\(\s*platform\.runtime,\s*lifecycle,\s*(['"])([^'"]+)\1\s*,?\s*\)/g,
     ),
   ];
   assert.equal(links.length, 1, 'Release policy URL must be configured');
@@ -39,7 +39,7 @@ function verifyReleasePrivacy(source, bundle, policy) {
 if (require.main === module) {
   const root = path.resolve(__dirname, '..');
   verifyReleasePrivacy(
-    fs.readFileSync(path.join(root, 'src/platform/chrome/privacy-bootstrap.js'), 'utf8'),
+    fs.readFileSync(path.join(root, 'src/app/setup/worker/privacy-bootstrap.ts'), 'utf8'),
     fs.readFileSync(path.join(root, 'dist/background.js'), 'utf8'),
     fs.readFileSync(path.join(root, '../../docs/project/legal/privacy-policy.md'), 'utf8'),
   );

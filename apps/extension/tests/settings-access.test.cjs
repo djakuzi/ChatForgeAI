@@ -2,15 +2,13 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const vm = require('node:vm');
-const context = vm.createContext({
-  DEFAULTS: { message: 'default' },
-  validateSettings: (s) => typeof s.message !== 'string',
-});
-vm.runInContext(fs.readFileSync('src/platform/chrome/settings-access.js', 'utf8'), context);
-const create = vm.runInContext('createSettingsAccess', context);
-const register = vm.runInContext('registerSettingsMessages', context);
+const { loadTestModule } = require('./helpers/load-test-module.cjs');
+
+const { createSettingsAccess: create, registerSettingsMessages: register } = loadTestModule(
+  'src/app/domain/settings/api/settings-access.ts',
+);
+const { DEFAULTS } = loadTestModule('src/app/domain/settings/settings.ts');
+const settingsWithMessage = (message) => ({ ...DEFAULTS, message });
 
 function fixture() {
   let revision = 0;
@@ -93,8 +91,8 @@ function fixture() {
 test('draft access never creates vault keys and uses revision checks for writes', async () => {
   const f = fixture();
   assert.equal((await f.access.get(0)).settings.message, 'legacy');
-  await f.access.set(0, { message: 'new' }, 0);
-  await assert.rejects(f.access.set(0, { message: 'stale' }, 0), /revision conflict/);
+  await f.access.set(0, settingsWithMessage('new'), 0);
+  await assert.rejects(f.access.set(0, settingsWithMessage('stale'), 0), /revision conflict/);
   assert.equal(f.local.settings.message, 'new');
   assert.equal(f.initialized(), 0);
   f.local.settingsVaultState = 'v1:ready';
@@ -115,12 +113,12 @@ test('protected branch uses verified migration and never falls back to plaintext
   const f = fixture();
   f.setRevision(1);
   f.strict();
-  await assert.rejects(f.access.set(1, { message: 'new' }, 0), /migration not ready/);
+  await assert.rejects(f.access.set(1, settingsWithMessage('new'), 0), /migration not ready/);
   assert.equal(f.initialized(), 0);
   assert.equal((await f.access.get(1)).settings.message, 'protected');
   assert.equal(f.initialized(), 1);
   assert.equal(f.local.settings, undefined);
-  await f.access.set(1, { message: 'secret' }, 0);
+  await f.access.set(1, settingsWithMessage('secret'), 0);
   assert.equal(f.local.settingsChangeRevision, 'vault:1');
   f.fail();
   await assert.rejects(f.access.get(1), /Vault missing/);
@@ -145,13 +143,16 @@ test('only trusted Options may write and requests carry the consent revision', a
   const write = {
     action: 'set',
     privacyRevision: 0,
-    settings: { message: 'new' },
+    settings: settingsWithMessage('new'),
     expectedRevision: 0,
   };
   assert.equal(await ask('privacy.html', write), null);
   assert.equal(await ask('options.html', write, { frameId: 1 }), null);
   assert.equal((await ask('popup.html', write)).ok, false);
   assert.equal((await ask('options.html', { ...write, privacyRevision: 1 })).ok, false);
+  assert.equal((await ask('options.html', { ...write, expectedRevision: '0' })).ok, false);
+  assert.equal((await ask('options.html', { ...write, privacyRevision: '0' })).ok, false);
+  assert.equal(f.local.settings.message, 'legacy');
   assert.equal((await ask('options.html', write)).ok, true);
   assert.equal(
     (await ask('orchestrator.html', { action: 'get', privacyRevision: 0 })).settings.message,
