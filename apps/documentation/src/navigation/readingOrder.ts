@@ -18,6 +18,7 @@ export const readingOrder = [
   'docs/apps/extension/orchestrator/index',
   'docs/apps/extension/orchestrator/sections/protocol',
   'docs/apps/extension/orchestrator/sections/persistence',
+  'docs/apps/extension/orchestrator/sections/releaseVerification',
   'docs/apps/extension/orchestrator/sections/interface',
   'docs/apps/extension/orchestrator/rules/executionRule',
   'docs/apps/extension/orchestrator/sections/acceptance',
