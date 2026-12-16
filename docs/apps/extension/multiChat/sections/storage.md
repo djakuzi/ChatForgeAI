@@ -2,17 +2,6 @@
 
 | Область | Данные |
 | --- | --- |
-| Content script | Владелец активного запуска, ограниченный журнал, временные DOM-ссылки |
-| Storage Session: locks | Привязка chat key к tabId/token |
-| Storage Session: manager | Компактные снимки, очередь, дедлайн, revision, временные профили |
-| Storage Local: settings | Общие настройки и тема |
-| Storage Local: managerConfig | Лимит и интервал запусков |
-| Storage Local: chatProfiles | До 200 канонических профилей, имя, маршрут, параметры |
-| Storage Local: savedProfiles | До 30 именованных пресетов |
-| Storage Local: chatHistory | До 50 итогов запусков |
-
-| Область | Данные |
-| --- | --- |
 | Content script | Активный запуск, ограниченный журнал, временные DOM-ссылки. |
 | Storage Session: locks | Привязка chat key к tabId/token. |
 | Storage Session: manager | Компактные снимки, очередь, дедлайн, revision, временные профили. |
