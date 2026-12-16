@@ -1,6 +1,7 @@
 import type { AutomationSettings } from '../../domain/automation/runtime/type';
 import {
   DEFAULTS,
+  SMART_TASK_MARKER_FIELDS,
   SMART_TASK_TEMPLATE_FIELDS,
   validateSettings,
 } from '../../domain/settings/settings';
@@ -51,11 +52,44 @@ export function mountOptions(
       if (field.type === 'checkbox') field.checked = value as boolean;
       else field.value = value as string;
     }
+    for (const id of Object.keys(SMART_TASK_MARKER_FIELDS))
+      (document.getElementById('enabled-' + id) as HTMLInputElement).checked =
+        !settings.smartDisabledMarkers.includes(
+          id as AutomationSettings['smartDisabledMarkers'][number],
+        );
+    syncMode();
     updateTheme();
     updateSmartPreview();
   }
   function read(): AutomationSettings {
-    return presenter.read(form.elements);
+    return {
+      ...presenter.read(form.elements),
+      smartDisabledMarkers: Object.keys(SMART_TASK_MARKER_FIELDS).filter(
+        (id) => !(document.getElementById('enabled-' + id) as HTMLInputElement).checked,
+      ) as AutomationSettings['smartDisabledMarkers'],
+    };
+  }
+  function syncMode() {
+    const smart = form.elements.automationMode.value === 'smart';
+    for (const id of [
+      'smart-title',
+      'markers-title',
+      'prompts-title',
+      'recovery-title',
+      'stop-title',
+    ]) {
+      const visible = id === 'stop-title' ? !smart : smart;
+      const section = document.getElementById(id)?.closest<HTMLElement>('.settings-section');
+      if (section)
+        for (const field of section.querySelectorAll<
+          HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
+        >('input, textarea, select'))
+          field.disabled = !visible;
+      const link = [...document.querySelectorAll<HTMLAnchorElement>('.settings-nav a')].find(
+        (item) => item.hash === '#' + id,
+      );
+      if (link) link.hidden = !visible;
+    }
   }
   function updateTheme() {
     const value = form.elements.theme.value;
@@ -94,10 +128,24 @@ export function mountOptions(
   });
   form.addEventListener('change', (event) => {
     if ((event.target as FormControl).name === 'theme') updateTheme();
+    if ((event.target as FormControl).name === 'automationMode') {
+      syncMode();
+      const active = form.querySelector<HTMLElement>('.settings-section:not([hidden])');
+      if (
+        active &&
+        [
+          ...active.querySelectorAll<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>(
+            'input, textarea, select',
+          ),
+        ].some((field) => field.disabled)
+      )
+        activateSection('#continuation-title');
+    }
     updateSmartPreview();
   });
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
+    syncMode();
     if (!(await presenter.canSubmit())) return;
     clearErrors();
     showUiNotice(notice, '', 'info', 'Настройки', 'inline');
@@ -170,7 +218,9 @@ export function mountOptions(
   const settingsLinks = [...document.querySelectorAll<HTMLAnchorElement>('.settings-nav a')];
   const settingsSections = [...form.querySelectorAll<HTMLElement>('.settings-section, .advanced')];
   function activateSection(hash: string, updateHash = true) {
-    const active = settingsLinks.find((link) => link.hash === hash) || settingsLinks[0];
+    const active =
+      settingsLinks.find((link) => link.hash === hash && !link.hidden) ||
+      settingsLinks.find((link) => !link.hidden)!;
     const heading = document.getElementById(active.hash.slice(1))!;
     const section = heading.closest<HTMLElement>('.settings-section, .advanced')!;
     if (renderNavigation) renderNavigation(active.hash);

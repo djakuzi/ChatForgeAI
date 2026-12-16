@@ -36,6 +36,21 @@ test('Core independently verifies an arbitrary standalone final paragraph', () =
   assert.equal(adapter.hasStandaloneFinalParagraph(turn(), 'arbitrary text'), false);
 });
 
+test('a plain streamed ChatGPT paragraph is a standalone final marker', () => {
+  const { read, turn } = fixture();
+  const plainRun = {
+    matches: (selector) => selector === 'span[data-d-stream-run][data-d-text-flow="run"]',
+    children: [],
+  };
+  const body = node({ innerText: 'TASK_COMPLETED', children: [plainRun] });
+  assert.equal(
+    read(turn(body), 'Проверка расширения завершена.\n\nTASK_COMPLETED', {}),
+    'TASK_COMPLETED',
+  );
+  const formattedRun = { ...plainRun, children: [{}] };
+  assert.equal(read(turn(node({ ...body, children: [formattedRun] })), 'TASK_COMPLETED', {}), null);
+});
+
 test('App distinguishes absent, ambiguous and valid markers', () => {
   const { read, turn } = fixture();
   assert.equal(read(turn(), 'ordinary answer', {}), 'NO_STATUS');
@@ -56,7 +71,7 @@ test('configured marker is interpreted in App and matched exactly in Core', () =
 test('formatted markers and markers in restricted ancestors are rejected', () => {
   const { read, turn } = fixture();
   for (const body of [
-    node({ children: [{}] }),
+    node({ children: [{ matches: () => false, children: [] }] }),
     node({ closest: (selector) => (selector.includes('blockquote') ? {} : null) }),
     node({ closest: (selector) => (selector.includes('code') ? {} : null) }),
     node({ closest: (selector) => (selector.includes('table') ? {} : null) }),

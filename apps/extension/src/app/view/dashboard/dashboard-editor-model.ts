@@ -37,6 +37,8 @@ export type DashboardEditorDraft = {
   caseSensitive: boolean;
   smartFields: Record<string, string>;
   smartDisabledMarkers: AutomationSettings['smartDisabledMarkers'];
+  smartConfirmationReaction: AutomationSettings['smartConfirmationReaction'];
+  smartInputReaction: AutomationSettings['smartInputReaction'];
 };
 
 export function dashboardEditorDraft(
@@ -67,6 +69,8 @@ export function dashboardEditorDraft(
     caseSensitive: settings.caseSensitive,
     smartFields: Object.fromEntries(dashboardSmartFields.map((key) => [key, settings[key]])),
     smartDisabledMarkers: settings.smartDisabledMarkers,
+    smartConfirmationReaction: settings.smartConfirmationReaction,
+    smartInputReaction: settings.smartInputReaction,
   };
 }
 
@@ -76,6 +80,8 @@ export function dashboardEditorSettings(
 ) {
   return automationSettings(global, {
     smartDisabledMarkers: draft.smartDisabledMarkers,
+    smartConfirmationReaction: draft.smartConfirmationReaction,
+    smartInputReaction: draft.smartInputReaction,
     automationMode: draft.automationMode as AutomationSettings['automationMode'],
     smartGuidance: draft.smartGuidance,
     smartStartEnabled: draft.smartStartEnabled,

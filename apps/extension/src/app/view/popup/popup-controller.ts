@@ -8,6 +8,7 @@ import { automationSettings, chatRoute, sessionKey } from '../../domain/sessions
 import {
   DEFAULTS,
   SMART_TASK_MARKER_FIELDS,
+  SMART_TASK_MARKER_LABELS,
   SMART_TASK_TEMPLATE_FIELDS,
   smartMissingPolicy,
   validSmartCheckpoint,
@@ -76,6 +77,8 @@ type PopupControls = Record<
   | '#quick-mode'
   | '#quick-strategy'
   | '#quick-missing'
+  | '#quick-confirmation-reaction'
+  | '#quick-input-reaction'
   | '#quick-prompt-select'
   | '#quick-variable'
   | '#quick-preset'
@@ -175,19 +178,11 @@ export function mountPopup(view = createPopupView()) {
       count +
       ' из 7 активны. ' +
       ($('#quick-enabled-TASK_COMPLETED').checked ? '' : 'Завершение по метке выключено. ') +
-      'Подтверждение, ввод и блокировка всегда ставят задачу на паузу.';
+      'Отключённые защитные статусы сохраняют паузу.';
   }
   function fillMarkers(source: AutomationSettings) {
     const list = $('#quick-marker-list');
-    const labels = [
-      'Продолжение',
-      'Завершение',
-      'Ожидание',
-      'Подтверждение',
-      'Нужны данные',
-      'Ошибка',
-      'Блокировка',
-    ];
+    const labels = Object.values(SMART_TASK_MARKER_LABELS);
     list.replaceChildren(
       ...Object.entries(SMART_TASK_MARKER_FIELDS).map(([id, key], index) => {
         const row = document.createElement('div');
@@ -285,6 +280,8 @@ export function mountPopup(view = createPopupView()) {
       fillMarkers(source);
       $('#quick-strategy').value = source.smartStrategy;
       $('#quick-missing').value = source.smartMissingStatus;
+      $('#quick-confirmation-reaction').value = source.smartConfirmationReaction;
+      $('#quick-input-reaction').value = source.smartInputReaction;
       $('#quick-guidance').value = source.smartGuidance;
       promptDraft = Object.fromEntries(SMART_TASK_TEMPLATE_FIELDS.map((key) => [key, source[key]]));
       loadPrompt('smartStartTemplate');
@@ -636,6 +633,10 @@ export function mountPopup(view = createPopupView()) {
             guidance: $('#quick-guidance').value,
             recovery: $('#quick-recovery').checked,
             startup: $('#quick-startup').checked,
+            confirmationReaction: $('#quick-confirmation-reaction')
+              .value as AutomationSettings['smartConfirmationReaction'],
+            inputReaction: $('#quick-input-reaction')
+              .value as AutomationSettings['smartInputReaction'],
           }
         : undefined,
     });

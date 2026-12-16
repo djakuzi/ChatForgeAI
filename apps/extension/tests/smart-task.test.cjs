@@ -117,7 +117,11 @@ test('Smart Task applies custom backoff and zero retry budgets', () => {
 });
 
 test('Smart Task custom markers map to stable statuses and reject conflicts', () => {
-  const settings = { smartCompletedMarker: 'DONE', smartBlockedMarker: 'BLOCKED' };
+  const settings = {
+    automationMode: 'smart',
+    smartCompletedMarker: 'DONE',
+    smartBlockedMarker: 'BLOCKED',
+  };
   const validate = settingsModule.validateSettings;
   assert.equal(validate(settings), null);
   assert.equal(parse('Finished\nDONE', settings), 'TASK_COMPLETED');
@@ -128,15 +132,16 @@ test('Smart Task custom markers map to stable statuses and reject conflicts', ()
   assert.ok(startPrompt('', settings).includes('DONE —'));
   assert.ok(startPrompt('', settings).includes('BLOCKED —'));
   assert.ok(!startPrompt('', settings).includes('TASK_COMPLETED —'));
-  assert.ok(validate({ ...settings, smartBlockedMarker: 'DONE' }));
-  assert.ok(validate({ smartCompletedMarker: 'TASK_BLOCKED' }));
-  assert.ok(validate({ smartCompletedMarker: 'two words' }));
+  assert.ok(validate({ automationMode: 'smart', ...settings, smartBlockedMarker: 'DONE' }));
+  assert.ok(validate({ automationMode: 'smart', smartCompletedMarker: 'TASK_BLOCKED' }));
+  assert.ok(validate({ automationMode: 'smart', smartCompletedMarker: 'two words' }));
 });
 
 test('Smart Task templates expand configured markers and validate variables', () => {
   const validate = settingsModule.validateSettings;
   const defaults = settingsModule.DEFAULTS;
   const settings = {
+    automationMode: 'smart',
     smartCompletedMarker: 'DONE',
     smartErrorPrompt: 'Исправь ошибку; если готово, напиши {{completed}}.',
   };
@@ -153,13 +158,18 @@ test('Smart Task templates expand configured markers and validate variables', ()
     }),
     'Проверь результат.',
   );
-  assert.ok(validate({ smartErrorPrompt: '{{unknown}}' }));
+  assert.ok(validate({ automationMode: 'smart', smartErrorPrompt: '{{unknown}}' }));
   assert.ok(
-    validate({ smartStartTemplate: defaults.smartStartTemplate.replace('{{blocked}}', '') }),
+    validate({
+      automationMode: 'smart',
+      smartStartTemplate: defaults.smartStartTemplate.replace('{{blocked}}', ''),
+    }),
   );
-  assert.ok(validate({ smartCompletedMarker: null }));
-  assert.ok(validate({ smartCompletedMarker: 'DONE', smartBlockedMarker: 'done' }));
-  assert.ok(validate({ smartCompletedMarker: 'task_blocked' }));
+  assert.ok(validate({ automationMode: 'smart', smartCompletedMarker: null }));
+  assert.ok(
+    validate({ automationMode: 'smart', smartCompletedMarker: 'DONE', smartBlockedMarker: 'done' }),
+  );
+  assert.ok(validate({ automationMode: 'smart', smartCompletedMarker: 'task_blocked' }));
 });
 
 test('marker-free policy never treats malformed status as ordinary continuation', () => {
@@ -191,15 +201,76 @@ test('marker-free policy never treats malformed status as ordinary continuation'
 
 test('disabled marker preferences validate and filter startup instructions', () => {
   const validate = settingsModule.validateSettings;
-  const settings = { smartDisabledMarkers: ['TASK_COMPLETED', 'TASK_WAITING'] };
+  const settings = {
+    automationMode: 'smart',
+    smartDisabledMarkers: ['TASK_COMPLETED', 'TASK_WAITING'],
+  };
   assert.equal(validate(settings), null);
-  assert.ok(validate({ smartDisabledMarkers: 'TASK_WAITING' }));
-  assert.ok(validate({ smartDisabledMarkers: ['UNKNOWN'] }));
-  assert.ok(validate({ smartDisabledMarkers: ['TASK_WAITING', 'TASK_WAITING'] }));
+  assert.ok(validate({ automationMode: 'smart', smartDisabledMarkers: 'TASK_WAITING' }));
+  assert.ok(validate({ automationMode: 'smart', smartDisabledMarkers: ['UNKNOWN'] }));
+  assert.ok(
+    validate({ automationMode: 'smart', smartDisabledMarkers: ['TASK_WAITING', 'TASK_WAITING'] }),
+  );
   assert.doesNotMatch(startPrompt('', settings), /TASK_COMPLETED|TASK_WAITING/);
   assert.match(startPrompt('', settings), /TASK_ERROR/);
   assert.doesNotMatch(startPrompt('', { smartDisabledMarkers: [...markers] }), /TASK_/);
+  assert.doesNotMatch(startPrompt('Всегда используй TASK_WAITING', settings), /TASK_WAITING/);
   assert.equal(decision('DISABLED_SAFETY').reason, 'disabled_safety');
+});
+
+test('all seven marker preferences and attention reactions remain distinct', () => {
+  const validate = settingsModule.validateSettings;
+  for (const marker of markers) {
+    const disabled = { automationMode: 'smart', smartDisabledMarkers: [marker] };
+    assert.equal(validate(disabled), null);
+    assert.doesNotMatch(startPrompt('', disabled), new RegExp(marker));
+  }
+  assert.ok(validate({ automationMode: 'smart', smartConfirmationReaction: 'allow' }));
+  assert.ok(validate({ automationMode: 'smart', smartInputReaction: 'allow' }));
+  for (const status of ['TASK_CONFIRMATION', 'TASK_NEEDS_INPUT']) {
+    const key = status === 'TASK_CONFIRMATION' ? 'smartConfirmationReaction' : 'smartInputReaction';
+    const options = {
+      now: 0,
+      iterations: 0,
+      maxIterations: 20,
+      settings: { [key]: 'other_work' },
+      response: 'Need help\n' + status,
+    };
+    const next = decide(status, initial(), options);
+    assert.equal(next.action, 'send');
+    assert.equal(next.reason, 'other_work');
+    assert.equal(
+      decide(status, initial(), { ...options, iterations: 20 }).reason,
+      'iteration_limit',
+    );
+    let state = initial();
+    for (let i = 0; i < 2; i++) state = decide(status, state, options).nextState;
+    assert.equal(decide(status, state, options).reason, 'response_loop');
+  }
+  assert.equal(decision('DISABLED_SAFETY').action, 'pause');
+  assert.equal(decision('TASK_BLOCKED').action, 'stop');
+  assert.match(
+    continuation('TASK_CONFIRMATION', { smartConfirmationReaction: 'other_work' }),
+    /Не выполняй действие/,
+  );
+  assert.match(
+    continuation('TASK_NEEDS_INPUT', { smartInputReaction: 'other_work' }),
+    /не обходи ограничения сервиса/,
+  );
+});
+
+test('inactive mode values are preserved without blocking the active mode', () => {
+  const validate = settingsModule.validateSettings;
+  const malformedSmart = {
+    automationMode: 'classic',
+    smartWaitInitial: 999,
+    smartStartTemplate: '',
+  };
+  assert.equal(validate(malformedSmart), null);
+  assert.ok(validate({ ...malformedSmart, automationMode: 'smart' }));
+  const malformedClassic = { automationMode: 'smart', stopWord: '' };
+  assert.equal(validate(malformedClassic), null);
+  assert.ok(validate({ ...malformedClassic, automationMode: 'classic' }));
 });
 
 test('marker validation identifies the exact conflicting field', () => {

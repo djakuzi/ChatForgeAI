@@ -46,6 +46,7 @@ test('Options preserves disabled markers, boolean flags and seconds conversion',
 
 test('Options conversion preserves invalid input for existing domain validation', () => {
   const values = fields();
+  values.automationMode.value = 'smart';
   values.smartWaitInitial.value = '999';
   const actual = readOptionsSettings(values, []);
   assert.equal(actual.smartWaitInitial, 999);

@@ -36,6 +36,9 @@ export function readOptionsSettings(
 ): AutomationSettings {
   return {
     smartDisabledMarkers: preservedDisabledMarkers,
+    smartConfirmationReaction: fields.smartConfirmationReaction
+      .value as AutomationSettings['smartConfirmationReaction'],
+    smartInputReaction: fields.smartInputReaction.value as AutomationSettings['smartInputReaction'],
     automationMode: fields.automationMode.value as AutomationSettings['automationMode'],
     smartGuidance: fields.smartGuidance.value,
     smartStartEnabled: fields.smartStartEnabled.checked,

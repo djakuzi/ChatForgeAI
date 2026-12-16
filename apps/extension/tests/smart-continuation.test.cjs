@@ -142,3 +142,13 @@ test('an absent continuation prompt pauses and missing status is passed as null'
   assert.equal(f.holds.length, 1);
   assert.equal(f.sends.length, 0);
 });
+
+test('other work request uses the configured continuation prompt', () => {
+  const f = fixture();
+  f.setStatus('TASK_CONFIRMATION');
+  f.setDecision({ action: 'send', reason: 'other_work', delay: 0, nextState: {} });
+  f.service.inspect(f.ctx, 'approval needed', 100);
+  assert.equal(f.sends.length, 1);
+  assert.deepEqual(f.prompts, ['TASK_CONFIRMATION']);
+  assert.equal(f.sends[0][1], 'next');
+});

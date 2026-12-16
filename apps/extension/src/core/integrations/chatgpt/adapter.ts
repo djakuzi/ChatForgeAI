@@ -153,12 +153,20 @@ export function createChatGptAdapter({
       .at(-1);
     if (!body) return false;
     const paragraph = body.matches('p') ? body : lastVisible(body, 'p');
+    // ChatGPT wraps streamed plain text in data-d-stream-run spans. These are
+    // presentation wrappers, while Markdown formatting still adds other nodes.
+    const plainText = (paragraph: HTMLElement) =>
+      Array.from(paragraph.children).every(
+        (child) =>
+          child.matches('span[data-d-stream-run][data-d-text-flow="run"]') &&
+          !child.children.length,
+      );
     // innerText flattens Markdown. Accept only an unformatted standalone paragraph,
     // never a value from a code block, quote, list or table.
     return Boolean(
       paragraph &&
       paragraph.innerText.trim() === expectedText &&
-      !paragraph.children.length &&
+      plainText(paragraph) &&
       !paragraph.closest('pre, code, blockquote, li, ul, ol, table, [role="listitem"]'),
     );
   }

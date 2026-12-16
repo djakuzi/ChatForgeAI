@@ -56,6 +56,7 @@ function fixture(initial) {
     },
   };
   return {
+    defaults,
     repository: () =>
       create({ storage, legacy, defaults, validate, authorize: () => allowed, lockApi }),
     local,
@@ -205,4 +206,18 @@ test('invalid protected revision fails closed without restoring legacy settings'
   await assert.rejects(model.repository().get(), /Invalid protected settings/);
   assert.equal(model.local.settings, undefined);
   assert.equal(model.writes(), 1);
+});
+
+test('new defaults hydrate an older protected record without replacing preferences', async () => {
+  const model = fixture({ message: 'Сохранённое сообщение', delay: 42 });
+  await model.repository().migrate();
+  model.defaults.smartConfirmationReaction = 'pause';
+  const value = await model.repository().get();
+  assert.equal(value.settings.message, 'Сохранённое сообщение');
+  assert.equal(value.settings.smartConfirmationReaction, 'pause');
+  assert.equal(model.writes(), 1);
+  await model
+    .repository()
+    .set({ ...value.settings, smartConfirmationReaction: 'other_work' }, value.revision);
+  assert.equal((await model.repository().get()).settings.smartConfirmationReaction, 'other_work');
 });

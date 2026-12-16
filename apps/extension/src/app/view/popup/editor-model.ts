@@ -22,6 +22,8 @@ export type PopupEditorFields = {
     guidance: string;
     recovery: boolean;
     startup: boolean;
+    confirmationReaction: AutomationSettings['smartConfirmationReaction'];
+    inputReaction: AutomationSettings['smartInputReaction'];
   };
 };
 
@@ -51,6 +53,8 @@ export function readPopupEditor(base: AutomationSettings, fields: PopupEditorFie
           smartGuidance: smart.guidance,
           smartRecoveryEnabled: smart.recovery,
           smartStartEnabled: smart.startup,
+          smartConfirmationReaction: smart.confirmationReaction,
+          smartInputReaction: smart.inputReaction,
         }
       : {}),
   };

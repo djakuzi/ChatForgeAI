@@ -1,3 +1,13 @@
+<script setup lang="ts">
+import {
+  SMART_TASK_MARKER_FIELDS,
+  SMART_TASK_MARKER_LABELS,
+} from '../../../domain/settings/settings';
+const markers = Object.keys(SMART_TASK_MARKER_FIELDS).map((id) => ({
+  id,
+  label: SMART_TASK_MARKER_LABELS[id as keyof typeof SMART_TASK_MARKER_LABELS],
+}));
+</script>
 <template>
   <form id="profile-form">
     <h2>Настройки чата</h2>
@@ -48,6 +58,13 @@
         </div>
         <details>
           <summary>Маркеры Smart Task</summary>
+          <label v-for="marker in markers" :key="marker.id" class="check">
+            <input :id="'enabled-' + marker.id" type="checkbox" />{{ marker.label }} активен
+          </label>
+          <p class="field-help">
+            Отключение текстового маркера не отменяет обязательное разрешение, необходимость данных
+            или ограничения сервиса. Отключённый защитный маркер при появлении вызовет паузу.
+          </p>
           <div class="field">
             <label for="smartContinueMarker">Продолжение</label>
             <input id="smartContinueMarker" maxlength="64" required />
@@ -75,6 +92,20 @@
           <div class="field">
             <label for="smartBlockedMarker">Блокировка</label>
             <input id="smartBlockedMarker" maxlength="64" required />
+          </div>
+          <div class="field">
+            <label for="smartConfirmationReaction">Запрос подтверждения</label>
+            <select id="smartConfirmationReaction">
+              <option value="pause">Пауза</option>
+              <option value="other_work">Продолжить другую работу</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="smartInputReaction">Запрос данных</label>
+            <select id="smartInputReaction">
+              <option value="pause">Пауза</option>
+              <option value="other_work">Продолжить другую работу</option>
+            </select>
           </div>
         </details>
         <details>
@@ -126,8 +157,8 @@
           <!-- prettier-ignore -->
           <p v-pre class="field-help">
             Переменные: {{statusRule}}, {{continue}}, {{completed}}, {{waiting}},
-            {{confirmation}}, {{input}}, {{error}}, {{blocked}}. Все обязательны в стартовом
-            шаблоне.
+            {{confirmation}}, {{input}}, {{error}}, {{blocked}}. Обязательны statusRule и
+            переменные активных маркеров.
           </p>
           <div class="field">
             <label for="smart-start-preview">Предпросмотр стартового сообщения</label>
@@ -189,19 +220,21 @@
           </div>
         </div>
       </div>
-      <h3 class="profile-group-title">Завершение Classic</h3>
-      <div class="field">
-        <label for="chat-stop">Стоп-слово</label>
-        <input id="chat-stop" maxlength="200" required />
+      <div id="chat-classic-fields">
+        <h3 class="profile-group-title">Завершение Classic</h3>
+        <div class="field">
+          <label for="chat-stop">Стоп-слово</label>
+          <input id="chat-stop" maxlength="200" required />
+        </div>
+        <div class="field">
+          <label for="chat-match">Условие совпадения</label>
+          <select id="chat-match">
+            <option value="contains">Содержит</option>
+            <option value="equals">Совпадает</option>
+          </select>
+        </div>
+        <label class="check"><input id="chat-case" type="checkbox" />Учитывать регистр</label>
       </div>
-      <div class="field">
-        <label for="chat-match">Условие совпадения</label>
-        <select id="chat-match">
-          <option value="contains">Содержит</option>
-          <option value="equals">Совпадает</option>
-        </select>
-      </div>
-      <label class="check"><input id="chat-case" type="checkbox" />Учитывать регистр</label>
       <h3 class="profile-group-title">Сохранённые профили</h3>
       <div class="field">
         <label for="preset-name">Название нового профиля</label>

@@ -1,4 +1,8 @@
-import { DEFAULTS, SMART_TASK_TEMPLATE_FIELDS } from '../../domain/settings/settings';
+import {
+  DEFAULTS,
+  SMART_TASK_MARKER_FIELDS,
+  SMART_TASK_TEMPLATE_FIELDS,
+} from '../../domain/settings/settings';
 import { resetUiFieldErrors } from '../../shared/theme';
 import type { AutomationSettings } from '../../domain/automation/runtime/type';
 import type { ManagedChatTab } from '../../domain/chat/runtime/type';
@@ -60,15 +64,28 @@ export function mountDashboardEditorController(root: HTMLDialogElement, ports: E
     if (halted) return;
     const hidden = $('#chat-mode').value !== 'smart';
     $('#chat-smart-fields').hidden = hidden;
+    $('#chat-classic-fields').hidden = !hidden;
     for (const field of $('#chat-smart-fields').querySelectorAll<
       HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
     >('input, textarea, select'))
       field.disabled = hidden;
+    for (const field of $('#chat-classic-fields').querySelectorAll<
+      HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
+    >('input, textarea, select'))
+      field.disabled = !hidden;
   }
   let preservedDisabledMarkers: AutomationSettings['smartDisabledMarkers'] = [];
   function fillFields(settings: AutomationSettings) {
     const draft = dashboardEditorDraft(ports.readState().settings, settings);
     preservedDisabledMarkers = draft.smartDisabledMarkers;
+    for (const id of Object.keys(SMART_TASK_MARKER_FIELDS))
+      root.querySelector<HTMLInputElement>('#enabled-' + id)!.checked =
+        !preservedDisabledMarkers.includes(
+          id as AutomationSettings['smartDisabledMarkers'][number],
+        );
+    root.querySelector<HTMLSelectElement>('#smartConfirmationReaction')!.value =
+      draft.smartConfirmationReaction;
+    root.querySelector<HTMLSelectElement>('#smartInputReaction')!.value = draft.smartInputReaction;
     $('#chat-mode').value = draft.automationMode;
     $('#chat-guidance').value = draft.smartGuidance;
     for (const key of dashboardSmartFields)
@@ -98,7 +115,14 @@ export function mountDashboardEditorController(root: HTMLDialogElement, ports: E
   }
   function readFields() {
     return dashboardEditorSettings(ports.readState().settings, {
-      smartDisabledMarkers: preservedDisabledMarkers,
+      smartDisabledMarkers: Object.keys(SMART_TASK_MARKER_FIELDS).filter(
+        (id) => !root.querySelector<HTMLInputElement>('#enabled-' + id)!.checked,
+      ) as AutomationSettings['smartDisabledMarkers'],
+      smartConfirmationReaction: root.querySelector<HTMLSelectElement>(
+        '#smartConfirmationReaction',
+      )!.value as AutomationSettings['smartConfirmationReaction'],
+      smartInputReaction: root.querySelector<HTMLSelectElement>('#smartInputReaction')!
+        .value as AutomationSettings['smartInputReaction'],
       automationMode: $('#chat-mode').value,
       smartGuidance: $('#chat-guidance').value,
       smartStartEnabled: $('#smartStartEnabled').checked,

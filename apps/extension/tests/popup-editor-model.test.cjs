@@ -49,6 +49,8 @@ test('Smart draft preserves disabled markers, templates and protection flags', (
         guidance: 'Fixture',
         recovery: false,
         startup: false,
+        confirmationReaction: 'other_work',
+        inputReaction: 'pause',
       },
     }),
   );
@@ -57,6 +59,7 @@ test('Smart draft preserves disabled markers, templates and protection flags', (
   assert.equal(draft.smartMissingStatus, 'pause');
   assert.equal(draft.smartRecoveryEnabled, false);
   assert.equal(draft.smartStartEnabled, false);
+  assert.equal(draft.smartConfirmationReaction, 'other_work');
   assert.equal(base.smartGuidance, DEFAULTS.smartGuidance);
 });
 

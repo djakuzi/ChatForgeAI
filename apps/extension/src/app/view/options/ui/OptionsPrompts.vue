@@ -3,7 +3,7 @@ import OptionsPreview from './OptionsPreview.vue';
 
 const variablesHelp =
   'Переменные: {{statusRule}}, {{continue}}, {{completed}}, {{waiting}}, {{confirmation}}, ' +
-  '{{input}}, {{error}}, {{blocked}}. Все обязательны в стартовом шаблоне.';
+  '{{input}}, {{error}}, {{blocked}}. В стартовом шаблоне обязательны statusRule и переменные активных маркеров.';
 
 const templates = [
   { name: 'smartStartTemplate', label: 'Стартовый промпт', rows: 8, max: 8000 },

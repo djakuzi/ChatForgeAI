@@ -50,10 +50,11 @@ export function createGlobalSettingsRepository({
       typeof record.revision !== 'number' ||
       !Number.isSafeInteger(record.revision) ||
       record.revision < 0 ||
-      !same(record.settings, normalize(record.settings))
+      !record.settings
     )
       throw Error('Invalid protected settings');
-    return record as ProtectedSettingsRecord;
+    // Older protected records gain newly introduced defaults without discarding preferences.
+    return { ...record, settings: normalize(record.settings) } as ProtectedSettingsRecord;
   }
   async function checkConsent() {
     if ((await authorize()) !== true) throw Error('Settings access not authorized');

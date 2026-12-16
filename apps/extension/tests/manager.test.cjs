@@ -374,6 +374,50 @@ test('Smart Task profile and preset preserve individual policy snapshots', async
   await f.call('STOP', { ids: [2] });
 });
 
+test('parallel chats keep independent marker reactions and queued settings snapshots', async () => {
+  const f = fixture(3, 2);
+  f.local.settings = {
+    automationMode: 'smart',
+    smartConfirmationReaction: 'other_work',
+  };
+  await f.call('PROFILE', {
+    id: 2,
+    route: '/c/chat-1',
+    settings: {
+      automationMode: 'smart',
+      smartConfirmationReaction: 'pause',
+      smartDisabledMarkers: ['TASK_WAITING'],
+    },
+  });
+  await f.call('PROFILE', {
+    id: 3,
+    route: '/c/chat-2',
+    settings: { automationMode: 'classic', smartInputReaction: 'other_work' },
+  });
+  await f.call('START', { ids: [1, 2, 3] });
+  await f.flush();
+  assert.deepEqual(
+    f.starts.map((entry) => entry.id),
+    [1, 2],
+  );
+  assert.equal(f.starts[0].settings.smartConfirmationReaction, 'other_work');
+  assert.equal(f.starts[1].settings.smartConfirmationReaction, 'pause');
+  assert.deepEqual(f.starts[1].settings.smartDisabledMarkers, ['TASK_WAITING']);
+  assert.equal(f.session.manager.queue[0].settings.automationMode, 'classic');
+  await f.call('PROFILE', {
+    id: 3,
+    route: '/c/chat-2',
+    settings: { automationMode: 'smart', smartInputReaction: 'pause' },
+  });
+  await f.call('STOP', { ids: [1] });
+  await f.flush();
+  assert.equal(f.starts[2].id, 3);
+  assert.equal(f.starts[2].settings.automationMode, 'classic');
+  assert.equal(f.starts[2].settings.smartInputReaction, 'other_work');
+  assert.equal(f.controllers.get(2).mode, 'running');
+  assert.equal(f.maxActive, 2);
+});
+
 test('history statistics distinguish limits, uncertain stops and legacy outcomes', () => {
   const { historyStats } = loadTestModule('src/app/domain/sessions/model.ts');
   const stats = historyStats([

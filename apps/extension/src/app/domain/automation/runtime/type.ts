@@ -15,6 +15,8 @@ export type SmartStatus = SmartMarker | 'NO_STATUS' | 'DISABLED_SAFETY' | null;
 // Settings after normalization and validation, not arbitrary incoming RPC data.
 export type AutomationSettings = {
   smartDisabledMarkers: readonly SmartMarker[];
+  smartConfirmationReaction: 'pause' | 'other_work';
+  smartInputReaction: 'pause' | 'other_work';
   smartContinueMarker: string;
   smartCompletedMarker: string;
   smartWaitingMarker: string;
@@ -114,7 +116,7 @@ export type SmartDecision =
     }
   | {
       action: 'send';
-      reason: 'continue' | 'recover' | 'clarify';
+      reason: 'continue' | 'recover' | 'clarify' | 'other_work';
       delay: number;
       nextState: SmartState;
     }

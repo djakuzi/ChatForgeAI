@@ -46,8 +46,10 @@ export function smartTaskDecision(
   if (status === 'DISABLED_SAFETY') return result('pause', 'disabled_safety');
   if (status === 'TASK_COMPLETED') return result('stop', 'completed');
   if (status === 'TASK_BLOCKED') return result('stop', 'blocked');
-  if (status === 'TASK_CONFIRMATION') return result('pause', 'confirmation');
-  if (status === 'TASK_NEEDS_INPUT') return result('pause', 'input');
+  if (status === 'TASK_CONFIRMATION' && settings.smartConfirmationReaction !== 'other_work')
+    return result('pause', 'confirmation');
+  if (status === 'TASK_NEEDS_INPUT' && settings.smartInputReaction !== 'other_work')
+    return result('pause', 'input');
   if (iterations >= maxIterations) return result('stop', 'iteration_limit');
 
   if (status !== 'TASK_WAITING') {
@@ -56,6 +58,8 @@ export function smartTaskDecision(
   }
   if (
     status === 'TASK_CONTINUE' ||
+    status === 'TASK_CONFIRMATION' ||
+    status === 'TASK_NEEDS_INPUT' ||
     (status === 'NO_STATUS' && smartMissingPolicy(settings) === 'continue')
   ) {
     if (typeof response === 'string' && response.trim()) {
@@ -72,7 +76,10 @@ export function smartTaskDecision(
       )
         return result('pause', 'response_loop');
     }
-    return result('send', 'continue');
+    return result(
+      'send',
+      status === 'TASK_CONFIRMATION' || status === 'TASK_NEEDS_INPUT' ? 'other_work' : 'continue',
+    );
   }
   nextState.responseHistory = [];
   if (

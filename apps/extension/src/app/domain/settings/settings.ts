@@ -15,6 +15,15 @@ export const SMART_TASK_MARKER_FIELDS = Object.freeze({
   TASK_ERROR: 'smartErrorMarker',
   TASK_BLOCKED: 'smartBlockedMarker',
 });
+export const SMART_TASK_MARKER_LABELS = Object.freeze({
+  TASK_CONTINUE: 'Продолжение',
+  TASK_COMPLETED: 'Завершение',
+  TASK_WAITING: 'Ожидание',
+  TASK_CONFIRMATION: 'Подтверждение',
+  TASK_NEEDS_INPUT: 'Нужны данные',
+  TASK_ERROR: 'Ошибка',
+  TASK_BLOCKED: 'Блокировка',
+});
 export function smartMarker(status: SmartMarker, settings: SmartSettings = {}) {
   const value = settings[SMART_TASK_MARKER_FIELDS[status]];
   return value === undefined ? status : value;
@@ -43,6 +52,8 @@ export const SMART_TASK_VARIABLES = Object.freeze({
 });
 export const DEFAULTS: Readonly<AutomationSettings> = Object.freeze({
   smartDisabledMarkers: Object.freeze([]),
+  smartConfirmationReaction: 'pause',
+  smartInputReaction: 'pause',
   smartContinueMarker: 'TASK_CONTINUE',
   smartCompletedMarker: 'TASK_COMPLETED',
   smartWaitingMarker: 'TASK_WAITING',
@@ -59,6 +70,7 @@ export const DEFAULTS: Readonly<AutomationSettings> = Object.freeze({
     'Продолжай работу над моей задачей самостоятельно.',
     'Самостоятельно принимай обычные технические решения. Не спрашивай после каждого этапа, нужно ли продолжать.',
     'Если возникла ошибка, постарайся исправить её и продолжить. Если я ещё не поставил задачу, уточни её у меня.',
+    'Если разрешение или данные нужны лишь для одного действия, продолжай другую работу в рамках задачи, когда она есть. Обязательное разрешение, недостающие данные для действия и ограничения сервиса не обходи.',
     'Не трать контекст на повторение известной информации и промежуточные отчёты без необходимости.',
     '{{statusRule}}',
     '{{continue}} — осталась работа.',
@@ -126,7 +138,13 @@ export function renderSmartTemplate(template: string, settings: SmartSettings = 
       (line) =>
         !Object.entries(SMART_TASK_VARIABLES).some(
           ([name, id]) => disabled.includes(id) && line.includes('{{' + name + '}}'),
-        ),
+        ) &&
+        !disabled.some((id) => {
+          const token = smartMarker(id, settings).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+          return new RegExp('(^|[^\\p{L}\\p{N}_-])' + token + '(?=$|[^\\p{L}\\p{N}_-])', 'u').test(
+            line,
+          );
+        }),
     )
     .join('\n')
     .replace(/\{\{([a-zA-Z]+)\}\}/g, (token, key) =>
@@ -194,44 +212,51 @@ export function validateSettings(input: unknown) {
     ...(input as SmartSettings),
   };
   if (!['classic', 'smart'].includes(s.automationMode)) return 'Некорректный режим автоматизации';
-  if (typeof s.smartGuidance !== 'string' || s.smartGuidance.length > 4000)
-    return 'Дополнительные инструкции Smart Task: не более 4000 символов';
-  if (
-    !['minimal', 'contextual'].includes(s.smartStrategy) ||
-    !['auto', 'continue', 'clarify', 'pause'].includes(s.smartMissingStatus) ||
-    ['smartStartEnabled', 'smartRecoveryEnabled', 'smartRecoveryBackoff'].some(
-      (key) => typeof s[key as keyof typeof s] !== 'boolean',
+  if (s.automationMode === 'smart') {
+    if (typeof s.smartGuidance !== 'string' || s.smartGuidance.length > 4000)
+      return 'Дополнительные инструкции Smart Task: не более 4000 символов';
+    if (
+      !['minimal', 'contextual'].includes(s.smartStrategy) ||
+      !['auto', 'continue', 'clarify', 'pause'].includes(s.smartMissingStatus) ||
+      ['smartStartEnabled', 'smartRecoveryEnabled', 'smartRecoveryBackoff'].some(
+        (key) => typeof s[key as keyof typeof s] !== 'boolean',
+      )
     )
-  )
-    return 'Некорректная стратегия Smart Task';
-  const ids = Object.keys(SMART_TASK_MARKER_FIELDS);
-  if (
-    !Array.isArray(s.smartDisabledMarkers) ||
-    new Set(s.smartDisabledMarkers).size !== s.smartDisabledMarkers.length ||
-    s.smartDisabledMarkers.some((id) => !ids.includes(id))
-  )
-    return 'Некорректный список отключённых маркеров Smart Task';
-  const templateError = validateSmartTemplates(s);
-  if (templateError) return templateError;
-  if (invalidSmartMarker(s))
-    return 'Маркеры Smart Task: уникальные слова до 64 символов, без пробелов и чужих стандартных статусов';
-  const ranges = {
-    smartWaitInitial: [5, 600],
-    smartWaitMax: [5, 600],
-    smartWaitChecks: [1, 20],
-    smartWaitMinutes: [1, 60],
-    smartErrorRetries: [0, 5],
-    smartRecoveryChecks: [1, 10],
-    smartRecoveryDelay: [5, 600],
-    smartClarifications: [0, 3],
-  };
-  for (const [key, [min, max]] of Object.entries(ranges)) {
-    const value = s[key as keyof typeof ranges];
-    if (!Number.isInteger(value) || value < min || value > max)
-      return 'Некорректные лимиты Smart Task';
+      return 'Некорректная стратегия Smart Task';
+    const ids = Object.keys(SMART_TASK_MARKER_FIELDS);
+    if (
+      !Array.isArray(s.smartDisabledMarkers) ||
+      new Set(s.smartDisabledMarkers).size !== s.smartDisabledMarkers.length ||
+      s.smartDisabledMarkers.some((id) => !ids.includes(id))
+    )
+      return 'Некорректный список отключённых маркеров Smart Task';
+    if (
+      !['pause', 'other_work'].includes(s.smartConfirmationReaction) ||
+      !['pause', 'other_work'].includes(s.smartInputReaction)
+    )
+      return 'Некорректная реакция на запрос Smart Task';
+    const templateError = validateSmartTemplates(s);
+    if (templateError) return templateError;
+    if (invalidSmartMarker(s))
+      return 'Маркеры Smart Task: уникальные слова до 64 символов, без пробелов и чужих стандартных статусов';
+    const ranges = {
+      smartWaitInitial: [5, 600],
+      smartWaitMax: [5, 600],
+      smartWaitChecks: [1, 20],
+      smartWaitMinutes: [1, 60],
+      smartErrorRetries: [0, 5],
+      smartRecoveryChecks: [1, 10],
+      smartRecoveryDelay: [5, 600],
+      smartClarifications: [0, 3],
+    };
+    for (const [key, [min, max]] of Object.entries(ranges)) {
+      const value = s[key as keyof typeof ranges];
+      if (!Number.isInteger(value) || value < min || value > max)
+        return 'Некорректные лимиты Smart Task';
+    }
+    if (s.smartWaitInitial > s.smartWaitMax)
+      return 'Начальный интервал не может превышать максимальный';
   }
-  if (s.smartWaitInitial > s.smartWaitMax)
-    return 'Начальный интервал не может превышать максимальный';
   if (
     typeof s.message !== 'string' ||
     !s.message.trim() ||
@@ -240,10 +265,11 @@ export function validateSettings(input: unknown) {
   )
     return 'Сообщение должно содержать от 1 до 2000 символов в одной строке';
   if (
-    typeof s.stopWord !== 'string' ||
-    !s.stopWord.trim() ||
-    /[\r\n]/.test(s.stopWord) ||
-    s.stopWord.length > 200
+    s.automationMode === 'classic' &&
+    (typeof s.stopWord !== 'string' ||
+      !s.stopWord.trim() ||
+      /[\r\n]/.test(s.stopWord) ||
+      s.stopWord.length > 200)
   )
     return 'Стоп-слово должно содержать от 1 до 200 символов в одной строке';
   if (!Number.isInteger(s.delay) || s.delay < 0 || s.delay > 3600000)
