@@ -1,6 +1,6 @@
 # Постоянное хранение
 
-Домен `app/domain/orchestrator` владеет проектами и задачами; постоянные данные сохраняются в worker-only Vault через защищённый репозиторий. UI работает через ORCHESTRATOR_DATA при действующем согласии. Legacy IndexedDB auto-continue-orchestrator служит источником совместимой миграции, а не текущим production-хранилищем. [Протокол миграции](../../architecture/sections/platform.md#протокол-v3).
+Домен `app/domain/orchestrator` владеет проектами и задачами; постоянные данные сохраняются в worker-only Vault через защищённый репозиторий. UI работает через ORCHESTRATOR_DATA при действующем согласии. Legacy IndexedDB auto-continue-orchestrator служит источником совместимой миграции, а не текущим production-хранилищем. [Протокол миграции](./migration.md#протокол-v3).
 
 | Логическая коллекция | Данные |
 | --- | --- |

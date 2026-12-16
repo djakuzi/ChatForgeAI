@@ -7,6 +7,7 @@
 - [Модель и протокол](./sections/protocol.md).
 - [Правила выполнения](./rules/executionRule.md).
 - [Постоянное хранение](./sections/persistence.md).
+- [Миграция защищённых данных](./sections/migration.md).
 - [Экспериментальный интерфейс](./sections/interface.md).
 - [Критерии приёмки и оставшиеся ограничения](./sections/acceptance.md).
 
