@@ -16,11 +16,14 @@
 
 | Workflow | Назначение |
 | --- | --- |
-| Extension / Verify | формат, lint, сборка, манифест, тесты, skills |
+| Extension / Verify | TypeScript, границы исходников и runtime-графа, сборка, lint, тесты, ZIP и skills |
 | Extension / Visual | сравнение UI и синтетического браузерного профиля |
-| Documentation / Verify | typecheck и сборка Docusaurus |
+| Extension / Vite Probe | изолированная сборка и установленный браузерный стенд |
+| Extension / Vue Privacy Probe | сравнение Vue и Vanilla, контроллеры, protected runtime и строгие шаблоны |
+| Documentation / Verify | typecheck, сборка Docusaurus и браузерная навигация |
 | Documentation / Deploy | публикация доступных веток |
 | Repository / Release | проверки версии и создание нового тега |
+| Repository / Publish | публикация проверенного тега и ZIP после деплоя документации |
 
 Зависимости устанавливаются по lock-файлу соответствующего приложения; корневая установка не требуется. Права по умолчанию contents: read, запись тега — отдельный release job с contents: write. Не выводить секреты в логи. Не менять обязательные проверки ради зелёного CI.
 

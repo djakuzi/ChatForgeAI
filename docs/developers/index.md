@@ -4,25 +4,37 @@ sidebar_label: Начало разработки
 
 # Разработчикам
 
-Техническая документация расширения и сайта ChatForge AI. Исходные материалы хранятся в репозитории и публикуются без дублирования.
+Техническая документация ChatForge AI. Перед изменениями прочитайте [AGENTS](../../AGENTS.md) и [CONTRIBUTING](../../CONTRIBUTING.md).
+
+## Репозиторий
+
+| Каталог | Назначение |
+| --- | --- |
+| `apps/extension` | Расширение Chrome, исходники, тесты и сборка. |
+| `apps/documentation` | Сайт документации на Docusaurus. |
+| `docs` | Канонические руководства, архитектура и правила проекта. |
+| `.ai-core` | Локальные плагины и skills агентов. |
+| `.github` | CI, публикация и шаблоны задач. |
+| `branding` | Материалы бренда. |
+
+Расширение использует TypeScript, Vue 3, Pinia, esbuild и Vite. Сайт документации использует Docusaurus и React. Node.js применяется при разработке и сборке, не требуется для установки готового расширения.
 
 ## Расширение
 
-- [Структура репозитория и сборка](../../README.md)
+- [Локальная сборка](../apps/extension/projectSetup/index.md)
 - [Архитектура](../apps/extension/architecture/index.md)
 - [Код и проверки](../apps/extension/code/index.md)
-- [Интерфейс и дизайн-система](../apps/extension/interface/index.md)
-- [Архитектура Orchestrator](../apps/extension/orchestrator/index.md)
+- [Интерфейс](../apps/extension/interface/index.md)
+- [Multi-Chat Manager](./multi-chat/index.md)
+- [Orchestrator](../apps/extension/orchestrator/index.md)
 - [Тестирование](../apps/extension/testing/index.md)
 - [Производительность](../apps/extension/performance/index.md)
-- [Команды расширения](../apps/extension/cli/index.md)
+- [Команды](../apps/extension/cli/index.md)
 
-## Разработка проекта
+## Проект
 
-- [Работа над проектом](../../CONTRIBUTING.md)
-- [Процесс работы](../project/workflow/index.md)
-- [Агенты и skills](../project/agents/index.md)
-- [Сайт документации](../apps/documentation/index.md)
-- [План публикации Chrome Web Store](../project/plans/chrome-web-store-readiness.md)
+[Процесс работы](../project/workflow/index.md) · [Агенты и skills](../project/agents/index.md) · [Сайт документации](../apps/documentation/index.md)
+
+Рабочие материалы публикации и исторические аудиты находятся в разделе «Планы и аудиты». Они не заменяют действующие правила и архитектурные контракты.
 
 Пользовательские руководства и правовые документы находятся в разделе «Пользователям».

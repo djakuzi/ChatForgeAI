@@ -45,10 +45,9 @@ export const generateSidebarItems: SidebarItemsGenerator = async ({
   return result
     .filter((item) => item.type !== 'doc' || item.id !== overview)
     .map((item) => {
-      // Keep the legal revision history routable and associated with its sidebar.
-      // It is linked from the legal documents rather than listed in the menu.
+      // Keep historical records routable without listing them among active guides.
       const className = item.type === 'doc'
-        ? item.id === 'docs/project/legal/changelog'
+        ? ['docs/project/legal/changelog', 'docs/project/plans/extension-architecture-migration', 'docs/project/plans/chrome-web-store-audit-4.3.0'].includes(item.id)
           ? 'auto-continue-sidebar-auxiliary'
           : getStandaloneDocumentClass(item.id)
         : undefined;

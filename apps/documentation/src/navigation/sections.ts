@@ -63,7 +63,7 @@ export const sectionGroups: SectionGroup[] = [
       { kind: 'category', directory: 'docs/project/agents', title: 'Агенты и skills', description: 'Инструкции агентов и локальные плагины.', icon: 'agents', sidebarClass: 'auto-continue-sidebar-workflow', agentInstructions: true },
       { kind: 'category', directory: 'docs/project/workflow', title: 'Процесс работы', description: 'Ветки и проверки проекта.', icon: 'workflow', sidebarClass: 'auto-continue-sidebar-workflow' },
       { kind: 'doc', docId: 'CONTRIBUTING', title: 'Работа над проектом', description: 'Начало работы для разработчиков.', icon: 'workflow', sidebarClass: 'auto-continue-sidebar-contributing' },
-      { kind: 'category', directory: 'docs/project/plans', generated: true, title: 'Планы и аудиты', description: 'Внутренние планы и контроль публикации.', icon: 'workflow', sidebarClass: 'auto-continue-sidebar-workflow' },
+      { kind: 'category', directory: 'docs/project/plans', title: 'Планы и аудиты', description: 'Внутренние планы и контроль публикации.', icon: 'workflow', sidebarClass: 'auto-continue-sidebar-workflow' },
     ],
   },
 ];
