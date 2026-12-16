@@ -7,8 +7,10 @@
 - [Модель и протокол](./sections/protocol.md).
 - [Правила выполнения](./rules/executionRule.md).
 - [Постоянное хранение](./sections/persistence.md).
-- [Экспериментальный интерфейс](./sections/interface.md).
+- [Интерфейс и его контракты](./sections/interface.md).
 - [Критерии приёмки и оставшиеся ограничения](./sections/acceptance.md).
+
+Практические инструкции — в [руководстве пользователя](../../../users/orchestrator.md).
 
 ## Границы реализации
 
