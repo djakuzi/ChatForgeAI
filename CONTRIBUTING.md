@@ -1,13 +1,19 @@
 # Работа над проектом
 
-[О проекте](./README.md) · [Архитектура](./docs/apps/extension/architecture/index.md) · [Процесс разработки](./docs/project/workflow/index.md)
+Перед внесением изменений ознакомьтесь с документацией затронутой области и правилами проекта. Изменения готовятся в отдельной ветке, проверяются и предлагаются через pull request.
 
-1. Оформить issue с контекстом, воспроизведением или критериями. Использовать [правила задач](./docs/project/workflow/rules/issueRule.md).
-2. Проверить ветку, создать feature/ или bugfix/ от development; прямые изменения main только по задаче владельца.
-3. Прочитать AGENTS и релевантные правила. Сохранить защиту черновика и идентичность диалога.
-4. Выполнить npm run verify из apps/extension. Для UI и производительности — npm run visual:check; для интеграции — отдельный тестовый чат.
-5. Для docs: npm run typecheck и npm run build из apps/documentation.
-6. Оформить PR по [правилам](./docs/project/workflow/rules/requestRule.md), описать проверки и ограничения. Обновить CHANGELOG.
-7. При релизе синхронизировать версии и создать неизменяемый аннотированный Git-тег по [правилам релизов](./docs/project/workflow/rules/releaseRule.md).
+## Документация
 
-Не коммитить dist, node_modules, приватные данные или секреты. Не добавлять runtime-зависимости, расширенные разрешения и внешние сервисы без согласования.
+- [Архитектура расширения](./docs/apps/extension/architecture/index.md)
+- [Локальная установка и сборка](./docs/apps/extension/projectSetup/index.md)
+- [Сайт документации](./docs/apps/documentation/index.md)
+
+## Правила проекта
+
+- [Рабочий процесс](./docs/project/workflow/index.md)
+- [Git и ветки](./docs/project/workflow/rules/gitRule.md)
+- [Задачи](./docs/project/workflow/rules/issueRule.md)
+- [Pull request](./docs/project/workflow/rules/requestRule.md)
+- [Документация](./docs/project/workflow/rules/docsRule.md)
+- [Релизы и changelog](./docs/project/workflow/rules/releaseRule.md)
+- [Инструкции агентам](./AGENTS.md)
