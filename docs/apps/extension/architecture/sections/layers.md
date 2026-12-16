@@ -59,6 +59,36 @@ src/
 
 Core не принимает прикладных решений о продолжении, допуске, запуске очереди или продвижении задач.
 
+## Точки входа
+
+Каждая запись в src/entrypoints делегирует запуск App. Это не место для бизнес-правил.
+
+| Entrypoint | Контекст | Назначение |
+| --- | --- | --- |
+| background | Service Worker | Согласие, RPC, lease, Manager, защищённые репозитории |
+| content | Content Script | Controller, наблюдение DOM и отправка |
+| popup | UI | Управление текущим чатом |
+| options | UI | Глобальные настройки |
+| dashboard | UI | Сессии, очередь, профили и история |
+| orchestrator | UI | Проекты, задачи, транспорт этапов |
+| privacy | UI | Решение о согласии и восстановление отзыва |
+
+## Владельцы состояния
+
+| Состояние | Источник истины | Хранение / срок жизни |
+| --- | --- | --- |
+| Активный запуск, настройки снимка и локальный журнал | Automation Controller | Память Content Script |
+| Lease и глобальный предел | Lease API Worker | Storage Session; предел читается из защищённых настроек Manager |
+| Очередь, компактные статусы, nextAt, временные профили | Sessions runtime / Manager | Storage Session с revision |
+| Общие настройки и тема | Settings Repository | Vault через Worker |
+| Постоянные профили, пресеты, история запусков | Manager Repository, операции Profile / Sessions | Vault через Worker |
+| Smart Task attempt и checkpoint | Smart Journal Repository | Vault через Worker |
+| Проект, задача, артефакты и свидетельства | Orchestrator Repository / Domain | Vault через Worker |
+| Решение о согласии и барьер отзыва | Privacy Repository / Lifecycle | Chrome Storage Local |
+| Представления, редакторы, временные overrides и уведомления | View / Shared | Память страницы; Vue / Pinia для UI |
+
+UI получает проекции и посылает команды, а не изменяет доменное состояние напрямую. Повторное открытие UI не запускает автоматизацию. Перезапуск браузера уничтожает сессионные записи; постоянные данные сохраняются. Явное восстановление Smart Task регулируется [отдельным контрактом](./automationRecovery.md#контрольные-точки-smart-task).
+
 ## Направление зависимостей
 
 - Entrypoints запускают App; App может использовать публичные API Core. Обратная зависимость Core от App, entrypoints, Vue или Pinia запрещена.
