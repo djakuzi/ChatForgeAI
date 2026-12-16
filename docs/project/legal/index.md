@@ -6,6 +6,6 @@
 - [Пользовательское соглашение](./terms-of-use.md) — правила использования.
 - [Раскрытие обработки данных](./data-disclosure.md) — кратко об обработке и согласии.
 
-Издатель: djakuzi. [Контакт поддержки](mailto:djakuzi.support@gmail.com).
+Издатель: djakuzi. Почта поддержки: [djakuzi.support@gmail.com](mailto:djakuzi.support@gmail.com).
 
 [История юридических документов](./changelog.md) · [Поддержка](../../users/support.md)
