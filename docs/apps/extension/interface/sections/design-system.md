@@ -20,7 +20,7 @@ Developer Workspace — компактные списки, общая боков
 
 ## Темы
 
-Значения light, dark, system сохраняются в settings.theme. По умолчанию system, в том числе при миграции 1.0.0. applyTheme меняет data-theme; CSS media query отслеживает изменение темы ОС без JS-опроса. Выбор в options предварительно отображается сразу, сохраняется с остальными настройками. Popup получает сохранённое значение через chrome.storage.onChanged.
+Значения light, dark, system сохраняются в settings.theme. По умолчанию system, в том числе при миграции 1.0.0. applyTheme меняет data-theme; CSS media query отслеживает изменение темы ОС без JS-опроса. Выбор в options предварительно отображается сразу, сохраняется с остальными настройками. Popup получает сохранённое значение через прикладной доступ к настройкам; защищённая запись принадлежит worker.
 
 ## Компоненты
 
@@ -32,8 +32,7 @@ Popup 400 px, не выше 600 px: фиксированные header, стат�
 
 ## Проверка
 
-Контраст, видимый фокус, длинные значения, обе ручные темы, system, reduced motion, ширина 375 px. CSS не должен сообщать состояние только цветом. Сборка объединяет tokens, base, controls, popup, options и dashboard в dist/ui.css.
-
+Контраст, видимый фокус, длинные значения, обе ручные темы, system, reduced motion, ширина 375 px. CSS не должен сообщать состояние только цветом. Общие токены, база и контролы принадлежат App Shared; стили конкретной страницы находятся рядом с её View и включаются в соответствующую UI-сборку.
 
 Референсы: [Primer progressive disclosure](https://primer.style/product/ui-patterns/progressive-disclosure/), [Radix Accordion](https://www.radix-ui.com/primitives/docs/components/accordion), [Lucide](https://lucide.dev/icons). Используются принципы, а не зависимости; локальные векторные контуры реализованы в CSS.
 
