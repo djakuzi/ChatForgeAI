@@ -9,6 +9,7 @@ const { pathToFileURL } = require('node:url');
 const { setTimeout: sleep } = require('node:timers/promises');
 const { measurePerformance } = require('./performance-check.cjs');
 const { prepareModuleVisualFixture } = require('./module-browser-fixture.cjs');
+const { readDevToolsPort } = require('./devtools-port.cjs');
 
 const candidate = process.argv[2] === '--module-candidate';
 const dist = path.resolve(__dirname, candidate ? '../artifacts/module-candidate' : '../dist');
@@ -1049,12 +1050,14 @@ async function main() {
   let client;
   try {
     const portFile = path.join(profile, 'DevToolsActivePort');
+    let port;
     await until(() => {
       if (browserError) throw browserError;
       if (browser.exitCode !== null) throw Error('Chrome exited: ' + browser.exitCode);
-      return fs.existsSync(portFile);
+      port = readDevToolsPort(portFile);
+      return port !== null;
     }, 'Chrome DevTools');
-    client = await connect(fs.readFileSync(portFile, 'utf8').split('\n')[0]);
+    client = await connect(port);
     const performance = [];
     for (const build of builds) {
       for (const theme of ['light', 'dark']) {

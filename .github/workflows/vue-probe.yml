@@ -120,7 +120,9 @@ jobs:
         run: NODE_PATH="$RUNNER_TEMP/popup-smoke/node_modules" xvfb-run -a node scripts/native-popup-check.cjs --vue-orchestrator-probe
       - name: Check Vue SFC templates
         if: ${{ !cancelled() && steps.options-build.conclusion == 'success' }}
-        run: npm exec --yes --package=typescript@5.8.3 --package=vue-tsc@2.2.12 -- vue-tsc -p tsconfig.vue.json
+        run: |
+          npm install --prefix "$RUNNER_TEMP/vue-typecheck" --no-save --package-lock=false typescript@5.8.3 vue-tsc@2.2.12
+          node "$RUNNER_TEMP/vue-typecheck/node_modules/vue-tsc/bin/vue-tsc.js" -p tsconfig.vue.json
       - name: Upload evidence only
         if: always()
         uses: actions/upload-artifact@v4

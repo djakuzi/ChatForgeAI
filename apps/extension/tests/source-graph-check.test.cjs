@@ -84,6 +84,9 @@ test('source graph accepts local contracts and ignores comments and strings', ()
   assert.deepEqual([...sourceDependencies(file, text)], ['./model', './tool']);
   assert.doesNotThrow(() => verifySourceText(file, text));
   assert.doesNotThrow(() =>
-    verifySourceText('src/app/view/popup/view.ts', "import type { Model } from '../../domain/model';"),
+    verifySourceText(
+      'src/app/view/popup/view.ts',
+      "import type { Model } from '../../domain/model';",
+    ),
   );
 });
