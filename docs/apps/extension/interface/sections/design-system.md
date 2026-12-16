@@ -32,7 +32,7 @@ Popup 400 px, не выше 600 px: фиксированные header, стат�
 
 ## Проверка
 
-Контраст, видимый фокус, длинные значения, обе ручные темы, system, reduced motion, ширина 375 px. CSS не должен сообщать состояние только цветом. Общие токены, база и контролы принадлежат App Shared; стили конкретной страницы находятся рядом с её View и включаются в соответствующую UI-сборку.
+Контраст, видимый фокус, длинные значения, обе ручные темы, system, reduced motion, ширина 375 px. CSS не должен сообщать состояние только цветом. Общие токены, база и контролы принадлежат App Shared; исходные стили страниц находятся рядом с их View. Сборщик объединяет общие стили и стили Popup, Options, Dashboard и Orchestrator в dist/ui.css; Privacy использует отдельный privacy.css.
 
 Референсы: [Primer progressive disclosure](https://primer.style/product/ui-patterns/progressive-disclosure/), [Radix Accordion](https://www.radix-ui.com/primitives/docs/components/accordion), [Lucide](https://lucide.dev/icons). Используются принципы, а не зависимости; локальные векторные контуры реализованы в CSS.
 
