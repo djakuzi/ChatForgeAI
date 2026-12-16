@@ -94,12 +94,24 @@ html[data-theme='dark'] .menu {
 }
 
 .auto-continue-sidebar-group {
-  margin-block-start: 0.875rem;
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  margin-block: 1rem 0.25rem;
   padding-block: 0.25rem;
-  color: var(--auto-continue-muted);
-  font-size: 0.6875rem;
+  color: var(--ifm-font-color-base);
+  font-size: 0.75rem;
+  font-weight: 700;
   letter-spacing: 0.045em;
   text-transform: uppercase;
+}
+
+.auto-continue-sidebar-group::after {
+  content: '';
+  flex: 1;
+  min-width: 0;
+  height: 1px;
+  background-color: var(--auto-continue-border);
 }
 
 .menu__list-item:has(> .auto-continue-sidebar-heading) + .menu__list-item > .auto-continue-sidebar-group {

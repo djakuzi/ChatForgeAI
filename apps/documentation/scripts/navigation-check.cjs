@@ -89,6 +89,18 @@ async function run() {
           const menu = document.querySelector(scope + ' .menu');
           const result = {
             groups: [...menu.querySelectorAll('.auto-continue-sidebar-group')].map(node => node.textContent),
+            hierarchy: [...menu.querySelectorAll('.auto-continue-sidebar-group')].map(node => {
+              const style = getComputedStyle(node);
+              const divider = getComputedStyle(node, '::after');
+              return {
+                weight: Number(style.fontWeight),
+                size: parseFloat(style.fontSize),
+                color: style.color,
+                divider: divider.height,
+              };
+            }),
+            linkWeight: Number(getComputedStyle(menu.querySelector('.menu__link')).fontWeight),
+            linkColor: getComputedStyle(menu.querySelector('.menu__link:not(.menu__link--active)')).color,
             active: menu.querySelector('.menu__link[aria-current="page"]')?.textContent,
             overflow: menu.scrollWidth - menu.clientWidth,
           };
@@ -97,6 +109,12 @@ async function run() {
           return result;
         }, sidebar, theme);
         assert.deepEqual(layout.groups, groups);
+        for (const heading of layout.hierarchy) {
+          assert.ok(heading.weight > layout.linkWeight, 'Group heading must be visually stronger');
+          assert.ok(heading.size >= 12, 'Group heading is too small');
+          assert.notEqual(heading.color, layout.linkColor, 'Group heading needs distinct contrast');
+          assert.equal(heading.divider, '1px');
+        }
         assert.ok(layout.active, 'Missing active sidebar link');
         assert.ok(layout.overflow <= 1, 'Sidebar overflows horizontally');
       }
