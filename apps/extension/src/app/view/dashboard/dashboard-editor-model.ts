@@ -1,4 +1,4 @@
-import { smartTaskStartPrompt } from '../../domain/automation/smart/prompts';
+import { smartStartPreview } from '../../shared/smart-start-preview';
 import { automationSettings } from '../../domain/sessions/model';
 import {
   SMART_TASK_MARKER_FIELDS,
@@ -101,12 +101,7 @@ export function dashboardEditorSettings(
 }
 
 export function dashboardEditorPreview(settings: AutomationSettings) {
-  return (
-    validateSettings(settings) ||
-    (settings.smartStartEnabled
-      ? smartTaskStartPrompt(settings.smartGuidance, settings)
-      : 'Стартовые инструкции не будут отправлены.')
-  );
+  return smartStartPreview(settings);
 }
 
 export function dashboardProfileError(

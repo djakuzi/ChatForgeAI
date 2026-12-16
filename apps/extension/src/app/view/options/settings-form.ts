@@ -1,10 +1,9 @@
-import { smartTaskStartPrompt } from '../../domain/automation/smart/prompts';
+import { smartStartPreview } from '../../shared/smart-start-preview';
 import type { AutomationSettings } from '../../domain/automation/runtime/type';
 import {
   DEFAULTS,
   SMART_TASK_MARKER_FIELDS,
   SMART_TASK_TEMPLATE_FIELDS,
-  validateSettings,
 } from '../../domain/settings/settings';
 
 type OptionsField = { value: string; checked: boolean };
@@ -73,10 +72,5 @@ export function readOptionsSettings(
 }
 
 export function optionsSmartPreview(settings: AutomationSettings) {
-  return (
-    validateSettings(settings) ||
-    (settings.smartStartEnabled
-      ? smartTaskStartPrompt(settings.smartGuidance, settings)
-      : 'Стартовые инструкции не будут отправлены.')
-  );
+  return smartStartPreview(settings);
 }

@@ -120,6 +120,7 @@
     "src/app/setup/worker/type.ts",
     "src/app/setup/worker/privacy-bootstrap.ts",
     "src/app/shared/theme.ts",
+    "src/app/shared/smart-start-preview.ts",
     "src/app/shared/page-gate.ts",
     "src/app/view/orchestrator/artifact-presenter.ts",
     "src/app/view/orchestrator/migration-runner.ts",

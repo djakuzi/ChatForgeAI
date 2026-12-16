@@ -57,6 +57,7 @@ const optionsSharedSources = Object.freeze([
   'src/app/view/options/settings-form.ts',
   'src/app/shared/page-gate.ts',
   'src/app/shared/theme.ts',
+  'src/app/shared/smart-start-preview.ts',
   'src/core/platform/tool/messaging/index.ts',
 ]);
 
@@ -150,6 +151,7 @@ const dashboardSharedSources = Object.freeze([
   'src/app/domain/settings/settings.ts',
   'src/app/shared/page-gate.ts',
   'src/app/shared/theme.ts',
+  'src/app/shared/smart-start-preview.ts',
   'src/core/platform/tool/messaging/index.ts',
   'src/core/platform/event.ts',
   'src/core/platform/tool/permissions/index.ts',

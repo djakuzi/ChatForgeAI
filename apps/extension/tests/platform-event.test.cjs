@@ -32,7 +32,10 @@ test('platform subscription propagates registration and disposal errors', () => 
     throw failure;
   };
   const listener = () => {};
-  assert.throws(() => subscribe({ addListener: fail }, listener), (error) => error === failure);
+  assert.throws(
+    () => subscribe({ addListener: fail }, listener),
+    (error) => error === failure,
+  );
   const dispose = subscribe({ addListener() {}, removeListener: fail }, listener);
   assert.throws(dispose, (error) => error === failure);
 });

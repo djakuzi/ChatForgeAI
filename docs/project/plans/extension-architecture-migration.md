@@ -1314,3 +1314,8 @@ ad0763d: TypeScript contracts и module candidate прошли, Verify оста�
 
 - Extract the identical event subscription primitive and structural EventPort contract from Tabs, Permissions and Alarms into core/platform/event.ts. Preserve synchronous add/remove calls, receiver, original listener identity, event instance, repeated disposal semantics and error propagation. Update only the two UI graph allowlists that include Permissions, TypeScript contracts and documentation. Add focused regression tests; preserve existing tool tests. No permission, automation or RPC behavior change. Full CI pending.
 - 583b889: Verify passed formatting, lint and candidate package but source graph detected a remaining deep messaging type import in Privacy. Update both consent-presenter and consent-store to the public entrypoint; retain type-only semantics and the existing Privacy bundle allowlist.
+
+### Этап 6.4b — shared settings preview
+
+- 60beb94: Verify stopped on formatting of one event regression assertion; apply the exact Prettier diff.
+- Share identical Options/Dashboard start-preview logic in app/shared/smart-start-preview.ts. Keep page-level entry functions and existing tests; preserve validation precedence, disabled-start text and prompt rendering. Popup preview has different wording and supports multiple templates, so it remains separate. Update the two graph allowlists, type contracts and architecture docs. Add cross-page parity tests. Full CI pending.
