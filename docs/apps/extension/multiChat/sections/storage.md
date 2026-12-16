@@ -2,14 +2,22 @@
 
 | Область | Данные |
 | --- | --- |
-| Content script | Владелец активного запуска, ограниченный журнал, временные DOM-ссылки |
-| Storage Session: locks | Привязка chat key к tabId/token |
-| Storage Session: manager | Компактные снимки, очередь, дедлайн, revision, временные профили |
-| Storage Local: settings | Общие настройки и тема |
-| Storage Local: managerConfig | Лимит и интервал запусков |
-| Storage Local: chatProfiles | До 200 канонических профилей, имя, маршрут, параметры |
-| Storage Local: savedProfiles | До 30 именованных пресетов |
-| Storage Local: chatHistory | До 50 итогов запусков |
+| Content script | Активный запуск, ограниченный журнал, временные DOM-ссылки. |
+| Storage Session: locks | Привязка chat key к tabId/token. |
+| Storage Session: manager | Компактные снимки, очередь, дедлайн, revision, временные профили. |
+| Settings Repository | Общие настройки и тема. |
+| Sessions Repository: managerConfig | Лимит и интервал запусков. |
+| Sessions Repository: chatProfiles | До 200 канонических профилей, имя, маршрут, параметры. |
+| Sessions Repository: savedProfiles | До 30 именованных пресетов. |
+| Sessions Repository: chatHistory | До 50 итогов запусков. |
+
+## Доступ и миграция
+
+При действующей production policy 1.0 постоянные коллекции менеджера хранятся в зашифрованном snapshot Vault с ревизией. Settings использует отдельный защищённый репозиторий. Прежние ключи Storage Local — источник миграции, а не штатное постоянное хранилище production.
+
+Worker владеет доступом; Manager остаётся единственным writer коллекций. Read-only MANAGER_DATA возвращает Popup профили и пресеты, Dashboard — историю. Допуск проверяется по ревизии согласия. Сигнал изменения содержит только ревизию, без содержимого. Миграция проверяет сохранённую защищённую запись перед удалением старых ключей. Нет plaintext fallback при ошибке Vault.
+
+[Платформа и защищённые репозитории](../../architecture/sections/platform.md).
 
 Ответы ChatGPT, черновики, вложения, cookies и токены не копируются в менеджер. Пользовательское сообщение продолжения хранится как настройка, не как история переписки. Идентификаторы маршрутов и названия пользовательских задач могут быть приватными; не экспортировать их без явного согласия.
 
