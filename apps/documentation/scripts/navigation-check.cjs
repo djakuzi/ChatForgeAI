@@ -64,6 +64,22 @@ async function run() {
     const nav = '.navbar';
     const sidebar = '.theme-doc-sidebar-container';
     await go('');
+    // The navbar and favicon share one local, theme-independent asset.
+    const logoPath = base + 'img/logo.svg';
+    for (const theme of ['light', 'dark']) {
+      await page.evaluate(mode => { document.documentElement.dataset.theme = mode; }, theme);
+      await page.waitForFunction(expected => {
+        const image = document.querySelector('.navbar__logo img');
+        return image?.complete && image.naturalWidth > 0 &&
+          new URL(image.src).pathname === expected;
+      }, {}, logoPath);
+    }
+    const favicon = await page.evaluate(expected => {
+      const links = [...document.querySelectorAll('link[rel="icon"]')];
+      return links.some(link => new URL(link.href).pathname === expected);
+    }, logoPath);
+    assert.ok(favicon, 'Missing canonical favicon');
+    assert.equal((await page.evaluate(async url => (await fetch(url)).status, logoPath)), 200);
     await page.waitForSelector(selector(nav, 'users/'), { visible: true });
     assert.equal(await page.$(sidebar), null);
     await page.click(selector(nav, 'users/'));

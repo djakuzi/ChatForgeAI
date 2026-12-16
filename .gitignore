@@ -1,19 +1,17 @@
-# Dependencies and local output
+# Dependencies and generated output
 node_modules/
 coverage/
 dist/
 *.log
 *.local
 
+# Extension test and build evidence
+apps/extension/artifacts/
+
 # Editor and OS files
 .idea/
 .vscode/*
 !.vscode/extensions.json
 .DS_Store
-apps/extension/dist/
 
-# Documentation build output
-apps/documentation/build/
-apps/documentation/.docusaurus/
-
-apps/extension/artifacts/
+# Documentation-specific output is ignored in apps/documentation/.gitignore.

@@ -15,26 +15,7 @@ import verifyAudienceNavigation from './src/navigation/verifyAudienceNavigation'
 
 const config: Config = {
   title: 'ChatForge AI',
-  headTags: [
-    {
-      tagName: 'link',
-      attributes: {
-        rel: 'icon',
-        type: 'image/svg+xml',
-        href: `${branchBaseUrls[sourceRef]}img/favicon/auto-continue-light.svg`,
-        media: '(prefers-color-scheme: light)',
-      },
-    },
-    {
-      tagName: 'link',
-      attributes: {
-        rel: 'icon',
-        type: 'image/svg+xml',
-        href: `${branchBaseUrls[sourceRef]}img/favicon/auto-continue-dark.svg`,
-        media: '(prefers-color-scheme: dark)',
-      },
-    },
-  ],
+  favicon: 'img/logo.svg',
   url: siteUrl,
   baseUrl: branchBaseUrls[sourceRef],
   trailingSlash: true,
@@ -119,8 +100,7 @@ const config: Config = {
     navbar: {
       logo: {
         alt: 'ChatForge AI',
-        src: 'img/auto-continue-light.svg',
-        srcDark: 'img/auto-continue-dark.svg',
+        src: 'img/logo.svg',
       },
       items: [
         { type: 'docSidebar', sidebarId: 'users', label: 'Пользователям', position: 'left' },

@@ -154,22 +154,6 @@
 }
 
 /* Repository overview */
-.markdown .auto-continue-readme-logo {
-  margin-block: 1.25rem;
-}
-.markdown .auto-continue-readme-logo img {
-  width: min(100%, 300px);
-  height: auto;
-  display: block;
-}
-.markdown .auto-continue-readme-logo img[alt="Auto Continue — тёмная тема"],
-[data-theme='dark'] .markdown .auto-continue-readme-logo img[alt="Auto Continue — светлая тема"] {
-  display: none;
-}
-[data-theme='dark'] .markdown .auto-continue-readme-logo img[alt="Auto Continue — тёмная тема"] {
-  display: block;
-}
-
 /* Section overviews and document utilities */
 .markdown .auto-continue-overview-cards {
   display: grid;
