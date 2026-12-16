@@ -8,10 +8,12 @@ sidebar_label: Начало разработки
 
 ## Расширение
 
-- [Структура репозитория и сборка](../../README.md)
+- [Структура расширения](../apps/extension/index.md)
+- [Локальная сборка и обновление](../apps/extension/projectSetup/index.md)
 - [Архитектура](../apps/extension/architecture/index.md)
 - [Код и проверки](../apps/extension/code/index.md)
 - [Интерфейс и дизайн-система](../apps/extension/interface/index.md)
+- [Архитектура Multi-Chat Manager](./multi-chat/index.md)
 - [Архитектура Orchestrator](../apps/extension/orchestrator/index.md)
 - [Тестирование](../apps/extension/testing/index.md)
 - [Производительность](../apps/extension/performance/index.md)
