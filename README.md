@@ -14,7 +14,7 @@
 ## Документация
 
 - [Руководство пользователя](./docs/users/index.md)
-- [Документация разработчика](./docs/apps/extension/architecture/index.md)
+- [Документация разработчика](./docs/developers/index.md)
 - [Участие в разработке](./CONTRIBUTING.md)
 - [История изменений](./CHANGELOG.md)
 
