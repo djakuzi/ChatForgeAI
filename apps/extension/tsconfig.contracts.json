@@ -1,0 +1,18 @@
+{
+  "compilerOptions": {
+    "strict": true,
+    "noEmit": true,
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "lib": ["ES2022", "ES2023.Array", "DOM", "DOM.Iterable"]
+  },
+  "include": [
+    "src/**/*.ts",
+    "prototypes/vue/orchestrator/controller-vanilla-entry.ts",
+    "prototypes/vue/popup/*.ts",
+    "prototypes/vue/dashboard/*.ts",
+    "tests/browser/*.ts",
+    "tests/types/*.ts"
+  ]
+}

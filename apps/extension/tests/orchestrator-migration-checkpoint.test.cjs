@@ -1,22 +1,19 @@
 'use strict';
 
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const vm = require('node:vm');
+const { loadTestModule } = require('./helpers/load-test-module.cjs');
 const { test } = require('node:test');
 const { webcrypto, createHash } = require('node:crypto');
 const { TextEncoder } = require('node:util');
-const context = vm.createContext({ crypto: webcrypto, TextEncoder });
-vm.runInContext(
-  fs.readFileSync('src/platform/chrome/orchestrator-migration-checkpoint.js', 'utf8'),
-  context,
+
+const { createOrchestratorMigrationCheckpoint: create } = loadTestModule(
+  'src/app/domain/orchestrator/migration/orchestrator-migration-checkpoint.ts',
+  { crypto: webcrypto, TextEncoder },
 );
-const create = vm.runInContext('createOrchestratorMigrationCheckpoint', context);
-vm.runInContext(
-  fs.readFileSync('src/platform/chrome/orchestrator-migration-coordinator.js', 'utf8'),
-  context,
+const { createOrchestratorMigrationCoordinator: coordinate } = loadTestModule(
+  'src/app/domain/orchestrator/migration/orchestrator-migration-coordinator.ts',
+  { crypto: webcrypto, TextEncoder },
 );
-const coordinate = vm.runInContext('createOrchestratorMigrationCoordinator', context);
 const ns = 'orchestrator-migration-v3';
 const clone = (value) => structuredClone(value);
 
@@ -688,4 +685,21 @@ test('exhaustion after a source commit never advances or discards protected data
   assert.equal(f.disk.has('orchestrator-task:t'), true);
   assert.equal(f.disk.has('orchestrator-project:p'), true);
   assert.equal(f.disk.has('orchestrator-control:root'), false);
+});
+
+test('corrupt checkpoint counters cannot advance or overwrite page proof', async () => {
+  const f = fixture();
+  const api = f.api();
+  const position = await api.begin(1);
+  for (const counts of [
+    [0, 0, '0'],
+    [0, -1, 0],
+    [0, 0],
+    [0, 0, 1],
+  ]) {
+    f.disk.set(ns + ':checkpoint', { ...position, counts });
+    await assert.rejects(api.append(1, position, page('projects', null, [])), /Invalid/);
+    assert.equal(f.disk.size, 1);
+  }
+  assert.equal(f.cleared.length, 0);
 });

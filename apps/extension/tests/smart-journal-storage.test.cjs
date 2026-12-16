@@ -2,11 +2,10 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const vm = require('node:vm');
-const context = vm.createContext({});
-vm.runInContext(fs.readFileSync('src/platform/chrome/smart-journal-storage.js', 'utf8'), context);
-const create = vm.runInContext('createSmartJournalStorage', context);
+const { loadTestModule } = require('./helpers/load-test-module.cjs');
+const { createSmartJournalStorage: create } = loadTestModule(
+  'src/app/domain/automation/smart/repository/smart-journal-storage.ts',
+);
 
 function fixture() {
   let revision = 1;
@@ -136,4 +135,15 @@ test('Orchestrator cutover prevents journal from creating replacement keys', asy
   f.local.orchestratorVaultState = 'ready';
   await f.open().get(1);
   assert.equal(f.allowCreate(), false);
+});
+
+test('invalid attempt timestamp and checkpoint on reserved attempt prevent cleanup', async () => {
+  const f = fixture();
+  f.local.smartAttempts['chat:x'].at = '1';
+  await assert.rejects(f.open().get(1), /Invalid smart journal entry/);
+  f.local.smartAttempts['chat:x'].at = 1;
+  f.local.smartAttempts['chat:x'].checkpoint = {};
+  await assert.rejects(f.open().get(1), /Invalid smart journal entry/);
+  assert.equal(f.local.smartJournalVaultState, undefined);
+  assert.equal(f.record(), undefined);
 });

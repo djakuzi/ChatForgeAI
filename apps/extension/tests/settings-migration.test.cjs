@@ -1,16 +1,12 @@
 'use strict';
 
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
-const vm = require('node:vm');
 const test = require('node:test');
-const context = vm.createContext({});
-vm.runInContext(
-  fs.readFileSync(path.join(__dirname, '../src/platform/chrome/settings-migration.js'), 'utf8'),
-  context,
+const { loadTestModule } = require('./helpers/load-test-module.cjs');
+
+const { createGlobalSettingsRepository: create } = loadTestModule(
+  'src/app/domain/settings/repository/settings-migration.ts',
 );
-const create = vm.runInContext('createGlobalSettingsRepository', context);
 
 function fixture(initial) {
   const local = initial === undefined ? {} : { settings: structuredClone(initial) };
@@ -200,4 +196,13 @@ test('revision conflicts prevent an old editor from overwriting newer settings',
   model.failWrite(true);
   await assert.rejects(model.repository().set({ message: 'failed' }, 1), /Write failed/);
   assert.equal((await model.repository().get()).revision, 1);
+});
+
+test('invalid protected revision fails closed without restoring legacy settings', async () => {
+  const model = fixture({ message: 'private' });
+  await model.repository().migrate();
+  model.protectedValue().revision = '0';
+  await assert.rejects(model.repository().get(), /Invalid protected settings/);
+  assert.equal(model.local.settings, undefined);
+  assert.equal(model.writes(), 1);
 });

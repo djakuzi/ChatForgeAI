@@ -1,18 +1,18 @@
 'use strict';
 
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
-const vm = require('node:vm');
+const { loadTestModule } = require('./helpers/load-test-module.cjs');
 const test = require('node:test');
 const { webcrypto } = require('node:crypto');
 const { TextEncoder, TextDecoder } = require('node:util');
-const context = vm.createContext({ crypto: webcrypto, TextEncoder, TextDecoder, btoa, atob });
-vm.runInContext(
-  fs.readFileSync(path.join(__dirname, '../src/platform/chrome/vault-crypto.js'), 'utf8'),
-  context,
-);
-const vault = vm.runInContext('createVaultCrypto()', context);
+const { createVaultCrypto } = loadTestModule('src/core/platform/storage/vault/index.ts', {
+  crypto: webcrypto,
+  TextEncoder,
+  TextDecoder,
+  btoa,
+  atob,
+});
+const vault = createVaultCrypto();
 const fixture = vault.create();
 
 test('vault restores Unicode records from structured-cloned keys without a password', async () => {
@@ -156,4 +156,28 @@ test('vault rejects noncanonical and internally padded Base64 chunks', async () 
   ];
   for (const ciphertext of invalid)
     await assert.rejects(session.open('tasks', 'large', { ...record, ciphertext }));
+});
+
+test('vault rejects non-object ciphertext and keyset envelopes', async () => {
+  const { session } = await fixture;
+  for (const input of [null, [], 'invalid', 2]) {
+    await assert.rejects(session.open('tasks', 'one', input), /Unsupported vault record/);
+    await assert.rejects(vault.restore(input), /Unsupported vault keyset/);
+  }
+});
+
+test('Vault public module exposes only trusted factories', () => {
+  const api = loadTestModule('src/core/platform/storage/vault/index.ts', {
+    crypto: webcrypto,
+    TextEncoder,
+    TextDecoder,
+    btoa,
+    atob,
+  });
+  assert.deepEqual(Object.keys(api).sort(), [
+    'createSecureStorage',
+    'createVaultCrypto',
+    'createVaultKeyRepository',
+  ]);
+  assert.notEqual(api.createVaultCrypto, createVaultCrypto);
 });

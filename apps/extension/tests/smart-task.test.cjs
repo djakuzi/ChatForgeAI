@@ -1,20 +1,17 @@
 'use strict';
 
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
-const vm = require('node:vm');
+const { loadTestModule } = require('./helpers/load-test-module.cjs');
 const test = require('node:test');
 
-const source = path.join(__dirname, '../src/core/automation/smart');
-const context = vm.createContext({});
-vm.runInContext(fs.readFileSync(path.join(source, '../../settings/settings.js'), 'utf8'), context);
-for (const name of ['protocol', 'prompts', 'state-machine']) {
-  vm.runInContext(fs.readFileSync(path.join(source, name + '.js'), 'utf8'), context);
-}
-const { markers, parse, startPrompt, continuation, initial, decide } = vm.runInContext(
-  '({markers: SMART_TASK_MARKERS, parse: parseSmartTaskStatus, startPrompt: smartTaskStartPrompt, continuation: smartTaskContinuationPrompt, initial: smartTaskInitialState, decide: smartTaskDecision})',
-  context,
+const settingsModule = loadTestModule('src/app/domain/settings/settings.ts');
+const { SMART_TASK_MARKERS: markers, parseSmartTaskStatus: parse } = loadTestModule(
+  'src/app/domain/automation/smart/protocol.ts',
+);
+const { smartTaskStartPrompt: startPrompt, smartTaskContinuationPrompt: continuation } =
+  loadTestModule('src/app/domain/automation/smart/prompts.ts');
+const { smartTaskInitialState: initial, smartTaskDecision: decide } = loadTestModule(
+  'src/app/domain/automation/smart/state-machine.ts',
 );
 const decision = (status, state = initial(), now = 0, iterations = 0) =>
   decide(status, state, { now, iterations, maxIterations: 20 });
@@ -121,7 +118,7 @@ test('Smart Task applies custom backoff and zero retry budgets', () => {
 
 test('Smart Task custom markers map to stable statuses and reject conflicts', () => {
   const settings = { smartCompletedMarker: 'DONE', smartBlockedMarker: 'BLOCKED' };
-  const validate = vm.runInContext('validateSettings', context);
+  const validate = settingsModule.validateSettings;
   assert.equal(validate(settings), null);
   assert.equal(parse('Finished\nDONE', settings), 'TASK_COMPLETED');
   assert.equal(parse('BLOCKED', settings), 'TASK_BLOCKED');
@@ -137,8 +134,8 @@ test('Smart Task custom markers map to stable statuses and reject conflicts', ()
 });
 
 test('Smart Task templates expand configured markers and validate variables', () => {
-  const validate = vm.runInContext('validateSettings', context);
-  const defaults = vm.runInContext('DEFAULTS', context);
+  const validate = settingsModule.validateSettings;
+  const defaults = settingsModule.DEFAULTS;
   const settings = {
     smartCompletedMarker: 'DONE',
     smartErrorPrompt: 'Исправь ошибку; если готово, напиши {{completed}}.',
@@ -166,7 +163,9 @@ test('Smart Task templates expand configured markers and validate variables', ()
 });
 
 test('marker-free policy never treats malformed status as ordinary continuation', () => {
-  const hasMarker = vm.runInContext('smartTaskHasMarker', context);
+  const hasMarker = loadTestModule(
+    'src/app/domain/automation/smart/protocol.ts',
+  ).smartTaskHasMarker;
   assert.equal(hasMarker('Работа продолжается.'), false);
   assert.equal(hasMarker('**task_completed**'), true);
   assert.equal(hasMarker('TASK_COMPLETED', { smartCompletedMarker: 'DONE' }), true);
@@ -191,7 +190,7 @@ test('marker-free policy never treats malformed status as ordinary continuation'
 });
 
 test('disabled marker preferences validate and filter startup instructions', () => {
-  const validate = vm.runInContext('validateSettings', context);
+  const validate = settingsModule.validateSettings;
   const settings = { smartDisabledMarkers: ['TASK_COMPLETED', 'TASK_WAITING'] };
   assert.equal(validate(settings), null);
   assert.ok(validate({ smartDisabledMarkers: 'TASK_WAITING' }));
@@ -204,7 +203,7 @@ test('disabled marker preferences validate and filter startup instructions', () 
 });
 
 test('marker validation identifies the exact conflicting field', () => {
-  const invalid = vm.runInContext('invalidSmartMarker', context);
+  const invalid = settingsModule.invalidSmartMarker;
   assert.equal(invalid({ smartCompletedMarker: 'TASK_BLOCKED' }), 'TASK_COMPLETED');
   assert.equal(
     invalid({ smartCompletedMarker: 'Done', smartWaitingMarker: 'done' }),
@@ -212,4 +211,23 @@ test('marker validation identifies the exact conflicting field', () => {
   );
   assert.equal(invalid({ smartCompletedMarker: 'two words' }), 'TASK_COMPLETED');
   assert.equal(invalid({ smartCompletedMarker: 'DONE' }), undefined);
+});
+
+test('Smart Task modules resolve settings dependencies in fresh isolated instances', () => {
+  const protocol = loadTestModule('src/app/domain/automation/smart/protocol.ts');
+  const prompts = loadTestModule('src/app/domain/automation/smart/prompts.ts');
+  const machine = loadTestModule('src/app/domain/automation/smart/state-machine.ts');
+  assert.notEqual(protocol.parseSmartTaskStatus, parse);
+  assert.equal(
+    protocol.parseSmartTaskStatus('NEXT', { smartContinueMarker: 'NEXT' }),
+    'TASK_CONTINUE',
+  );
+  assert.equal(prompts.smartTaskContinuationPrompt('TASK_CONFIRMATION'), null);
+  const decision = machine.smartTaskDecision('TASK_NEEDS_INPUT', machine.smartTaskInitialState(), {
+    now: 0,
+    iterations: 20,
+    maxIterations: 20,
+  });
+  assert.equal(decision.action, 'pause');
+  assert.equal(decision.reason, 'input');
 });

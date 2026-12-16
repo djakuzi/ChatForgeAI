@@ -23,10 +23,11 @@ function prepareDraftRegression(source, temp) {
     'version:"0.1",active:!1',
   );
   fixture = replaceUnique(fixture, /draftPreview:(?:!0|!1|true|false)/g, 'draftPreview:!0');
+  // Match the exact trusted policy literal, not minifier-dependent local identifiers.
   fixture = replaceUnique(
     fixture,
-    /registerPrivacyConsentMessages\(chrome\.runtime,([$\w]+),(?:null|"https:\/\/[^"]+"|'https:\/\/[^']+')\)/g,
-    (_, lifecycle) => 'registerPrivacyConsentMessages(chrome.runtime,' + lifecycle + ',null)',
+    /(["'])https:\/\/djakuzi\.github\.io\/ChatForgeAI\/docs\/legal\/privacy-policy\/\1/g,
+    'null',
   );
   fs.writeFileSync(background, fixture);
   assert.equal(fs.readFileSync(path.join(source, 'background.js'), 'utf8'), original);

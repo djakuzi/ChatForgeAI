@@ -1,22 +1,22 @@
 'use strict';
 
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
-const vm = require('node:vm');
+const { loadTestModule } = require('./helpers/load-test-module.cjs');
 const test = require('node:test');
 const { webcrypto } = require('node:crypto');
 const { TextEncoder, TextDecoder } = require('node:util');
-const context = vm.createContext({ crypto: webcrypto, TextEncoder, TextDecoder, btoa, atob });
-for (const name of ['vault-crypto', 'vault-keys', 'secure-storage']) {
-  vm.runInContext(
-    fs.readFileSync(path.join(__dirname, '../src/platform/chrome', name + '.js'), 'utf8'),
-    context,
-  );
-}
-const crypto = vm.runInContext('createVaultCrypto()', context);
-const createKeys = vm.runInContext('createVaultKeyRepository', context);
-const createStorage = vm.runInContext('createSecureStorage', context);
+const {
+  createVaultCrypto,
+  createVaultKeyRepository: createKeys,
+  createSecureStorage: createStorage,
+} = loadTestModule('src/core/platform/storage/vault/index.ts', {
+  crypto: webcrypto,
+  TextEncoder,
+  TextDecoder,
+  btoa,
+  atob,
+});
+const crypto = createVaultCrypto();
 
 // Model of durable commits and one origin-wide Web Lock. Not a real browser implementation.
 function fixture() {
@@ -357,4 +357,18 @@ test('quota failure after source hook preserves all previous Vault records and r
   assert.equal(await storage.get('migration', 'proof'), undefined);
   assert.equal(await storage.get('migration', 'checkpoint'), 2);
   assert.equal(model.data().get('meta').writes, 4);
+});
+
+test('invalid vault write counter blocks reads and writes without replacing metadata', async () => {
+  const model = fixture();
+  const storage = model.storage();
+  await storage.initialize({ allowCreate: true });
+  await storage.set('tasks', 'one', 'value');
+  const header = model.data().get('meta');
+  header.writes = '1';
+  await assert.rejects(storage.get('tasks', 'one'), /Invalid vault metadata/);
+  await assert.rejects(storage.set('tasks', 'one', 'new'), /Invalid vault metadata/);
+  assert.equal(model.data().get('meta').writes, '1');
+  header.writes = 1;
+  assert.equal(await storage.get('tasks', 'one'), 'value');
 });

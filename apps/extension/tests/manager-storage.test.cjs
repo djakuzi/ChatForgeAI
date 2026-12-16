@@ -2,12 +2,11 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const vm = require('node:vm');
-const context = vm.createContext({});
-vm.runInContext(fs.readFileSync('src/platform/chrome/manager-storage.js', 'utf8'), context);
-const create = vm.runInContext('createManagerStorage', context);
-const register = vm.runInContext('registerManagerStorageMessages', context);
+const { loadTestModule } = require('./helpers/load-test-module.cjs');
+
+const { createManagerStorage: create, registerManagerStorageMessages: register } = loadTestModule(
+  'src/app/domain/sessions/repository/manager-storage.ts',
+);
 
 function fixture() {
   let revision = 1;
@@ -130,4 +129,13 @@ test('Orchestrator cutover prevents manager from creating replacement keys', asy
   f.local.orchestratorVaultState = 'ready';
   await f.open().get(1);
   assert.equal(f.allowCreate(), false);
+});
+
+test('invalid legacy collection fails before plaintext cleanup', async () => {
+  const f = fixture();
+  f.local.chatHistory = { route: '/c/x' };
+  await assert.rejects(f.open().get(1), /Invalid manager data/);
+  assert.equal(f.local.managerVaultState, undefined);
+  assert.equal(f.local.chatProfiles['chat:x'].name, 'Private chat');
+  assert.equal(f.record(), undefined);
 });

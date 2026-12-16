@@ -8,9 +8,15 @@ const { spawn } = require('node:child_process');
 const { pathToFileURL } = require('node:url');
 const { setTimeout: sleep } = require('node:timers/promises');
 const { measurePerformance } = require('./performance-check.cjs');
+const { prepareModuleVisualFixture } = require('./module-browser-fixture.cjs');
+const { readDevToolsPort } = require('./devtools-port.cjs');
 
-const dist = path.resolve(__dirname, '../dist');
-const output = path.resolve(__dirname, '../artifacts/visual');
+const candidate = process.argv[2] === '--module-candidate';
+const dist = path.resolve(__dirname, candidate ? '../artifacts/module-candidate' : '../dist');
+const output = path.resolve(
+  __dirname,
+  candidate ? '../artifacts/module-visual' : '../artifacts/visual',
+);
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'auto-continue-visual-'));
 
 const popupFixture = [
@@ -71,19 +77,35 @@ const dashboardFixture = [
   "window.addEventListener('load', async()=>{while(empty ? document.querySelector('#parallel-limit').value !== '3' : !document.querySelector('.chat-card')) await new Promise(r=>setTimeout(r,10));document.documentElement.dataset.previewReady='true';});",
 ].join('\n');
 
-function prepare(source, name) {
+async function prepare(source, name) {
   const target = path.join(temp, name);
   fs.cpSync(source, target, { recursive: true });
+  const moduleBuild = name === 'after';
+  if (moduleBuild) await prepareModuleVisualFixture(source, target, temp);
+  const dataScript = moduleBuild ? '<script src="fixture-visual-data.js"></script>' : '';
   const popup = path.join(target, 'popup.html');
   const options = path.join(target, 'options.html');
   const popupHtml = fs.readFileSync(popup, 'utf8');
-  fs.writeFileSync(popup, popupHtml.replace('popup.js', 'fixture-popup.js'));
+  const renderOnlyPopupHtml = moduleBuild
+    ? fs.readFileSync(path.resolve(__dirname, '../tests/browser/popup-vanilla.html'), 'utf8')
+    : popupHtml;
+  fs.writeFileSync(
+    popup,
+    moduleBuild
+      ? renderOnlyPopupHtml.replace(
+          '<script src="popup.js"></script>',
+          dataScript +
+            '<script src="fixture-visual-popup.js"></script><script src="fixture-popup.js"></script>',
+        )
+      : popupHtml.replace('popup.js', 'fixture-popup.js'),
+  );
   if (name === 'after') {
     fs.writeFileSync(
       path.join(target, 'smart-popup.html'),
       popupHtml.replace(
         '<script src="popup.js"></script>',
-        '<script src="fixture-smart-popup.js"></script><script src="popup.js"></script>',
+        dataScript +
+          '<script src="fixture-smart-popup.js"></script><script src="popup.js"></script>',
       ),
     );
     fs.writeFileSync(path.join(target, 'fixture-smart-popup.js'), smartPopupFixture);
@@ -94,7 +116,7 @@ function prepare(source, name) {
       .readFileSync(options, 'utf8')
       .replace(
         '<script src="options.js"></script>',
-        '<script src="fixture-options.js"></script><script src="options.js"></script>',
+        dataScript + '<script src="fixture-options.js"></script><script src="options.js"></script>',
       ),
   );
   fs.writeFileSync(path.join(target, 'fixture-popup.js'), popupFixture);
@@ -107,7 +129,11 @@ function prepare(source, name) {
         .readFileSync(dashboard, 'utf8')
         .replace(
           '<script src="dashboard.js"></script>',
-          '<script src="fixture-dashboard.js"></script><script src="dashboard.js"></script>',
+          dataScript +
+            '<script src="fixture-dashboard.js"></script>' +
+            (moduleBuild
+              ? '<script src="fixture-visual-dashboard.js"></script>'
+              : '<script src="dashboard.js"></script>'),
         ),
     );
     fs.writeFileSync(path.join(target, 'fixture-dashboard.js'), dashboardFixture);
@@ -505,9 +531,16 @@ async function capture(client, folder, prefix, page, state, theme, width, height
     );
     await evaluate(
       client,
-      "smartPopup.status={...smartPopup.status,route:'/c/another',mode:'stopped',smartWaiting:null,settings:DEFAULTS};update()",
+      "smartPopup.status={...smartPopup.status,route:'/c/another',mode:'stopped',smartWaiting:null,settings:DEFAULTS}",
     );
-    assert.equal(await evaluate(client, "document.querySelector('#run-mode').value"), 'classic');
+    await until(
+      () =>
+        evaluate(
+          client,
+          "document.querySelector('#run-mode').value==='classic' && !document.querySelector('#run-mode').disabled && document.querySelector('#settings-source').textContent==='Общие'",
+        ),
+      'popup polling observes the changed route',
+    );
     assert.equal(
       await evaluate(
         client,
@@ -805,7 +838,7 @@ async function capture(client, folder, prefix, page, state, theme, width, height
     );
     await evaluate(
       client,
-      "[...document.querySelector('.chat-card').querySelectorAll('button')].find(b=>b.textContent==='Параметры').click()",
+      "[...document.querySelector('.chat-card').querySelectorAll('button')].find(b=>b.textContent.trim()==='Параметры').click()",
     );
     assert.equal(await evaluate(client, "document.querySelector('#profile-dialog').open"), true);
     if (prefix === 'after') {
@@ -840,7 +873,7 @@ async function capture(client, folder, prefix, page, state, theme, width, height
       );
       await evaluate(
         client,
-        "document.querySelector('#close-profile').click(); [...document.querySelector('.chat-card').querySelectorAll('button')].find(b=>b.textContent==='Параметры').click()",
+        "document.querySelector('#close-profile').click(); [...document.querySelector('.chat-card').querySelectorAll('button')].find(b=>b.textContent.trim()==='Параметры').click()",
       );
       assert.equal(
         await evaluate(
@@ -985,11 +1018,11 @@ function popupWidth(folder) {
 
 async function main() {
   fs.rmSync(output, { recursive: true, force: true });
-  const builds = [{ name: 'after', folder: prepare(dist, 'after'), width: popupWidth(dist) }];
+  const builds = [{ name: 'after', folder: await prepare(dist, 'after'), width: popupWidth(dist) }];
   if (process.env.BASELINE_DIST) {
     builds.unshift({
       name: 'before',
-      folder: prepare(process.env.BASELINE_DIST, 'before'),
+      folder: await prepare(process.env.BASELINE_DIST, 'before'),
       width: popupWidth(process.env.BASELINE_DIST),
     });
   }
@@ -1017,12 +1050,14 @@ async function main() {
   let client;
   try {
     const portFile = path.join(profile, 'DevToolsActivePort');
+    let port;
     await until(() => {
       if (browserError) throw browserError;
       if (browser.exitCode !== null) throw Error('Chrome exited: ' + browser.exitCode);
-      return fs.existsSync(portFile);
+      port = readDevToolsPort(portFile);
+      return port !== null;
     }, 'Chrome DevTools');
-    client = await connect(fs.readFileSync(portFile, 'utf8').split('\n')[0]);
+    client = await connect(port);
     const performance = [];
     for (const build of builds) {
       for (const theme of ['light', 'dark']) {
@@ -1090,10 +1125,11 @@ async function main() {
           }
         }
       }
-      const source = build.name === 'before' ? process.env.BASELINE_DIST : dist;
-      performance.push(
-        await measurePerformance(client, evaluate, path.resolve(source, '../src'), build.name),
-      );
+      const source =
+        build.name === 'before'
+          ? path.resolve(process.env.BASELINE_DIST, '../src')
+          : path.resolve(__dirname, '../src');
+      performance.push(await measurePerformance(client, evaluate, source, build.name));
     }
     fs.writeFileSync(path.join(output, 'performance.json'), JSON.stringify(performance, null, 2));
     if (performance.length === 2) {

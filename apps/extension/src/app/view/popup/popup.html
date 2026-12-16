@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>ChatForge AI</title>
+    <link rel="stylesheet" href="ui.css" />
+  </head>
+  <body class="popup">
+    <main class="popup-shell">
+      <header class="popup-header">
+        <div class="brand">
+          <img class="brand-mark" src="icons/icon-32.png" alt="" />
+          <div>
+            <h1>ChatForge AI</h1>
+            <p>Автоматизация ChatGPT</p>
+          </div>
+        </div>
+        <button
+          id="options"
+          class="icon-button"
+          type="button"
+          aria-label="Настройки"
+          title="Настройки"
+        >
+          <span class="ui-icon icon-settings" aria-hidden="true"></span>
+        </button>
+      </header>
+
+      <section class="run-panel" aria-labelledby="phase"></section>
+
+      <div class="popup-scroll" tabindex="0" role="region" aria-label="Параметры и диагностика">
+        <section class="parameters" aria-labelledby="parameters-title">
+          <div class="section-heading">
+            <div class="parameter-heading">
+              <h2 id="parameters-title">Параметры</h2>
+              <span id="settings-source" class="settings-source"></span>
+            </div>
+            <button class="text-button" id="edit-settings" type="button">Изменить</button>
+          </div>
+          <dl class="parameter-list" id="parameter-summary"></dl>
+        </section>
+
+        <div class="disclosures">
+          <details id="checks-details">
+            <summary>
+              <span class="ui-icon icon-activity" aria-hidden="true"></span>
+              <span>Диагностика</span>
+              <span class="summary-meta" id="checks-summary">Проверка</span>
+              <span class="ui-icon icon-chevron chevron" aria-hidden="true"></span>
+            </summary>
+            <ul id="checks" class="checks"></ul>
+          </details>
+          <details id="log-details">
+            <summary>
+              <span class="ui-icon icon-list" aria-hidden="true"></span>
+              <span>Журнал событий</span>
+              <span class="summary-meta" id="log-count">0</span>
+              <span class="ui-icon icon-chevron chevron" aria-hidden="true"></span>
+            </summary>
+            <div class="log-toolbar">
+              <label class="sr-only" for="log-filter">Фильтр событий</label>
+              <select id="log-filter">
+                <option value="all">Все события</option>
+                <option value="warning">Предупреждения</option>
+                <option value="success">Успешные</option>
+                <option value="info">Информация</option>
+                <option value="debug">Отладка</option>
+              </select>
+              <button
+                id="copy-log"
+                class="icon-button"
+                type="button"
+                aria-label="Копировать видимые события"
+                title="Копировать видимые события"
+                disabled
+              >
+                <span class="ui-icon icon-copy" aria-hidden="true"></span>
+              </button>
+              <button
+                id="clear"
+                class="icon-button"
+                type="button"
+                aria-label="Очистить журнал"
+                title="Очистить журнал"
+                disabled
+              >
+                <span class="ui-icon icon-trash" aria-hidden="true"></span>
+              </button>
+            </div>
+            <p id="log-notice" class="log-notice" role="status"></p>
+            <ul id="log" class="log"></ul>
+            <p class="log-caption">Последние 40 записей · полный журнал в центре управления</p>
+          </details>
+        </div>
+      </div>
+      <footer class="popup-footer">
+        <button class="dashboard-link" id="dashboard" type="button">
+          <span class="ui-icon icon-dashboard" aria-hidden="true"></span>
+          <span>Все чаты</span>
+          <span class="ui-icon icon-arrow" aria-hidden="true"></span>
+        </button>
+      </footer>
+      <form id="quick-settings" hidden novalidate aria-labelledby="quick-title">
+        <header class="quick-header">
+          <button
+            id="quick-back"
+            class="button button-quiet"
+            type="button"
+            aria-label="Отменить и вернуться"
+          >
+            Назад
+          </button>
+          <h2 id="quick-title">Параметры чата</h2>
+          <button
+            id="quick-reset"
+            class="text-button"
+            type="button"
+            aria-label="Вернуть исходные параметры"
+            title="Вернуть исходные параметры"
+          >
+            Сброс
+          </button>
+        </header>
+        <p id="quick-source" class="field-help"></p>
+        <nav class="quick-nav" aria-label="Разделы параметров">
+          <button id="quick-tab-main" type="button" aria-pressed="true" aria-controls="quick-main">
+            Основные
+          </button>
+          <button
+            id="quick-tab-markers"
+            type="button"
+            aria-pressed="false"
+            aria-controls="quick-markers"
+          >
+            Маркеры
+          </button>
+          <button
+            id="quick-tab-prompts"
+            type="button"
+            aria-pressed="false"
+            aria-controls="quick-prompts"
+          >
+            Промпты
+          </button>
+          <button
+            id="quick-tab-limits"
+            type="button"
+            aria-pressed="false"
+            aria-controls="quick-limits"
+          >
+            Лимиты
+          </button>
+          <button
+            id="quick-tab-protection"
+            type="button"
+            aria-pressed="false"
+            aria-controls="quick-protection"
+          >
+            Защита
+          </button>
+          <button
+            id="quick-tab-profiles"
+            type="button"
+            aria-pressed="false"
+            aria-controls="quick-profiles"
+          >
+            Профили
+          </button>
+        </nav>
+        <div
+          class="popup-scroll quick-scroll"
+          tabindex="0"
+          role="region"
+          aria-label="Параметры чата"
+        >
+          <section id="quick-main" class="quick-section"></section>
+          <section id="quick-markers" class="quick-section" hidden></section>
+          <section id="quick-prompts" class="quick-section" hidden></section>
+          <section id="quick-limits" class="quick-section" hidden></section>
+          <section id="quick-protection" class="quick-section" hidden></section>
+          <section id="quick-profiles" class="quick-section" hidden></section>
+        </div>
+        <footer class="quick-footer">
+          <p id="quick-error" class="quick-error" role="alert"></p>
+          <div id="quick-discard" class="quick-stack" hidden>
+            <p role="status">Несохранённые изменения будут потеряны.</p>
+            <div class="quick-actions">
+              <button id="quick-discard-yes" class="button button-secondary" type="button">
+                Отбросить
+              </button>
+              <button id="quick-discard-no" class="button button-quiet" type="button">
+                Продолжить редактирование
+              </button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="quick-scope">Применить для</label>
+            <select id="quick-scope">
+              <option value="once">Следующий запуск</option>
+              <option value="chat">Текущий чат · сохранить</option>
+            </select>
+          </div>
+          <div class="quick-actions">
+            <button class="button button-primary" type="submit">Применить</button>
+            <button id="quick-cancel" class="button button-secondary" type="button">Отмена</button>
+          </div>
+        </footer>
+      </form>
+    </main>
+    <script src="popup.js"></script>
+  </body>
+</html>

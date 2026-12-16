@@ -2,10 +2,11 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const vm = require('node:vm');
-const source = fs.readFileSync('src/platform/chrome/privacy-client.js', 'utf8');
-const create = vm.runInNewContext(source + '\ncreatePrivacyClient');
+const { loadTestModule } = require('./helpers/load-test-module.cjs');
+
+const { createPrivacyClient: create } = loadTestModule(
+  'src/app/domain/privacy/api/privacy-client.ts',
+);
 
 test('client binds a document to a single revision and halts exactly once', async () => {
   const messages = [];
@@ -45,7 +46,16 @@ test('a revocation racing an admission reply cannot reopen the document', async 
 });
 
 test('malformed, denied or failed replies close admission', async () => {
-  for (const reply of [undefined, { ok: false }, { ok: true, revision: null }]) {
+  for (const reply of [
+    undefined,
+    null,
+    true,
+    { ok: false },
+    { ok: true, revision: null },
+    { ok: true, revision: '2' },
+    { ok: true, revision: -1 },
+    { ok: true, revision: 1.5 },
+  ]) {
     const client = create({ sendMessage: async () => reply }, () => {});
     assert.equal(await client.check(), false);
   }

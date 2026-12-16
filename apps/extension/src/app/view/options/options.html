@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Настройки ChatForge AI</title>
+    <link rel="stylesheet" href="ui.css" />
+  </head>
+  <body class="options">
+    <main class="manager-shell">
+      <aside class="workspace-sidebar">
+        <div class="settings-brand">
+          <img src="icons/icon-32.png" width="24" height="24" alt="" />
+          <span>ChatForge AI</span>
+        </div>
+        <nav class="workspace-nav" aria-label="Основная навигация">
+          <a href="dashboard.html"
+            ><span class="ui-icon icon-dashboard" aria-hidden="true"></span> Все чаты</a
+          >
+          <a href="orchestrator.html"
+            ><span class="ui-icon icon-activity" aria-hidden="true"></span> AI Orchestrator
+            <span class="feature-beta">Beta</span></a
+          >
+          <div class="workspace-nav-group">
+            <a href="options.html" aria-current="page"
+              ><span class="ui-icon icon-settings" aria-hidden="true"></span> Настройки</a
+            >
+            <div class="settings-nav" aria-label="Подразделы настроек"></div>
+          </div>
+          <a href="privacy.html"
+            ><span class="ui-icon icon-info" aria-hidden="true"></span> Конфиденциальность</a
+          >
+          <button class="notice-center-button" data-notice-center type="button">
+            <span class="ui-icon icon-alert" aria-hidden="true"></span>
+            Уведомления
+            <span class="notice-count" hidden></span>
+          </button>
+        </nav>
+      </aside>
+      <div class="workspace-content settings-content">
+        <header class="manager-header">
+          <div>
+            <h1>Настройки</h1>
+            <p>Оформление и параметры автоматизации</p>
+          </div>
+        </header>
+        <form id="settings" novalidate></form>
+      </div>
+    </main>
+    <script src="options.js"></script>
+  </body>
+</html>

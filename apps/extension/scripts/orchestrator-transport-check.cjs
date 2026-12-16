@@ -454,17 +454,35 @@ module.exports = async function checkDraftTransport(dist) {
     });
     await ui.bringToFront();
     await ui.click('#refresh');
-    await ui.waitForFunction(() =>
-      Array.from(document.querySelectorAll('#project-select option')).some(
-        (option) => option.value === 'auto-e2e',
-      ),
-    );
-    await ui.select('#project-select', 'auto-e2e');
+    // Refresh populates project options before completing its asynchronous task load.
+    // The change handler rejects actions while busy; wait for the full refresh first.
     await ui.waitForFunction(
       () =>
-        document.querySelector('#original-task').textContent === 'Run the automatic chain' &&
-        document.querySelector('main').getAttribute('aria-busy') === 'false',
+        document.querySelector('main').getAttribute('aria-busy') === 'false' &&
+        !document.querySelector('#project-select').disabled &&
+        Array.from(document.querySelectorAll('#project-select option')).some(
+          (option) => option.value === 'auto-e2e',
+        ),
     );
+    await ui.select('#project-select', 'auto-e2e');
+    try {
+      await ui.waitForFunction(
+        () =>
+          document.querySelector('#original-task').textContent === 'Run the automatic chain' &&
+          document.querySelector('main').getAttribute('aria-busy') === 'false',
+      );
+    } catch (error) {
+      const observed = await ui.evaluate(() => ({
+        busy: document.querySelector('main').getAttribute('aria-busy'),
+        expectedProject: document.querySelector('#project-select').value === 'auto-e2e',
+        expectedTask:
+          document.querySelector('#original-task').textContent === 'Run the automatic chain',
+        privacyAccess: document.documentElement.dataset.privacyAccess,
+        notice: document.querySelector('#notice').textContent,
+      }));
+      console.error('ORCHESTRATOR_PROJECT_SELECTION_FAILURE ' + JSON.stringify(observed));
+      throw error;
+    }
     ui.on('dialog', (dialog) => dialog.accept());
     await ui.click('#auto-run');
     await ui.waitForFunction(

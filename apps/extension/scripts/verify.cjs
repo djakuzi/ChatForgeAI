@@ -4,7 +4,13 @@ const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const assert = require('node:assert/strict');
 const root = path.resolve(__dirname, '..');
-const dist = path.join(root, 'dist');
+const args = process.argv.slice(2);
+assert.ok(
+  args.length === 0 || (args.length === 1 && args[0] === '--module-candidate'),
+  'Unknown verification arguments',
+);
+const candidate = args[0] === '--module-candidate';
+const dist = path.join(root, candidate ? 'artifacts/module-candidate' : 'dist');
 const manifest = JSON.parse(fs.readFileSync(path.join(dist, 'manifest.json'), 'utf8'));
 const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
 assert.equal(manifest.manifest_version, 3);
@@ -25,7 +31,7 @@ assert.ok(
   !fs.existsSync(path.join(root, '../../manifest.json')),
   'Never install the entire repository',
 );
-require('./size-budget.cjs').verifySize(dist);
+require('./module-candidate.cjs').verifyCandidate(dist);
 for (const size of [16, 32, 48, 128]) {
   const icon = fs.readFileSync(path.join(dist, manifest.icons[String(size)]));
   assert.equal(icon.readUInt32BE(16), size, `Wrong icon width: ${size}`);

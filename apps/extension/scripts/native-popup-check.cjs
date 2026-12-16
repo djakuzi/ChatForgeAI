@@ -7,6 +7,7 @@ const os = require('node:os');
 const path = require('node:path');
 const puppeteer = require('puppeteer');
 const { prepareDraftRegression } = require('./privacy-regression-fixture.cjs');
+const { prepareModuleBrowserFixture } = require('./module-browser-fixture.cjs');
 const checkOrchestrator = require('./orchestrator-check.cjs');
 const checkDraft = require('./orchestrator-draft-check.cjs');
 const checkDraftTransport = require('./orchestrator-transport-check.cjs');
@@ -14,14 +15,31 @@ const checkSmartTask = require('./smart-task-browser-check.cjs');
 const checkProtectedOrchestrator = require('./orchestrator-protected-check.cjs');
 
 async function main() {
-  const source = path.resolve(__dirname, '../dist');
+  const candidate = process.argv[2] === '--module-candidate';
+  const vueOrchestrator = process.argv[2] === '--vue-orchestrator-probe';
+  const source = path.resolve(
+    __dirname,
+    vueOrchestrator
+      ? '../artifacts/vue-orchestrator-controller-probe/package'
+      : candidate
+        ? '../artifacts/module-candidate'
+        : '../dist',
+  );
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'auto-continue-native-'));
   const profile = path.join(temp, 'profile');
-  const output = path.resolve(__dirname, '../artifacts/visual');
+  const output = path.resolve(
+    __dirname,
+    vueOrchestrator
+      ? '../artifacts/vue-orchestrator-controller-probe/controller'
+      : candidate
+        ? '../artifacts/module-visual'
+        : '../artifacts/visual',
+  );
   fs.mkdirSync(output, { recursive: true });
   let browser;
   try {
     const dist = prepareDraftRegression(source, temp);
+    await prepareModuleBrowserFixture(source, dist, temp);
     const options = {
       headless: false,
       userDataDir: profile,
@@ -105,7 +123,7 @@ async function main() {
       await popup.screenshot({ path: path.join(output, 'native-popup-' + theme + '.png') });
       await popup.close();
     }
-    await checkOrchestrator(browser, origin, output);
+    await checkOrchestrator(browser, origin, output, true);
     await checkDraft(browser, origin, dist);
     await browser.close();
     browser = null;
@@ -118,8 +136,26 @@ async function main() {
     const restartedOrigin = restartedUrl.protocol + '//' + restartedUrl.host;
     assert.equal(restartedOrigin, origin, 'Extension identity changed after restart');
     const page = await browser.newPage();
+    const restartErrors = [];
+    page.on('pageerror', (error) => restartErrors.push(String(error)));
     await page.goto(restartedOrigin + '/orchestrator.html');
-    await page.waitForFunction(() => !document.querySelector('#new-project').disabled);
+    try {
+      await page.waitForFunction(() => document.querySelector('#new-project')?.disabled === false);
+    } catch (error) {
+      const observed = await page.evaluate(() => ({
+        readyState: document.readyState,
+        privacyAccess: document.documentElement.dataset.privacyAccess ?? null,
+        inert: document.body.inert,
+        newProjectDisabled: document.querySelector('#new-project')?.disabled ?? null,
+        privacyBlocked: Boolean(document.querySelector('.privacy-block')),
+        workerController: Boolean(navigator.serviceWorker?.controller),
+      }));
+      console.error(
+        'ORCHESTRATOR_LEGACY_RESTART_FAILURE ' +
+          JSON.stringify({ observed, pageErrors: restartErrors }),
+      );
+      throw error;
+    }
     const persisted = await page.evaluate(async () => {
       const store = await openOrchestratorStore();
       try {
@@ -188,7 +224,7 @@ async function main() {
     browser = null;
     await checkDraftTransport(dist);
     await checkSmartTask(dist);
-    await checkProtectedOrchestrator(dist);
+    await checkProtectedOrchestrator(dist, true);
   } finally {
     if (browser) await browser.close();
     fs.rmSync(temp, { recursive: true, force: true });

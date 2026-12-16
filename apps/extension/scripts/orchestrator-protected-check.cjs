@@ -7,7 +7,7 @@ const os = require('node:os');
 const path = require('node:path');
 const puppeteer = require('puppeteer');
 
-module.exports = async function checkProtectedOrchestrator(dist) {
+module.exports = async function checkProtectedOrchestrator(dist, expectVue = false) {
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'auto-continue-protected-orchestrator-'));
   const extension = path.join(temp, 'extension');
   let browser;
@@ -284,6 +284,9 @@ module.exports = async function checkProtectedOrchestrator(dist) {
     await page.waitForFunction(
       () => document.querySelector('#project-title').textContent === 'Private migrated project',
     );
+    if (expectVue)
+      for (const selector of ['#project-editor', '#task-list', '#task-detail'])
+        assert.equal(await page.$eval(selector, (node) => node.hasAttribute('data-v-app')), true);
     const call = (operation, args, privacyRevision = 3) =>
       page.evaluate((message) => chrome.runtime.sendMessage(message), {
         type: 'ORCHESTRATOR_DATA',
@@ -349,6 +352,21 @@ module.exports = async function checkProtectedOrchestrator(dist) {
     assert.equal(queued.result.length, 2);
     assert.equal(queued.result.find((row) => row.title === 'Private queued task').state, 'queued');
 
+    // Retain references to the mounted roots to verify teardown, not only page hiding.
+    const mountedRoots = expectVue
+      ? await page.evaluateHandle(() =>
+          ['#project-editor', '#task-list', '#task-detail'].map((selector) =>
+            document.querySelector(selector),
+          ),
+        )
+      : null;
+    if (expectVue) {
+      await page.$eval('#handoff-result', (node) => (node.value = 'Private unsaved fixture'));
+      assert.equal(
+        await page.$eval('#handoff-result', (node) => node.value),
+        'Private unsaved fixture',
+      );
+    }
     const readNetwork = () =>
       privacy.evaluate(async () => {
         const { fixtureNetworkRequests = [] } =
@@ -404,6 +422,14 @@ module.exports = async function checkProtectedOrchestrator(dist) {
     await page.waitForSelector('.privacy-block', { visible: true });
     assert.equal(await page.$eval('main', (node) => node.getClientRects().length), 0);
     assert.equal(await page.$eval('main', (node) => node.childElementCount), 0);
+    if (mountedRoots) {
+      const cleared = await mountedRoots.evaluate((roots) =>
+        roots.every((root) => !root.isConnected && root.childNodes.length === 0),
+      );
+      assert.equal(cleared, true, 'Detached Vue roots must not retain rendered private data');
+      await mountedRoots.dispose();
+      console.log('ORCHESTRATOR_VUE_HALT detached=true cleared=true');
+    }
     assert.equal(await page.evaluate(() => uiNoticeHistory.length), 0);
     assert.equal((await call('task', ['legacy-task'])).ok, false);
     assert.equal((await call('verifyGitHub', ['verify-task', 1])).ok, false);
@@ -415,11 +441,86 @@ module.exports = async function checkProtectedOrchestrator(dist) {
     assert.equal(await launch(), origin);
     console.log('ORCHESTRATOR_PROTECTED_RESTART worker=true');
     const restartedPrivacy = await browser.newPage();
+    const restartErrors = [];
+    restartedPrivacy.on('pageerror', (error) => restartErrors.push(String(error)));
+    restartedPrivacy.on('console', (message) => {
+      if (message.type() === 'error') restartErrors.push(message.text());
+    });
     await restartedPrivacy.goto(origin + '/privacy.html');
     // Wait for the restarted worker to confirm persisted consent before issuing a decision.
-    await restartedPrivacy.waitForFunction(
-      () => document.querySelector('#privacy-status').textContent === 'Согласие отозвано',
-    );
+    try {
+      await restartedPrivacy.waitForFunction(
+        () => document.querySelector('#privacy-status')?.textContent === 'Согласие отозвано',
+      );
+    } catch (error) {
+      const observed = await restartedPrivacy.evaluate(async () => {
+        let timer;
+        try {
+          const reply = await Promise.race([
+            chrome.runtime.sendMessage({ type: 'PRIVACY_CONSENT', action: 'get' }),
+            new Promise((resolve) => {
+              timer = setTimeout(() => resolve(null), 3000);
+            }),
+          ]);
+          return {
+            status: document.querySelector('#privacy-status')?.textContent ?? null,
+            mounted: Boolean(document.querySelector('.privacy-page')),
+            reply: reply?.ok
+              ? {
+                  status: reply.state.status,
+                  revision: reply.state.revision,
+                  stopPending: reply.state.stopPending,
+                }
+              : null,
+          };
+        } finally {
+          clearTimeout(timer);
+        }
+      });
+      // Diagnose only after the assertion failed; do not wake the worker during the test.
+      const targets = browser.targets().filter((target) => target.type() === 'service_worker');
+      const target = targets.find((item) => item.url() === origin + '/background.js');
+      let timer;
+      let workerProbe;
+      try {
+        workerProbe = await Promise.race([
+          (async () => {
+            const worker = await target?.worker();
+            if (!worker) return { reachable: false };
+            return worker.evaluate(async () => {
+              const local = await chrome.storage.local.get([
+                'privacyConsent',
+                'privacyStopPending',
+              ]);
+              return {
+                reachable: true,
+                hasListeners: chrome.runtime.onMessage.hasListeners(),
+                consentRevision: local.privacyConsent?.revision ?? null,
+                stopPending: local.privacyStopPending !== undefined,
+              };
+            });
+          })(),
+          new Promise((resolve) => {
+            timer = setTimeout(() => resolve({ timedOut: true }), 3000);
+          }),
+        ]);
+      } catch (probeError) {
+        workerProbe = { error: String(probeError) };
+      } finally {
+        clearTimeout(timer);
+      }
+      console.error(
+        'ORCHESTRATOR_RESTART_PRIVACY_FAILURE ' +
+          JSON.stringify({
+            observed,
+            workerTargets: targets.length,
+            expectedTarget: Boolean(target),
+            workerProbe,
+            pageErrors: restartErrors,
+          }),
+      );
+      throw error;
+    }
     console.log('ORCHESTRATOR_PROTECTED_RESTART revoked=true');
     const reaccepted = await restartedPrivacy.evaluate(async () => {
       let timer;
