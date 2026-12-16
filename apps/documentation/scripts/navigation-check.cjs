@@ -75,6 +75,32 @@ async function run() {
     await page.click(selector(nav, 'users/'));
     await waitRoute('users/');
     await audience('users');
+    // Group headings are noninteractive and never replace document links.
+    for (const [route, groups] of [
+      ['users/', ['Введение', 'Функциональность', 'Информация']],
+      ['developers/', ['Введение', 'Расширение', 'Проект']],
+    ]) {
+      await go(route);
+      for (const theme of ['light', 'dark']) {
+        const layout = await page.evaluate((scope, mode) => {
+          const root = document.documentElement;
+          const previous = root.dataset.theme;
+          root.dataset.theme = mode;
+          const menu = document.querySelector(scope + ' .menu');
+          const result = {
+            groups: [...menu.querySelectorAll('.auto-continue-sidebar-group')].map(node => node.textContent),
+            active: menu.querySelector('.menu__link[aria-current="page"]')?.textContent,
+            overflow: menu.scrollWidth - menu.clientWidth,
+          };
+          if (previous === undefined) delete root.dataset.theme;
+          else root.dataset.theme = previous;
+          return result;
+        }, sidebar, theme);
+        assert.deepEqual(layout.groups, groups);
+        assert.ok(layout.active, 'Missing active sidebar link');
+        assert.ok(layout.overflow <= 1, 'Sidebar overflows horizontally');
+      }
+    }
     await go('legal/privacy-policy/');
     await audience('users');
     await go('extension/architecture/');

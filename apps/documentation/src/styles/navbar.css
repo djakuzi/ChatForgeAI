@@ -14,8 +14,15 @@
 }
 
 .navbar__link {
+  padding-inline: 0.625rem;
   font-size: 0.875rem;
   font-weight: 500;
+  border-radius: 4px;
+}
+
+.navbar__link--active {
+  color: var(--ifm-color-primary);
+  background-color: var(--auto-continue-code);
 }
 
 .navbar__link.auto-continue-branch-switch {
