@@ -1,4 +1,4 @@
-import type { ChatContext, ChatGptAdapter } from '../../../../core/integrations/chatgpt/type';
+import type { ChatContext, ChatGptAdapter } from '../../../../core/integrations/chatgpt';
 import type {
   AddLog,
   AutomationRunState,

@@ -2,7 +2,7 @@ import type {
   ChatGptAdapter,
   ChatRoute,
   ChatSelectors,
-} from '../../../../core/integrations/chatgpt/type';
+} from '../../../../core/integrations/chatgpt';
 import type {
   AddLog,
   AutomationRunState,

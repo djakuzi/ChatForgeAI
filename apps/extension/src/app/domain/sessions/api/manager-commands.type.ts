@@ -1,4 +1,4 @@
-import type { PermissionsTool } from '../../../../core/platform/tool/permissions/type';
+import type { PermissionsTool } from '../../../../core/platform/tool/permissions';
 import type { ChatRuntime, ManagedChatTab, NativeChatTab } from '../../chat/runtime/type';
 import type {
   ChatProfileRequest,

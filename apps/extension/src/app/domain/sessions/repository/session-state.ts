@@ -1,4 +1,4 @@
-import type { StorageRecord } from '../../../../core/platform/tool/storage/type';
+import type { StorageRecord } from '../../../../core/platform/tool/storage';
 import type { SessionState, SessionStateRepository } from '../type';
 
 // The manager serializes writes; this repository owns the session snapshot and revision.

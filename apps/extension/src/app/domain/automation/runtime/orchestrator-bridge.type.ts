@@ -3,7 +3,7 @@ import type {
   ChatGptAdapter,
   ChatGptComposer,
   ChatRoute,
-} from '../../../../core/integrations/chatgpt/type';
+} from '../../../../core/integrations/chatgpt';
 import type { AutomationRunState, SameTurn } from './type';
 
 export type DraftLeaseState = { token: string | null };

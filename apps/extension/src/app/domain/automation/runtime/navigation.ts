@@ -1,4 +1,4 @@
-import type { ChatRoute } from '../../../../core/integrations/chatgpt/type';
+import type { ChatRoute } from '../../../../core/integrations/chatgpt';
 import type { NavigationOptions, NavigationService } from './navigation.type';
 import type { CreationEvidence } from './type';
 

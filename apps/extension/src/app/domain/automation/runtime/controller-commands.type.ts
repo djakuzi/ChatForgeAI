@@ -1,4 +1,4 @@
-import type { ChatGptAdapter, ChatRoute } from '../../../../core/integrations/chatgpt/type';
+import type { ChatGptAdapter, ChatRoute } from '../../../../core/integrations/chatgpt';
 import type {
   ControllerStatus,
   ControllerStatusResult,

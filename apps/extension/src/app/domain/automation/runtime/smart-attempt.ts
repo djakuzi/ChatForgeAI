@@ -1,4 +1,4 @@
-import type { ChatContext } from '../../../../core/integrations/chatgpt/type';
+import type { ChatContext } from '../../../../core/integrations/chatgpt';
 import type { SmartAttemptOptions, SmartAttemptService } from './smart-attempt.type';
 import type { CheckpointCandidate } from './smart-journal.type';
 import type { SubmissionAttempt } from './type';

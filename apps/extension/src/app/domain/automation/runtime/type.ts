@@ -1,8 +1,4 @@
-import type {
-  ChatContext,
-  ChatGptAdapter,
-  ChatRoute,
-} from '../../../../core/integrations/chatgpt/type';
+import type { ChatContext, ChatGptAdapter, ChatRoute } from '../../../../core/integrations/chatgpt';
 import type { JournalRequest, SmartJournal } from './smart-journal.type';
 
 export type SmartMarker =

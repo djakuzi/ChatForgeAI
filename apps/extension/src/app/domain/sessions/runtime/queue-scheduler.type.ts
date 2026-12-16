@@ -1,4 +1,4 @@
-import type { AlarmEvent, AlarmsTool } from '../../../../core/platform/tool/alarms/type';
+import type { AlarmEvent, AlarmsTool } from '../../../../core/platform/tool/alarms';
 import type { ManagerConfig, SessionState } from '../type';
 
 export type QueueSchedulerOptions = {

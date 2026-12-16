@@ -90,3 +90,27 @@ test('source graph accepts local contracts and ignores comments and strings', ()
     ),
   );
 });
+
+test('Core tools and integrations expose one public module entrypoint', () => {
+  const file = 'src/app/domain/example.ts';
+  for (const source of [
+    "import type { Port } from '../../core/platform/tool/messaging/type';",
+    "import { createChatGptAdapter } from '../../core/integrations/chatgpt/adapter';",
+    "export type { Request } from '../../core/integrations/github/type';",
+  ]) {
+    assert.throws(() => verifySourceText(file, source), /Use the public Core API/);
+  }
+  for (const source of [
+    "import type { RuntimePort } from '../../core/platform/tool/messaging';",
+    "import { ToolMessaging } from '../../core/platform/tool/messaging/index';",
+    "import type { ChatRoute } from '../../core/integrations/chatgpt/index.ts';",
+  ]) {
+    assert.doesNotThrow(() => verifySourceText(file, source));
+  }
+  assert.doesNotThrow(() =>
+    verifySourceText(
+      'src/core/platform/tool/messaging/index.ts',
+      "import type { Port } from './type';",
+    ),
+  );
+});

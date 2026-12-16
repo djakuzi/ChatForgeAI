@@ -1,4 +1,4 @@
-import type { GitHubRequest } from '../../../../core/integrations/github/type';
+import type { GitHubRequest } from '../../../../core/integrations/github';
 import type { StoredOrchestratorTask } from '../model.type';
 import { orchestratorBusinessApi, orchestratorSummary } from './business-api';
 import type {

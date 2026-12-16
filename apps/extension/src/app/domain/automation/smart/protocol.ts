@@ -1,4 +1,4 @@
-import type { ChatGptAdapter } from '../../../../core/integrations/chatgpt/type';
+import type { ChatGptAdapter } from '../../../../core/integrations/chatgpt';
 import { SMART_TASK_MARKER_FIELDS, smartMarker } from '../../settings/settings';
 import type { SmartMarker, SmartSettings, SmartStatusReader } from '../runtime/type';
 

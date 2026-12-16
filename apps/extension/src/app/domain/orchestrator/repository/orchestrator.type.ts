@@ -1,5 +1,5 @@
 import type { OrchestratorProject, RecoveryAction, StoredOrchestratorTask } from '../model.type';
-import type { GitHubRequest } from '../../../../core/integrations/github/type';
+import type { GitHubRequest } from '../../../../core/integrations/github';
 
 export type StoredOrchestratorProject = OrchestratorProject & { version?: number };
 

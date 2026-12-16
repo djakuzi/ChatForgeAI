@@ -7,6 +7,13 @@ function viewPage(file) {
 }
 
 function verifyDependency(file, dependency) {
+  const module = /^(src\/core\/(?:platform\/tool|integrations)\/[^/]+)\/(.+)$/.exec(dependency);
+  if (module && !file.startsWith(module[1] + '/')) {
+    assert.ok(
+      /^index(?:\.ts)?$/.test(module[2]),
+      'Use the public Core API: ' + file + ' -> ' + dependency,
+    );
+  }
   if (file.startsWith('src/app/')) {
     assert.ok(
       !/^src\/entrypoints(?:\/|$)/.test(dependency),

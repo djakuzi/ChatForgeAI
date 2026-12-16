@@ -1,4 +1,4 @@
-import type { ChatContext } from '../../../core/integrations/chatgpt/type';
+import type { ChatContext } from '../../../core/integrations/chatgpt';
 
 // A turn belongs to a run only while its route, key and conversation identity match.
 export function sameTurn(expected: ChatContext, current: ChatContext): boolean {

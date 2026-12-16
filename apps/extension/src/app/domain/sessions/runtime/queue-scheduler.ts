@@ -1,4 +1,4 @@
-import type { AlarmEvent } from '../../../../core/platform/tool/alarms/type';
+import type { AlarmEvent } from '../../../../core/platform/tool/alarms';
 import { queueCandidate } from '../model';
 import type { SessionState } from '../type';
 import type { QueueScheduler, QueueSchedulerOptions } from './queue-scheduler.type';

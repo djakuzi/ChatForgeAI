@@ -1,4 +1,4 @@
-import type { ChatContext } from '../../../../core/integrations/chatgpt/type';
+import type { ChatContext } from '../../../../core/integrations/chatgpt';
 import type { SubmissionOptions, SubmissionService } from './submission.type';
 import type { EffectRequest, SubmissionAttempt } from './type';
 

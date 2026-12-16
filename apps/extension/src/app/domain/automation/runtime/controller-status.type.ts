@@ -1,4 +1,4 @@
-import type { ChatGptAdapter, DiagnosticCheck } from '../../../../core/integrations/chatgpt/type';
+import type { ChatGptAdapter, DiagnosticCheck } from '../../../../core/integrations/chatgpt';
 import type { AutomationLog, LogReadOptions, LogSnapshot } from './log.type';
 import type { SubmissionService } from './submission.type';
 import type { TechnicalRecoveryService } from './technical-recovery.type';

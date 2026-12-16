@@ -1,4 +1,4 @@
-import type { ChatContext } from '../../../../core/integrations/chatgpt/type';
+import type { ChatContext } from '../../../../core/integrations/chatgpt';
 import type { SmartContinuation, SmartContinuationOptions } from './type';
 
 // Coordinate the pure Smart Task decision with the current pending turn.

@@ -1,4 +1,4 @@
-import type { ChatContext } from '../../../../core/integrations/chatgpt/type';
+import type { ChatContext } from '../../../../core/integrations/chatgpt';
 import type { TechnicalRecoveryOptions, TechnicalRecoveryService } from './technical-recovery.type';
 import type { EffectRequest, RecoveryState } from './type';
 

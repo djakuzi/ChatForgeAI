@@ -1,4 +1,4 @@
-import type { ChatContext, ChatRoute } from '../../../../core/integrations/chatgpt/type';
+import type { ChatContext, ChatRoute } from '../../../../core/integrations/chatgpt';
 import type { AutomationRunState, SmartCheckpoint } from './type';
 
 export type DurableChatContext = ChatContext & {

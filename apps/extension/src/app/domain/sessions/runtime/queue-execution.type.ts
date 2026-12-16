@@ -1,4 +1,4 @@
-import type { PermissionsTool } from '../../../../core/platform/tool/permissions/type';
+import type { PermissionsTool } from '../../../../core/platform/tool/permissions';
 import type { AutomationSettings } from '../../automation/runtime/type';
 import type { ChatRuntime } from '../../chat/runtime/type';
 import type { ProfileService } from '../../profile/type';

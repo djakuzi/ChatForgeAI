@@ -1304,3 +1304,8 @@ ad0763d: TypeScript contracts и module candidate прошли, Verify оста�
 
 - 5379d33: Extension Verify passed; remaining workflows were running at audit time.
 - Export the existing named type contracts from all eight Platform Tool index.ts files without changing factories, adapter implementations or signatures. Migrate the first ten App consumers (automation, manager, chat runtime, worker, three views and shared/privacy admission) to the public Tool and integration entrypoints. Update the public factory and type contract fixtures to use index.ts. Keep implementation fixtures and remaining consumers compatible until the next import audit. No runtime, manifest or permission changes. Full CI pending.
+
+### Этап 6.3b — public API consumers and import guard
+
+- 7b0b0fa: Extension Verify and Vite Probe passed; remaining workflows running at audit time.
+- Migrate 34 additional App files to public Platform Tool or ChatGPT/GitHub integration type exports, including Automation Runtime, Smart Task, Sessions, Popup and Orchestrator repository. Require public module entrypoints for cross-module imports, including type-only dependencies, while allowing local implementation imports. Add positive and negative regression coverage. Keep Vault isolation and implementation-specific test fixtures unchanged. No runtime behavior or public signature change. Full CI pending; remaining deep imports, if any, must be resolved from the source graph gate.

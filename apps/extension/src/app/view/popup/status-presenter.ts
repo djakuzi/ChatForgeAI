@@ -1,4 +1,4 @@
-import type { DiagnosticCheck } from '../../../core/integrations/chatgpt/type';
+import type { DiagnosticCheck } from '../../../core/integrations/chatgpt';
 import type { AutomationSettings } from '../../domain/automation/runtime/type';
 import { runDuration, runStateLabel, validateSettings } from '../../domain/settings/settings';
 import type { PopupStatus } from './view.type';

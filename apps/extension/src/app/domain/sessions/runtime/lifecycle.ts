@@ -1,4 +1,4 @@
-import type { PermissionScope } from '../../../../core/platform/tool/permissions/type';
+import type { PermissionScope } from '../../../../core/platform/tool/permissions';
 import { activeMode, chatRoute, requireManagerStatusReply, sessionKey } from '../model';
 import { summarizeManagerSession } from '../summary';
 import type { ManagerLifecycle, ManagerLifecycleOptions, ManagerTabChange } from './lifecycle.type';

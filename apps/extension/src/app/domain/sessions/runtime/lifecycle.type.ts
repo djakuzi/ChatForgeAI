@@ -1,5 +1,5 @@
-import type { SerialExecutor } from '../../../../core/platform/tool/locking/type';
-import type { PermissionScope } from '../../../../core/platform/tool/permissions/type';
+import type { SerialExecutor } from '../../../../core/platform/tool/locking';
+import type { PermissionScope } from '../../../../core/platform/tool/permissions';
 import type { ChatRuntime } from '../../chat/runtime/type';
 import type { SessionService, SessionStateRepository } from '../type';
 import type { QueueScheduler } from './queue-scheduler.type';

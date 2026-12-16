@@ -1,4 +1,4 @@
-import type { RuntimePort } from '../../../../core/platform/tool/messaging/type';
+import type { RuntimePort } from '../../../../core/platform/tool/messaging';
 import type { ControllerMessage } from '../../automation/runtime/controller.type';
 import type { ManagerMessageRuntime } from '../type';
 import type { ManagerHost, ManagerPlatform } from './manager.type';
