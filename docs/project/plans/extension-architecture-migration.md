@@ -1319,3 +1319,7 @@ ad0763d: TypeScript contracts и module candidate прошли, Verify оста�
 
 - 60beb94: Verify stopped on formatting of one event regression assertion; apply the exact Prettier diff.
 - Share identical Options/Dashboard start-preview logic in app/shared/smart-start-preview.ts. Keep page-level entry functions and existing tests; preserve validation precedence, disabled-start text and prompt rendering. Popup preview has different wording and supports multiple templates, so it remains separate. Update the two graph allowlists, type contracts and architecture docs. Add cross-page parity tests. Full CI pending.
+
+### Этап 6.4c — remove transitional compiler inventory
+
+- Source tree at 00eeb8b contains 193 TypeScript files, 37 Vue SFCs and no JavaScript sources. Seven TypeScript files were not explicitly included in the old inventory (they may have been included transitively). Replace the incremental source list with src/**/*.ts, remove transitional allowJs/checkJs and the obsolete JS glob, and cover all app/view Vue SFCs through a single glob. Preserve existing non-source fixture includes, strict compiler options and the Vue shim exclusion. Add a regression check using TypeScript's actual configuration parser for complete source coverage. No runtime or build-output changes. Keep frozen Vanilla references, native form adapters, candidate packaging and persistent-data migrations: these have active test or compatibility responsibilities. Full CI pending.

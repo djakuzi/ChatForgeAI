@@ -6,20 +6,11 @@
   },
   "include": [
     "src/entrypoints/*.ts",
-    "src/app/view/privacy/ui/index.ts",
-    "src/app/view/privacy/ui/**/*.vue",
-    "src/app/view/options/ui/index.ts",
-    "src/app/view/options/ui/**/*.vue",
-    "src/app/view/popup/popup.ts",
-    "src/app/view/popup/ui/**/*.vue",
+    "src/app/view/**/*.vue",
     "prototypes/vue/popup/index.ts",
-    "src/app/view/dashboard/dashboard.ts",
     "prototypes/vue/dashboard/*.ts",
     "prototypes/vue/dashboard/*.vue",
-    "src/app/view/dashboard/ui/**/*.vue",
-    "prototypes/vue/orchestrator/*.ts",
-    "src/app/view/orchestrator/orchestrator.ts",
-    "src/app/view/orchestrator/ui/**/*.vue"
+    "prototypes/vue/orchestrator/*.ts"
   ],
   "exclude": ["src/app/view/privacy/ui/vue.d.ts"]
 }
