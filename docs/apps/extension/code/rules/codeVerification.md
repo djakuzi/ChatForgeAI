@@ -4,8 +4,12 @@
 
 ```bash
 npm ci
+npm run typecheck:contracts
 npm run verify
-npm run visual:check
 ```
 
-verify выполняет format:check, lint, build, check, test и check:skills. Форматирование — npm run format. Сборка создаёт dist; check проверяет версии, разрешения, ресурсы и синтаксис. check:skills проверяет манифесты плагинов, marketplace, frontmatter и ссылки на документы. CI запускает verify и отдельный визуальный стенд. При изменении DOM нужен тестовый чат Chrome: подменённые данные не подтверждают работу живого сервиса.
+verify выполняет format:check, lint, check:source-graph, build, check, test и check:skills. Сборка формирует семь автономных runtime-entrypoints. Проверки графов контролируют границы импортов, полноту runtime и изоляцию доверенных контекстов. check проверяет манифест, ресурсы, синтаксис и бюджет пакета; check:skills — метаданные и ссылки skills.
+
+При изменениях UI выполнить npm run visual:check и сравнить кадры. При изменении DOM и отправки проверить отдельный тестовый чат Chrome. Подменённые данные не подтверждают работу живого сервиса.
+
+Полный список команд — в [CLI](../../cli/index.md), сценарии — в [тестировании](../../testing/index.md).
