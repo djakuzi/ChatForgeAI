@@ -27,8 +27,8 @@ import { element, selectOption } from './orchestrator-dom';
 import { mountProjectEditor } from './project-editor-controller';
 import { mountTaskView } from './task-view';
 import type { ArtifactOptionsRender, TaskHeaderMount, TaskRowsMount } from './task-view';
-import type { RuntimePort } from '../../../core/platform/tool/messaging/type';
-import type { PermissionsPlatform } from '../../../core/platform/tool/permissions/type';
+import type { RuntimePort } from '../../../core/platform/tool/messaging';
+import type { PermissionsPlatform } from '../../../core/platform/tool/permissions';
 import type { ChatScriptingPlatform } from '../../domain/chat/runtime/type';
 import type {
   AccessOperation,

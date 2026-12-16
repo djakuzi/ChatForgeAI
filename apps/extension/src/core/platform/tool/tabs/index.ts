@@ -43,3 +43,5 @@ export function createTabsTool<TTab, TQuery, TCreate, TUpdate, TRemoved, TChange
 export const ToolTabs: TabsFactory = Object.freeze<TabsFactory>({
   create: (api) => createTabsTool(createChromeTabsAdapter(api)),
 });
+
+export type { TabsTool, TabsPlatform, TabsFactory } from './type';

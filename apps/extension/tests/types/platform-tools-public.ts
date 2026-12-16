@@ -6,12 +6,12 @@ import { ToolPermissions } from '../../src/core/platform/tool/permissions/index'
 import { ToolMessaging } from '../../src/core/platform/tool/messaging/index';
 import { ToolStorage } from '../../src/core/platform/tool/storage/index';
 import { ToolLocking } from '../../src/core/platform/tool/locking/index';
-import type { RuntimePort, TabMessagePort } from '../../src/core/platform/tool/messaging/type';
-import type { TabsPlatform } from '../../src/core/platform/tool/tabs/type';
-import type { ScriptingPlatform } from '../../src/core/platform/tool/scripting/type';
-import type { PermissionsPlatform } from '../../src/core/platform/tool/permissions/type';
-import type { AlarmsPlatform } from '../../src/core/platform/tool/alarms/type';
-import type { ClipboardPlatform } from '../../src/core/platform/tool/clipboard/type';
+import type { RuntimePort, TabMessagePort } from '../../src/core/platform/tool/messaging/index';
+import type { TabsPlatform } from '../../src/core/platform/tool/tabs/index';
+import type { ScriptingPlatform } from '../../src/core/platform/tool/scripting/index';
+import type { PermissionsPlatform } from '../../src/core/platform/tool/permissions/index';
+import type { AlarmsPlatform } from '../../src/core/platform/tool/alarms/index';
+import type { ClipboardPlatform } from '../../src/core/platform/tool/clipboard/index';
 
 declare const runtime: RuntimePort;
 declare const tabPort: TabMessagePort;

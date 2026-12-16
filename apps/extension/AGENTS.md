@@ -13,7 +13,7 @@
 - Страница не импортирует другую страницу; domain, setup и shared не импортируют page-local модули. Переиспользуемая UI-логика принадлежит shared. Эти границы проверяются также для type-only импортов в TypeScript и Vue.
 - `src/core/integrations/chatgpt` — DOM, composer, события и диагностика.
 - `src/core/integrations/github` — техническая интеграция с GitHub.
-- `src/core/platform/tool` — переиспользуемые инфраструктурные инструменты без предметной логики.
+- `src/core/platform/tool` — переиспользуемые инфраструктурные инструменты без предметной логики; публичные фабрики и типы экспортируются через index.ts каждого Tool.
 - `src/app/domain/sessions/runtime` — lease, RPC и менеджер сессий; отдельные очереди.
 - `src/app/domain/privacy/runtime` — остановка и сброс runtime после отзыва согласия.
 - `src/core/platform/storage/vault` — защищённое хранилище, криптография и ключи; только доверенный контекст.

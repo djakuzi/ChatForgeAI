@@ -24,3 +24,5 @@ export function createAlarmsTool(adapter: AlarmsAdapter): AlarmsTool {
 export const ToolAlarms: AlarmsFactory = Object.freeze<AlarmsFactory>({
   create: (api) => createAlarmsTool(createChromeAlarmsAdapter(api)),
 });
+
+export type { AlarmEvent, AlarmsTool, AlarmsAdapter, AlarmsPlatform, AlarmsFactory } from './type';

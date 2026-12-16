@@ -33,3 +33,10 @@ export function createPermissionsTool(adapter: PermissionsTool): PermissionsTool
 export const ToolPermissions: PermissionsFactory = Object.freeze<PermissionsFactory>({
   create: (api) => createPermissionsTool(createChromePermissionsAdapter(api)),
 });
+
+export type {
+  PermissionScope,
+  PermissionsTool,
+  PermissionsPlatform,
+  PermissionsFactory,
+} from './type';

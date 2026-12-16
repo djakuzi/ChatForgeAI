@@ -1,5 +1,5 @@
-import type { TabMessaging } from '../../../../core/platform/tool/messaging/type';
-import type { ScriptingPlatform } from '../../../../core/platform/tool/scripting/type';
+import type { TabMessaging } from '../../../../core/platform/tool/messaging';
+import type { ScriptingPlatform } from '../../../../core/platform/tool/scripting';
 import type { ControllerCommand } from '../../automation/runtime/controller-commands.type';
 import type { LogReadOptions } from '../../automation/runtime/log.type';
 

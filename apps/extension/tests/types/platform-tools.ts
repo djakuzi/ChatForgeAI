@@ -1,11 +1,11 @@
-import type { SerialExecutor } from '../../src/core/platform/tool/locking/type';
-import type { StorageRecord } from '../../src/core/platform/tool/storage/type';
-import type { RuntimeMessaging, TabMessaging } from '../../src/core/platform/tool/messaging/type';
-import type { TabsTool } from '../../src/core/platform/tool/tabs/type';
-import type { ScriptingTool } from '../../src/core/platform/tool/scripting/type';
-import type { PermissionsTool } from '../../src/core/platform/tool/permissions/type';
-import type { AlarmsTool } from '../../src/core/platform/tool/alarms/type';
-import type { ClipboardTool } from '../../src/core/platform/tool/clipboard/type';
+import type { SerialExecutor } from '../../src/core/platform/tool/locking/index';
+import type { StorageRecord } from '../../src/core/platform/tool/storage/index';
+import type { RuntimeMessaging, TabMessaging } from '../../src/core/platform/tool/messaging/index';
+import type { TabsTool } from '../../src/core/platform/tool/tabs/index';
+import type { ScriptingTool } from '../../src/core/platform/tool/scripting/index';
+import type { PermissionsTool } from '../../src/core/platform/tool/permissions/index';
+import type { AlarmsTool } from '../../src/core/platform/tool/alarms/index';
+import type { ClipboardTool } from '../../src/core/platform/tool/clipboard/index';
 
 declare const execute: SerialExecutor;
 declare const record: StorageRecord;

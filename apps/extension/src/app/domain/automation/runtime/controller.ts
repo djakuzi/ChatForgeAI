@@ -36,7 +36,7 @@ import { createSmartJournalService } from './smart-journal';
 import { createSubmissionService } from './submission';
 import { createTechnicalRecoveryService } from './technical-recovery';
 import { createAutomationTimers } from './timers';
-import type { ChatRoute } from '../../../../core/integrations/chatgpt/type';
+import type { ChatRoute } from '../../../../core/integrations/chatgpt';
 import type {
   ControllerMessage,
   ControllerReply,

@@ -32,7 +32,7 @@ import type {
 import type { ChatScriptingPlatform, NativeChatTab } from '../../domain/chat/runtime/type';
 import type { ChatProfile, SessionState } from '../../domain/sessions/type';
 import type { ManagerStoredData } from '../../domain/sessions/repository/manager-storage.type';
-import type { RuntimePort } from '../../../core/platform/tool/messaging/type';
+import type { RuntimePort } from '../../../core/platform/tool/messaging';
 import type { PopupStatus } from './view';
 
 import { popupEditorError, readPopupEditor } from './editor-model';

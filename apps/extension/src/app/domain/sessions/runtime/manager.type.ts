@@ -1,7 +1,7 @@
-import type { AlarmsPlatform } from '../../../../core/platform/tool/alarms/type';
-import type { RuntimePort, TabMessagePort } from '../../../../core/platform/tool/messaging/type';
-import type { PermissionsPlatform } from '../../../../core/platform/tool/permissions/type';
-import type { TabsPlatform } from '../../../../core/platform/tool/tabs/type';
+import type { AlarmsPlatform } from '../../../../core/platform/tool/alarms';
+import type { RuntimePort, TabMessagePort } from '../../../../core/platform/tool/messaging';
+import type { PermissionsPlatform } from '../../../../core/platform/tool/permissions';
+import type { TabsPlatform } from '../../../../core/platform/tool/tabs';
 import type { AutomationSettings } from '../../automation/runtime/type';
 import type { ChatScriptingPlatform, NativeChatTab } from '../../chat/runtime/type';
 import type { ManagerCommandResult } from '../api/manager-commands.type';

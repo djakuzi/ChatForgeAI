@@ -1,5 +1,5 @@
 import { ToolMessaging } from '../../core/platform/tool/messaging';
-import type { RuntimePort } from '../../core/platform/tool/messaging/type';
+import type { RuntimePort } from '../../core/platform/tool/messaging';
 import { createPrivacyClient } from '../domain/privacy/api/privacy-client';
 import type { PrivacyClient } from '../domain/privacy/api/privacy-client.type';
 import type { SettingsReply } from '../domain/settings/type';

@@ -1299,3 +1299,8 @@ ad0763d: TypeScript contracts и module candidate прошли, Verify оста�
 
 - b92b062: Vite and Documentation passed; the candidate package contains 19 files, 933724 bytes and seven entrypoints. Verify stopped on one source-test formatting difference. Vue probe reached the template checker, but npm exec resolved an incompatible TypeScript in its temporary package directory (ERR_PACKAGE_PATH_NOT_EXPORTED). Install the existing exact TypeScript 5.8.3 and vue-tsc 2.2.12 versions together in an isolated runner directory and invoke that binary directly.
 - Visual failed before capturing pages: Chrome announced port 42573, but the client connected to port 80. The DevToolsActivePort file was observed before its port line was complete. Wait for a complete valid port line and preserve the original deadline, browser failure handling and visual assertions. Add a regression test for missing, empty, partial and malformed files. No production changes. Full CI remains pending; public API audit follows.
+
+### Этап 6.3a — public Platform Tool contracts
+
+- 5379d33: Extension Verify passed; remaining workflows were running at audit time.
+- Export the existing named type contracts from all eight Platform Tool index.ts files without changing factories, adapter implementations or signatures. Migrate the first ten App consumers (automation, manager, chat runtime, worker, three views and shared/privacy admission) to the public Tool and integration entrypoints. Update the public factory and type contract fixtures to use index.ts. Keep implementation fixtures and remaining consumers compatible until the next import audit. No runtime, manifest or permission changes. Full CI pending.

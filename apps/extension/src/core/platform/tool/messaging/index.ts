@@ -29,3 +29,14 @@ export function createMessagingTool(adapter: MessagingTool): MessagingTool {
 export const ToolMessaging: MessagingFactory = Object.freeze({
   create: (api: MessagingPlatform) => createMessagingTool(createChromeMessagingAdapter(api)),
 });
+
+export type {
+  RuntimeMessaging,
+  TabMessaging,
+  TabMessageOptions,
+  MessagingTool,
+  RuntimePort,
+  TabMessagePort,
+  MessagingPlatform,
+  MessagingFactory,
+} from './type';

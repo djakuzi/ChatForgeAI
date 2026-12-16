@@ -11,3 +11,5 @@ export function createSerialExecutor(): SerialExecutor {
 }
 
 export const ToolLocking: LockingFactory = Object.freeze({ createSerialExecutor });
+
+export type { SerialExecutor, LockingFactory } from './type';

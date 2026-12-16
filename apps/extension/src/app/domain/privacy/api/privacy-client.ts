@@ -1,5 +1,5 @@
 import { ToolMessaging } from '../../../../core/platform/tool/messaging';
-import type { RuntimePort } from '../../../../core/platform/tool/messaging/type';
+import type { RuntimePort } from '../../../../core/platform/tool/messaging';
 import type { PrivacyClient } from './privacy-client.type';
 
 // Bind an existing document to one admitted revision. Never silently adopt a later

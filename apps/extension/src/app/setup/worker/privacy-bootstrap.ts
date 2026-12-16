@@ -31,7 +31,7 @@ import {
 } from '../../domain/settings/api/settings-access';
 import { createGlobalSettingsRepository } from '../../domain/settings/repository/settings-migration';
 import { DEFAULTS, validateSettings } from '../../domain/settings/settings';
-import type { GitHubRequest } from '../../../core/integrations/github/type';
+import type { GitHubRequest } from '../../../core/integrations/github';
 import type { WorkerHost, WorkerPlatform } from './type';
 
 declare const chrome: WorkerPlatform;

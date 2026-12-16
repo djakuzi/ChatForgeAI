@@ -20,3 +20,5 @@ export function createScriptingTool<TDetails, TResult>(
 export const ToolScripting: ScriptingFactory = Object.freeze<ScriptingFactory>({
   create: (api) => createScriptingTool(createChromeScriptingAdapter(api)),
 });
+
+export type { ScriptingTool, ScriptingPlatform, ScriptingFactory } from './type';

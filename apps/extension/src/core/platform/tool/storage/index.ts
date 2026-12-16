@@ -29,3 +29,5 @@ export const ToolStorage: StorageFactory = Object.freeze({
   createSessionRecord: (key: string) =>
     createStorageRecord(createChromeSessionStorageAdapter(), key),
 });
+
+export type { StorageRecord, StorageAdapter, SessionStorageArea, StorageFactory } from './type';

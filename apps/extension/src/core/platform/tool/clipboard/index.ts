@@ -16,3 +16,5 @@ export function createClipboardTool(adapter: ClipboardTool): ClipboardTool {
 export const ToolClipboard: ClipboardFactory = Object.freeze<ClipboardFactory>({
   create: (api) => createClipboardTool(createWebClipboardAdapter(api)),
 });
+
+export type { ClipboardTool, ClipboardPlatform, ClipboardFactory } from './type';

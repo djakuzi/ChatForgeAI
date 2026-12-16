@@ -3,8 +3,8 @@ import { managerConfig, runOutcome } from '../../domain/sessions/model';
 import { DEFAULTS, runStateLabel } from '../../domain/settings/settings';
 import { createPrivacyPage, requestManagerData } from '../../shared/page-gate';
 import { applyTheme, showUiNotice } from '../../shared/theme';
-import type { PermissionsPlatform } from '../../../core/platform/tool/permissions/type';
-import type { RuntimePort } from '../../../core/platform/tool/messaging/type';
+import type { PermissionsPlatform } from '../../../core/platform/tool/permissions';
+import type { RuntimePort } from '../../../core/platform/tool/messaging';
 import type { LogEntry } from '../../domain/automation/runtime/log.type';
 import type { ManagedChatTab } from '../../domain/chat/runtime/type';
 import type {

@@ -6,7 +6,7 @@ import type {
   OrchestratorPort,
 } from './orchestrator-bridge.type';
 import type { CommandRespond } from './controller-commands.type';
-import type { RuntimePort } from '../../../../core/platform/tool/messaging/type';
+import type { RuntimePort } from '../../../../core/platform/tool/messaging';
 
 export type ControllerMessage =
   | JournalMessage
