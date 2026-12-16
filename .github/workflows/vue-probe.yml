@@ -46,7 +46,7 @@ jobs:
           npm ci
           npm run build
       - name: Prepare isolated production and Vanilla reference
-        run: node prototypes/vue/build.cjs
+        run: node prototypes/vue/reference-build.cjs privacy
       - name: Audit exact probe ZIP
         run: |
           (cd artifacts/vue-probe/package && zip -9 -X -D -q -r "$RUNNER_TEMP/vue-probe.zip" .)
@@ -70,7 +70,7 @@ jobs:
         id: options-build
         if: ${{ !cancelled() && steps.browser.conclusion == 'success' }}
         run: |
-          node prototypes/vue/options-build.cjs
+          node prototypes/vue/reference-build.cjs options
           (cd artifacts/vue-options-probe/package && zip -9 -X -D -q -r "$RUNNER_TEMP/vue-options-probe.zip" .)
           python3 prototypes/vite/audit.py "$RUNNER_TEMP/vue-options-probe.zip" --revision "$GITHUB_SHA" --probe vue-options
       - name: Test production Options and existing privacy boundaries
@@ -86,7 +86,7 @@ jobs:
         id: popup-build
         if: ${{ !cancelled() && steps.browser.conclusion == 'success' }}
         run: |
-          node prototypes/vue/popup-build.cjs
+          node prototypes/vue/reference-build.cjs popup
           (cd artifacts/vue-popup-probe/package && zip -9 -X -D -q -r "$RUNNER_TEMP/vue-popup-probe.zip" .)
           python3 prototypes/vite/audit.py "$RUNNER_TEMP/vue-popup-probe.zip" --revision "$GITHUB_SHA" --probe vue-popup
       - name: Test installed Popup controller and editor RPC
@@ -99,7 +99,7 @@ jobs:
         id: dashboard-build
         if: ${{ !cancelled() && steps.browser.conclusion == 'success' }}
         run: |
-          node prototypes/vue/dashboard-controller-build.cjs
+          node prototypes/vue/reference-build.cjs dashboard
           (cd artifacts/vue-dashboard-controller-probe/package && zip -9 -X -D -q -r "$RUNNER_TEMP/vue-dashboard-controller-probe.zip" .)
           python3 prototypes/vite/audit.py "$RUNNER_TEMP/vue-dashboard-controller-probe.zip" --revision "$GITHUB_SHA" --probe vue-dashboard-controller
       - name: Test installed Dashboard controller and editor RPC
@@ -112,7 +112,7 @@ jobs:
         id: orchestrator-build
         if: ${{ !cancelled() && steps.browser.conclusion == 'success' }}
         run: |
-          node prototypes/vue/orchestrator-controller-build.cjs
+          node prototypes/vue/reference-build.cjs orchestrator
           (cd artifacts/vue-orchestrator-controller-probe/package && zip -9 -X -D -q -r "$RUNNER_TEMP/vue-orchestrator-controller-probe.zip" .)
           python3 prototypes/vite/audit.py "$RUNNER_TEMP/vue-orchestrator-controller-probe.zip" --revision "$GITHUB_SHA" --probe vue-orchestrator-controller
       - name: Test installed Vue Orchestrator controller and protected runtime
