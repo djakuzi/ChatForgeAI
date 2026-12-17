@@ -8,7 +8,7 @@ const { spawn } = require('node:child_process');
 const { pathToFileURL } = require('node:url');
 const { setTimeout: sleep } = require('node:timers/promises');
 const { measurePerformance } = require('./performance-check.cjs');
-const { prepareModuleVisualFixture } = require('./module-browser-fixture.cjs');
+const { prepareVisualPackage } = require('./module-browser-fixture.cjs');
 const { readDevToolsPort } = require('./devtools-port.cjs');
 
 const candidate = process.argv[2] === '--module-candidate';
@@ -78,16 +78,13 @@ const dashboardFixture = [
 ].join('\n');
 
 async function prepare(source, name) {
-  const target = path.join(temp, name);
-  fs.cpSync(source, target, { recursive: true });
-  const moduleBuild = name === 'after';
-  if (moduleBuild) await prepareModuleVisualFixture(source, target, temp);
+  const { target, moduleBuild, root } = await prepareVisualPackage(source, name, temp);
   const dataScript = moduleBuild ? '<script src="fixture-visual-data.js"></script>' : '';
   const popup = path.join(target, 'popup.html');
   const options = path.join(target, 'options.html');
   const popupHtml = fs.readFileSync(popup, 'utf8');
   const renderOnlyPopupHtml = moduleBuild
-    ? fs.readFileSync(path.resolve(__dirname, '../tests/browser/popup-vanilla.html'), 'utf8')
+    ? fs.readFileSync(path.join(root, 'tests/browser/popup-vanilla.html'), 'utf8')
     : popupHtml;
   fs.writeFileSync(
     popup,

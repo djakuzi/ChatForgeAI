@@ -60,6 +60,30 @@ async function prepareModuleVisualFixture(source, target, temp) {
   fs.writeFileSync(path.join(target, 'fixture-visual-dashboard.js'), page.code);
 }
 
+// Select the package layout, not its position in a before/after comparison.
+// Module baselines must use their own checked-out sources and locked toolchain.
+async function prepareVisualPackage(source, name, temp) {
+  assert.ok(name === 'before' || name === 'after');
+  const moduleBuild = !fs.existsSync(path.join(source, 'settings.js'));
+  const root = name === 'before' ? path.resolve(source, '..') : path.resolve(__dirname, '..');
+  // Historical module helpers accept only a disposable "after" directory.
+  // Give the baseline its own temporary namespace without modifying its code.
+  const fixtureTemp = name === 'before' && moduleBuild ? path.join(temp, 'baseline') : temp;
+  const target = path.join(fixtureTemp, moduleBuild ? 'after' : name);
+  assert.notEqual(path.resolve(source), path.resolve(target));
+  assert.ok(!fs.existsSync(target), 'Expected a fresh visual fixture directory');
+  fs.mkdirSync(fixtureTemp, { recursive: true });
+  fs.cpSync(source, target, { recursive: true });
+  if (moduleBuild) {
+    const prepare =
+      name === 'before'
+        ? require(path.join(root, 'scripts/module-browser-fixture.cjs')).prepareModuleVisualFixture
+        : prepareModuleVisualFixture;
+    await prepare(source, target, fixtureTemp);
+  }
+  return { target, moduleBuild, root };
+}
+
 function buildFixtureEntries(selectedEntries, target) {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'chatforge-browser-fixture-'));
   try {
@@ -84,5 +108,6 @@ module.exports = {
   visualEntries,
   prepareModuleBrowserFixture,
   prepareModuleVisualFixture,
+  prepareVisualPackage,
   contentScripts,
 };
