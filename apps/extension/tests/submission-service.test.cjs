@@ -9,7 +9,13 @@ const { createSubmissionService: createService } = loadTestModule(
 function fixture(mode = 'classic') {
   const editor = { value: '', focus: () => {} };
   const ctx = { editor, form: {}, route: { path: '/c/chat' }, key: 'turn', state: 'complete' };
-  const settings = { automationMode: mode, message: 'next', uiTimeout: 1000, maxIterations: 5 };
+  const settings = {
+    automationMode: mode,
+    message: 'next',
+    uiTimeout: 1000,
+    maxIterations: 5,
+    smartWaitMinutes: 1,
+  };
   let current = ctx;
   let clicks = 0;
   let confirmations = 0;
@@ -17,6 +23,7 @@ function fixture(mode = 'classic') {
   let reserved = 0;
   let confirmed = 0;
   const stops = [];
+  const holds = [];
   const releases = [];
   const permits = [];
   const schedules = [];
@@ -34,7 +41,7 @@ function fixture(mode = 'classic') {
     draft: (value) => Boolean(value.value),
     text: (value) => value.value,
     readFinalResponse: () => '',
-    readSmartTaskStatus: () => null,
+    readSmartTaskStatus: () => 'TASK_WAITING',
     all: () => [button],
     sendSelector: 'send',
     composer: {
@@ -62,7 +69,7 @@ function fixture(mode = 'classic') {
     clock: () => {},
     setPhase: () => {},
     add: () => {},
-    holdSmart: () => {},
+    holdSmart: (reason) => holds.push(reason),
     stop: (reason) => stops.push(reason),
     refresh: () => {},
   });
@@ -71,6 +78,7 @@ function fixture(mode = 'classic') {
     ctx,
     editor,
     stops,
+    holds,
     releases,
     permits,
     schedules,
@@ -163,4 +171,29 @@ test('unconfirmed submission times out without repeating the click', () => {
   assert.equal(f.clicks(), 1);
   assert.equal(f.confirmations(), 0);
   assert.equal(f.stops.length, 1);
+});
+
+test('wait expiry before reservation pauses; after reservation it preserves uncertainty for stop', () => {
+  for (const reserved of [false, true]) {
+    const f = fixture('smart');
+    f.service.send(f.ctx);
+    const owned = f.service.current();
+    owned.waiting = {
+      text: '',
+      smartPlan: {
+        status: 'TASK_WAITING',
+        decision: { action: 'wait', nextState: { waitingSince: 100 } },
+      },
+    };
+    if (reserved) {
+      f.service.advance(f.ctx, 101);
+      assert.equal(owned.reservationStarted, true);
+    }
+    f.service.advance(f.ctx, 60100);
+    assert.equal(f.clicks(), 0);
+    assert.equal(f.submissions(), 0);
+    assert.equal(f.holds.length, reserved ? 0 : 1);
+    assert.equal(f.stops.length, reserved ? 1 : 0);
+    assert.equal(f.service.current(), reserved ? owned : null);
+  }
 });

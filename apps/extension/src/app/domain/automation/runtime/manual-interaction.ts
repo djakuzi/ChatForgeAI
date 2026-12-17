@@ -36,7 +36,7 @@ export function createManualInteractionService({
       return;
     }
     clock();
-    clearPending();
+    clearPending(ctx);
     setManual({
       path: ctx.route.path,
       key: ctx.key,

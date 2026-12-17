@@ -132,8 +132,14 @@ export function createSubmissionService({
         planned?.action === 'wait' &&
         now - planned.nextState.waitingSince >= settings.smartWaitMinutes * 60000
       ) {
-        releaseAttempt();
-        holdSmart('Smart Task: достигнут лимит ожидания события.');
+        // A reservation may already exist in the journal. Keep the attempt
+        // visible to stop() so its uncertainty cannot be silently discarded.
+        if (attempt.reservationStarted) {
+          stop('Smart Task: лимит ожидания истёк после записи попытки. Проверьте отправку.');
+        } else {
+          releaseAttempt();
+          holdSmart('Smart Task: достигнут лимит ожидания события.');
+        }
         return true;
       }
       if (

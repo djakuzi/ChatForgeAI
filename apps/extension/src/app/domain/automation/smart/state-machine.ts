@@ -43,6 +43,10 @@ export function smartTaskDecision(
   const nextState = { ...state };
   const result = (...[action, reason, delay = 0]: SmartDecisionArgs): SmartDecision =>
     ({ action, reason, delay, nextState }) as SmartDecision;
+  if (status !== 'TASK_WAITING') {
+    nextState.waitingSince = null;
+    nextState.waitChecks = 0;
+  }
   if (status === 'DISABLED_SAFETY') return result('pause', 'disabled_safety');
   if (status === 'TASK_COMPLETED') return result('stop', 'completed');
   if (status === 'TASK_BLOCKED') return result('stop', 'blocked');
@@ -52,10 +56,6 @@ export function smartTaskDecision(
     return result('pause', 'input');
   if (iterations >= maxIterations) return result('stop', 'iteration_limit');
 
-  if (status !== 'TASK_WAITING') {
-    nextState.waitingSince = null;
-    nextState.waitChecks = 0;
-  }
   if (
     status === 'TASK_CONTINUE' ||
     status === 'TASK_CONFIRMATION' ||
