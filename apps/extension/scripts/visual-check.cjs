@@ -983,6 +983,41 @@ async function capture(client, folder, prefix, page, state, theme, width, height
           true,
           'Dashboard editor section: ' + section,
         );
+        assert.equal(
+          await evaluate(
+            client,
+            `(() => {
+              const nav = document.querySelector('.profile-nav');
+              const bounds = nav.getBoundingClientRect();
+              return [...nav.querySelectorAll('button:not([hidden])')].every(button => {
+                const range = document.createRange();
+                range.selectNodeContents(button);
+                const label = range.getBoundingClientRect();
+                const box = button.getBoundingClientRect();
+                return label.width <= box.width && range.getClientRects().length === 1 &&
+                  box.left >= bounds.left - 1 && box.right <= bounds.right + 1;
+              });
+            })()`,
+          ),
+          true,
+          'Each Dashboard tab label fits without splitting',
+        );
+        if (section === 'markers') {
+          assert.equal(
+            await evaluate(
+              client,
+              `(() => {
+                const switches = [...document.querySelectorAll('.profile-marker input[type=checkbox]')];
+                return switches.length === 7 && switches.every(node => {
+                  const box = node.getBoundingClientRect();
+                  return box.width === 38 && box.height === 22;
+                });
+              })()`,
+            ),
+            true,
+            'Marker switches retain the shared 38 x 22 geometry',
+          );
+        }
         const image = await client.send('Page.captureScreenshot', { format: 'png' });
         fs.writeFileSync(
           path.join(output, `after-dashboard-editor-${section}-${theme}.png`),

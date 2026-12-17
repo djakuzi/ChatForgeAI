@@ -627,21 +627,21 @@
   opacity: 0.6;
 }
 .profile-nav {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  display: flex;
+  flex-wrap: wrap;
   gap: var(--space-1);
   margin-top: 12px;
 }
 .profile-nav button {
+  flex: 1 0 auto;
   min-height: 36px;
-  min-width: 0;
-  padding: 6px 4px;
+  padding: 6px 8px;
   border: 0;
   border-bottom: 2px solid transparent;
   background: transparent;
   color: var(--muted);
   font-size: 13px;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
 }
 .profile-nav button:hover:not(:disabled) {
   background: var(--panel);
@@ -653,9 +653,6 @@
 }
 .profile-nav button:disabled {
   opacity: 0.5;
-}
-.profile-nav:not(:has([data-smart-tab]:not([hidden]))) {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 .profile-scroll {
   flex: 1 1 auto;
@@ -720,9 +717,6 @@
   padding-bottom: var(--space-2);
   border-bottom: 1px solid var(--line);
 }
-.profile-marker .field-error {
-  grid-column: 1 / -1;
-}
 #profile-form .profile-marker .check {
   display: flex;
   align-items: center;
@@ -769,11 +763,6 @@
 }
 #delete-preset {
   justify-self: start;
-}
-@media (min-width: 760px) {
-  .profile-nav {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-  }
 }
 @media (max-width: 480px) {
   .profile-context-fields {

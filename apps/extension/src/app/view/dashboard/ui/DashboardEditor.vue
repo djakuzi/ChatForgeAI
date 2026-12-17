@@ -80,8 +80,16 @@ const markers = Object.keys(SMART_TASK_MARKER_FIELDS).map((id) => ({
             </div>
           </div>
           <div class="field">
-            <label for="chat-time-limit">Лимит времени, мин. (0 — без ограничения)</label>
-            <input id="chat-time-limit" type="number" min="0" max="10080" required />
+            <label for="chat-time-limit">Максимальное время работы, мин.</label>
+            <input
+              id="chat-time-limit"
+              type="number"
+              min="0"
+              max="10080"
+              aria-describedby="chat-time-limit-help"
+              required
+            />
+            <p id="chat-time-limit-help" class="field-help">0 — без ограничения по времени.</p>
           </div>
         </section>
         <div id="chat-smart-fields" hidden>
@@ -95,16 +103,18 @@ const markers = Object.keys(SMART_TASK_MARKER_FIELDS).map((id) => ({
           <section class="profile-section" data-profile-panel="markers" hidden>
             <h3>Маркеры Smart Task</h3>
             <div class="profile-markers">
-              <div v-for="marker in markers" :key="marker.id" class="field profile-marker">
+              <div v-for="marker in markers" :key="marker.id" class="profile-marker">
                 <label class="check">
                   <input :id="'enabled-' + marker.id" type="checkbox" />{{ marker.label }}
                 </label>
-                <input
-                  :id="marker.field"
-                  :aria-label="marker.label + ': маркер'"
-                  maxlength="64"
-                  required
-                />
+                <div class="field">
+                  <input
+                    :id="marker.field"
+                    :aria-label="marker.label + ': маркер'"
+                    maxlength="64"
+                    required
+                  />
+                </div>
               </div>
             </div>
             <p class="field-help">
