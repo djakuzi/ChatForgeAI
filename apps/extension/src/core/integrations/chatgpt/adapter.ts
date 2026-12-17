@@ -122,8 +122,19 @@ export function createChatGptAdapter({
       : forms.filter((f) => !f.closest(S.map));
     const thread = matchingThreads.length === 1 ? matchingThreads[0] : null,
       form = matchingForms.length === 1 ? matchingForms[0] : null;
-    const editors = form ? all(form, S.editor) : [],
-      turn = thread && lastVisible(thread, S.turn);
+    const editors = form ? all(form, S.editor) : [];
+    // The latest structural turn is the only candidate. A hidden or ambiguous
+    // tail must not make an older visible answer the current turn.
+    const turns = thread ? Array.from(thread.querySelectorAll<HTMLElement>(S.turn)) : [];
+    const candidate = turns.at(-1);
+    const key = candidate?.getAttribute('data-turn-key');
+    const turn =
+      candidate &&
+      key &&
+      visible(candidate) &&
+      turns.filter((node) => node.getAttribute('data-turn-key') === key).length === 1
+        ? candidate
+        : null;
     const states = turn
       ? [turn, ...turn.querySelectorAll(S.state)]
           .map((n) => n.getAttribute('data-talvt-turn-state'))

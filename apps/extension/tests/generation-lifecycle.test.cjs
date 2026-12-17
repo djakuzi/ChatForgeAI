@@ -16,6 +16,7 @@ function fixture() {
   const run = { mode: 'running', settings, iterations: 0, smartStartupPending: false };
   const ctx = {
     key: 'turn',
+    id: 'chat',
     route: { id: 'chat', path: '/c/chat' },
     state: 'complete',
     busy: false,
@@ -30,10 +31,11 @@ function fixture() {
   const stops = [];
   const schedules = [];
   const phases = [];
+  const logs = [];
   const service = createService({
     getRun: () => run,
     getSettings: () => settings,
-    sameTurn: (a, b) => a.key === b.key && a.route.path === b.route.path,
+    sameTurn: (a, b) => a.key === b.key && a.id === b.id && a.route.path === b.route.path,
     readFinalResponse: () => response,
     continuationStopReason: () => reason,
     matchesStop: () => matched,
@@ -44,7 +46,7 @@ function fixture() {
     schedule: (value) => schedules.push(value),
     setPhase: (...args) => phases.push(args),
     stop: (...args) => stops.push(args),
-    add: () => {},
+    add: (...args) => logs.push(args),
   });
   return {
     service,
@@ -56,6 +58,7 @@ function fixture() {
     stops,
     schedules,
     phases,
+    logs,
     response: (value) => (response = value),
     limit: (value, stopWord = false) => {
       reason = value;
@@ -101,11 +104,15 @@ test('changed generation or pending turn cannot trigger continuation', () => {
   f.service.inspect({ ...f.ctx, key: null }, 200);
   assert.equal(f.stops.length, 0);
   f.service.inspect({ ...f.ctx, key: 'other' }, 300);
+  assert.equal(f.stops.length, 0);
+  f.service.inspect({ ...f.ctx, key: 'other' }, 2200);
   assert.equal(f.stops.length, 1);
   assert.equal(f.sends.length, 0);
   const pending = fixture();
   pending.service.queueCompleted(pending.ctx, 100);
   pending.service.inspect({ ...pending.ctx, key: 'other' }, 200);
+  assert.equal(pending.stops.length, 0);
+  pending.service.inspect({ ...pending.ctx, key: 'other' }, 2200);
   assert.equal(pending.stops.length, 1);
   assert.equal(pending.sends.length, 0);
 });
@@ -187,4 +194,89 @@ test('taking and resetting pending state preserves ownership and navigation evid
   assert.equal(f.service.manual(), manual);
   f.service.reset();
   assert.equal(f.service.manual(), null);
+});
+
+test('both modes retain the observed generation across a virtualized historical turn', () => {
+  for (const mode of ['classic', 'smart']) {
+    const f = fixture();
+    f.settings.automationMode = mode;
+    const generating = { ...f.ctx, state: 'in_progress' };
+    f.service.inspect(generating, 100);
+    f.service.inspect({ ...f.ctx, key: 'old' }, 200);
+    f.service.inspect({ ...f.ctx, key: null, state: null }, 300);
+    f.service.inspect({ ...generating, key: 'old' }, 400);
+    assert.equal(f.service.generation(), generating);
+    assert.equal(f.service.pending(), null);
+    assert.equal(f.stops.length, 0);
+    assert.equal(f.sends.length + f.smart.length, 0);
+    f.service.inspect(f.ctx, 500);
+    f.service.inspect(f.ctx, 999);
+    assert.equal(f.sends.length + f.smart.length, 0);
+    f.service.inspect(f.ctx, 1000);
+    assert.equal(f.sends.length, mode === 'classic' ? 1 : 0);
+    assert.equal(f.smart.length, mode === 'smart' ? 1 : 0);
+    assert.equal(f.logs.filter(([message]) => message.includes('временно')).length, 1);
+    assert.equal(f.logs.some(([message]) => message.includes('снова доступен')), true);
+  }
+});
+
+test('missing or changing turn keys do not extend the same observation deadline', () => {
+  const f = fixture();
+  const generating = { ...f.ctx, state: 'in_progress' };
+  f.service.inspect(generating, 100);
+  f.service.inspect({ ...f.ctx, key: null, state: null }, 200);
+  f.service.inspect({ ...generating, key: 'other' }, 2199);
+  assert.equal(f.stops.length, 0);
+  assert.equal(f.schedules.at(-1), 2200);
+  f.service.inspect({ ...f.ctx, key: null }, 2200);
+  assert.equal(f.stops.length, 1);
+  assert.equal(f.sends.length + f.smart.length, 0);
+});
+
+test('conversation identity and route mismatch still stop immediately', () => {
+  for (const change of [{ id: 'foreign' }, { route: { id: 'foreign', path: '/c/foreign' } }]) {
+    const f = fixture();
+    f.service.inspect({ ...f.ctx, state: 'in_progress' }, 100);
+    f.service.inspect({ ...f.ctx, ...change, state: 'in_progress' }, 200);
+    assert.equal(f.stops.length, 1);
+    assert.equal(f.stops[0][1], 'navigation');
+    assert.equal(f.sends.length + f.smart.length, 0);
+  }
+});
+
+test('pending Smart plan survives context loss and restarts the stability delay', () => {
+  const f = fixture();
+  f.settings.automationMode = 'smart';
+  f.service.queueCompleted(f.ctx, 100);
+  f.service.inspect(f.ctx, 100);
+  const pending = f.service.pending();
+  const plan = { dueAt: 20000, status: 'TASK_WAITING' };
+  pending.smartPlan = plan;
+  f.service.inspect({ ...f.ctx, key: 'old' }, 200);
+  f.service.inspect({ ...f.ctx, state: 'in_progress' }, 300);
+  assert.equal(f.service.pending(), pending);
+  assert.equal(f.service.pending().smartPlan, plan);
+  f.service.inspect(f.ctx, 400);
+  assert.equal(f.service.pending().readyAt, 900);
+  f.service.inspect(f.ctx, 899);
+  assert.equal(f.smart.length, 0);
+  f.service.inspect(f.ctx, 900);
+  assert.equal(f.smart.length, 1);
+  assert.equal(f.service.pending().smartPlan, plan);
+});
+
+test('pause and reset do not authorize a replacement turn', () => {
+  const f = fixture();
+  f.service.inspect({ ...f.ctx, state: 'in_progress' }, 100);
+  f.run.mode = 'paused';
+  f.service.inspect({ ...f.ctx, key: 'old' }, 200);
+  f.service.inspect(f.ctx, 300);
+  f.service.inspect(f.ctx, 900);
+  assert.equal(f.sends.length, 0);
+  f.service.reset();
+  f.run.mode = 'running';
+  f.service.inspect({ ...f.ctx, state: 'in_progress' }, 3000);
+  f.service.inspect({ ...f.ctx, key: 'old' }, 3100);
+  assert.equal(f.stops.length, 0);
+  assert.equal(f.schedules.at(-1), 3350);
 });

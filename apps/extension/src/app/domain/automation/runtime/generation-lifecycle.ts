@@ -26,12 +26,77 @@ export function createGenerationLifecycleService({
   let generation: ChatContext | null = null;
   let pending: PendingTurn | null = null;
   let manual: ManualEvidence | null = null;
+  let gap: { anchor: ChatContext; expires: number } | null = null;
+
+  // A virtualized transcript may briefly expose an older turn or no turn.
+  // Never adopt a replacement or dispatch against it: require the original identity.
+  function reconcile(ctx: ChatContext, now: number): boolean {
+    const anchor = generation || pending;
+    if (!anchor) {
+      gap = null;
+      return false;
+    }
+    const { mode, settings } = getRun();
+    const wrongConversation =
+      anchor.route.path !== ctx.route.path ||
+      (anchor.id && ctx.id && !sameTurn({ ...anchor, key: ctx.key }, ctx));
+    if (wrongConversation) {
+      add('Контекст наблюдения: изменился маршрут или идентификатор диалога.', false, 'warning');
+      stop('Диалог изменился во время наблюдения.', 'navigation');
+      return true;
+    }
+    const matched =
+      ctx.key &&
+      sameTurn(anchor, ctx) &&
+      (ctx.state === 'complete' || (!pending && ctx.state === 'in_progress')) &&
+      (!pending || !ctx.busy);
+    if (matched) {
+      if (gap?.anchor === anchor) {
+        gap = null;
+        clock();
+        if (pending) {
+          pending.readyAt = null;
+          pending.expires = now + settings.uiTimeout;
+        }
+        add('Исходный ход снова доступен; проверяем ответ заново.');
+      }
+      return false;
+    }
+    if (gap?.anchor !== anchor) {
+      gap = { anchor, expires: now + settings.uiTimeout };
+      const key = !ctx.key ? 'отсутствует' : anchor.key === ctx.key ? 'совпадает' : 'отличается';
+      const state =
+        ctx.state === 'complete' || ctx.state === 'in_progress' ? ctx.state : 'не определено';
+      add(
+        'Контекст наблюдения временно не подтверждён: ключ ' + key + ', состояние ' + state + '.',
+        false,
+        'warning',
+      );
+    }
+    if (now >= gap.expires) {
+      stop(
+        generation
+          ? 'Ход диалога изменился во время генерации: исходный ход не восстановился.'
+          : 'Не удалось подтвердить завершённый ответ: исходный ход не восстановился.',
+      );
+      return true;
+    }
+    setPhase(
+      mode === 'paused' ? 'Пауза' : 'Повторная проверка текущего хода',
+      mode === 'paused' ? 'paused' : 'awaiting',
+    );
+    // Re-check even when only layout changed and no observed attribute fired.
+    schedule(Math.min(gap.expires, now + 250));
+    return true;
+  }
 
   function queueCompleted(ctx: ChatContext, now: number) {
+    gap = null;
     pending = { ...ctx, text: '', readyAt: null, expires: now + getSettings().uiTimeout };
   }
 
   function inspect(ctx: ChatContext, now: number) {
+    if (reconcile(ctx, now)) return;
     const { mode, settings, iterations, smartStartupPending } = getRun();
     if (ctx.key && ctx.state === 'in_progress') {
       if (!generation || !sameTurn(generation, ctx)) {
@@ -44,11 +109,6 @@ export function createGenerationLifecycleService({
         mode === 'paused' ? 'Пауза' : 'Генерация',
         mode === 'paused' ? 'paused' : 'generating',
       );
-      return;
-    }
-    if (generation && !sameTurn(generation, ctx)) {
-      if (!ctx.key) return;
-      stop('Ход диалога изменился во время генерации.');
       return;
     }
     if (
@@ -137,14 +197,17 @@ export function createGenerationLifecycleService({
 
   return Object.freeze<GenerationLifecycle>({
     inspect,
+    reconcile,
     generation: () => generation,
     pending: () => pending,
     manual: () => manual,
     setGeneration: (value) => {
       generation = value;
+      gap = null;
     },
     setPending: (value) => {
       pending = value;
+      gap = null;
     },
     setManual: (value) => {
       manual = value;
@@ -153,13 +216,16 @@ export function createGenerationLifecycleService({
     takePending: () => {
       const waiting = pending;
       pending = null;
+      gap = null;
       return waiting;
     },
     clearObserved: () => {
       pending = generation = null;
+      gap = null;
     },
     reset: () => {
       pending = generation = manual = null;
+      gap = null;
     },
     hasWork: () => Boolean(pending || generation),
     resetDelay: () => {

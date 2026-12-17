@@ -302,6 +302,7 @@ export type GenerationLifecycleOptions = {
 
 export type GenerationLifecycle = Readonly<{
   inspect: (ctx: ChatContext, now: number) => void;
+  reconcile: (ctx: ChatContext, now: number) => boolean;
   generation: () => ChatContext | null;
   pending: () => PendingTurn | null;
   manual: () => ManualEvidence | null;

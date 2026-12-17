@@ -510,6 +510,16 @@ declare const chrome: { runtime: ControllerRuntime; storage?: ContentStorageEven
       }
       return;
     }
+    // Do not start a new recovery on a temporarily exposed historical turn.
+    // Existing recovery, submissions and explicit service barriers retain priority.
+    if (
+      !barrier &&
+      !interrupted.has(ctx.state as string) &&
+      !submissionService.current() &&
+      !recoveryService.current() &&
+      generationService.reconcile(ctx, observedAt)
+    )
+      return;
     if (recoveryService.inspect(ctx, observedAt, barrier, permit)) return;
     if (barrier) {
       stop(barrier, 'blocked');
