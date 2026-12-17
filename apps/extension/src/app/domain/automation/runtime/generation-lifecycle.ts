@@ -28,8 +28,65 @@ export function createGenerationLifecycleService({
   let manual: ManualEvidence | null = null;
   let gap: { anchor: ChatContext; expires: number } | null = null;
 
+  function identityDetails(anchor: ChatContext, ctx: ChatContext) {
+    const key = !ctx.key ? 'отсутствует' : anchor.key === ctx.key ? 'совпадает' : 'отличается';
+    const state =
+      ctx.state === 'complete' || ctx.state === 'in_progress' ? ctx.state : 'не определено';
+    const prompt =
+      !anchor.acceptedPromptId || !ctx.acceptedPromptId
+        ? 'нет однозначного ID'
+        : anchor.acceptedPromptId === ctx.acceptedPromptId
+          ? 'совпадает'
+          : 'отличается';
+    const mounted =
+      !anchor.key || !ctx.mountedTurnKeys
+        ? 'неизвестно'
+        : ctx.mountedTurnKeys.includes(anchor.key)
+          ? 'да'
+          : 'нет';
+    const canonical = ctx.key && ctx.key === ctx.acceptedPromptId ? 'да' : 'нет';
+    return (
+      'ключ ' +
+      key +
+      ', состояние ' +
+      state +
+      ', принятый запрос: ' +
+      prompt +
+      ', исходный ключ в DOM: ' +
+      mounted +
+      ', новый ключ равен ID запроса: ' +
+      canonical +
+      '.'
+    );
+  }
+
+  // Accept a single canonical completion of the same accepted user message.
+  // Never use this exception for pending, submission, retry or checkpoint identity.
+  function canonicalCompletion(anchor: ChatContext, ctx: ChatContext): boolean {
+    return Boolean(
+      anchor.state === 'in_progress' &&
+      ctx.state === 'complete' &&
+      !ctx.busy &&
+      anchor.route.path === ctx.route.path &&
+      anchor.id &&
+      anchor.id === ctx.id &&
+      anchor.id === anchor.route.id &&
+      ctx.id === ctx.route.id &&
+      anchor.key &&
+      ctx.key &&
+      anchor.key !== ctx.key &&
+      anchor.acceptedPromptId &&
+      anchor.acceptedPromptId === ctx.acceptedPromptId &&
+      ctx.key === ctx.acceptedPromptId &&
+      ctx.mountedTurnKeys &&
+      !ctx.mountedTurnKeys.includes(anchor.key) &&
+      ctx.thread &&
+      ctx.turn,
+    );
+  }
+
   // A virtualized transcript may briefly expose an older turn or no turn.
-  // Never adopt a replacement or dispatch against it: require the original identity.
+  // Never adopt a different logical turn or dispatch against it.
   function reconcile(ctx: ChatContext, now: number): boolean {
     const anchor = generation || pending;
     if (!anchor) {
@@ -45,8 +102,21 @@ export function createGenerationLifecycleService({
       stop('Диалог изменился во время наблюдения.', 'navigation');
       return true;
     }
+    if (generation === anchor && !pending && canonicalCompletion(anchor, ctx)) {
+      generation = ctx;
+      gap = null;
+      clock();
+      add('Ключ генерации заменён подтверждённым ID того же принятого запроса.');
+      return false;
+    }
+    const promptConflict = Boolean(
+      anchor.acceptedPromptId &&
+      ctx.acceptedPromptId &&
+      anchor.acceptedPromptId !== ctx.acceptedPromptId,
+    );
     const matched =
       ctx.key &&
+      !promptConflict &&
       sameTurn(anchor, ctx) &&
       (ctx.state === 'complete' || (!pending && ctx.state === 'in_progress')) &&
       (!pending || !ctx.busy);
@@ -60,20 +130,27 @@ export function createGenerationLifecycleService({
         }
         add('Исходный ход снова доступен; проверяем ответ заново.');
       }
+      // Capture evidence that appears after the initial streaming observation,
+      // but never overwrite an already accepted message identity.
+      if (
+        generation === anchor &&
+        !anchor.acceptedPromptId &&
+        ctx.acceptedPromptId &&
+        ctx.state === 'in_progress'
+      )
+        generation = { ...anchor, acceptedPromptId: ctx.acceptedPromptId };
       return false;
     }
     if (gap?.anchor !== anchor) {
       gap = { anchor, expires: now + settings.uiTimeout };
-      const key = !ctx.key ? 'отсутствует' : anchor.key === ctx.key ? 'совпадает' : 'отличается';
-      const state =
-        ctx.state === 'complete' || ctx.state === 'in_progress' ? ctx.state : 'не определено';
       add(
-        'Контекст наблюдения временно не подтверждён: ключ ' + key + ', состояние ' + state + '.',
+        'Контекст наблюдения временно не подтверждён: ' + identityDetails(anchor, ctx),
         false,
         'warning',
       );
     }
     if (now >= gap.expires) {
+      add('Итог проверки контекста: ' + identityDetails(anchor, ctx), false, 'warning');
       stop(
         generation
           ? 'Ход диалога изменился во время генерации: исходный ход не восстановился.'
@@ -101,7 +178,14 @@ export function createGenerationLifecycleService({
     if (ctx.key && ctx.state === 'in_progress') {
       if (!generation || !sameTurn(generation, ctx)) {
         generation = ctx;
-        add('Началась генерация.', true);
+        add(
+          'Началась генерация. Принятый запрос: ' +
+            (ctx.acceptedPromptId ? 'определён' : 'не определён') +
+            '; ключ равен ID запроса: ' +
+            (ctx.key === ctx.acceptedPromptId ? 'да' : 'нет') +
+            '.',
+          true,
+        );
       }
       pending = null;
       clock();

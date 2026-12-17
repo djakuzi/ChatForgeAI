@@ -11,7 +11,10 @@ function fixture() {
     closest: () => null,
     getClientRects: () => [1],
     getAttribute: () => 'chat',
-    querySelectorAll: (selector) => (selector === '[data-turn-key]' ? turns : []),
+    querySelectorAll: (selector) =>
+      selector === '[data-turn-key]'
+        ? turns
+        : turns.flatMap((turn) => turn.querySelectorAll(selector)),
   };
   const document = {
     querySelector: () => null,
@@ -27,13 +30,25 @@ function fixture() {
   return { adapter, setTurns: (value) => (turns = value) };
 }
 
-function turn(key, state = 'complete', hidden = false) {
+function turn(key, state = 'complete', hidden = false, promptId = null) {
   return {
     isConnected: true,
     closest: () => (hidden ? {} : null),
     getClientRects: () => [1],
     getAttribute: (name) => (name === 'data-turn-key' ? key : null),
-    querySelectorAll: () => [{ getAttribute: () => state }],
+    querySelectorAll: (selector) =>
+      selector === '[data-talvt-turn-state]'
+        ? [{ getAttribute: () => state }]
+        : selector === '[data-accepted-prompt-id]' && promptId
+          ? [
+              {
+                isConnected: true,
+                closest: () => (hidden ? {} : null),
+                getClientRects: () => [1],
+                getAttribute: () => promptId,
+              },
+            ]
+          : [],
   };
 }
 
@@ -57,4 +72,19 @@ test('duplicate or missing latest keys are not accepted as a current turn', () =
   assert.equal(f.adapter.context().turn, null);
   f.setTurns([turn('old'), turn('')]);
   assert.equal(f.adapter.context().key, null);
+});
+
+test('only an unambiguous visible accepted prompt provides identity evidence', () => {
+  const f = fixture();
+  f.setTurns([turn('old'), turn('temporary', 'in_progress', false, 'accepted')]);
+  const ctx = f.adapter.context();
+  assert.equal(ctx.acceptedPromptId, 'accepted');
+  assert.deepEqual(ctx.mountedTurnKeys, ['old', 'temporary']);
+  f.setTurns([
+    turn('old', 'complete', true, 'accepted'),
+    turn('accepted', 'complete', false, 'accepted'),
+  ]);
+  assert.equal(f.adapter.context().acceptedPromptId, null);
+  f.setTurns([turn('old'), turn('accepted', 'complete', true, 'accepted')]);
+  assert.equal(f.adapter.context().acceptedPromptId, null);
 });

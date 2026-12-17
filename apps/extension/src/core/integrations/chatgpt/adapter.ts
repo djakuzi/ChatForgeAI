@@ -135,6 +135,17 @@ export function createChatGptAdapter({
       turns.filter((node) => node.getAttribute('data-turn-key') === key).length === 1
         ? candidate
         : null;
+    const prompts = turn ? all(turn, '[data-accepted-prompt-id]') : [];
+    const promptId =
+      prompts.length === 1 ? prompts[0].getAttribute('data-accepted-prompt-id') : null;
+    const acceptedPromptId =
+      promptId &&
+      thread &&
+      Array.from(thread.querySelectorAll('[data-accepted-prompt-id]')).filter(
+        (node) => node.getAttribute('data-accepted-prompt-id') === promptId,
+      ).length === 1
+        ? promptId
+        : null;
     const states = turn
       ? [turn, ...turn.querySelectorAll(S.state)]
           .map((n) => n.getAttribute('data-talvt-turn-state'))
@@ -148,6 +159,8 @@ export function createChatGptAdapter({
       editor: editors.length === 1 ? editors[0] : null,
       turn,
       key: turn?.getAttribute('data-turn-key') || null,
+      acceptedPromptId,
+      mountedTurnKeys: turns.map((node) => node.getAttribute('data-turn-key') || ''),
       state: states.length === 1 ? states[0] : null,
       busy: Boolean(form && all(form, S.stop).length),
     };

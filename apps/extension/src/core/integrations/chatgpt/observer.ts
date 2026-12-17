@@ -60,6 +60,7 @@ export function observeChatGptPage({
   const immediateAttributes = new Set([
     'data-talvt-turn-state',
     'data-turn-key',
+    'data-accepted-prompt-id',
     'data-chatgpt-conversation-selection-target',
     'data-map-composer-conversation',
   ]);
@@ -81,6 +82,7 @@ export function observeChatGptPage({
     attributeFilter: [
       'data-talvt-turn-state',
       'data-turn-key',
+      'data-accepted-prompt-id',
       'data-final-response',
       'data-response-body',
       'data-chatgpt-conversation-selection-target',

@@ -283,3 +283,120 @@ test('pause and reset do not authorize a replacement turn', () => {
   assert.equal(f.stops.length, 0);
   assert.equal(f.schedules.at(-1), 3350);
 });
+
+test('both modes accept canonical completion only with the same unique accepted prompt', () => {
+  for (const mode of ['classic', 'smart']) {
+    const f = fixture();
+    f.settings.automationMode = mode;
+    const thread = {};
+    const generating = {
+      ...f.ctx,
+      thread,
+      key: 'temporary',
+      acceptedPromptId: 'accepted',
+      state: 'in_progress',
+      mountedTurnKeys: ['old', 'temporary'],
+    };
+    const complete = {
+      ...f.ctx,
+      thread,
+      key: 'accepted',
+      acceptedPromptId: 'accepted',
+      mountedTurnKeys: ['old', 'accepted'],
+    };
+    f.service.inspect(generating, 100);
+    f.service.inspect(complete, 500);
+    assert.equal(f.stops.length, 0);
+    assert.equal(f.service.pending().key, 'accepted');
+    f.service.inspect(complete, 999);
+    assert.equal(f.sends.length + f.smart.length, 0);
+    f.service.inspect(complete, 1000);
+    assert.equal(f.sends.length, mode === 'classic' ? 1 : 0);
+    assert.equal(f.smart.length, mode === 'smart' ? 1 : 0);
+  }
+});
+
+test('missing, different or ambiguous prompt identity cannot authorize a new key', () => {
+  for (const change of [
+    { acceptedPromptId: null },
+    { acceptedPromptId: 'foreign' },
+    { key: 'different' },
+    { mountedTurnKeys: ['temporary', 'accepted'] },
+    { mountedTurnKeys: undefined },
+    { state: 'in_progress' },
+    { busy: true },
+  ]) {
+    const f = fixture();
+    const generating = {
+      ...f.ctx,
+      thread: {},
+      key: 'temporary',
+      acceptedPromptId: 'accepted',
+      state: 'in_progress',
+    };
+    const complete = {
+      ...f.ctx,
+      thread: {},
+      key: 'accepted',
+      acceptedPromptId: 'accepted',
+      mountedTurnKeys: ['accepted'],
+      ...change,
+    };
+    f.service.inspect(generating, 100);
+    f.service.inspect(complete, 200);
+    assert.equal(f.service.generation(), generating);
+    assert.equal(f.service.pending(), null);
+    f.service.inspect(complete, 2200);
+    assert.equal(f.stops.length, 1);
+    assert.equal(f.sends.length + f.smart.length, 0);
+    assert.equal(
+      f.logs.some(([message]) => message.includes('принятый запрос:')),
+      true,
+    );
+  }
+});
+
+test('late prompt identity is captured only on the already observed streaming key', () => {
+  const f = fixture();
+  const generating = { ...f.ctx, thread: {}, key: 'temporary', state: 'in_progress' };
+  f.service.inspect(generating, 100);
+  f.service.inspect({ ...generating, acceptedPromptId: 'accepted' }, 200);
+  assert.equal(f.service.generation().acceptedPromptId, 'accepted');
+  f.service.inspect(
+    {
+      ...f.ctx,
+      thread: {},
+      key: 'accepted',
+      acceptedPromptId: 'accepted',
+      mountedTurnKeys: ['accepted'],
+    },
+    300,
+  );
+  assert.equal(f.service.pending().key, 'accepted');
+});
+
+test('a different accepted prompt on the same streaming key is not a valid completion', () => {
+  const f = fixture();
+  f.service.inspect({ ...f.ctx, state: 'in_progress', acceptedPromptId: 'first' }, 100);
+  const changed = { ...f.ctx, acceptedPromptId: 'second' };
+  f.service.inspect(changed, 200);
+  f.service.inspect(changed, 2200);
+  assert.equal(f.stops.length, 1);
+  assert.equal(f.sends.length + f.smart.length, 0);
+});
+
+test('canonical observation exception does not migrate a completed pending turn', () => {
+  const f = fixture();
+  f.service.queueCompleted({ ...f.ctx, key: 'temporary', acceptedPromptId: 'accepted' }, 100);
+  const changed = {
+    ...f.ctx,
+    thread: {},
+    key: 'accepted',
+    acceptedPromptId: 'accepted',
+    mountedTurnKeys: ['accepted'],
+  };
+  f.service.inspect(changed, 200);
+  f.service.inspect(changed, 2200);
+  assert.equal(f.stops.length, 1);
+  assert.equal(f.sends.length + f.smart.length, 0);
+});
