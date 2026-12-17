@@ -38,7 +38,7 @@ test('shared browser bundler emits an isolated fixture without external imports'
 
 test('Vue toolchain pins preserve the independent runtime esbuild', () => {
   for (const [name, expected] of [
-    ['vue', '3.5.39'],
+    ['vue', '3.5.47'],
     ['pinia', '4.0.3'],
     ['vite', '7.3.8'],
     ['@vitejs/plugin-vue', '6.0.7'],
