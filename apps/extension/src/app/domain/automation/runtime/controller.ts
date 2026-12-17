@@ -282,13 +282,16 @@ declare const chrome: { runtime: ControllerRuntime; storage?: ContentStorageEven
     refresh,
   });
   const { send, advance, release: releaseAttempt } = submissionService;
-  const { inspect: continueSmart } = createSmartContinuationService({
+  const { inspect: continueSmart, recordManualExit } = createSmartContinuationService({
     getState: () => ({
       pending: generationService.pending(),
       settings: run.settings,
       smartState: run.smartState,
       iterations: run.iterations,
     }),
+    recordWaiting: (waiting) => {
+      run.smartState = { ...run.smartState, ...waiting };
+    },
     readStatus: readSmartTaskStatus,
     decide: smartTaskDecision,
     marker: smartMarker,
@@ -353,7 +356,11 @@ declare const chrome: { runtime: ControllerRuntime; storage?: ContentStorageEven
     all,
     selectors: S,
     clearCheckpoint,
-    clearPending: () => generationService.setPending(null),
+    clearPending: (ctx) => {
+      if (run.settings.automationMode === 'smart' && ctx.turn)
+        recordManualExit(ctx, readFinalResponse(ctx.turn as HTMLElement) ?? '', now());
+      generationService.setPending(null);
+    },
     setManual: (value) => generationService.setManual(value),
     cancelNavigationEvidence: () => {
       if (run.creation) run.creation = null;

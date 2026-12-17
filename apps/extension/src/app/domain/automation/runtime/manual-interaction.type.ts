@@ -1,4 +1,8 @@
-import type { ChatGptAdapter, ChatSelectors } from '../../../../core/integrations/chatgpt';
+import type {
+  ChatContext,
+  ChatGptAdapter,
+  ChatSelectors,
+} from '../../../../core/integrations/chatgpt';
 import type {
   AutomationRunState,
   ManualEvidence,
@@ -20,7 +24,7 @@ export type ManualInteractionOptions = Pick<ChatGptAdapter, 'context' | 'all' | 
   isCurrent: (token: string | null) => boolean;
   selectors: Pick<ChatSelectors, 'thread' | 'editor' | 'form' | 'send' | 'stop'>;
   clearCheckpoint: () => Promise<boolean>;
-  clearPending: () => void;
+  clearPending: (ctx: ChatContext) => void;
   setManual: (value: ManualEvidence) => void;
   cancelNavigationEvidence: () => void;
   clock: () => void;

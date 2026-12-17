@@ -1,10 +1,17 @@
 import type { ChatContext } from '../../../../core/integrations/chatgpt';
-import type { SmartContinuation, SmartContinuationOptions } from './type';
+import { sameTurn } from '../turn';
+import type { SmartContinuation, SmartContinuationOptions, SmartStatus } from './type';
+
+function explicitWaitingExit(status: SmartStatus): boolean {
+  return status !== null && status !== 'NO_STATUS' && status !== 'TASK_WAITING';
+}
 
 // Coordinate the pure Smart Task decision with the current pending turn.
-// The controller commits nextState only when the message is submitted.
+// Sending budgets commit only at submission; the observed wait clock and exits also
+// survive a protective pause or a stable manual transition.
 export function createSmartContinuationService({
   getState,
+  recordWaiting,
   readStatus,
   decide,
   marker,
@@ -41,6 +48,18 @@ export function createSmartContinuationService({
         response,
       });
       pending.smartPlan = { status, response, decision, dueAt: now + decision.delay };
+      // A stable WAITING starts its wall-clock budget even if no check is sent.
+      // Keep the submitted count, not the next planned check.
+      if (
+        status === 'TASK_WAITING' &&
+        decision.action !== 'stop' &&
+        decision.nextState.waitingSince !== null
+      ) {
+        recordWaiting({
+          waitingSince: decision.nextState.waitingSince,
+          waitChecks: smartState.waitChecks,
+        });
+      }
       add(
         'Smart Task: ' +
           (status === 'NO_STATUS'
@@ -71,6 +90,9 @@ export function createSmartContinuationService({
       return;
     }
     if (decision.action === 'pause') {
+      // holdSmart discards the pending plan. A recognized non-waiting status
+      // still ends the waiting episode, without spending a send/retry budget.
+      if (explicitWaitingExit(status)) recordWaiting({ waitingSince: null, waitChecks: 0 });
       holdSmart(reasons[decision.reason]);
       return;
     }
@@ -101,5 +123,23 @@ export function createSmartContinuationService({
     send(ctx, message, 'smart-continue');
   }
 
-  return Object.freeze({ inspect });
+  function recordManualExit(ctx: ChatContext, response: string, now: number) {
+    const { pending, settings } = getState();
+    if (
+      !pending ||
+      !ctx.key ||
+      ctx.state !== 'complete' ||
+      ctx.busy ||
+      !sameTurn(pending, ctx) ||
+      pending.readyAt === null ||
+      now < pending.readyAt ||
+      !response ||
+      pending.text !== response
+    )
+      return;
+    if (explicitWaitingExit(readStatus(ctx.turn as HTMLElement, response, settings)))
+      recordWaiting({ waitingSince: null, waitChecks: 0 });
+  }
+
+  return Object.freeze({ inspect, recordManualExit });
 }

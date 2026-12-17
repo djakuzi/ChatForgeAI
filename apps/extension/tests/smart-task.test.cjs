@@ -302,3 +302,24 @@ test('Smart Task modules resolve settings dependencies in fresh isolated instanc
   assert.equal(decision.action, 'pause');
   assert.equal(decision.reason, 'input');
 });
+
+test('every explicit non-waiting decision ends the wait budget, even protective pauses', () => {
+  for (const status of [
+    ...markers.filter((marker) => marker !== 'TASK_WAITING'),
+    'DISABLED_SAFETY',
+  ]) {
+    const state = {
+      ...initial(),
+      waitingSince: 100,
+      waitChecks: 2,
+      errorRetries: 2,
+      clarifications: 1,
+    };
+    const next = decision(status, state, 200);
+    assert.equal(next.nextState.waitingSince, null, status);
+    assert.equal(next.nextState.waitChecks, 0, status);
+    assert.equal(next.nextState.errorRetries, 2, status);
+    assert.equal(next.nextState.clarifications, 1, status);
+    assert.equal(state.waitChecks, 2, status);
+  }
+});

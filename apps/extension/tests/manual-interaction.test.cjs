@@ -18,6 +18,7 @@ function fixture() {
   let clockCount = 0;
   const stops = [];
   const clears = [];
+  const clearedTurns = [];
   const retry = {};
   const service = createService({
     context: () => ctx,
@@ -31,7 +32,8 @@ function fixture() {
     all: () => [{ getAttribute: () => 'thread' }],
     selectors: { thread: 'thread', editor: 'editor', form: 'form', send: 'send', stop: 'stop' },
     clearCheckpoint: () => new Promise((resolve) => clears.push(resolve)),
-    clearPending: () => {
+    clearPending: (turn) => {
+      clearedTurns.push(turn);
       state.pending = null;
     },
     setManual: (value) => {
@@ -51,6 +53,7 @@ function fixture() {
     state,
     stops,
     clears,
+    clearedTurns,
     retry,
     getManual: () => manual,
     cancelCount: () => cancelCount,
@@ -76,6 +79,8 @@ test('manual submit records the current turn and existing threads, not foreign f
   f.service.manualSubmit(f.form);
   assert.equal(f.clears.length, 1);
   assert.equal(f.state.pending, null);
+  assert.equal(f.clearedTurns[0].key, 'turn');
+  assert.equal(f.clearedTurns[0].form, f.form);
   assert.equal(f.clockCount(), 1);
   const manual = f.getManual();
   assert.equal(manual.path, '/c/chat');

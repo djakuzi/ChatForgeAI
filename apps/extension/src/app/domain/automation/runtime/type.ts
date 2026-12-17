@@ -412,6 +412,7 @@ export type SmartContinuationOptions = {
     smartState: SmartState;
     iterations: number;
   };
+  recordWaiting: (waiting: Pick<SmartState, 'waitingSince' | 'waitChecks'>) => void;
   readStatus: SmartStatusReader;
   decide: (status: SmartStatus, state: SmartState, options: SmartDecisionOptions) => SmartDecision;
   marker: (status: SmartMarker, settings: SmartSettings) => string;
@@ -426,4 +427,5 @@ export type SmartContinuationOptions = {
 
 export type SmartContinuation = Readonly<{
   inspect: (ctx: ChatContext, response: string, now: number) => void;
+  recordManualExit: (ctx: ChatContext, response: string, now: number) => void;
 }>;
