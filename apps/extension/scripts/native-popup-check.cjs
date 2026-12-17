@@ -115,7 +115,7 @@ async function main() {
         };
       });
       console.log('NATIVE_POPUP ' + JSON.stringify(geometry));
-      assert.ok(geometry.width >= 390 && geometry.width <= 410, 'Native popup width collapsed');
+      assert.ok(geometry.width >= 470 && geometry.width <= 490, 'Native popup width collapsed');
       assert.ok(geometry.height >= 500 && geometry.height <= 600, 'Native popup height collapsed');
       assert.equal(geometry.theme, theme);
       assert.ok(geometry.header.height > 30 && geometry.panel.height > 80);

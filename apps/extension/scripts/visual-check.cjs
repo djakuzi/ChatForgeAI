@@ -903,6 +903,53 @@ async function capture(client, folder, prefix, page, state, theme, width, height
         ),
         true,
       );
+      for (const section of ['main', 'markers', 'prompts', 'limits', 'recovery', 'profiles']) {
+        await evaluate(
+          client,
+          "document.querySelector('[data-profile-tab=" + section + "]').click()",
+        );
+        assert.equal(
+          await evaluate(
+            client,
+            `(() => {
+              const dialog = document.querySelector('#profile-dialog');
+              const scroll = document.querySelector('.profile-scroll');
+              const footer = document.querySelector('.profile-footer');
+              const before = footer.getBoundingClientRect();
+              scroll.scrollTop = scroll.scrollHeight;
+              const visible = [...dialog.querySelectorAll('[data-profile-panel]')].filter(
+                panel => panel.getClientRects().length > 0
+              );
+              return visible.length > 0 && visible.every(panel => panel.dataset.profilePanel === '${section}') &&
+                before.top === footer.getBoundingClientRect().top && before.bottom <= innerHeight &&
+                scroll.scrollWidth <= scroll.clientWidth + 1;
+            })()`,
+          ),
+          true,
+          'Dashboard editor section: ' + section,
+        );
+        const image = await client.send('Page.captureScreenshot', { format: 'png' });
+        fs.writeFileSync(
+          path.join(output, `after-dashboard-editor-${section}-${theme}.png`),
+          Buffer.from(image.data, 'base64'),
+        );
+      }
+      await evaluate(
+        client,
+        "document.querySelector('#smartContinuePrompt').value=''; document.querySelector('#profile-form').requestSubmit()",
+      );
+      assert.equal(
+        await evaluate(
+          client,
+          "document.querySelector('[data-profile-tab=prompts]').getAttribute('aria-pressed')==='true' && document.querySelector('#profile-prompt-select').value==='smartContinuePrompt' && document.querySelector('#smartContinuePrompt').getAttribute('aria-invalid')==='true'",
+        ),
+        true,
+        'Invalid hidden prompt must reveal its section and editor',
+      );
+      await evaluate(
+        client,
+        "document.querySelector('#smartContinuePrompt').value='Continue {{completed}}'; document.querySelector('#smartContinuePrompt').dispatchEvent(new Event('input',{bubbles:true})); document.querySelector('[data-profile-tab=main]').click()",
+      );
       const editorImage = await client.send('Page.captureScreenshot', { format: 'png' });
       fs.writeFileSync(
         path.join(output, `after-dashboard-editor-${theme}.png`),

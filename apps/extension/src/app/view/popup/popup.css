@@ -1,11 +1,11 @@
 :root:has(body.popup) {
-  width: 400px;
-  min-width: 400px;
+  width: 480px;
+  min-width: 480px;
   min-height: 600px;
 }
 body.popup {
-  width: 400px;
-  min-width: 400px;
+  width: 480px;
+  min-width: 480px;
   min-height: 600px;
   background: var(--page);
 }

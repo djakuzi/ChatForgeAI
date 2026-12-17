@@ -60,11 +60,29 @@ export function mountDashboardEditorController(root: HTMLDialogElement, ports: E
       : HTMLElement;
   let editing: ManagedChatTab | null = null;
   let halted = false;
+  let activeSection = 'main';
+  let revealingInvalid = false;
+  const tabs = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-profile-tab]'));
+  function showSection(section: string) {
+    activeSection = section;
+    for (const tab of tabs)
+      tab.setAttribute('aria-pressed', String(tab.dataset.profileTab === section));
+    for (const panel of root.querySelectorAll<HTMLElement>('[data-profile-panel]'))
+      panel.hidden = panel.dataset.profilePanel !== section;
+    $('.profile-scroll').scrollTop = 0;
+  }
+  function showPrompt(key: string) {
+    root.querySelector<HTMLSelectElement>('#profile-prompt-select')!.value = key;
+    for (const panel of root.querySelectorAll<HTMLElement>('[data-profile-prompt]'))
+      panel.hidden = panel.dataset.profilePrompt !== key;
+  }
   function syncSmartFields() {
     if (halted) return;
     const hidden = $('#chat-mode').value !== 'smart';
     $('#chat-smart-fields').hidden = hidden;
     $('#chat-classic-fields').hidden = !hidden;
+    for (const tab of tabs) if (tab.hasAttribute('data-smart-tab')) tab.hidden = hidden;
+    if (hidden && ['markers', 'prompts', 'recovery'].includes(activeSection)) showSection('main');
     for (const field of $('#chat-smart-fields').querySelectorAll<
       HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
     >('input, textarea, select'))
@@ -177,6 +195,9 @@ export function mountDashboardEditorController(root: HTMLDialogElement, ports: E
     $('#profile-error').textContent = '';
     fillFields(dashboardSettings(state, tab));
     presets();
+    showSection('main');
+    showPrompt('smartStartTemplate');
+    root.querySelector<HTMLDetailsElement>('#profile-preview')!.open = false;
     root.showModal();
   }
   async function saveProfile(remove = false) {
@@ -217,6 +238,13 @@ export function mountDashboardEditorController(root: HTMLDialogElement, ports: E
     }
   }
 
+  for (const tab of tabs)
+    tab.addEventListener('click', () => {
+      if (!halted) showSection(tab.dataset.profileTab!);
+    });
+  $('#profile-prompt-select').addEventListener('change', () => {
+    if (!halted) showPrompt(root.querySelector<HTMLSelectElement>('#profile-prompt-select')!.value);
+  });
   $('#chat-mode').addEventListener('change', syncSmartFields);
   $('#profile-fields').addEventListener('input', updateSmartPreview);
   $('#profile-fields').addEventListener('change', updateSmartPreview);
@@ -249,7 +277,15 @@ export function mountDashboardEditorController(root: HTMLDialogElement, ports: E
   $('#profile-form').addEventListener(
     'invalid',
     (event) => {
-      const details = (event.target as HTMLElement).closest('details');
+      if (halted || revealingInvalid) return;
+      revealingInvalid = true;
+      queueMicrotask(() => (revealingInvalid = false));
+      const field = event.target as HTMLElement;
+      const panel = field.closest<HTMLElement>('[data-profile-panel]');
+      if (panel?.dataset.profilePanel) showSection(panel.dataset.profilePanel);
+      const prompt = field.closest<HTMLElement>('[data-profile-prompt]');
+      if (prompt?.dataset.profilePrompt) showPrompt(prompt.dataset.profilePrompt);
+      const details = field.closest('details');
       if (details) details.open = true;
     },
     true,

@@ -89,7 +89,7 @@ async function capture(browser, kind) {
       document.querySelector('#log-details').open = true;
     });
     for (const height of [420, 600]) {
-      await page.setViewport({ width: 400, height });
+      await page.setViewport({ width: 480, height });
       for (const theme of ['light', 'dark']) {
         await page.emulateMediaFeatures([
           { name: 'prefers-color-scheme', value: theme },
