@@ -44,7 +44,10 @@ test('native fixtures select the content injection layout of the installed copy'
 test('visual comparison builds module baseline fixtures from the baseline checkout', async () => {
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'module-visual-baseline-test-'));
   try {
-    const root = path.join(temp, 'checkout');
+    const checkout = path.join(temp, 'checkout');
+    const root = path.join(temp, 'checkout-alias');
+    fs.mkdirSync(checkout);
+    fs.symlinkSync(checkout, root, 'dir');
     const source = path.join(root, 'dist');
     const workspace = path.join(temp, 'visual');
     fs.mkdirSync(source, { recursive: true });
@@ -57,7 +60,8 @@ test('visual comparison builds module baseline fixtures from the baseline checko
         "const fs = require('node:fs');",
         "const path = require('node:path');",
         'exports.prepareModuleVisualFixture = async (source, target, temp) => {',
-        "  assert.equal(source, path.join(__dirname, '../dist'));",
+        "  const expected = fs.realpathSync(path.join(__dirname, '../dist'));",
+        '  assert.equal(fs.realpathSync(source), expected);',
         "  assert.equal(target, path.join(temp, 'after'));",
         "  fs.writeFileSync(path.join(target, 'fixture-visual-data.js'), 'baseline data');",
         '};',
