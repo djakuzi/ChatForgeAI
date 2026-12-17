@@ -216,7 +216,10 @@ test('both modes retain the observed generation across a virtualized historical 
     assert.equal(f.sends.length, mode === 'classic' ? 1 : 0);
     assert.equal(f.smart.length, mode === 'smart' ? 1 : 0);
     assert.equal(f.logs.filter(([message]) => message.includes('временно')).length, 1);
-    assert.equal(f.logs.some(([message]) => message.includes('снова доступен')), true);
+    assert.equal(
+      f.logs.some(([message]) => message.includes('снова доступен')),
+      true,
+    );
   }
 });
 
