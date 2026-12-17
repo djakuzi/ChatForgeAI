@@ -51,6 +51,10 @@ for (const base of ['/ChatForgeAI/docs/', '/ChatForgeAI/docs/development/']) {
     write('users', `<nav class="navbar"><a href="${base}users/">Users</a></nav><a href="${base}developers/">Developers</a>` + sidebar('users'));
     assert.throws(verify, /Missing audience entry link/);
   }));
+  test(`archived plans are not public routes: ${base}`, () => fixture(base, ({ navbar, sidebar, write, verify }) => {
+    write('plans', navbar + sidebar('developers'));
+    assert.throws(verify, /Archived plans must not be published/);
+  }));
   test(`unclassified user route: ${base}`, () => fixture(base, ({ navbar, sidebar, write, verify }) => {
     write('users/new', navbar + sidebar('users'));
     assert.throws(verify, /Assign user documentation route explicitly/);

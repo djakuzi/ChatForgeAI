@@ -1,11 +1,11 @@
 import { statSync } from 'node:fs';
 import { dirname, relative, resolve, sep } from 'node:path';
+import { isPublishedDocument } from '../config/documents';
 
 interface Options {
   repositoryRoot: string;
   repositoryUrl: string;
   sourceRef: string;
-  rootDocuments: string[];
 }
 
 interface MarkdownNode {
@@ -16,9 +16,7 @@ interface MarkdownNode {
 
 // Keep links to published Markdown in Docusaurus; point other repository links to GitHub.
 export default function repositoryLinks(options: Options) {
-  const { repositoryRoot, repositoryUrl, sourceRef, rootDocuments } = options;
-  const isDocument = (path: string) =>
-    /^docs\/.*\.md$/.test(path) || rootDocuments.includes(path);
+  const { repositoryRoot, repositoryUrl, sourceRef } = options;
 
   return (tree: MarkdownNode, file: { path: string }) => {
     const visit = (node: MarkdownNode) => {
@@ -34,7 +32,7 @@ export default function repositoryLinks(options: Options) {
             stat &&
             repositoryPath !== '..' &&
             !repositoryPath.startsWith('../') &&
-            !isDocument(repositoryPath)
+            !isPublishedDocument(repositoryPath)
           ) {
             const kind = stat.isDirectory() ? 'tree' : 'blob';
             const encodedPath = repositoryPath.split('/').map(encodeURIComponent).join('/');

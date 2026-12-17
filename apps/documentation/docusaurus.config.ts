@@ -1,7 +1,7 @@
 import { relative, resolve, sep } from 'node:path';
 import { repositoryRoot, repositoryUrl, siteUrl } from './src/config/repository';
 import { branchBaseUrls, sourceRef } from './src/config/branches';
-import { getDocumentSlug, rootDocumentMetadata, rootDocuments } from './src/config/documents';
+import { archivedDocumentDirectory, getDocumentSlug, rootDocumentMetadata, rootDocuments } from './src/config/documents';
 import type { Config } from '@docusaurus/types';
 import type { Options, ThemeConfig } from '@docusaurus/preset-classic';
 import { themes as prismThemes } from 'prism-react-renderer';
@@ -49,13 +49,14 @@ const config: Config = {
         docs: {
           path: '../..',
           include: ['docs/**/*.md', ...rootDocuments],
+          exclude: [`${archivedDocumentDirectory}/**`],
           routeBasePath: '/',
           sidebarPath: './sidebars.ts',
           sidebarItemsGenerator: generateSidebarItems,
           sidebarCollapsible: true,
           sidebarCollapsed: true,
           beforeDefaultRemarkPlugins: [
-            [repositoryLinks, { repositoryRoot, repositoryUrl, sourceRef, rootDocuments }],
+            [repositoryLinks, { repositoryRoot, repositoryUrl, sourceRef }],
             codeBlockTitles,
             [overviewCards, { repositoryRoot }],
             [documentInformation, { repositoryRoot, repositoryUrl, sourceRef }],

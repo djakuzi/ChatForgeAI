@@ -29,6 +29,7 @@ const userRoutes = new Set([
 
 function audienceFor(route: string): Audience {
   if (userRoutes.has(route)) return 'users';
+  if (/^plans(\/|$)/.test(route)) throw Error('Archived plans must not be published: ' + route);
 
   // New user-facing routes must be reviewed and added to the contract explicitly.
   if (/^(users|legal|extension\/settings)(\/|$)/.test(route)) {
@@ -36,7 +37,7 @@ function audienceFor(route: string): Audience {
   }
 
   if (
-    /^(developers|documentation|agents|workflow|plans|extension)(\/|$)/.test(route) ||
+    /^(developers|documentation|agents|workflow|extension)(\/|$)/.test(route) ||
     ['about', 'contributing'].includes(route)
   ) return 'developers';
 

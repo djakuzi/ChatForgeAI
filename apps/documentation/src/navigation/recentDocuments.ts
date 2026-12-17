@@ -12,6 +12,7 @@ export function readRecentDocuments(baseUrl: string): RecentDocument[] {
     if (!Array.isArray(value)) return [];
     return value.filter((item): item is RecentDocument =>
       typeof item?.to === 'string' &&
+      !item.to.startsWith('/plans/') &&
       /^\/(?!\/)[^?#\\\x00-\x1f]+\/$/.test(item.to) &&
       typeof item.title === 'string' && item.title.trim().length > 0
     ).slice(0, limit);

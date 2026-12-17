@@ -47,7 +47,7 @@ export const generateSidebarItems: SidebarItemsGenerator = async ({
     .map((item) => {
       // Keep historical records routable without listing them among active guides.
       const className = item.type === 'doc'
-        ? ['docs/project/legal/changelog', 'docs/project/plans/extension-architecture-migration', 'docs/project/plans/chrome-web-store-audit-4.3.0'].includes(item.id)
+        ? item.id === 'docs/project/legal/changelog'
           ? 'auto-continue-sidebar-auxiliary'
           : getStandaloneDocumentClass(item.id)
         : undefined;

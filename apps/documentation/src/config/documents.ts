@@ -7,6 +7,11 @@ export const rootDocumentMetadata: Record<string, Record<string, string>> = {
   'apps/documentation/AGENTS.md': { slug: '/agents/documentation', sidebar_label: 'Инструкции документации' },
 };
 export const rootDocuments = Object.keys(rootDocumentMetadata);
+export const archivedDocumentDirectory = 'docs/project/plans';
+export function isPublishedDocument(path: string): boolean {
+  return rootDocuments.includes(path) ||
+    (/^docs\/.*\.md$/.test(path) && !path.startsWith(archivedDocumentDirectory + '/'));
+}
 export function getDocumentSlug(path: string): string | undefined {
   if (!path.startsWith('docs/') || !path.endsWith('.md')) return undefined;
   return `/${path.slice(5).replace(/^(?:apps|project)\//, '').replace(/(?:\/index)?\.md$/, '')}`;
