@@ -13,6 +13,31 @@ const markers = Object.keys(SMART_TASK_MARKER_FIELDS).map((id) => ({
   <form id="profile-form">
     <header class="profile-header">
       <h2 id="profile-title">Настройки чата</h2>
+      <div class="profile-context">
+        <div class="profile-context-fields">
+          <div class="field">
+            <label for="chat-name">Название задачи</label>
+            <input id="chat-name" maxlength="100" />
+          </div>
+          <div class="field">
+            <label for="chat-mode">Режим автоматизации</label>
+            <select id="chat-mode" aria-describedby="profile-inherit-hint">
+              <option value="classic">Классический</option>
+              <option value="smart">Автономный · Smart Task</option>
+            </select>
+          </div>
+        </div>
+        <div class="profile-source">
+          <label class="check">
+            <input id="inherit" type="checkbox" aria-describedby="profile-inherit-hint" />
+            Использовать общие настройки
+          </label>
+          <p id="profile-inherit-hint" class="field-help" hidden>
+            Индивидуальные параметры заблокированы. При сохранении будут использованы общие
+            настройки.
+          </p>
+        </div>
+      </div>
       <nav class="profile-nav" aria-label="Разделы настроек чата">
         <button type="button" data-profile-tab="main" aria-pressed="true">Основное</button>
         <button type="button" data-profile-tab="markers" data-smart-tab hidden aria-pressed="false">
@@ -35,24 +60,8 @@ const markers = Object.keys(SMART_TASK_MARKER_FIELDS).map((id) => ({
       </nav>
     </header>
     <div class="profile-scroll" tabindex="0" aria-label="Параметры выбранного раздела">
-      <section class="profile-section" data-profile-panel="main">
-        <div class="field">
-          <label for="chat-name">Название задачи</label>
-          <input id="chat-name" maxlength="100" />
-        </div>
-        <label class="check">
-          <input id="inherit" type="checkbox" />Использовать общие настройки
-        </label>
-      </section>
       <fieldset id="profile-fields">
         <section class="profile-section" data-profile-panel="main">
-          <div class="field">
-            <label for="chat-mode">Режим автоматизации</label>
-            <select id="chat-mode">
-              <option value="classic">Классический</option>
-              <option value="smart">Автономный · Smart Task</option>
-            </select>
-          </div>
           <div class="field">
             <label for="chat-message">Сообщение продолжения</label>
             <input id="chat-message" maxlength="2000" required />

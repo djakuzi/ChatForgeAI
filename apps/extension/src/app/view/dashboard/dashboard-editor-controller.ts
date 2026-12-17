@@ -76,6 +76,14 @@ export function mountDashboardEditorController(root: HTMLDialogElement, ports: E
     for (const panel of root.querySelectorAll<HTMLElement>('[data-profile-prompt]'))
       panel.hidden = panel.dataset.profilePrompt !== key;
   }
+  function syncInheritance() {
+    const inherited = $('#inherit').checked;
+    $('#profile-fields').disabled = inherited;
+    $('#chat-mode').disabled = inherited;
+    $('#profile-inherit-hint').hidden = !inherited;
+    for (const tab of tabs) tab.disabled = inherited;
+    if (inherited) showSection('main');
+  }
   function syncSmartFields() {
     if (halted) return;
     const hidden = $('#chat-mode').value !== 'smart';
@@ -190,7 +198,7 @@ export function mountDashboardEditorController(root: HTMLDialogElement, ports: E
     const profile = dashboardProfile(state, tab);
     $('#chat-name').value = profile?.name || '';
     $('#inherit').checked = !profile?.settings;
-    $('#profile-fields').disabled = $('#inherit').checked;
+    syncInheritance();
     $('#preset-name').value = '';
     $('#profile-error').textContent = '';
     fillFields(dashboardSettings(state, tab));
@@ -240,12 +248,15 @@ export function mountDashboardEditorController(root: HTMLDialogElement, ports: E
 
   for (const tab of tabs)
     tab.addEventListener('click', () => {
-      if (!halted) showSection(tab.dataset.profileTab!);
+      if (!halted && !tab.disabled && !tab.hidden) showSection(tab.dataset.profileTab!);
     });
   $('#profile-prompt-select').addEventListener('change', () => {
     if (!halted) showPrompt(root.querySelector<HTMLSelectElement>('#profile-prompt-select')!.value);
   });
-  $('#chat-mode').addEventListener('change', syncSmartFields);
+  $('#chat-mode').addEventListener('change', () => {
+    syncSmartFields();
+    updateSmartPreview();
+  });
   $('#profile-fields').addEventListener('input', updateSmartPreview);
   $('#profile-fields').addEventListener('change', updateSmartPreview);
   $('#reset-smart-prompts').addEventListener('click', () => {
@@ -261,7 +272,7 @@ export function mountDashboardEditorController(root: HTMLDialogElement, ports: E
   });
   $('#inherit').addEventListener('change', () => {
     if (halted) return;
-    $('#profile-fields').disabled = $('#inherit').checked;
+    syncInheritance();
     resetUiFieldErrors($('#profile-fields'));
     $('#profile-error').textContent = '';
   });
@@ -314,6 +325,8 @@ export function mountDashboardEditorController(root: HTMLDialogElement, ports: E
     $('#preset').replaceChildren();
     $('#profile-error').textContent = '';
     $('#profile-fields').disabled = true;
+    $('#chat-mode').disabled = true;
+    for (const tab of tabs) tab.disabled = true;
   }
 
   return { open: edit, halt };

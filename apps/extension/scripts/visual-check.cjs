@@ -846,6 +846,24 @@ async function capture(client, folder, prefix, page, state, theme, width, height
     );
     assert.equal(await evaluate(client, "document.querySelector('#profile-dialog').open"), true);
     if (prefix === 'after') {
+      assert.equal(
+        await evaluate(
+          client,
+          `(() => {
+            const nav = document.querySelector('.profile-nav').getBoundingClientRect();
+            const mode = document.querySelector('#chat-mode');
+            const inherit = document.querySelector('#inherit');
+            return mode.getBoundingClientRect().bottom <= nav.top &&
+              inherit.getBoundingClientRect().bottom <= nav.top &&
+              inherit.checked && mode.disabled &&
+              !document.querySelector('#profile-inherit-hint').hidden &&
+              [...document.querySelectorAll('[data-profile-tab]')].every(tab => tab.disabled) &&
+              !document.querySelector('#chat-name').disabled;
+          })()`,
+        ),
+        true,
+        'Global settings and mode precede disabled tabs',
+      );
       await evaluate(
         client,
         "document.querySelector('#inherit').click(); document.querySelector('#chat-message').value=''; document.querySelector('#profile-form').requestSubmit()",
@@ -902,6 +920,43 @@ async function capture(client, folder, prefix, page, state, theme, width, height
           "!document.querySelector('#chat-smart-fields').hidden && document.querySelector('#chat-classic-fields').hidden",
         ),
         true,
+      );
+      await evaluate(
+        client,
+        "document.querySelector('[data-profile-tab=markers]').click(); document.querySelector('#inherit').click()",
+      );
+      assert.equal(
+        await evaluate(
+          client,
+          "document.querySelector('#chat-mode').disabled && document.querySelector('#profile-fields').disabled && document.querySelector('[data-profile-tab=main]').getAttribute('aria-pressed')==='true' && [...document.querySelectorAll('[data-profile-tab]')].every(tab=>tab.disabled)",
+        ),
+        true,
+        'Inheritance locks the mode and navigation from any section',
+      );
+      await evaluate(client, "document.querySelector('#inherit').click()");
+      assert.equal(
+        await evaluate(
+          client,
+          "!document.querySelector('#chat-mode').disabled && document.querySelector('#profile-inherit-hint').hidden && [...document.querySelectorAll('[data-profile-tab]')].every(tab=>!tab.disabled) && document.querySelector('#smartCompletedMarker').value==='DONE'",
+        ),
+        true,
+        'Unlocking preserves the draft',
+      );
+      await evaluate(
+        client,
+        "document.querySelector('[data-profile-tab=markers]').click(); document.querySelector('#chat-mode').value='classic'; document.querySelector('#chat-mode').dispatchEvent(new Event('change'))",
+      );
+      assert.equal(
+        await evaluate(
+          client,
+          "document.querySelector('[data-profile-tab=main]').getAttribute('aria-pressed')==='true' && [...document.querySelectorAll('[data-smart-tab]')].every(tab=>tab.hidden) && !document.querySelector('#chat-classic-fields').hidden",
+        ),
+        true,
+        'Classic mode hides Smart-only sections and selects the main section',
+      );
+      await evaluate(
+        client,
+        "document.querySelector('#chat-mode').value='smart'; document.querySelector('#chat-mode').dispatchEvent(new Event('change'))",
       );
       for (const section of ['main', 'markers', 'prompts', 'limits', 'recovery', 'profiles']) {
         await evaluate(
