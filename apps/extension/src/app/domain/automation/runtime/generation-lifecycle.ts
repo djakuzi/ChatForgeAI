@@ -256,9 +256,9 @@ export function createGenerationLifecycleService({
         // Re-anchor only a settled, canonical turn in the original durable conversation.
         // The normal continuation pipeline still owns stop markers and submission.
         if (
-          settings.contextRecoveryEnabled &&
+          settings.automationRecoveryEnabled !== false &&
           mode === 'running' &&
-          automationRecoveryAttempts < 3 &&
+          automationRecoveryAttempts < (settings.automationRecoveryChecks ?? 3) &&
           canRecoverContext(ctx) &&
           anchor.id &&
           anchor.id === anchor.route.id &&
@@ -280,7 +280,7 @@ export function createGenerationLifecycleService({
           queueCompleted(ctx, now);
           clock();
           add(
-            `Восстановление автоматизации: попытка ${automationRecoveryAttempts}/3. Актуальный ответ передан штатному обработчику.`,
+            `Восстановление автоматизации: попытка ${automationRecoveryAttempts}/${settings.automationRecoveryChecks ?? 3}. Актуальный ответ передан штатному обработчику.`,
             false,
             'warning',
           );
