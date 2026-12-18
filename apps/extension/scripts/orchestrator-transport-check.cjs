@@ -485,10 +485,45 @@ module.exports = async function checkDraftTransport(dist) {
     }
     ui.on('dialog', (dialog) => dialog.accept());
     await ui.click('#auto-run');
-    await ui.waitForFunction(
-      () => document.querySelector('main').getAttribute('aria-busy') === 'false',
-      { timeout: 90000, polling: 300 },
-    );
+    try {
+      await ui.waitForFunction(
+        () => document.querySelector('main').getAttribute('aria-busy') === 'false',
+        { timeout: 90000, polling: 300 },
+      );
+    } catch (error) {
+      const uiState = await ui.evaluate(() => ({
+        busy: document.querySelector('main')?.getAttribute('aria-busy'),
+        notice: document.querySelector('#notice')?.textContent,
+        task: document.querySelector('#original-task')?.textContent,
+        project: document.querySelector('#project-select')?.value,
+      }));
+      const taskState = await ui.evaluate(async () => {
+        const store = await openOrchestratorStore();
+        try {
+          const task = await store.task('auto-e2e-task');
+          return task && {
+            state: task.state,
+            step: task.step,
+            agentId: task.agentId,
+            artifacts: task.artifacts.map((item) => ({
+              agentId: item.agentId,
+              status: item.status,
+            })),
+            autoTurn: task.autoTurn,
+          };
+        } finally {
+          store.close();
+        }
+      });
+      const submits = await Promise.all(
+        autoChats.map((fixture) => fixture.evaluate(() => Number(document.body.dataset.submits))),
+      );
+      console.error(
+        'ORCHESTRATOR_AUTO_TRANSPORT_TIMEOUT ' +
+          JSON.stringify({ uiState, taskState, submits }),
+      );
+      throw error;
+    }
     const automaticError = await ui.$eval('#notice', (notice) => notice.textContent);
     assert.equal(
       await ui.$eval('#verification-form', (form) => form.hidden),
