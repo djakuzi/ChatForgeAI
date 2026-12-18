@@ -99,15 +99,20 @@ async function check(kind, source) {
           document.querySelector('#permission-panel').hidden,
       );
     } catch (error) {
-      console.error('DASHBOARD_INIT_FAILURE', kind, await page.evaluate(() => ({
-        privacy: document.documentElement.dataset.privacyAccess,
-        cards: document.querySelectorAll('#chat-list .chat-card').length,
-        disabled: document.querySelector('#start-selected')?.disabled,
-        permissionHidden: document.querySelector('#permission-panel')?.hidden,
-        managerNotice: document.querySelector('#manager-notice')?.textContent,
-        runNotice: document.querySelector('#run-notice')?.textContent,
-        total: document.querySelector('#metric-total')?.textContent,
-      })), errors);
+      console.error(
+        'DASHBOARD_INIT_FAILURE',
+        kind,
+        await page.evaluate(() => ({
+          privacy: document.documentElement.dataset.privacyAccess,
+          cards: document.querySelectorAll('#chat-list .chat-card').length,
+          disabled: document.querySelector('#start-selected')?.disabled,
+          permissionHidden: document.querySelector('#permission-panel')?.hidden,
+          managerNotice: document.querySelector('#manager-notice')?.textContent,
+          runNotice: document.querySelector('#run-notice')?.textContent,
+          total: document.querySelector('#metric-total')?.textContent,
+        })),
+        errors,
+      );
       throw error;
     }
     assert.equal(
