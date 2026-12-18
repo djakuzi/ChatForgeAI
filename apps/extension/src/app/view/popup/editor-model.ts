@@ -43,9 +43,10 @@ export function readPopupEditor(base: AutomationSettings, fields: PopupEditorFie
     maxRunMinutes: fields.maxRunMinutes,
     clearDraftBeforeSend: fields.clearDraftBeforeSend,
     contextRecoveryEnabled: fields.contextRecoveryEnabled,
-    automationRecoveryEnabled: fields.automationRecoveryEnabled,
+    automationRecoveryEnabled:
+      fields.automationRecoveryEnabled ?? base.automationRecoveryEnabled ?? true,
     contextRecoveryChecks: fields.contextRecoveryChecks,
-    automationRecoveryChecks: fields.automationRecoveryChecks,
+    automationRecoveryChecks: fields.automationRecoveryChecks ?? base.automationRecoveryChecks ?? 3,
     ...(smart
       ? {
           ...Object.fromEntries(
@@ -90,6 +91,8 @@ export function popupEditorError(next: AutomationSettings) {
   } else if (/восстановления контекста/.test(error)) {
     section = 'limits';
     selector = '#quick-context-checks';
+  } else if (/восстановления автоматизации/.test(error)) {
+    section = 'limits';
     selector = '#quick-automation-checks';
   } else if (/^(Задержка|Лимит отправок|Лимит времени)/.test(error)) {
     section = 'limits';
