@@ -138,6 +138,11 @@ export function mountFixture(view: ReturnType<typeof createPopupView>) {
         delaySeconds: input('delay').valueAsNumber,
         maxIterations: input('limit').valueAsNumber,
         maxRunMinutes: input('time').valueAsNumber,
+        clearDraftBeforeSend: base.clearDraftBeforeSend,
+        contextRecoveryEnabled: base.contextRecoveryEnabled,
+        contextRecoveryChecks: base.contextRecoveryChecks,
+        automationRecoveryEnabled: base.automationRecoveryEnabled,
+        automationRecoveryChecks: base.automationRecoveryChecks,
       });
       return {
         delay: draft.delay,
