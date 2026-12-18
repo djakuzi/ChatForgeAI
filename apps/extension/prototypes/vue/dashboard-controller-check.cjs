@@ -186,6 +186,7 @@ async function check(kind, source) {
     await fill('#chat-message', 'Fixture continuation');
     await fill('#chat-delay', '3600');
     await fill('#chat-limit', '42');
+    await page.click('[data-profile-tab="profiles"]');
     await fill('#preset-name', 'Dashboard preset');
     await page.click('#save-preset');
     try {
