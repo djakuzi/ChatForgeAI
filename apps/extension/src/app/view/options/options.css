@@ -148,6 +148,14 @@
 .marker-setting > .field {
   margin-top: var(--space-2);
 }
+.context-recovery-title {
+  margin-top: var(--space-5);
+  font-size: 14px;
+  font-weight: 600;
+}
+.context-recovery-title + .check {
+  margin-top: var(--space-3);
+}
 .check {
   display: flex;
   align-items: center;
