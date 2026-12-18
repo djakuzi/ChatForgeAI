@@ -516,3 +516,52 @@ test('an unrelated replacement exhausts bounded recovery without sending', () =>
     assert.equal(f.sends.length + f.smart.length, 0);
   }
 });
+
+test('automation fallback resumes both modes after context retries are exhausted', () => {
+  for (const mode of ['classic', 'smart']) {
+    const f = fixture();
+    f.settings.automationMode = mode;
+    f.settings.contextRecoveryEnabled = true;
+    f.settings.contextRecoveryChecks = 1;
+    f.settings.automationRecoveryEnabled = true;
+    const old = { ...f.ctx, key: 'old', state: 'in_progress' };
+    const current = {
+      ...f.ctx,
+      thread: {},
+      key: 'new',
+      acceptedPromptId: 'new',
+      mountedTurnKeys: ['new'],
+    };
+    f.service.inspect(old, 100);
+    f.service.inspect(current, 200);
+    f.service.inspect(current, 2200);
+    f.service.inspect(current, 4200);
+    assert.equal(f.service.pending().automationRecovery, true);
+    assert.equal(f.sends.length + f.smart.length, 0);
+    f.service.inspect(current, 4450);
+    f.service.inspect(current, 4950);
+    assert.equal(f.sends.length, mode === 'classic' ? 1 : 0);
+    assert.equal(f.smart.length, mode === 'smart' ? 1 : 0);
+    assert.equal(f.stops.length, 0);
+  }
+});
+
+test('automation fallback respects the Classic stop marker', () => {
+  const f = fixture();
+  f.settings.automationRecoveryEnabled = true;
+  f.limit('DONE', true);
+  f.service.inspect({ ...f.ctx, key: 'old', state: 'in_progress' }, 100);
+  const current = {
+    ...f.ctx,
+    thread: {},
+    key: 'new',
+    acceptedPromptId: 'new',
+    mountedTurnKeys: ['new'],
+  };
+  f.service.inspect(current, 200);
+  f.service.inspect(current, 2200);
+  f.service.inspect(current, 2450);
+  f.service.inspect(current, 2950);
+  assert.equal(f.sends.length, 0);
+  assert.equal(f.stops[0][1], 'completed');
+});
