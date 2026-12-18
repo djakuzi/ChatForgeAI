@@ -106,6 +106,8 @@ export const DEFAULTS: Readonly<AutomationSettings> = Object.freeze({
   clearDraftBeforeSend: true,
   contextRecoveryEnabled: true,
   contextRecoveryChecks: 3,
+  automationRecoveryEnabled: true,
+  automationRecoveryChecks: 3,
   debug: true,
   caseSensitive: true,
   matchMode: 'contains',
@@ -216,6 +218,9 @@ export function validateSettings(input: unknown) {
   };
   if (!['classic', 'smart'].includes(s.automationMode)) return 'Некорректный режим автоматизации';
   if (typeof s.clearDraftBeforeSend !== 'boolean') return 'Некорректная настройка очистки черновика';
+  if (typeof s.automationRecoveryEnabled !== 'boolean') return 'Некорректная настройка восстановления автоматизации';
+  if (!Number.isInteger(s.automationRecoveryChecks) || (s.automationRecoveryChecks ?? 0) < 1 || (s.automationRecoveryChecks ?? 0) > 10)
+    return 'Лимит восстановления автоматизации должен быть от 1 до 10';
   if (typeof s.contextRecoveryEnabled !== 'boolean')
     return 'Некорректная настройка восстановления контекста';
   if (
