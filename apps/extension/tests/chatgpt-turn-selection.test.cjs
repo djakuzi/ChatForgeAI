@@ -53,15 +53,15 @@ function turn(key, state = 'complete', hidden = false, promptId = null, userMess
             )
           ? [user]
           : selector === '[data-accepted-prompt-id]' && promptId
-          ? [
-              {
-                isConnected: true,
-                closest: () => (hidden ? {} : null),
-                getClientRects: () => [1],
-                getAttribute: () => promptId,
-              },
-            ]
-          : [],
+            ? [
+                {
+                  isConnected: true,
+                  closest: () => (hidden ? {} : null),
+                  getClientRects: () => [1],
+                  getAttribute: () => promptId,
+                },
+              ]
+            : [],
   };
 }
 
