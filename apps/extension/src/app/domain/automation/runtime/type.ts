@@ -52,6 +52,8 @@ export type AutomationSettings = {
   clearDraftBeforeSend: boolean;
   contextRecoveryEnabled: boolean;
   contextRecoveryChecks: number;
+  automationRecoveryEnabled?: boolean;
+  automationRecoveryChecks?: number;
   debug: boolean;
   caseSensitive: boolean;
   matchMode: 'contains' | 'equals';
