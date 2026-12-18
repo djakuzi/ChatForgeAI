@@ -103,6 +103,11 @@ export const DEFAULTS: Readonly<AutomationSettings> = Object.freeze({
   stopWord: 'TASK_COMPLETED',
   maxIterations: 20,
   maxRunMinutes: 0,
+  clearDraftBeforeSend: true,
+  contextRecoveryEnabled: true,
+  contextRecoveryChecks: 3,
+  automationRecoveryEnabled: true,
+  automationRecoveryChecks: 3,
   debug: true,
   caseSensitive: true,
   matchMode: 'contains',
@@ -212,6 +217,24 @@ export function validateSettings(input: unknown) {
     ...(input as SmartSettings),
   };
   if (!['classic', 'smart'].includes(s.automationMode)) return 'Некорректный режим автоматизации';
+  if (typeof s.clearDraftBeforeSend !== 'boolean')
+    return 'Некорректная настройка очистки черновика';
+  if (typeof s.automationRecoveryEnabled !== 'boolean')
+    return 'Некорректная настройка восстановления автоматизации';
+  if (
+    !Number.isInteger(s.automationRecoveryChecks) ||
+    (s.automationRecoveryChecks ?? 0) < 1 ||
+    (s.automationRecoveryChecks ?? 0) > 10
+  )
+    return 'Лимит восстановления автоматизации должен быть от 1 до 10';
+  if (typeof s.contextRecoveryEnabled !== 'boolean')
+    return 'Некорректная настройка восстановления контекста';
+  if (
+    !Number.isInteger(s.contextRecoveryChecks) ||
+    s.contextRecoveryChecks < 1 ||
+    s.contextRecoveryChecks > 10
+  )
+    return 'Лимит восстановления контекста должен быть от 1 до 10';
   if (s.automationMode === 'smart') {
     if (typeof s.smartGuidance !== 'string' || s.smartGuidance.length > 4000)
       return 'Дополнительные инструкции Smart Task: не более 4000 символов';

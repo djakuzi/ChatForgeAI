@@ -47,3 +47,10 @@ test('removes its own unsent text without touching a user edit', () => {
   );
   assert.equal(f.value, '');
 });
+
+test('composer can replace a selected draft', () => {
+  const f = setup();
+  f.value = 'user draft';
+  assert.equal(f.composer.insert(f.editor, 'next', true).inserted, true);
+  assert.equal(f.value, 'next');
+});

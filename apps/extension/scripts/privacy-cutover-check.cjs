@@ -162,6 +162,8 @@ async function main() {
       assert.equal(await options.$$eval('.settings-nav a', (nodes) => nodes.length), 9);
       assert.equal(await options.$$eval('#settings', (nodes) => nodes.length), 1);
       console.log('VUE_OPTIONS_APP singleMount=true navigation=true form=true');
+      // Smart Task navigation is unavailable until Smart mode is selected.
+      await options.select('#automationMode', 'smart');
       await options.waitForFunction(
         () => document.querySelector('#smart-start-preview')?.value.length > 0,
       );
@@ -292,7 +294,7 @@ async function main() {
         true,
       );
       assert.deepEqual(
-        await options.$$eval('[aria-labelledby="markers-title"] input', (nodes) =>
+        await options.$$eval('[aria-labelledby="markers-title"] input[name]', (nodes) =>
           nodes.map((node) => [node.name, node.maxLength, node.required]),
         ),
         [
@@ -387,9 +389,22 @@ async function main() {
       await options.select('#smartMissingStatus', 'pause');
       console.log('VUE_OPTIONS_PROMPTS constraints=true variables=true reset=true');
 
+      await options.click('a[href="#continuation-title"]');
+      await options.select('#automationMode', 'classic');
       const classicSections = [
         ['#continuation-title', ['automationMode', 'message', 'delay']],
-        ['#limits-title', ['maxIterations', 'maxRunMinutes']],
+        [
+          '#limits-title',
+          [
+            'maxIterations',
+            'maxRunMinutes',
+            'clearDraftBeforeSend',
+            'contextRecoveryEnabled',
+            'contextRecoveryChecks',
+            'automationRecoveryEnabled',
+            'automationRecoveryChecks',
+          ],
+        ],
         ['#stop-title', ['stopWord', 'matchMode', 'caseSensitive']],
         ['#diagnostics-title', ['debug', 'uiTimeout', 'logLimit']],
       ];

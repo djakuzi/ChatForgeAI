@@ -2,7 +2,16 @@
   "extends": "./tsconfig.contracts.json",
   "vueCompilerOptions": {
     "strictTemplates": true,
-    "dataAttributes": ["data-state", "data-tone", "data-mode", "data-active"]
+    "dataAttributes": [
+      "data-state",
+      "data-tone",
+      "data-mode",
+      "data-active",
+      "data-profile-tab",
+      "data-profile-panel",
+      "data-profile-prompt",
+      "data-smart-tab"
+    ]
   },
   "include": [
     "src/entrypoints/*.ts",

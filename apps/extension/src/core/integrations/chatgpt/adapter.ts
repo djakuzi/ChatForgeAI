@@ -122,8 +122,44 @@ export function createChatGptAdapter({
       : forms.filter((f) => !f.closest(S.map));
     const thread = matchingThreads.length === 1 ? matchingThreads[0] : null,
       form = matchingForms.length === 1 ? matchingForms[0] : null;
-    const editors = form ? all(form, S.editor) : [],
-      turn = thread && lastVisible(thread, S.turn);
+    const editors = form ? all(form, S.editor) : [];
+    // The latest structural turn is the only candidate. A hidden or ambiguous
+    // tail must not make an older visible answer the current turn.
+    const turns = thread ? Array.from(thread.querySelectorAll<HTMLElement>(S.turn)) : [];
+    const candidate = turns.at(-1);
+    const key = candidate?.getAttribute('data-turn-key');
+    const turn =
+      candidate &&
+      key &&
+      visible(candidate) &&
+      turns.filter((node) => node.getAttribute('data-turn-key') === key).length === 1
+        ? candidate
+        : null;
+    const prompts = turn ? all(turn, '[data-accepted-prompt-id]') : [];
+    const promptId =
+      prompts.length === 1 ? prompts[0].getAttribute('data-accepted-prompt-id') : null;
+    const acceptedPromptId =
+      promptId &&
+      thread &&
+      Array.from(thread.querySelectorAll('[data-accepted-prompt-id]')).filter(
+        (node) => node.getAttribute('data-accepted-prompt-id') === promptId,
+      ).length === 1
+        ? promptId
+        : null;
+    // Independent message identity, when the UI exposes it uniquely.
+    const userMessages = turn
+      ? all(turn, '[data-message-author-role="user"][data-message-id]')
+      : [];
+    const messageId =
+      userMessages.length === 1 ? userMessages[0].getAttribute('data-message-id') : null;
+    const userMessageId =
+      messageId &&
+      thread &&
+      Array.from(thread.querySelectorAll('[data-message-id]')).filter(
+        (node) => node.getAttribute('data-message-id') === messageId,
+      ).length === 1
+        ? messageId
+        : null;
     const states = turn
       ? [turn, ...turn.querySelectorAll(S.state)]
           .map((n) => n.getAttribute('data-talvt-turn-state'))
@@ -137,6 +173,9 @@ export function createChatGptAdapter({
       editor: editors.length === 1 ? editors[0] : null,
       turn,
       key: turn?.getAttribute('data-turn-key') || null,
+      acceptedPromptId,
+      userMessageId,
+      mountedTurnKeys: turns.map((node) => node.getAttribute('data-turn-key') || ''),
       state: states.length === 1 ? states[0] : null,
       busy: Boolean(form && all(form, S.stop).length),
     };

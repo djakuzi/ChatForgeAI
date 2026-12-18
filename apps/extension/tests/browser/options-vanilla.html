@@ -255,49 +255,124 @@
               <p>Уникальные значения статусов. Применяются при следующем запуске.</p>
             </div>
             <div class="section-fields">
+              <div class="marker-setting">
+                <label class="check">
+                  <input id="enabled-TASK_CONTINUE" type="checkbox" />
+                  <span><strong>Продолжение активен</strong></span>
+                </label>
+                <div class="field">
+                  <label for="smartContinueMarker">Текст маркера: Продолжение</label>
+                  <input
+                    id="smartContinueMarker"
+                    name="smartContinueMarker"
+                    maxlength="64"
+                    required
+                  />
+                </div>
+              </div>
+              <div class="marker-setting">
+                <label class="check">
+                  <input id="enabled-TASK_COMPLETED" type="checkbox" />
+                  <span><strong>Завершение активен</strong></span>
+                </label>
+                <div class="field">
+                  <label for="smartCompletedMarker">Текст маркера: Завершение</label>
+                  <input
+                    id="smartCompletedMarker"
+                    name="smartCompletedMarker"
+                    maxlength="64"
+                    required
+                  />
+                </div>
+              </div>
+              <div class="marker-setting">
+                <label class="check">
+                  <input id="enabled-TASK_WAITING" type="checkbox" />
+                  <span><strong>Ожидание активен</strong></span>
+                </label>
+                <div class="field">
+                  <label for="smartWaitingMarker">Текст маркера: Ожидание</label>
+                  <input
+                    id="smartWaitingMarker"
+                    name="smartWaitingMarker"
+                    maxlength="64"
+                    required
+                  />
+                </div>
+              </div>
+              <div class="marker-setting">
+                <label class="check">
+                  <input id="enabled-TASK_CONFIRMATION" type="checkbox" />
+                  <span><strong>Подтверждение активен</strong></span>
+                </label>
+                <div class="field">
+                  <label for="smartConfirmationMarker">Текст маркера: Подтверждение</label>
+                  <input
+                    id="smartConfirmationMarker"
+                    name="smartConfirmationMarker"
+                    maxlength="64"
+                    required
+                  />
+                </div>
+              </div>
+              <div class="marker-setting">
+                <label class="check">
+                  <input id="enabled-TASK_NEEDS_INPUT" type="checkbox" />
+                  <span><strong>Нужны данные активен</strong></span>
+                </label>
+                <div class="field">
+                  <label for="smartInputMarker">Текст маркера: Нужны данные</label>
+                  <input id="smartInputMarker" name="smartInputMarker" maxlength="64" required />
+                </div>
+              </div>
+              <div class="marker-setting">
+                <label class="check">
+                  <input id="enabled-TASK_ERROR" type="checkbox" />
+                  <span><strong>Ошибка активен</strong></span>
+                </label>
+                <div class="field">
+                  <label for="smartErrorMarker">Текст маркера: Ошибка</label>
+                  <input id="smartErrorMarker" name="smartErrorMarker" maxlength="64" required />
+                </div>
+              </div>
+              <div class="marker-setting">
+                <label class="check">
+                  <input id="enabled-TASK_BLOCKED" type="checkbox" />
+                  <span><strong>Блокировка активен</strong></span>
+                </label>
+                <div class="field">
+                  <label for="smartBlockedMarker">Текст маркера: Блокировка</label>
+                  <input
+                    id="smartBlockedMarker"
+                    name="smartBlockedMarker"
+                    maxlength="64"
+                    required
+                  />
+                </div>
+              </div>
+              <p class="field-help">
+                Отключение текстового маркера не отменяет обязательное разрешение, необходимость
+                данных или ограничения сервиса. Если отключённый защитный маркер всё же встретится,
+                запуск приостановится.
+              </p>
               <div class="field">
-                <label for="smartContinueMarker">Продолжение</label>
-                <input
-                  id="smartContinueMarker"
-                  name="smartContinueMarker"
-                  maxlength="64"
-                  required
-                />
+                <label for="smartConfirmationReaction">Если распознан запрос подтверждения</label>
+                <select id="smartConfirmationReaction" name="smartConfirmationReaction">
+                  <option value="pause">Пауза</option>
+                  <option value="other_work">Продолжить другую работу</option>
+                </select>
               </div>
               <div class="field">
-                <label for="smartCompletedMarker">Завершение</label>
-                <input
-                  id="smartCompletedMarker"
-                  name="smartCompletedMarker"
-                  maxlength="64"
-                  required
-                />
+                <label for="smartInputReaction">Если распознан запрос данных</label>
+                <select id="smartInputReaction" name="smartInputReaction">
+                  <option value="pause">Пауза</option>
+                  <option value="other_work">Продолжить другую работу</option>
+                </select>
               </div>
-              <div class="field">
-                <label for="smartWaitingMarker">Ожидание</label>
-                <input id="smartWaitingMarker" name="smartWaitingMarker" maxlength="64" required />
-              </div>
-              <div class="field">
-                <label for="smartConfirmationMarker">Подтверждение</label>
-                <input
-                  id="smartConfirmationMarker"
-                  name="smartConfirmationMarker"
-                  maxlength="64"
-                  required
-                />
-              </div>
-              <div class="field">
-                <label for="smartInputMarker">Необходима информация</label>
-                <input id="smartInputMarker" name="smartInputMarker" maxlength="64" required />
-              </div>
-              <div class="field">
-                <label for="smartErrorMarker">Ошибка</label>
-                <input id="smartErrorMarker" name="smartErrorMarker" maxlength="64" required />
-              </div>
-              <div class="field">
-                <label for="smartBlockedMarker">Блокировка</label>
-                <input id="smartBlockedMarker" name="smartBlockedMarker" maxlength="64" required />
-              </div>
+              <p class="field-help">
+                «Продолжить другую работу» не разрешает ожидающее действие. Если независимой работы
+                нет, задача должна дождаться пользователя.
+              </p>
             </div>
           </section>
           <section class="settings-section" aria-labelledby="prompts-title">
@@ -382,8 +457,8 @@
               </div>
               <p class="field-help">
                 Переменные: {{statusRule}}, {{continue}}, {{completed}}, {{waiting}},
-                {{confirmation}}, {{input}}, {{error}}, {{blocked}}. Все обязательны в стартовом
-                шаблоне.
+                {{confirmation}}, {{input}}, {{error}}, {{blocked}}. В стартовом шаблоне обязательны
+                statusRule и переменные активных маркеров.
               </p>
               <div class="field">
                 <label for="smart-start-preview">Предпросмотр стартового сообщения</label>
@@ -475,6 +550,53 @@
                 />
                 <p class="field-help">0 — без ограничения. Не прерывает уже начатую генерацию.</p>
                 <p class="field-error" id="maxRunMinutes-error"></p>
+              </div>
+              <h3 class="context-recovery-title">Восстановление контекста</h3>
+              <label class="check">
+                <input id="clearDraftBeforeSend" name="clearDraftBeforeSend" type="checkbox" />
+                Автоматически очищать черновик
+              </label>
+              <label class="check">
+                <input id="contextRecoveryEnabled" name="contextRecoveryEnabled" type="checkbox" />
+                Восстанавливать контекст чата
+              </label>
+              <div class="field">
+                <label for="contextRecoveryChecks">Лимит попыток восстановления</label>
+                <input
+                  id="contextRecoveryChecks"
+                  name="contextRecoveryChecks"
+                  type="number"
+                  min="1"
+                  max="10"
+                  required
+                  aria-describedby="contextRecoveryChecks-error"
+                />
+                <p class="field-help">После успешной автоотправки счётчик сбрасывается.</p>
+                <p class="field-error" id="contextRecoveryChecks-error"></p>
+              </div>
+              <label class="check">
+                <input
+                  id="automationRecoveryEnabled"
+                  name="automationRecoveryEnabled"
+                  type="checkbox"
+                />
+                Восстанавливать автоматизацию
+              </label>
+              <div class="field">
+                <label for="automationRecoveryChecks"
+                  >Лимит попыток восстановления автоматизации</label
+                >
+                <input
+                  id="automationRecoveryChecks"
+                  name="automationRecoveryChecks"
+                  type="number"
+                  min="1"
+                  max="10"
+                  required
+                  aria-describedby="automationRecoveryChecks-error"
+                />
+                <p class="field-help">Счётчик сбрасывается после возвращения к штатному циклу.</p>
+                <p class="field-error" id="automationRecoveryChecks-error"></p>
               </div>
             </div>
           </section>

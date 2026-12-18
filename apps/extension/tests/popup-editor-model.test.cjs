@@ -16,6 +16,9 @@ function fields(overrides = {}) {
     delaySeconds: 2.5,
     maxIterations: 42,
     maxRunMinutes: 5,
+    clearDraftBeforeSend: true,
+    contextRecoveryEnabled: true,
+    contextRecoveryChecks: 3,
     ...overrides,
   };
 }
@@ -84,4 +87,24 @@ test('domain validation maps marker and template failures to the editor section'
   const template = popupEditorError({ ...base, smartContinuePrompt: '' });
   assert.equal(template.section, 'prompts');
   assert.equal(template.prompt, 'smartContinuePrompt');
+});
+
+test('both popup modes preserve the context recovery settings', () => {
+  for (const automationMode of ['classic', 'smart']) {
+    const draft = readPopupEditor(
+      { ...DEFAULTS, automationMode },
+      fields({ contextRecoveryEnabled: false, contextRecoveryChecks: 2 }),
+    );
+    assert.equal(draft.contextRecoveryEnabled, false);
+    assert.equal(draft.contextRecoveryChecks, 2);
+    assert.equal(popupEditorError(draft), null);
+  }
+  const invalid = readPopupEditor(DEFAULTS, fields({ contextRecoveryChecks: 0 }));
+  assert.equal(popupEditorError(invalid).selector, '#quick-context-checks');
+});
+
+test('popup preserves disabled draft replacement', () => {
+  const draft = readPopupEditor(DEFAULTS, fields({ clearDraftBeforeSend: false }));
+  assert.equal(draft.clearDraftBeforeSend, false);
+  assert.equal(popupEditorError(draft), null);
 });

@@ -51,7 +51,7 @@ export function createSubmissionService({
   ) {
     if (timeExpired()) return;
     const settings = getSettings();
-    if (!ctx.editor || draft(ctx.editor)) {
+    if (!ctx.editor || (draft(ctx.editor) && settings.clearDraftBeforeSend === false)) {
       stop('В поле есть черновик или поле недоступно. Проверьте чат.');
       return;
     }
@@ -59,6 +59,7 @@ export function createSubmissionService({
       stop('Smart Task: дождитесь постоянного адреса и идентификатора чата.');
       return;
     }
+    const initialDraft = text(ctx.editor);
     const waiting = takePending();
     attempt = {
       ...ctx,
@@ -80,12 +81,15 @@ export function createSubmissionService({
       current.state !== 'complete' ||
       current.busy ||
       blocked(current) ||
-      draft(ctx.editor)
+      text(ctx.editor) !== initialDraft ||
+      (draft(ctx.editor) && settings.clearDraftBeforeSend === false)
     ) {
       stop('Форма или диалог изменились перед вводом.');
       return;
     }
-    const result = composer.insert(ctx.editor, attempt.message);
+    const replaceDraft = draft(ctx.editor);
+    const result = composer.insert(ctx.editor, attempt.message, replaceDraft);
+    if (replaceDraft && result.inserted) add('Черновик автоматически заменён.', false);
     attempt.inserted = result.inserted;
     if (!result.inserted) {
       stop(

@@ -15,6 +15,10 @@ export type ChatContext = {
   editor: HTMLElement | null;
   turn: HTMLElement | null;
   key: string | null;
+  // Ephemeral DOM evidence for observation only; never included in a session report.
+  acceptedPromptId?: string | null;
+  userMessageId?: string | null;
+  mountedTurnKeys?: readonly string[];
   state: string | null;
   busy: boolean;
 };
@@ -79,7 +83,7 @@ export type ComposerResult = {
 };
 
 export type ChatGptComposer = {
-  insert: (editor: HTMLElement, message: string) => ComposerResult;
+  insert: (editor: HTMLElement, message: string, replaceDraft?: boolean) => ComposerResult;
   release: (attempt: ComposerAttempt | null | undefined, message: string | undefined) => void;
   matchesMultiline: (editor: HTMLElement | null | undefined, message: string) => boolean;
 };

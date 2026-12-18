@@ -13,8 +13,8 @@ export function createChatGptComposer({ visible, text }: ComposerOptions): ChatG
     return true;
   }
 
-  function insert(editor: HTMLElement, message: string): ComposerResult {
-    if (!selectContents(editor, true)) return { inserted: false, reason: 'focus' };
+  function insert(editor: HTMLElement, message: string, replaceDraft = false): ComposerResult {
+    if (!selectContents(editor, !replaceDraft)) return { inserted: false, reason: 'focus' };
     document.execCommand('insertText', false, message);
     return { inserted: text(editor) === message, reason: 'input' };
   }

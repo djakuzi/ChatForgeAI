@@ -63,12 +63,28 @@ async function capture(source, label, temp) {
       { name: 'prefers-reduced-motion', value: 'reduce' },
     ]);
     await page.goto(origin + '/options.html');
-    await page.waitForFunction(
-      () =>
-        document.documentElement.dataset.privacyAccess === 'allowed' &&
-        document.querySelector('#message')?.value === 'Options parity fixture' &&
-        document.querySelector('#smart-start-preview')?.value.length > 0,
-    );
+    try {
+      await page.waitForFunction(
+        () =>
+          document.documentElement.dataset.privacyAccess === 'allowed' &&
+          document.querySelector('#message')?.value === 'Options parity fixture' &&
+          document.querySelector('#smart-start-preview')?.value.length > 0,
+      );
+    } catch (error) {
+      console.error(
+        'OPTIONS_PARITY_INIT',
+        label,
+        await page.evaluate(() => ({
+          privacy: document.documentElement.dataset.privacyAccess,
+          message: document.querySelector('#message')?.value,
+          previewLength: document.querySelector('#smart-start-preview')?.value.length,
+          notice: document.querySelector('#notice')?.textContent,
+          mode: document.querySelector('#automationMode')?.value,
+        })),
+        errors,
+      );
+      throw error;
+    }
     assert.equal(await page.$$eval('.settings-nav a', (nodes) => nodes.length), sections.length);
     for (const viewport of viewports) {
       await page.setViewport(viewport);
@@ -78,6 +94,17 @@ async function capture(source, label, temp) {
           { name: 'prefers-reduced-motion', value: 'reduce' },
         ]);
         for (const section of sections) {
+          // Select the mode before opening a mode-specific navigation target.
+          if (section === 'smart' || section === 'stop') {
+            await page.evaluate(() => {
+              window.location.hash = '#continuation-title';
+            });
+            await page.waitForFunction(
+              () =>
+                !document.querySelector('#continuation-title').closest('.settings-section').hidden,
+            );
+            await page.select('#automationMode', section === 'smart' ? 'smart' : 'classic');
+          }
           const hash = '#' + section + '-title';
           await page.evaluate((value) => {
             window.location.hash = value;

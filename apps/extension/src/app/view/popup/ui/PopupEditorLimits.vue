@@ -15,4 +15,27 @@
       <p class="field-help">0 — без ограничения</p>
     </div>
   </div>
+  <h3>Восстановление контекста</h3>
+  <label class="review-check">
+    <input id="quick-clear-draft" type="checkbox" />
+    Автоматически очищать черновик
+  </label>
+  <label class="review-check">
+    <input id="quick-context-recovery" type="checkbox" />
+    Восстанавливать контекст чата
+  </label>
+  <div class="field">
+    <label for="quick-context-checks">Лимит попыток восстановления</label>
+    <input id="quick-context-checks" type="number" min="1" max="10" required />
+    <p class="field-help">После подтверждённой отправки счётчик сбрасывается.</p>
+  </div>
+  <label class="review-check">
+    <input id="quick-automation-recovery" type="checkbox" />
+    Восстанавливать автоматизацию
+  </label>
+  <div class="field">
+    <label for="quick-automation-checks">Лимит попыток восстановления автоматизации</label>
+    <input id="quick-automation-checks" type="number" min="1" max="10" required />
+    <p class="field-help">После подтверждённой отправки счётчик сбрасывается.</p>
+  </div>
 </template>

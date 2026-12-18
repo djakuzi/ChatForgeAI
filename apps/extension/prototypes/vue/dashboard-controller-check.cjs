@@ -90,13 +90,31 @@ async function check(kind, source) {
     const errors = [];
     page.on('pageerror', (error) => errors.push(String(error)));
     await page.goto(origin + '/dashboard.html');
-    await page.waitForFunction(
-      () =>
-        document.documentElement.dataset.privacyAccess === 'allowed' &&
-        document.querySelectorAll('#chat-list .chat-card').length === 2 &&
-        document.querySelector('#start-selected').disabled === true &&
-        document.querySelector('#permission-panel').hidden,
-    );
+    try {
+      await page.waitForFunction(
+        () =>
+          document.documentElement.dataset.privacyAccess === 'allowed' &&
+          document.querySelectorAll('#chat-list .chat-card').length === 2 &&
+          document.querySelector('#start-selected').disabled === true &&
+          document.querySelector('#permission-panel').hidden,
+      );
+    } catch (error) {
+      console.error(
+        'DASHBOARD_INIT_FAILURE',
+        kind,
+        await page.evaluate(() => ({
+          privacy: document.documentElement.dataset.privacyAccess,
+          cards: document.querySelectorAll('#chat-list .chat-card').length,
+          disabled: document.querySelector('#start-selected')?.disabled,
+          permissionHidden: document.querySelector('#permission-panel')?.hidden,
+          managerNotice: document.querySelector('#manager-notice')?.textContent,
+          runNotice: document.querySelector('#run-notice')?.textContent,
+          total: document.querySelector('#metric-total')?.textContent,
+        })),
+        errors,
+      );
+      throw error;
+    }
     assert.equal(
       await page.$eval('#chat-list', (node) => node.hasAttribute('data-v-app')),
       kind === 'vue',
@@ -168,6 +186,7 @@ async function check(kind, source) {
     await fill('#chat-message', 'Fixture continuation');
     await fill('#chat-delay', '3600');
     await fill('#chat-limit', '42');
+    await page.click('[data-profile-tab="profiles"]');
     await fill('#preset-name', 'Dashboard preset');
     await page.click('#save-preset');
     try {

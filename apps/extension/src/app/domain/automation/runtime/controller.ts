@@ -268,6 +268,7 @@ declare const chrome: { runtime: ControllerRuntime; storage?: ContentStorageEven
     },
     recordConfirmation: () => {
       run.iterations++;
+      generationService.confirmContinuation();
       run.verified = true;
       return run.iterations;
     },
@@ -379,6 +380,13 @@ declare const chrome: { runtime: ControllerRuntime; storage?: ContentStorageEven
     }),
     getSettings,
     sameTurn,
+    canRecoverContext: (ctx) =>
+      !submissionService.current() &&
+      !recoveryService.current() &&
+      !run.smartHold &&
+      !blocked(ctx) &&
+      !interrupted.has(ctx.state as string) &&
+      (run.settings.clearDraftBeforeSend !== false || !draft(ctx.editor)),
     readFinalResponse,
     continuationStopReason,
     matchesStop,
@@ -504,12 +512,22 @@ declare const chrome: { runtime: ControllerRuntime; storage?: ContentStorageEven
         ctx.state !== 'complete' ||
         ctx.busy ||
         !ctx.editor ||
-        draft(ctx.editor)
+        (draft(ctx.editor) && run.settings.clearDraftBeforeSend === false)
       ) {
         stop('Восстановленный ход изменился. Проверьте чат.', 'blocked');
       }
       return;
     }
+    // Do not start a new recovery on a temporarily exposed historical turn.
+    // Existing recovery, submissions and explicit service barriers retain priority.
+    if (
+      !barrier &&
+      !interrupted.has(ctx.state as string) &&
+      !submissionService.current() &&
+      !recoveryService.current() &&
+      generationService.reconcile(ctx, observedAt)
+    )
+      return;
     if (recoveryService.inspect(ctx, observedAt, barrier, permit)) return;
     if (barrier) {
       stop(barrier, 'blocked');
