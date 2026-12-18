@@ -386,7 +386,7 @@ declare const chrome: { runtime: ControllerRuntime; storage?: ContentStorageEven
       !run.smartHold &&
       !blocked(ctx) &&
       !interrupted.has(ctx.state as string) &&
-      !draft(ctx.editor),
+      (run.settings.clearDraftBeforeSend !== false || !draft(ctx.editor)),
     readFinalResponse,
     continuationStopReason,
     matchesStop,
@@ -512,7 +512,7 @@ declare const chrome: { runtime: ControllerRuntime; storage?: ContentStorageEven
         ctx.state !== 'complete' ||
         ctx.busy ||
         !ctx.editor ||
-        draft(ctx.editor)
+        (draft(ctx.editor) && run.settings.clearDraftBeforeSend === false)
       ) {
         stop('Восстановленный ход изменился. Проверьте чат.', 'blocked');
       }
