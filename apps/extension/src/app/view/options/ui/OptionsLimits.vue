@@ -30,6 +30,10 @@
   </div>
   <h3 class="context-recovery-title">Восстановление контекста</h3>
   <label class="check">
+    <input id="clearDraftBeforeSend" name="clearDraftBeforeSend" type="checkbox" />
+    Автоматически очищать черновик
+  </label>
+  <label class="check">
     <input id="contextRecoveryEnabled" name="contextRecoveryEnabled" type="checkbox" />
     Восстанавливать контекст чата
   </label>
