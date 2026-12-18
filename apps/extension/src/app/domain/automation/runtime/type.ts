@@ -49,6 +49,7 @@ export type AutomationSettings = {
   stopWord: string;
   maxIterations: number;
   maxRunMinutes: number;
+  clearDraftBeforeSend: boolean;
   contextRecoveryEnabled: boolean;
   contextRecoveryChecks: number;
   debug: boolean;
