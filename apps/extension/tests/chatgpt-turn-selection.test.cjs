@@ -92,7 +92,7 @@ test('only an unambiguous visible accepted prompt provides identity evidence', (
   f.setTurns([turn('old'), turn('temporary', 'in_progress', false, 'accepted')]);
   const ctx = f.adapter.context();
   assert.equal(ctx.acceptedPromptId, 'accepted');
-  assert.deepEqual(ctx.mountedTurnKeys, ['old', 'temporary']);
+  assert.deepEqual(Array.from(ctx.mountedTurnKeys), ['old', 'temporary']);
   f.setTurns([
     turn('old', 'complete', true, 'accepted'),
     turn('accepted', 'complete', false, 'accepted'),
