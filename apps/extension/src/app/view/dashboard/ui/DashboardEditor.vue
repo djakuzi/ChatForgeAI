@@ -93,6 +93,10 @@ const markers = Object.keys(SMART_TASK_MARKER_FIELDS).map((id) => ({
           </div>
           <h3 class="profile-group-title">Восстановление контекста</h3>
           <label class="check">
+            <input id="chat-clear-draft" type="checkbox" />
+            Автоматически очищать черновик
+          </label>
+          <label class="check">
             <input id="chat-context-recovery" type="checkbox" />
             Восстанавливать контекст чата
           </label>
