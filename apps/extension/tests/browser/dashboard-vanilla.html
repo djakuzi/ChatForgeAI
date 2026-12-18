@@ -167,10 +167,22 @@
           </div>
           <nav class="profile-nav" aria-label="Разделы настроек чата">
             <button type="button" data-profile-tab="main" aria-pressed="true">Основное</button>
-            <button type="button" data-profile-tab="markers" data-smart-tab hidden aria-pressed="false">
+            <button
+              type="button"
+              data-profile-tab="markers"
+              data-smart-tab
+              hidden
+              aria-pressed="false"
+            >
               Маркеры
             </button>
-            <button type="button" data-profile-tab="prompts" data-smart-tab hidden aria-pressed="false">
+            <button
+              type="button"
+              data-profile-tab="prompts"
+              data-smart-tab
+              hidden
+              aria-pressed="false"
+            >
               Промпты
             </button>
             <button type="button" data-profile-tab="limits" aria-pressed="false">Лимиты</button>
@@ -237,7 +249,9 @@
                 Восстанавливать автоматизацию
               </label>
               <div class="field">
-                <label for="chat-automation-checks">Лимит попыток восстановления автоматизации</label>
+                <label for="chat-automation-checks"
+                  >Лимит попыток восстановления автоматизации</label
+                >
                 <input id="chat-automation-checks" type="number" min="1" max="10" required />
                 <p class="field-help">После подтверждённой отправки счётчик сбрасывается.</p>
               </div>
@@ -511,7 +525,9 @@
                     <option value="equals">Совпадает</option>
                   </select>
                 </div>
-                <label class="check"><input id="chat-case" type="checkbox" />Учитывать регистр</label>
+                <label class="check"
+                  ><input id="chat-case" type="checkbox" />Учитывать регистр</label
+                >
               </div>
             </section>
             <section class="profile-section" data-profile-panel="profiles" hidden>
