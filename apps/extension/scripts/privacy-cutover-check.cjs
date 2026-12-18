@@ -393,7 +393,18 @@ async function main() {
       await options.select('#automationMode', 'classic');
       const classicSections = [
         ['#continuation-title', ['automationMode', 'message', 'delay']],
-        ['#limits-title', ['maxIterations', 'maxRunMinutes', 'clearDraftBeforeSend', 'contextRecoveryEnabled', 'contextRecoveryChecks', 'automationRecoveryEnabled', 'automationRecoveryChecks']],
+        [
+          '#limits-title',
+          [
+            'maxIterations',
+            'maxRunMinutes',
+            'clearDraftBeforeSend',
+            'contextRecoveryEnabled',
+            'contextRecoveryChecks',
+            'automationRecoveryEnabled',
+            'automationRecoveryChecks',
+          ],
+        ],
         ['#stop-title', ['stopWord', 'matchMode', 'caseSensitive']],
         ['#diagnostics-title', ['debug', 'uiTimeout', 'logLimit']],
       ];
