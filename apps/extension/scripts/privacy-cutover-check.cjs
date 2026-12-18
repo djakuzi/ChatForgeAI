@@ -294,7 +294,7 @@ async function main() {
         true,
       );
       assert.deepEqual(
-        await options.$eval('[aria-labelledby="markers-title"] input[name]', (nodes) =>
+        await options.$$eval('[aria-labelledby="markers-title"] input[name]', (nodes) =>
           nodes.map((node) => [node.name, node.maxLength, node.required]),
         ),
         [
