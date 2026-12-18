@@ -105,6 +105,15 @@ const markers = Object.keys(SMART_TASK_MARKER_FIELDS).map((id) => ({
             <input id="chat-context-checks" type="number" min="1" max="10" required />
             <p class="field-help">После подтверждённой отправки счётчик сбрасывается.</p>
           </div>
+  <label class="check">
+            <input id="chat-automation-recovery" type="checkbox" />
+            Восстанавливать автоматизацию
+          </label>
+          <div class="field">
+            <label for="chat-automation-checks">Лимит попыток восстановления автоматизации</label>
+            <input id="chat-automation-checks" type="number" min="1" max="10" required />
+            <p class="field-help">После подтверждённой отправки счётчик сбрасывается.</p>
+          </div>
         </section>
         <div id="chat-smart-fields" hidden>
           <section class="profile-section" data-profile-panel="main">
