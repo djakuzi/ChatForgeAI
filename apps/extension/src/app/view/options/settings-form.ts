@@ -65,6 +65,7 @@ export function readOptionsSettings(
     stopWord: fields.stopWord.value,
     maxIterations: Number(fields.maxIterations.value),
     maxRunMinutes: Number(fields.maxRunMinutes.value),
+    clearDraftBeforeSend: fields.clearDraftBeforeSend.checked,
     contextRecoveryEnabled: fields.contextRecoveryEnabled.checked,
     contextRecoveryChecks: Number(fields.contextRecoveryChecks.value),
     debug: fields.debug.checked,
