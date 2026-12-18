@@ -103,6 +103,7 @@ export const DEFAULTS: Readonly<AutomationSettings> = Object.freeze({
   stopWord: 'TASK_COMPLETED',
   maxIterations: 20,
   maxRunMinutes: 0,
+  clearDraftBeforeSend: true,
   contextRecoveryEnabled: true,
   contextRecoveryChecks: 3,
   debug: true,
@@ -214,6 +215,7 @@ export function validateSettings(input: unknown) {
     ...(input as SmartSettings),
   };
   if (!['classic', 'smart'].includes(s.automationMode)) return 'Некорректный режим автоматизации';
+  if (typeof s.clearDraftBeforeSend !== 'boolean') return 'Некорректная настройка очистки черновика';
   if (typeof s.contextRecoveryEnabled !== 'boolean')
     return 'Некорректная настройка восстановления контекста';
   if (
