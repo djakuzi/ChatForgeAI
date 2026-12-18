@@ -83,7 +83,7 @@ export type ComposerResult = {
 };
 
 export type ChatGptComposer = {
-  insert: (editor: HTMLElement, message: string) => ComposerResult;
+  insert: (editor: HTMLElement, message: string, replaceDraft?: boolean) => ComposerResult;
   release: (attempt: ComposerAttempt | null | undefined, message: string | undefined) => void;
   matchesMultiline: (editor: HTMLElement | null | undefined, message: string) => boolean;
 };
