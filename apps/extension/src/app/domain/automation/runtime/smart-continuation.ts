@@ -114,7 +114,10 @@ export function createSmartContinuationService({
     }
     const nextStatus =
       decision.reason === 'continue' ? 'TASK_CONTINUE' : status === 'NO_STATUS' ? null : status;
-    const message = continuationPrompt(nextStatus, settings);
+    const normalMessage = continuationPrompt(nextStatus, settings);
+    const message = pending.automationRecovery && decision.reason === 'continue' && normalMessage
+      ? `${normalMessage} Проверь актуальное состояние задачи по предыдущим сообщениям. Продолжай с последнего достигнутого этапа, не повторяя выполненные действия. Если задача завершена, используй установленную метку завершения.`
+      : normalMessage;
     if (!message) {
       holdSmart(reasons.unknown_status);
       return;
