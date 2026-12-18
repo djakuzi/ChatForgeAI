@@ -51,4 +51,22 @@
     <p class="field-help">После успешной автоотправки счётчик сбрасывается.</p>
     <p class="field-error" id="contextRecoveryChecks-error"></p>
   </div>
+  <label class="check">
+    <input id="automationRecoveryEnabled" name="automationRecoveryEnabled" type="checkbox" />
+    Восстанавливать автоматизацию
+  </label>
+  <div class="field">
+    <label for="automationRecoveryChecks">Лимит попыток восстановления автоматизации</label>
+    <input
+      id="automationRecoveryChecks"
+      name="automationRecoveryChecks"
+      type="number"
+      min="1"
+      max="10"
+      required
+      aria-describedby="automationRecoveryChecks-error"
+    />
+    <p class="field-help">Счётчик сбрасывается после возвращения к штатному циклу.</p>
+    <p class="field-error" id="automationRecoveryChecks-error"></p>
+  </div>
 </template>
