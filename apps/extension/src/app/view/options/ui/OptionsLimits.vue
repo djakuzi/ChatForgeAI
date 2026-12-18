@@ -28,12 +28,13 @@
     <p class="field-help">0 — без ограничения. Не прерывает уже начатую генерацию.</p>
     <p class="field-error" id="maxRunMinutes-error"></p>
   </div>
+  <h3 class="context-recovery-title">Восстановление контекста</h3>
   <label class="check">
     <input id="contextRecoveryEnabled" name="contextRecoveryEnabled" type="checkbox" />
     Восстанавливать контекст чата
   </label>
   <div class="field">
-    <label for="contextRecoveryChecks">Попыток до успешного продолжения</label>
+    <label for="contextRecoveryChecks">Лимит попыток восстановления</label>
     <input
       id="contextRecoveryChecks"
       name="contextRecoveryChecks"
@@ -43,7 +44,7 @@
       required
       aria-describedby="contextRecoveryChecks-error"
     />
-    <p class="field-help">Счётчик сбрасывается после подтверждённой автоматической отправки.</p>
+    <p class="field-help">После успешной автоотправки счётчик сбрасывается.</p>
     <p class="field-error" id="contextRecoveryChecks-error"></p>
   </div>
 </template>
