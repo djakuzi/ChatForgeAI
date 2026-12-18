@@ -6,11 +6,12 @@ const { createSubmissionService: createService } = loadTestModule(
   'src/app/domain/automation/runtime/submission.ts',
 );
 
-function fixture(mode = 'classic') {
+function fixture(mode = 'classic', clearDraftBeforeSend = true) {
   const editor = { value: '', focus: () => {} };
   const ctx = { editor, form: {}, route: { path: '/c/chat' }, key: 'turn', state: 'complete' };
   const settings = {
     automationMode: mode,
+    clearDraftBeforeSend,
     message: 'next',
     uiTimeout: 1000,
     maxIterations: 5,
@@ -92,7 +93,7 @@ function fixture(mode = 'classic') {
 }
 
 test('existing user draft prevents creation and insertion of an attempt', () => {
-  const f = fixture();
+  const f = fixture('classic', false);
   f.editor.value = 'user draft';
   f.service.send(f.ctx);
   assert.equal(f.service.current(), null);
@@ -196,4 +197,24 @@ test('wait expiry before reservation pauses; after reservation it preserves unce
     assert.equal(f.stops.length, reserved ? 1 : 0);
     assert.equal(f.service.current(), reserved ? owned : null);
   }
+});
+
+test('enabled draft replacement works in both modes', () => {
+  for (const mode of ['classic', 'smart']) {
+    const f = fixture(mode);
+    f.editor.value = 'user draft';
+    f.service.send(f.ctx);
+    assert.equal(f.editor.value, 'next');
+    assert.equal(f.stops.length, 0);
+    assert.equal(f.clicks(), 0);
+  }
+});
+
+test('context change preserves an existing draft even when replacement is enabled', () => {
+  const f = fixture();
+  f.editor.value = 'user draft';
+  f.editor.focus = () => f.changeContext({ ...f.ctx, key: 'other' });
+  f.service.send(f.ctx);
+  assert.equal(f.editor.value, 'user draft');
+  assert.equal(f.stops.length, 1);
 });
