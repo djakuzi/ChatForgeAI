@@ -330,6 +330,7 @@ test('missing, different or ambiguous prompt identity cannot authorize a new key
     { busy: true },
   ]) {
     const f = fixture();
+    f.settings.automationRecoveryEnabled = false;
     const generating = {
       ...f.ctx,
       thread: {},
@@ -390,6 +391,7 @@ test('a different accepted prompt on the same streaming key is not a valid compl
 
 test('canonical observation exception does not migrate a completed pending turn', () => {
   const f = fixture();
+  f.settings.automationRecoveryEnabled = false;
   f.service.queueCompleted({ ...f.ctx, key: 'temporary', acceptedPromptId: 'accepted' }, 100);
   const changed = {
     ...f.ctx,
@@ -486,6 +488,7 @@ test('changed key and prompt may recover only with independently matching user m
 test('an unrelated replacement exhausts bounded recovery without sending', () => {
   for (const userMessageId of [null, 'unrelated']) {
     const f = fixture();
+    f.settings.automationRecoveryEnabled = false;
     f.settings.contextRecoveryEnabled = true;
     f.settings.contextRecoveryChecks = 2;
     const generating = {
