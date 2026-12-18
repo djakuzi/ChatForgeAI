@@ -280,6 +280,7 @@ export function createGenerationLifecycleService({
           recoveringAutomation = true;
           generation = manual = null;
           queueCompleted(ctx, now);
+          if (pending) pending.automationRecovery = true;
           clock();
           add(
             `Восстановление автоматизации: попытка ${automationRecoveryAttempts}/${settings.automationRecoveryChecks ?? 3}. Актуальный ответ передан штатному обработчику.`,
