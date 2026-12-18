@@ -71,13 +71,18 @@ async function capture(source, label, temp) {
           document.querySelector('#smart-start-preview')?.value.length > 0,
       );
     } catch (error) {
-      console.error('OPTIONS_PARITY_INIT', label, await page.evaluate(() => ({
-        privacy: document.documentElement.dataset.privacyAccess,
-        message: document.querySelector('#message')?.value,
-        previewLength: document.querySelector('#smart-start-preview')?.value.length,
-        notice: document.querySelector('#notice')?.textContent,
-        mode: document.querySelector('#automationMode')?.value,
-      })), errors);
+      console.error(
+        'OPTIONS_PARITY_INIT',
+        label,
+        await page.evaluate(() => ({
+          privacy: document.documentElement.dataset.privacyAccess,
+          message: document.querySelector('#message')?.value,
+          previewLength: document.querySelector('#smart-start-preview')?.value.length,
+          notice: document.querySelector('#notice')?.textContent,
+          mode: document.querySelector('#automationMode')?.value,
+        })),
+        errors,
+      );
       throw error;
     }
     assert.equal(await page.$$eval('.settings-nav a', (nodes) => nodes.length), sections.length);
@@ -91,9 +96,12 @@ async function capture(source, label, temp) {
         for (const section of sections) {
           // Select the mode before opening a mode-specific navigation target.
           if (section === 'smart' || section === 'stop') {
-            await page.evaluate(() => { window.location.hash = '#continuation-title'; });
-            await page.waitForFunction(() =>
-              !document.querySelector('#continuation-title').closest('.settings-section').hidden,
+            await page.evaluate(() => {
+              window.location.hash = '#continuation-title';
+            });
+            await page.waitForFunction(
+              () =>
+                !document.querySelector('#continuation-title').closest('.settings-section').hidden,
             );
             await page.select('#automationMode', section === 'smart' ? 'smart' : 'classic');
           }
