@@ -33,7 +33,9 @@ export type DashboardEditorDraft = {
   maxRunMinutes: string;
   clearDraftBeforeSend: boolean;
   contextRecoveryEnabled: boolean;
+  automationRecoveryEnabled?: boolean;
   contextRecoveryChecks: string;
+  automationRecoveryChecks?: string;
   smartStartEnabled: boolean;
   smartRecoveryEnabled: boolean;
   smartRecoveryBackoff: boolean;
@@ -68,7 +70,9 @@ export function dashboardEditorDraft(
     maxRunMinutes: String(settings.maxRunMinutes),
     clearDraftBeforeSend: settings.clearDraftBeforeSend,
     contextRecoveryEnabled: settings.contextRecoveryEnabled,
+    automationRecoveryEnabled: settings.automationRecoveryEnabled !== false,
     contextRecoveryChecks: String(settings.contextRecoveryChecks),
+    automationRecoveryChecks: String(settings.automationRecoveryChecks ?? 3),
     smartStartEnabled: settings.smartStartEnabled,
     smartRecoveryEnabled: settings.smartRecoveryEnabled,
     smartRecoveryBackoff: settings.smartRecoveryBackoff,
@@ -108,7 +112,9 @@ export function dashboardEditorSettings(
     maxRunMinutes: Number(draft.maxRunMinutes),
     clearDraftBeforeSend: draft.clearDraftBeforeSend,
     contextRecoveryEnabled: draft.contextRecoveryEnabled,
+    automationRecoveryEnabled: draft.automationRecoveryEnabled,
     contextRecoveryChecks: Number(draft.contextRecoveryChecks),
+    automationRecoveryChecks: Number(draft.automationRecoveryChecks ?? 3),
     stopWord: draft.stopWord,
     matchMode: draft.matchMode as AutomationSettings['matchMode'],
     caseSensitive: draft.caseSensitive,
