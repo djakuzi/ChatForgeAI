@@ -91,6 +91,15 @@ const markers = Object.keys(SMART_TASK_MARKER_FIELDS).map((id) => ({
             />
             <p id="chat-time-limit-help" class="field-help">0 — без ограничения по времени.</p>
           </div>
+          <label class="check">
+            <input id="chat-context-recovery" type="checkbox" />
+            Восстанавливать контекст чата
+          </label>
+          <div class="field">
+            <label for="chat-context-checks">Попыток до успешного продолжения</label>
+            <input id="chat-context-checks" type="number" min="1" max="10" required />
+            <p class="field-help">После подтверждённой отправки счётчик сбрасывается.</p>
+          </div>
         </section>
         <div id="chat-smart-fields" hidden>
           <section class="profile-section" data-profile-panel="main">

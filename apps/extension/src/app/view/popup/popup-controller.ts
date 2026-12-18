@@ -92,6 +92,8 @@ type PopupControls = Record<
     | '#quick-delay'
     | '#quick-limit'
     | '#quick-time'
+    | '#quick-context-recovery'
+    | '#quick-context-checks'
     | '#quick-recovery'
     | '#quick-startup'
     | '#quick-preset-name'
@@ -290,6 +292,8 @@ export function mountPopup(view = createPopupView()) {
     $('#quick-delay').value = String(source.delay / 1000);
     $('#quick-limit').value = String(source.maxIterations);
     $('#quick-time').value = String(source.maxRunMinutes);
+    $('#quick-context-recovery').checked = source.contextRecoveryEnabled;
+    $('#quick-context-checks').value = String(source.contextRecoveryChecks);
     $('#quick-recovery').checked = source.smartRecoveryEnabled;
     $('#quick-startup').checked = source.smartStartEnabled;
     $('#quick-smart').hidden = !smart;
@@ -616,6 +620,8 @@ export function mountPopup(view = createPopupView()) {
       delaySeconds: $('#quick-delay').valueAsNumber,
       maxIterations: $('#quick-limit').valueAsNumber,
       maxRunMinutes: $('#quick-time').valueAsNumber,
+      contextRecoveryEnabled: $('#quick-context-recovery').checked,
+      contextRecoveryChecks: $('#quick-context-checks').valueAsNumber,
       smart: smart
         ? {
             markers: Object.fromEntries(

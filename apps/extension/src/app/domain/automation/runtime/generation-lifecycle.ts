@@ -11,6 +11,7 @@ export function createGenerationLifecycleService({
   getRun,
   getSettings,
   sameTurn,
+  canRecoverContext,
   readFinalResponse,
   continuationStopReason,
   matchesStop,
@@ -26,7 +27,20 @@ export function createGenerationLifecycleService({
   let generation: ChatContext | null = null;
   let pending: PendingTurn | null = null;
   let manual: ManualEvidence | null = null;
-  let gap: { anchor: ChatContext; expires: number } | null = null;
+  let gap: {
+    anchor: ChatContext;
+    expires: number;
+    recovering: boolean;
+    candidateKey: string | null;
+    candidateSince: number;
+  } | null = null;
+  let contextRecoveryAttempts = 0;
+
+  function confirmContinuation() {
+    if (!contextRecoveryAttempts) return;
+    contextRecoveryAttempts = 0;
+    add('Автоматическое продолжение подтверждено; лимит восстановления контекста сброшен.');
+  }
 
   function identityDetails(anchor: ChatContext, ctx: ChatContext) {
     const key = !ctx.key ? 'отсутствует' : anchor.key === ctx.key ? 'совпадает' : 'отличается';
@@ -85,6 +99,34 @@ export function createGenerationLifecycleService({
     );
   }
 
+  // A replacement may be considered only after the normal observation failed,
+  // and only with independently matching, unique user-message identity.
+  function recoverableCompletion(anchor: ChatContext, ctx: ChatContext): boolean {
+    return Boolean(
+      anchor.state === 'in_progress' &&
+      ctx.state === 'complete' &&
+      !ctx.busy &&
+      anchor.route.path === ctx.route.path &&
+      anchor.id &&
+      anchor.id === anchor.route.id &&
+      anchor.id === ctx.id &&
+      ctx.id === ctx.route.id &&
+      anchor.key &&
+      ctx.key &&
+      anchor.key !== ctx.key &&
+      anchor.acceptedPromptId &&
+      ctx.acceptedPromptId === ctx.key &&
+      anchor.userMessageId &&
+      anchor.userMessageId === ctx.userMessageId &&
+      ctx.mountedTurnKeys &&
+      !ctx.mountedTurnKeys.includes(anchor.key) &&
+      ctx.thread &&
+      ctx.turn &&
+      ctx.editor &&
+      readFinalResponse(ctx.turn),
+    );
+  }
+
   // A virtualized transcript may briefly expose an older turn or no turn.
   // Never adopt a different logical turn or dispatch against it.
   function reconcile(ctx: ChatContext, now: number): boolean {
@@ -102,7 +144,10 @@ export function createGenerationLifecycleService({
       stop('Диалог изменился во время наблюдения.', 'navigation');
       return true;
     }
-    if (generation === anchor && !pending && canonicalCompletion(anchor, ctx)) {
+    const messageConflict = Boolean(
+      anchor.userMessageId && ctx.userMessageId && anchor.userMessageId !== ctx.userMessageId,
+    );
+    if (generation === anchor && !pending && !messageConflict && canonicalCompletion(anchor, ctx)) {
       generation = ctx;
       gap = null;
       clock();
@@ -117,50 +162,109 @@ export function createGenerationLifecycleService({
     const matched =
       ctx.key &&
       !promptConflict &&
+      !messageConflict &&
       sameTurn(anchor, ctx) &&
       (ctx.state === 'complete' || (!pending && ctx.state === 'in_progress')) &&
       (!pending || !ctx.busy);
     if (matched) {
       if (gap?.anchor === anchor) {
+        const recovered = gap.recovering;
         gap = null;
         clock();
         if (pending) {
           pending.readyAt = null;
           pending.expires = now + settings.uiTimeout;
         }
-        add('Исходный ход снова доступен; проверяем ответ заново.');
+        add(
+          recovered
+            ? 'Контекст восстановлен: исходный ход снова доступен; проверяем ответ заново.'
+            : 'Исходный ход снова доступен; проверяем ответ заново.',
+        );
       }
       // Capture evidence that appears after the initial streaming observation,
       // but never overwrite an already accepted message identity.
       if (
         generation === anchor &&
-        !anchor.acceptedPromptId &&
-        ctx.acceptedPromptId &&
-        ctx.state === 'in_progress'
+        ctx.state === 'in_progress' &&
+        ((!anchor.acceptedPromptId && ctx.acceptedPromptId) ||
+          (!anchor.userMessageId && ctx.userMessageId))
       )
-        generation = { ...anchor, acceptedPromptId: ctx.acceptedPromptId };
+        generation = {
+          ...anchor,
+          acceptedPromptId: anchor.acceptedPromptId || ctx.acceptedPromptId,
+          userMessageId: anchor.userMessageId || ctx.userMessageId,
+        };
       return false;
     }
     if (gap?.anchor !== anchor) {
-      gap = { anchor, expires: now + settings.uiTimeout };
+      gap = {
+        anchor,
+        expires: now + settings.uiTimeout,
+        recovering: false,
+        candidateKey: null,
+        candidateSince: 0,
+      };
       add(
         'Контекст наблюдения временно не подтверждён: ' + identityDetails(anchor, ctx),
         false,
         'warning',
       );
     }
+    if (
+      gap.recovering &&
+      mode === 'running' &&
+      generation === anchor &&
+      !pending &&
+      canRecoverContext(ctx) &&
+      recoverableCompletion(anchor, ctx)
+    ) {
+      if (gap.candidateKey !== ctx.key) {
+        gap.candidateKey = ctx.key;
+        gap.candidateSince = now;
+      } else if (now >= gap.candidateSince + 250) {
+        generation = ctx;
+        gap = null;
+        clock();
+        add('Контекст восстановлен по независимому ID того же сообщения.', false, 'success');
+        return false;
+      }
+    } else {
+      gap.candidateKey = null;
+    }
     if (now >= gap.expires) {
-      add('Итог проверки контекста: ' + identityDetails(anchor, ctx), false, 'warning');
-      stop(
-        generation
-          ? 'Ход диалога изменился во время генерации: исходный ход не восстановился.'
-          : 'Не удалось подтвердить завершённый ответ: исходный ход не восстановился.',
-      );
-      return true;
+      if (settings.contextRecoveryEnabled && mode === 'paused') return true;
+      if (
+        settings.contextRecoveryEnabled &&
+        mode === 'running' &&
+        contextRecoveryAttempts < settings.contextRecoveryChecks &&
+        canRecoverContext(ctx)
+      ) {
+        contextRecoveryAttempts++;
+        gap.recovering = true;
+        gap.expires = now + settings.uiTimeout;
+        gap.candidateKey = null;
+        add(
+          `Восстановление контекста: попытка ${contextRecoveryAttempts}/${settings.contextRecoveryChecks}.`,
+          false,
+          'warning',
+        );
+      } else {
+        add('Итог проверки контекста: ' + identityDetails(anchor, ctx), false, 'warning');
+        stop(
+          generation
+            ? 'Ход диалога изменился во время генерации: исходный ход не восстановился.'
+            : 'Не удалось подтвердить завершённый ответ: исходный ход не восстановился.',
+        );
+        return true;
+      }
     }
     setPhase(
-      mode === 'paused' ? 'Пауза' : 'Повторная проверка текущего хода',
-      mode === 'paused' ? 'paused' : 'awaiting',
+      mode === 'paused'
+        ? 'Пауза'
+        : gap.recovering
+          ? 'Восстановление контекста'
+          : 'Повторная проверка текущего хода',
+      mode === 'paused' ? 'paused' : gap.recovering ? 'recovery' : 'awaiting',
     );
     // Re-check even when only layout changed and no observed attribute fired.
     schedule(Math.min(gap.expires, now + 250));
@@ -282,6 +386,7 @@ export function createGenerationLifecycleService({
   return Object.freeze<GenerationLifecycle>({
     inspect,
     reconcile,
+    confirmContinuation,
     generation: () => generation,
     pending: () => pending,
     manual: () => manual,
@@ -310,6 +415,7 @@ export function createGenerationLifecycleService({
     reset: () => {
       pending = generation = manual = null;
       gap = null;
+      contextRecoveryAttempts = 0;
     },
     hasWork: () => Boolean(pending || generation),
     resetDelay: () => {

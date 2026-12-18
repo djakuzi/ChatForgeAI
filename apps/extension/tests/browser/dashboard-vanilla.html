@@ -179,6 +179,15 @@
             <label for="chat-time-limit">Лимит времени, мин. (0 — без ограничения)</label>
             <input id="chat-time-limit" type="number" min="0" max="10080" required />
           </div>
+          <label class="check">
+            <input id="chat-context-recovery" type="checkbox" />
+            Восстанавливать контекст чата
+          </label>
+          <div class="field">
+            <label for="chat-context-checks">Попыток до успешного продолжения</label>
+            <input id="chat-context-checks" type="number" min="1" max="10" required />
+            <p class="field-help">После подтверждённой отправки счётчик сбрасывается.</p>
+          </div>
           <div id="chat-smart-fields" hidden>
             <h3 class="profile-group-title">Smart Task</h3>
             <div class="field">

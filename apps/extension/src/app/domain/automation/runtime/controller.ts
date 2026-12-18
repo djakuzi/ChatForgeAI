@@ -268,6 +268,7 @@ declare const chrome: { runtime: ControllerRuntime; storage?: ContentStorageEven
     },
     recordConfirmation: () => {
       run.iterations++;
+      generationService.confirmContinuation();
       run.verified = true;
       return run.iterations;
     },
@@ -379,6 +380,13 @@ declare const chrome: { runtime: ControllerRuntime; storage?: ContentStorageEven
     }),
     getSettings,
     sameTurn,
+    canRecoverContext: (ctx) =>
+      !submissionService.current() &&
+      !recoveryService.current() &&
+      !run.smartHold &&
+      !blocked(ctx) &&
+      !interrupted.has(ctx.state as string) &&
+      !draft(ctx.editor),
     readFinalResponse,
     continuationStopReason,
     matchesStop,

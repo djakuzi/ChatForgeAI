@@ -19,6 +19,7 @@ const messages: Record<string, string> = {
   delay: 'Укажите число от 0 до 3600 секунд.',
   maxIterations: 'Укажите целое число от 1 до 10000.',
   maxRunMinutes: 'Укажите целое число от 0 до 10080 минут.',
+  contextRecoveryChecks: 'Укажите целое число от 1 до 10.',
   stopWord: 'Введите стоп-слово в одной строке.',
   uiTimeout: 'Укажите целое число от 3 до 120 секунд.',
   logLimit: 'Укажите целое число от 20 до 1000.',
@@ -47,7 +48,7 @@ export function optionsErrorSection(error: string) {
       ? '#prompts-title'
       : /интервал|лимиты Smart Task/i.test(error)
         ? '#smart-title'
-        : /лимит времени|лимит отправок/i.test(error)
+        : /лимит времени|лимит отправок|восстановления контекста/i.test(error)
           ? '#limits-title'
           : null;
 }

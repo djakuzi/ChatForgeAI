@@ -40,6 +40,8 @@ type EditorControls = Record<
   | '#chat-delay'
   | '#chat-limit'
   | '#chat-time-limit'
+  | '#chat-context-recovery'
+  | '#chat-context-checks'
   | '#chat-stop'
   | '#chat-case'
   | '#chat-name'
@@ -134,6 +136,8 @@ export function mountDashboardEditorController(root: HTMLDialogElement, ports: E
     $('#chat-delay').value = draft.delay;
     $('#chat-limit').value = draft.maxIterations;
     $('#chat-time-limit').value = draft.maxRunMinutes;
+    $('#chat-context-recovery').checked = draft.contextRecoveryEnabled;
+    $('#chat-context-checks').value = draft.contextRecoveryChecks;
     $('#chat-stop').value = draft.stopWord;
     $('#chat-match').value = draft.matchMode;
     $('#chat-case').checked = draft.caseSensitive;
@@ -172,6 +176,8 @@ export function mountDashboardEditorController(root: HTMLDialogElement, ports: E
       delay: $('#chat-delay').value,
       maxIterations: $('#chat-limit').value,
       maxRunMinutes: $('#chat-time-limit').value,
+      contextRecoveryEnabled: $('#chat-context-recovery').checked,
+      contextRecoveryChecks: $('#chat-context-checks').value,
       stopWord: $('#chat-stop').value,
       matchMode: $('#chat-match').value,
       caseSensitive: $('#chat-case').checked,

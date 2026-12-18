@@ -17,6 +17,7 @@ export type ChatContext = {
   key: string | null;
   // Ephemeral DOM evidence for observation only; never included in a session report.
   acceptedPromptId?: string | null;
+  userMessageId?: string | null;
   mountedTurnKeys?: readonly string[];
   state: string | null;
   busy: boolean;

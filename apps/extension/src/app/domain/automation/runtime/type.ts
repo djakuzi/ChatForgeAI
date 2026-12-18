@@ -49,6 +49,8 @@ export type AutomationSettings = {
   stopWord: string;
   maxIterations: number;
   maxRunMinutes: number;
+  contextRecoveryEnabled: boolean;
+  contextRecoveryChecks: number;
   debug: boolean;
   caseSensitive: boolean;
   matchMode: 'contains' | 'equals';
@@ -283,6 +285,7 @@ export type GenerationLifecycleOptions = {
   >;
   getSettings: () => AutomationSettings;
   sameTurn: SameTurn;
+  canRecoverContext: (ctx: ChatContext) => boolean;
   readFinalResponse: ChatGptAdapter['readFinalResponse'];
   continuationStopReason: (
     response: string,
@@ -303,6 +306,7 @@ export type GenerationLifecycleOptions = {
 export type GenerationLifecycle = Readonly<{
   inspect: (ctx: ChatContext, now: number) => void;
   reconcile: (ctx: ChatContext, now: number) => boolean;
+  confirmContinuation: () => void;
   generation: () => ChatContext | null;
   pending: () => PendingTurn | null;
   manual: () => ManualEvidence | null;

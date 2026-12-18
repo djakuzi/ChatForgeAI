@@ -65,6 +65,8 @@ export function readOptionsSettings(
     stopWord: fields.stopWord.value,
     maxIterations: Number(fields.maxIterations.value),
     maxRunMinutes: Number(fields.maxRunMinutes.value),
+    contextRecoveryEnabled: fields.contextRecoveryEnabled.checked,
+    contextRecoveryChecks: Number(fields.contextRecoveryChecks.value),
     debug: fields.debug.checked,
     caseSensitive: fields.caseSensitive.checked,
     matchMode: fields.matchMode.value as AutomationSettings['matchMode'],

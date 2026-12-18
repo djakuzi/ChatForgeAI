@@ -12,6 +12,8 @@ function fixture() {
     delay: 500,
     uiTimeout: 2000,
     smartGuidance: 'task',
+    contextRecoveryEnabled: false,
+    contextRecoveryChecks: 3,
   };
   const run = { mode: 'running', settings, iterations: 0, smartStartupPending: false };
   const ctx = {
@@ -36,6 +38,7 @@ function fixture() {
     getRun: () => run,
     getSettings: () => settings,
     sameTurn: (a, b) => a.key === b.key && a.id === b.id && a.route.path === b.route.path,
+    canRecoverContext: () => true,
     readFinalResponse: () => response,
     continuationStopReason: () => reason,
     matchesStop: () => matched,
@@ -399,4 +402,114 @@ test('canonical observation exception does not migrate a completed pending turn'
   f.service.inspect(changed, 2200);
   assert.equal(f.stops.length, 1);
   assert.equal(f.sends.length + f.smart.length, 0);
+});
+
+test('both modes replenish context recovery only after confirmed automatic continuation', () => {
+  for (const mode of ['classic', 'smart']) {
+    const f = fixture();
+    f.settings.automationMode = mode;
+    f.settings.contextRecoveryEnabled = true;
+    f.settings.contextRecoveryChecks = 1;
+    const generating = { ...f.ctx, state: 'in_progress' };
+    const mismatch = { ...f.ctx, key: 'other' };
+    f.service.inspect(generating, 100);
+    f.service.inspect(mismatch, 200);
+    f.service.inspect(mismatch, 2200);
+    assert.equal(f.stops.length, 0);
+    f.service.inspect(f.ctx, 2300);
+    f.service.inspect(f.ctx, 2800);
+    assert.equal(f.sends.length + f.smart.length, 1);
+    f.service.takePending();
+    f.service.confirmContinuation();
+    f.service.inspect({ ...generating, key: 'next' }, 3000);
+    f.service.inspect(mismatch, 3100);
+    f.service.inspect(mismatch, 5100);
+    assert.equal(f.stops.length, 0);
+    f.service.inspect(mismatch, 7100);
+    assert.equal(f.stops.length, 1);
+    assert.equal(f.sends.length + f.smart.length, 1);
+  }
+});
+
+test('returning to the original turn does not replenish the recovery allowance', () => {
+  const f = fixture();
+  f.settings.contextRecoveryEnabled = true;
+  f.settings.contextRecoveryChecks = 1;
+  const generating = { ...f.ctx, state: 'in_progress' };
+  const mismatch = { ...f.ctx, key: 'other' };
+  f.service.inspect(generating, 100);
+  f.service.inspect(mismatch, 200);
+  f.service.inspect(mismatch, 2200);
+  f.service.inspect(generating, 2300);
+  f.service.inspect(mismatch, 2400);
+  f.service.inspect(mismatch, 4400);
+  assert.equal(f.stops.length, 1);
+  assert.equal(f.sends.length, 0);
+});
+
+test('changed key and prompt may recover only with independently matching user message identity', () => {
+  for (const mode of ['classic', 'smart']) {
+    const f = fixture();
+    f.settings.automationMode = mode;
+    f.settings.contextRecoveryEnabled = true;
+    const generating = {
+      ...f.ctx,
+      thread: {},
+      key: 'temporary',
+      acceptedPromptId: 'temporary',
+      userMessageId: 'same-message',
+      state: 'in_progress',
+    };
+    const complete = {
+      ...f.ctx,
+      thread: {},
+      key: 'canonical',
+      acceptedPromptId: 'canonical',
+      userMessageId: 'same-message',
+      mountedTurnKeys: ['canonical'],
+    };
+    f.service.inspect(generating, 100);
+    f.service.inspect(complete, 200);
+    f.service.inspect(complete, 2200);
+    f.service.inspect(complete, 2450);
+    assert.equal(f.service.pending(), null);
+    f.service.inspect(complete, 2700);
+    assert.equal(f.service.pending().key, 'canonical');
+    f.service.inspect(complete, 3199);
+    assert.equal(f.sends.length + f.smart.length, 0);
+    f.service.inspect(complete, 3200);
+    assert.equal(f.sends.length, mode === 'classic' ? 1 : 0);
+    assert.equal(f.smart.length, mode === 'smart' ? 1 : 0);
+  }
+});
+
+test('an unrelated replacement exhausts bounded recovery without sending', () => {
+  for (const userMessageId of [null, 'unrelated']) {
+    const f = fixture();
+    f.settings.contextRecoveryEnabled = true;
+    f.settings.contextRecoveryChecks = 2;
+    const generating = {
+      ...f.ctx,
+      thread: {},
+      key: 'old',
+      acceptedPromptId: 'old',
+      userMessageId: 'original',
+      state: 'in_progress',
+    };
+    const mismatch = {
+      ...f.ctx,
+      thread: {},
+      key: 'new',
+      acceptedPromptId: 'new',
+      userMessageId,
+      mountedTurnKeys: ['new'],
+    };
+    f.service.inspect(generating, 100);
+    f.service.inspect(mismatch, 200);
+    for (const now of [2200, 2450, 4200, 4450]) f.service.inspect(mismatch, now);
+    assert.equal(f.stops.length, 0);
+    f.service.inspect(mismatch, 6200);
+    assert.equal(f.stops.length, 1);
+    assert.equal(f.sends.length + f.smart.length, 0);
+  }
 });

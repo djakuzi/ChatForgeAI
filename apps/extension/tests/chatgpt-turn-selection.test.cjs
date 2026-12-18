@@ -30,7 +30,15 @@ function fixture() {
   return { adapter, setTurns: (value) => (turns = value) };
 }
 
-function turn(key, state = 'complete', hidden = false, promptId = null) {
+function turn(key, state = 'complete', hidden = false, promptId = null, userMessageId = null) {
+  const user = userMessageId
+    ? {
+        isConnected: true,
+        closest: () => (hidden ? {} : null),
+        getClientRects: () => [1],
+        getAttribute: () => userMessageId,
+      }
+    : null;
   return {
     isConnected: true,
     closest: () => (hidden ? {} : null),
@@ -39,7 +47,12 @@ function turn(key, state = 'complete', hidden = false, promptId = null) {
     querySelectorAll: (selector) =>
       selector === '[data-talvt-turn-state]'
         ? [{ getAttribute: () => state }]
-        : selector === '[data-accepted-prompt-id]' && promptId
+        : user &&
+            ['[data-message-id]', '[data-message-author-role="user"][data-message-id]'].includes(
+              selector,
+            )
+          ? [user]
+          : selector === '[data-accepted-prompt-id]' && promptId
           ? [
               {
                 isConnected: true,
@@ -87,4 +100,15 @@ test('only an unambiguous visible accepted prompt provides identity evidence', (
   assert.equal(f.adapter.context().acceptedPromptId, null);
   f.setTurns([turn('old'), turn('accepted', 'complete', true, 'accepted')]);
   assert.equal(f.adapter.context().acceptedPromptId, null);
+});
+
+test('independent user-message identity must be visible and unique in the thread', () => {
+  const f = fixture();
+  f.setTurns([turn('old'), turn('current', 'in_progress', false, 'accepted', 'user-id')]);
+  assert.equal(f.adapter.context().userMessageId, 'user-id');
+  f.setTurns([
+    turn('old', 'complete', false, null, 'user-id'),
+    turn('current', 'complete', false, 'accepted', 'user-id'),
+  ]);
+  assert.equal(f.adapter.context().userMessageId, null);
 });
