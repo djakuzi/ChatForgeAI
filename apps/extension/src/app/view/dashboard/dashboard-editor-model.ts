@@ -112,7 +112,7 @@ export function dashboardEditorSettings(
     maxRunMinutes: Number(draft.maxRunMinutes),
     clearDraftBeforeSend: draft.clearDraftBeforeSend,
     contextRecoveryEnabled: draft.contextRecoveryEnabled,
-    automationRecoveryEnabled: draft.automationRecoveryEnabled,
+    automationRecoveryEnabled: draft.automationRecoveryEnabled ?? true,
     contextRecoveryChecks: Number(draft.contextRecoveryChecks),
     automationRecoveryChecks: Number(draft.automationRecoveryChecks ?? 3),
     stopWord: draft.stopWord,
