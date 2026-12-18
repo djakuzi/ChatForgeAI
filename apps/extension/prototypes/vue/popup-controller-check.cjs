@@ -158,16 +158,24 @@ async function check(kind, source) {
         () => document.querySelector('#quick-profile-notice')?.textContent === 'Профиль сохранён.',
       );
     } catch (error) {
-      console.error('POPUP_PROFILE_FAILURE', kind, await popup.evaluate(() => ({
-        editorError: document.querySelector('#quick-error')?.textContent,
-        notice: document.querySelector('#quick-profile-notice')?.textContent,
-        mode: document.querySelector('#quick-mode')?.value,
-        section: [...document.querySelectorAll('[id^="quick-tab-"]')]
-          .filter((node) => node.getAttribute('aria-pressed') === 'true').map((node) => node.id),
-        invalid: [...document.querySelectorAll('[aria-invalid="true"]')]
-          .map((node) => [node.id, node.value]),
-        saveDisabled: document.querySelector('#quick-preset-save')?.disabled,
-      })), errors);
+      console.error(
+        'POPUP_PROFILE_FAILURE',
+        kind,
+        await popup.evaluate(() => ({
+          editorError: document.querySelector('#quick-error')?.textContent,
+          notice: document.querySelector('#quick-profile-notice')?.textContent,
+          mode: document.querySelector('#quick-mode')?.value,
+          section: [...document.querySelectorAll('[id^="quick-tab-"]')]
+            .filter((node) => node.getAttribute('aria-pressed') === 'true')
+            .map((node) => node.id),
+          invalid: [...document.querySelectorAll('[aria-invalid="true"]')].map((node) => [
+            node.id,
+            node.value,
+          ]),
+          saveDisabled: document.querySelector('#quick-preset-save')?.disabled,
+        })),
+        errors,
+      );
       throw error;
     }
     const saved = await manager(popup);
