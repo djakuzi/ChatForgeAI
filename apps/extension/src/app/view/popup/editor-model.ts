@@ -14,6 +14,7 @@ export type PopupEditorFields = {
   delaySeconds: number;
   maxIterations: number;
   maxRunMinutes: number;
+  clearDraftBeforeSend: boolean;
   contextRecoveryEnabled: boolean;
   contextRecoveryChecks: number;
   smart?: {
@@ -38,6 +39,7 @@ export function readPopupEditor(base: AutomationSettings, fields: PopupEditorFie
     delay: Math.round(fields.delaySeconds * 1000),
     maxIterations: fields.maxIterations,
     maxRunMinutes: fields.maxRunMinutes,
+    clearDraftBeforeSend: fields.clearDraftBeforeSend,
     contextRecoveryEnabled: fields.contextRecoveryEnabled,
     contextRecoveryChecks: fields.contextRecoveryChecks,
     ...(smart
