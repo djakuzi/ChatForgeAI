@@ -153,9 +153,23 @@ async function check(kind, source) {
     await click('#quick-tab-profiles');
     await fill('#quick-preset-name', 'Vue fixture');
     await click('#quick-preset-save');
-    await popup.waitForFunction(
-      () => document.querySelector('#quick-profile-notice')?.textContent === 'Профиль сохранён.',
-    );
+    try {
+      await popup.waitForFunction(
+        () => document.querySelector('#quick-profile-notice')?.textContent === 'Профиль сохранён.',
+      );
+    } catch (error) {
+      console.error('POPUP_PROFILE_FAILURE', kind, await popup.evaluate(() => ({
+        editorError: document.querySelector('#quick-error')?.textContent,
+        notice: document.querySelector('#quick-profile-notice')?.textContent,
+        mode: document.querySelector('#quick-mode')?.value,
+        section: [...document.querySelectorAll('[id^="quick-tab-"]')]
+          .filter((node) => node.getAttribute('aria-pressed') === 'true').map((node) => node.id),
+        invalid: [...document.querySelectorAll('[aria-invalid="true"]')]
+          .map((node) => [node.id, node.value]),
+        saveDisabled: document.querySelector('#quick-preset-save')?.disabled,
+      })), errors);
+      throw error;
+    }
     const saved = await manager(popup);
     assert.equal(saved?.ok, true, 'Popup must be an authorized MANAGER_DATA sender');
     const preset = saved.data.savedProfiles['Vue fixture'];
