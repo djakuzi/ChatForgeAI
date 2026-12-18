@@ -501,16 +501,18 @@ module.exports = async function checkDraftTransport(dist) {
         const store = await openOrchestratorStore();
         try {
           const task = await store.task('auto-e2e-task');
-          return task && {
-            state: task.state,
-            step: task.step,
-            agentId: task.agentId,
-            artifacts: task.artifacts.map((item) => ({
-              agentId: item.agentId,
-              status: item.status,
-            })),
-            autoTurn: task.autoTurn,
-          };
+          return (
+            task && {
+              state: task.state,
+              step: task.step,
+              agentId: task.agentId,
+              artifacts: task.artifacts.map((item) => ({
+                agentId: item.agentId,
+                status: item.status,
+              })),
+              autoTurn: task.autoTurn,
+            }
+          );
         } finally {
           store.close();
         }
@@ -519,8 +521,7 @@ module.exports = async function checkDraftTransport(dist) {
         autoChats.map((fixture) => fixture.evaluate(() => Number(document.body.dataset.submits))),
       );
       console.error(
-        'ORCHESTRATOR_AUTO_TRANSPORT_TIMEOUT ' +
-          JSON.stringify({ uiState, taskState, submits }),
+        'ORCHESTRATOR_AUTO_TRANSPORT_TIMEOUT ' + JSON.stringify({ uiState, taskState, submits }),
       );
       throw error;
     }
