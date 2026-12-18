@@ -94,7 +94,9 @@ type PopupControls = Record<
     | '#quick-time'
     | '#quick-clear-draft'
     | '#quick-context-recovery'
+    | '#quick-automation-recovery'
     | '#quick-context-checks'
+    | '#quick-automation-checks'
     | '#quick-recovery'
     | '#quick-startup'
     | '#quick-preset-name'
@@ -295,7 +297,9 @@ export function mountPopup(view = createPopupView()) {
     $('#quick-time').value = String(source.maxRunMinutes);
     $('#quick-clear-draft').checked = source.clearDraftBeforeSend;
     $('#quick-context-recovery').checked = source.contextRecoveryEnabled;
+    $('#quick-automation-recovery').checked = source.automationRecoveryEnabled !== false;
     $('#quick-context-checks').value = String(source.contextRecoveryChecks);
+    $('#quick-automation-checks').value = String(source.automationRecoveryChecks ?? 3);
     $('#quick-recovery').checked = source.smartRecoveryEnabled;
     $('#quick-startup').checked = source.smartStartEnabled;
     $('#quick-smart').hidden = !smart;
@@ -624,7 +628,9 @@ export function mountPopup(view = createPopupView()) {
       maxRunMinutes: $('#quick-time').valueAsNumber,
       clearDraftBeforeSend: $('#quick-clear-draft').checked,
       contextRecoveryEnabled: $('#quick-context-recovery').checked,
+      automationRecoveryEnabled: $('#quick-automation-recovery').checked,
       contextRecoveryChecks: $('#quick-context-checks').valueAsNumber,
+      automationRecoveryChecks: $('#quick-automation-checks').valueAsNumber,
       smart: smart
         ? {
             markers: Object.fromEntries(
