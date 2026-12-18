@@ -59,6 +59,7 @@ export function createSubmissionService({
       stop('Smart Task: дождитесь постоянного адреса и идентификатора чата.');
       return;
     }
+    const initialDraft = text(ctx.editor);
     const waiting = takePending();
     attempt = {
       ...ctx,
@@ -80,6 +81,7 @@ export function createSubmissionService({
       current.state !== 'complete' ||
       current.busy ||
       blocked(current) ||
+      text(ctx.editor) !== initialDraft ||
       (draft(ctx.editor) && settings.clearDraftBeforeSend === false)
     ) {
       stop('Форма или диалог изменились перед вводом.');
