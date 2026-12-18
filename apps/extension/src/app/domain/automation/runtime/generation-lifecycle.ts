@@ -35,8 +35,12 @@ export function createGenerationLifecycleService({
     candidateSince: number;
   } | null = null;
   let contextRecoveryAttempts = 0;
+  let automationRecoveryAttempts = 0;
+  let recoveringAutomation = false;
 
   function confirmContinuation() {
+    if (!recoveringAutomation) automationRecoveryAttempts = 0;
+    recoveringAutomation = false;
     if (!contextRecoveryAttempts) return;
     contextRecoveryAttempts = 0;
     add('Автоматическое продолжение подтверждено; лимит восстановления контекста сброшен.');
@@ -249,6 +253,40 @@ export function createGenerationLifecycleService({
           'warning',
         );
       } else {
+        // Re-anchor only a settled, canonical turn in the original durable conversation.
+        // The normal continuation pipeline still owns stop markers and submission.
+        if (
+          settings.contextRecoveryEnabled &&
+          mode === 'running' &&
+          automationRecoveryAttempts < 3 &&
+          canRecoverContext(ctx) &&
+          anchor.id &&
+          anchor.id === anchor.route.id &&
+          anchor.id === ctx.id &&
+          ctx.id === ctx.route.id &&
+          anchor.route.path === ctx.route.path &&
+          ctx.state === 'complete' &&
+          !ctx.busy &&
+          ctx.key &&
+          ctx.key === ctx.acceptedPromptId &&
+          ctx.thread &&
+          ctx.turn &&
+          ctx.editor &&
+          readFinalResponse(ctx.turn)
+        ) {
+          automationRecoveryAttempts++;
+          recoveringAutomation = true;
+          generation = manual = null;
+          queueCompleted(ctx, now);
+          clock();
+          add(
+            `Восстановление автоматизации: попытка ${automationRecoveryAttempts}/3. Актуальный ответ передан штатному обработчику.`,
+            false,
+            'warning',
+          );
+          schedule(now + 250);
+          return true;
+        }
         add('Итог проверки контекста: ' + identityDetails(anchor, ctx), false, 'warning');
         stop(
           generation
@@ -416,6 +454,8 @@ export function createGenerationLifecycleService({
       pending = generation = manual = null;
       gap = null;
       contextRecoveryAttempts = 0;
+      automationRecoveryAttempts = 0;
+      recoveringAutomation = false;
     },
     hasWork: () => Boolean(pending || generation),
     resetDelay: () => {
