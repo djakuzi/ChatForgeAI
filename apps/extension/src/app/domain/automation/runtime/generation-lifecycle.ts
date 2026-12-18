@@ -37,9 +37,11 @@ export function createGenerationLifecycleService({
   let contextRecoveryAttempts = 0;
   let automationRecoveryAttempts = 0;
   let recoveringAutomation = false;
+  let recoverySubmissionConfirmed = false;
 
   function confirmContinuation() {
-    if (!recoveringAutomation) automationRecoveryAttempts = 0;
+    if (recoveringAutomation) recoverySubmissionConfirmed = true;
+    else automationRecoveryAttempts = 0;
     recoveringAutomation = false;
     if (!contextRecoveryAttempts) return;
     contextRecoveryAttempts = 0;
@@ -343,6 +345,10 @@ export function createGenerationLifecycleService({
       (generation ||
         (manual?.path === ctx.route.path && now < manual.expires && ctx.key !== manual.key))
     ) {
+      if (recoverySubmissionConfirmed) {
+        automationRecoveryAttempts = 0;
+        recoverySubmissionConfirmed = false;
+      }
       generation = manual = null;
       queueCompleted(ctx, now);
       add('Генерация завершена.', true);
@@ -456,6 +462,7 @@ export function createGenerationLifecycleService({
       contextRecoveryAttempts = 0;
       automationRecoveryAttempts = 0;
       recoveringAutomation = false;
+      recoverySubmissionConfirmed = false;
     },
     hasWork: () => Boolean(pending || generation),
     resetDelay: () => {
