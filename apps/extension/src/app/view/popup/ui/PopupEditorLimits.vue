@@ -15,12 +15,13 @@
       <p class="field-help">0 — без ограничения</p>
     </div>
   </div>
+  <h3>Восстановление контекста</h3>
   <label class="review-check">
     <input id="quick-context-recovery" type="checkbox" />
     Восстанавливать контекст чата
   </label>
   <div class="field">
-    <label for="quick-context-checks">Попыток до успешного продолжения</label>
+    <label for="quick-context-checks">Лимит попыток восстановления</label>
     <input id="quick-context-checks" type="number" min="1" max="10" required />
     <p class="field-help">После подтверждённой отправки счётчик сбрасывается.</p>
   </div>
