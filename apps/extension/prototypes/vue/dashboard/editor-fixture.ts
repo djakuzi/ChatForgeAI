@@ -9,16 +9,41 @@ export function mountEditorFixture() {
   const field = (id: string) =>
     dialog.querySelector<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>('#' + id)!;
   const input = (id: string) => dialog.querySelector<HTMLInputElement>('#' + id)!;
+  const tabs = [...dialog.querySelectorAll<HTMLButtonElement>('[data-profile-tab]')];
+  function showSection(section: string) {
+    for (const tab of tabs)
+      tab.setAttribute('aria-pressed', String(tab.dataset.profileTab === section));
+    for (const panel of dialog.querySelectorAll<HTMLElement>('[data-profile-panel]'))
+      panel.hidden = panel.dataset.profilePanel !== section;
+  }
   function sync() {
-    const hidden = field('chat-mode').value !== 'smart';
+    const classic = field('chat-mode').value !== 'smart';
+    const inherited = input('inherit').checked;
     const smart = dialog.querySelector<HTMLElement>('#chat-smart-fields')!;
-    smart.hidden = hidden;
+    const classicFields = dialog.querySelector<HTMLElement>('#chat-classic-fields')!;
+    smart.hidden = classic;
+    classicFields.hidden = !classic;
+    for (const tab of tabs) {
+      tab.disabled = inherited;
+      if (tab.hasAttribute('data-smart-tab')) tab.hidden = classic;
+    }
     for (const node of smart.querySelectorAll<
       HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
     >('input, select, textarea'))
-      node.disabled = hidden;
-    fields.disabled = input('inherit').checked;
+      node.disabled = classic;
+    for (const node of classicFields.querySelectorAll<
+      HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
+    >('input, select, textarea'))
+      node.disabled = !classic;
+    fields.disabled = inherited;
+    field('chat-mode').disabled = inherited;
+    dialog.querySelector<HTMLElement>('#profile-inherit-hint')!.hidden = !inherited;
+    showSection('main');
   }
+  for (const tab of tabs)
+    tab.addEventListener('click', () => {
+      if (!tab.disabled && !tab.hidden) showSection(tab.dataset.profileTab!);
+    });
   field('chat-mode').addEventListener('change', sync);
   input('inherit').addEventListener('change', sync);
   function render(scenario: EditorScenario) {
