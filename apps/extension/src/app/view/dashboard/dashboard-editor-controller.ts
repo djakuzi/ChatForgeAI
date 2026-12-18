@@ -42,7 +42,9 @@ type EditorControls = Record<
   | '#chat-time-limit'
   | '#chat-clear-draft'
   | '#chat-context-recovery'
+  | '#chat-automation-recovery'
   | '#chat-context-checks'
+  | '#chat-automation-checks'
   | '#chat-stop'
   | '#chat-case'
   | '#chat-name'
@@ -139,7 +141,9 @@ export function mountDashboardEditorController(root: HTMLDialogElement, ports: E
     $('#chat-time-limit').value = draft.maxRunMinutes;
     $('#chat-clear-draft').checked = draft.clearDraftBeforeSend;
     $('#chat-context-recovery').checked = draft.contextRecoveryEnabled;
+    $('#chat-automation-recovery').checked = draft.automationRecoveryEnabled !== false;
     $('#chat-context-checks').value = draft.contextRecoveryChecks;
+    $('#chat-automation-checks').value = draft.automationRecoveryChecks ?? '3';
     $('#chat-stop').value = draft.stopWord;
     $('#chat-match').value = draft.matchMode;
     $('#chat-case').checked = draft.caseSensitive;
@@ -180,7 +184,9 @@ export function mountDashboardEditorController(root: HTMLDialogElement, ports: E
       maxRunMinutes: $('#chat-time-limit').value,
       clearDraftBeforeSend: $('#chat-clear-draft').checked,
       contextRecoveryEnabled: $('#chat-context-recovery').checked,
+      automationRecoveryEnabled: $('#chat-automation-recovery').checked,
       contextRecoveryChecks: $('#chat-context-checks').value,
+      automationRecoveryChecks: $('#chat-automation-checks').value,
       stopWord: $('#chat-stop').value,
       matchMode: $('#chat-match').value,
       caseSensitive: $('#chat-case').checked,
