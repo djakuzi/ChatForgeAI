@@ -17,6 +17,10 @@
   </div>
   <h3>Восстановление контекста</h3>
   <label class="review-check">
+    <input id="quick-clear-draft" type="checkbox" />
+    Автоматически очищать черновик
+  </label>
+  <label class="review-check">
     <input id="quick-context-recovery" type="checkbox" />
     Восстанавливать контекст чата
   </label>
