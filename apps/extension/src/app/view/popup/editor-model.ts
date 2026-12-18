@@ -16,7 +16,9 @@ export type PopupEditorFields = {
   maxRunMinutes: number;
   clearDraftBeforeSend: boolean;
   contextRecoveryEnabled: boolean;
+  automationRecoveryEnabled?: boolean;
   contextRecoveryChecks: number;
+  automationRecoveryChecks?: number;
   smart?: {
     markers: Record<string, { value: string; enabled: boolean }>;
     prompts: Partial<Record<PromptKey, string>>;
@@ -41,7 +43,9 @@ export function readPopupEditor(base: AutomationSettings, fields: PopupEditorFie
     maxRunMinutes: fields.maxRunMinutes,
     clearDraftBeforeSend: fields.clearDraftBeforeSend,
     contextRecoveryEnabled: fields.contextRecoveryEnabled,
+    automationRecoveryEnabled: fields.automationRecoveryEnabled,
     contextRecoveryChecks: fields.contextRecoveryChecks,
+    automationRecoveryChecks: fields.automationRecoveryChecks,
     ...(smart
       ? {
           ...Object.fromEntries(
@@ -86,6 +90,7 @@ export function popupEditorError(next: AutomationSettings) {
   } else if (/восстановления контекста/.test(error)) {
     section = 'limits';
     selector = '#quick-context-checks';
+    selector = '#quick-automation-checks';
   } else if (/^(Задержка|Лимит отправок|Лимит времени)/.test(error)) {
     section = 'limits';
     selector = /^Задержка/.test(error)
