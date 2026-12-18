@@ -144,6 +144,7 @@ export type PendingTurn = ChatContext & {
   readyAt: number | null;
   expires: number;
   smartPlan?: SmartPlan;
+  automationRecovery?: boolean;
   smartWaitingSince?: number;
 };
 
