@@ -49,7 +49,9 @@ export function optionsErrorSection(error: string) {
       ? '#prompts-title'
       : /интервал|лимиты Smart Task/i.test(error)
         ? '#smart-title'
-        : /лимит времени|лимит отправок|восстановления контекста|восстановления автоматизации/i.test(error)
+        : /лимит времени|лимит отправок|восстановления контекста|восстановления автоматизации/i.test(
+              error,
+            )
           ? '#limits-title'
           : null;
 }
