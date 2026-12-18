@@ -16,6 +16,7 @@ function fields(overrides = {}) {
     delaySeconds: 2.5,
     maxIterations: 42,
     maxRunMinutes: 5,
+    clearDraftBeforeSend: true,
     contextRecoveryEnabled: true,
     contextRecoveryChecks: 3,
     ...overrides,
@@ -100,4 +101,10 @@ test('both popup modes preserve the context recovery settings', () => {
   }
   const invalid = readPopupEditor(DEFAULTS, fields({ contextRecoveryChecks: 0 }));
   assert.equal(popupEditorError(invalid).selector, '#quick-context-checks');
+});
+
+test('popup preserves disabled draft replacement', () => {
+  const draft = readPopupEditor(DEFAULTS, fields({ clearDraftBeforeSend: false }));
+  assert.equal(draft.clearDraftBeforeSend, false);
+  assert.equal(popupEditorError(draft), null);
 });
