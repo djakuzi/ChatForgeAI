@@ -147,7 +147,9 @@ export function createChatGptAdapter({
         ? promptId
         : null;
     // Independent message identity, when the UI exposes it uniquely.
-    const userMessages = turn ? all(turn, '[data-message-author-role="user"][data-message-id]') : [];
+    const userMessages = turn
+      ? all(turn, '[data-message-author-role="user"][data-message-id]')
+      : [];
     const messageId =
       userMessages.length === 1 ? userMessages[0].getAttribute('data-message-id') : null;
     const userMessageId =
